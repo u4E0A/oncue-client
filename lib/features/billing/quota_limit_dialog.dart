@@ -30,7 +30,9 @@ Future<void> showApiErrorOrQuotaDialog({
   if (!context.mounted) return;
 
   final isAi = error.isAiQuotaExceeded;
-  final title = isAi ? '今日 AI 编排次数已用完' : '当前套餐额度已达上限';
+  final title = isAi
+      ? '今日 AI 编排次数已用完'
+      : (billingEnabled ? '当前套餐额度已达上限' : '当前实例额度已达上限');
 
   await showDialog<void>(
     context: context,

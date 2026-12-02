@@ -14,6 +14,7 @@ import 'package:oncue_client/core/network/api_problem.dart';
 import 'package:oncue_client/core/network/oncue_api_client.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
 import 'package:oncue_client/core/notifications/local_reminder_service.dart';
+import 'package:oncue_client/core/platform/background_keepalive_service.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/realtime/realtime_coordinator.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
@@ -69,6 +70,15 @@ class _NoopReminderService implements ReminderService {
     List<TaskCard> tasks, {
     required int dueSoonMinutes,
   }) async {}
+}
+
+class _FakeAndroidKeepAliveService extends AndroidKeepAliveService {
+  @override
+  bool get isSupported => true;
+
+  @override
+  Future<AndroidKeepAliveStatus> loadStatus() async =>
+      const AndroidKeepAliveStatus();
 }
 
 class _MutableAuthController extends AuthController {
@@ -233,7 +243,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('当前套餐额度已达上限'), findsOneWidget);
+      expect(find.text('当前实例额度已达上限'), findsOneWidget);
+      expect(find.text('当前套餐额度已达上限'), findsNothing);
       expect(find.text('附件总空间已达上限'), findsOneWidget);
       expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsNothing);
     },
@@ -632,6 +643,93 @@ void main() {
         find.byKey(const ValueKey('billing-checkout-pro')),
         findsNothing,
       );
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen lays out Android permission buttons in an aligned 2x2 equal-width grid on mobile',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        if (opts.path == '/api/v1/auth/sessions') {
+          return _jsonBody(<String, dynamic>{'items': <Object>[]});
+        }
+        return _jsonBody(<String, dynamic>{}, status: 404);
+      });
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://oss.example.com',
+          tokenProvider: () async => 'tok',
+          dioOverride: dio,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+            reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+            androidKeepAliveServiceProvider.overrideWithValue(
+              _FakeAndroidKeepAliveService(),
+            ),
+            apiClientProvider.overrideWithValue(api),
+            inAppExternalCheckoutEnabledProvider.overrideWithValue(true),
+            authControllerProvider.overrideWith(
+              () => _MutableAuthController(
+                AuthState(
+                  status: AuthStatus.authenticated,
+                  user: _sampleUser(),
+                  capabilities: _caps(billingEnabled: false),
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const Scaffold(body: SettingsScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final gridFinder = find.byKey(const ValueKey('android-permission-grid'));
+      await tester.ensureVisible(gridFinder);
+      await tester.pumpAndSettle();
+      expect(gridFinder, findsOneWidget);
+
+      final r0 = tester.getRect(
+        find.byKey(const ValueKey('android-perm-battery-btn')),
+      );
+      final r1 = tester.getRect(
+        find.byKey(const ValueKey('android-perm-autostart-btn')),
+      );
+      final r2 = tester.getRect(
+        find.byKey(const ValueKey('android-perm-alarm-btn')),
+      );
+      final r3 = tester.getRect(
+        find.byKey(const ValueKey('android-perm-notif-btn')),
+      );
+
+      expect((r0.width - r1.width).abs(), lessThan(1.0));
+      expect((r0.width - r2.width).abs(), lessThan(1.0));
+      expect((r2.width - r3.width).abs(), lessThan(1.0));
+      expect((r0.left - r2.left).abs(), lessThan(1.0));
+      expect((r1.right - r3.right).abs(), lessThan(1.0));
+      expect((r0.top - r1.top).abs(), lessThan(1.0));
+      expect(r2.top, greaterThan(r0.bottom));
+      expect((r2.top - r3.top).abs(), lessThan(1.0));
     },
   );
 }

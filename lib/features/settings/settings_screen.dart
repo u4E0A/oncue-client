@@ -344,56 +344,45 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       }
                     },
                   ),
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      OutlinedButton.icon(
+                  const SizedBox(height: 8),
+                  _AndroidPermissionGrid(
+                    items: [
+                      _AndroidPermissionItem(
+                        buttonKey: const ValueKey('android-perm-battery-btn'),
+                        icon: _ignoringBatteryOpt
+                            ? Icons.battery_saver
+                            : Icons.battery_alert_outlined,
+                        label: _ignoringBatteryOpt ? '已忽略电池优化' : '忽略电池优化',
                         onPressed: () async {
                           await androidKeepAlive
                               .openBatteryOptimizationSettings();
                           await _loadPlatformStatus();
                         },
-                        icon: Icon(
-                          _ignoringBatteryOpt
-                              ? Icons.battery_saver
-                              : Icons.battery_alert_outlined,
-                          size: 15,
-                        ),
-                        label: Text(
-                          _ignoringBatteryOpt ? '已忽略电池优化' : '忽略电池优化',
-                        ),
                       ),
-                      OutlinedButton.icon(
+                      _AndroidPermissionItem(
+                        buttonKey: const ValueKey('android-perm-autostart-btn'),
+                        icon: Icons.bolt_outlined,
+                        label: '自启动权限',
                         onPressed: androidKeepAlive.openAutostartSettings,
-                        icon: const Icon(Icons.bolt_outlined, size: 15),
-                        label: const Text('自启动权限'),
                       ),
-                      OutlinedButton.icon(
+                      _AndroidPermissionItem(
+                        buttonKey: const ValueKey('android-perm-alarm-btn'),
+                        icon: _exactAlarmAllowed
+                            ? Icons.alarm_on_outlined
+                            : Icons.alarm_add_outlined,
+                        label: _exactAlarmAllowed ? '精确闹钟已允许' : '授权精确闹钟',
                         onPressed: () async {
                           await ref
                               .read(reminderServiceProvider)
                               .requestExactAlarmPermission();
                           await _loadPlatformStatus();
                         },
-                        icon: Icon(
-                          _exactAlarmAllowed
-                              ? Icons.alarm_on_outlined
-                              : Icons.alarm_add_outlined,
-                          size: 15,
-                        ),
-                        label: Text(
-                          _exactAlarmAllowed ? '精确闹钟已允许' : '授权精确闹钟',
-                        ),
                       ),
-                      OutlinedButton.icon(
+                      _AndroidPermissionItem(
+                        buttonKey: const ValueKey('android-perm-notif-btn'),
+                        icon: Icons.notifications_active_outlined,
+                        label: '系统通知设置',
                         onPressed: androidKeepAlive.openAppNotificationSettings,
-                        icon: const Icon(
-                          Icons.notifications_active_outlined,
-                          size: 15,
-                        ),
-                        label: const Text('系统通知设置'),
                       ),
                     ],
                   ),
@@ -723,6 +712,99 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           ],
         ),
       ],
+    );
+  }
+}
+
+class _AndroidPermissionItem {
+  const _AndroidPermissionItem({
+    required this.buttonKey,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final ValueKey<String> buttonKey;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+}
+
+/// Responsive equal-width grid for Android system keep-alive & alarm shortcuts.
+class _AndroidPermissionGrid extends StatelessWidget {
+  const _AndroidPermissionGrid({required this.items});
+
+  final List<_AndroidPermissionItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final permBtnStyle = OutlinedButton.styleFrom(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+      minimumSize: const Size(0, 42),
+      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+    );
+
+    final buttons = items
+        .map(
+          (item) => OutlinedButton.icon(
+            key: item.buttonKey,
+            style: permBtnStyle,
+            onPressed: item.onPressed,
+            icon: Icon(item.icon, size: 15),
+            label: Text(
+              item.label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        )
+        .toList(growable: false);
+
+    return LayoutBuilder(
+      key: const ValueKey('android-permission-grid'),
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 600) {
+          return Row(
+            children: [
+              for (var i = 0; i < buttons.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(child: buttons[i]),
+              ],
+            ],
+          );
+        }
+        if (constraints.maxWidth < 260) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (var i = 0; i < buttons.length; i++) ...[
+                if (i > 0) const SizedBox(height: 8),
+                buttons[i],
+              ],
+            ],
+          );
+        }
+        return Column(
+          children: [
+            Row(
+              children: [
+                Expanded(child: buttons[0]),
+                const SizedBox(width: 8),
+                Expanded(child: buttons[1]),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(child: buttons[2]),
+                const SizedBox(width: 8),
+                Expanded(child: buttons[3]),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 }

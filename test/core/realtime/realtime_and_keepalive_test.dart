@@ -16,6 +16,7 @@ import 'package:oncue_client/core/notifications/local_reminder_service.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/push/push_transport.dart';
 import 'package:oncue_client/core/realtime/realtime_coordinator.dart';
+import 'package:oncue_client/core/routing/app_router.dart';
 import 'package:oncue_client/core/routing/deep_link_handler.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
@@ -432,5 +433,36 @@ void main() {
     );
     expect(registered, isFalse);
     expect(called, isFalse);
+  });
+
+  test('normalizeDeepLinkUriToRoute maps oncue:// URIs into GoRouter paths cleanly', () {
+    expect(
+      normalizeDeepLinkUriToRoute(
+        Uri.parse('oncue://billing/result?order_id=ord_1&result=success'),
+        billingEnabled: true,
+      ),
+      '/billing?order_id=ord_1',
+    );
+    expect(
+      normalizeDeepLinkUriToRoute(
+        Uri.parse('oncue://billing/result?order_id=ord_1&result=success'),
+        billingEnabled: false,
+      ),
+      '/schedule',
+    );
+    expect(
+      normalizeDeepLinkUriToRoute(
+        Uri.parse('oncue://tasks/t_42'),
+        billingEnabled: false,
+      ),
+      '/tasks/t_42',
+    );
+    expect(
+      normalizeDeepLinkUriToRoute(
+        Uri.parse('/schedule'),
+        billingEnabled: true,
+      ),
+      isNull,
+    );
   });
 }

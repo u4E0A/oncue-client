@@ -85,6 +85,26 @@ abstract class InstanceLimits with _$InstanceLimits {
       _$InstanceLimitsFromJson(json);
 }
 
+/// Decodes `/api/v1/capabilities` `plugins` safely from either the backend's
+/// category->names map or legacy flat list format.
+Map<String, List<String>> _pluginsFromJson(Object? raw) {
+  if (raw is Map) {
+    final result = <String, List<String>>{};
+    raw.forEach((key, value) {
+      if (value is List) {
+        result[key.toString()] = value.map((e) => e.toString()).toList();
+      }
+    });
+    return result;
+  }
+  if (raw is List) {
+    return <String, List<String>>{
+      'default': raw.map((e) => e.toString()).toList(),
+    };
+  }
+  return const <String, List<String>>{};
+}
+
 @freezed
 abstract class Capabilities with _$Capabilities {
   const factory Capabilities({
@@ -120,7 +140,9 @@ abstract class Capabilities with _$Capabilities {
     @Default(<String, bool>{})
     Map<String, bool> llmRoles,
     @Default(<String, bool>{}) Map<String, bool> features,
-    @Default(<String>[]) List<String> plugins,
+    @JsonKey(fromJson: _pluginsFromJson)
+    @Default(<String, List<String>>{})
+    Map<String, List<String>> plugins,
     CommercialInfo? commercial,
     InstanceLimits? limits,
   }) = _Capabilities;

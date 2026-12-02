@@ -7,11 +7,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'core/notifications/local_reminder_service.dart';
 import 'core/providers/core_providers.dart';
+import 'core/realtime/background_catchup.dart';
 import 'core/routing/app_router.dart';
 import 'core/routing/deep_link_handler.dart';
+import 'features/auth/auth_controller.dart';
 import 'features/billing/billing_providers.dart';
 
-export 'core/realtime/background_catchup.dart' show onCueBackgroundCatchupMain;
+/// Headless background isolate entrypoint registered directly in the root
+/// library (`package:oncue_client/main.dart`) for Android WorkManager and iOS
+/// `BGAppRefreshTask`.
+@pragma('vm:entry-point')
+Future<void> onCueBackgroundCatchupMain() => runBackgroundUnreadCatchup();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,24 +46,48 @@ Future<void> main() async {
         .initialize(minimizeToTray: registryStore.loadDesktopMinimizeToTray()),
   );
 
+  void dispatchDeepLink(ParsedDeepLink link) {
+    final router = container.read(appRouterProvider);
+    switch (link) {
+      case BillingResultDeepLink(:final orderId):
+        unawaited(
+          container
+              .read(activeCheckoutProvider.notifier)
+              .checkOrderNow(manual: true, orderIdOverride: orderId),
+        );
+        if (container.read(isBillingEnabledProvider)) {
+          final qs = (orderId != null && orderId.isNotEmpty)
+              ? '?order_id=${Uri.encodeQueryComponent(orderId)}'
+              : '';
+          router.push('/billing$qs');
+        }
+      case RouteDeepLink(:final routePath):
+        router.push(routePath);
+    }
+  }
+
+  ParsedDeepLink? deferredLink;
+  container.listen<AuthState>(authControllerProvider, (_, next) {
+    final pending = deferredLink;
+    if (pending != null && next.status != AuthStatus.checking) {
+      deferredLink = null;
+      if (next.isAuthenticated) {
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => dispatchDeepLink(pending),
+        );
+      }
+    }
+  });
+
   unawaited(
     container.read(deepLinkHandlerProvider).start((link) {
-      final router = container.read(appRouterProvider);
-      switch (link) {
-        case BillingResultDeepLink(:final orderId):
-          unawaited(
-            container
-                .read(activeCheckoutProvider.notifier)
-                .checkOrderNow(manual: true, orderIdOverride: orderId),
-          );
-          if (container.read(isBillingEnabledProvider)) {
-            final qs = (orderId != null && orderId.isNotEmpty)
-                ? '?order_id=${Uri.encodeQueryComponent(orderId)}'
-                : '';
-            router.push('/billing$qs');
-          }
-        case RouteDeepLink(:final routePath):
-          router.push(routePath);
+      final authState = container.read(authControllerProvider);
+      if (authState.status == AuthStatus.checking) {
+        deferredLink = link;
+        return;
+      }
+      if (authState.isAuthenticated) {
+        dispatchDeepLink(link);
       }
     }),
   );

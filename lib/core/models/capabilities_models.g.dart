@@ -108,54 +108,54 @@ Map<String, dynamic> _$InstanceLimitsToJson(_InstanceLimits instance) =>
       'max_extensions_bytes': instance.maxExtensionsBytes,
     };
 
-_Capabilities _$CapabilitiesFromJson(
-  Map<String, dynamic> json,
-) => _Capabilities(
-  apiVersion: json['api_version'] as String? ?? 'v1',
-  serverVersion: json['server_version'] as String? ?? '',
-  initialized: json['initialized'] as bool? ?? true,
-  registrationOpen: json['registration_open'] as bool? ?? true,
-  registrationMode: json['registration_mode'] as String? ?? 'open',
-  emailVerificationRequired:
-      json['email_verification_required'] as bool? ?? false,
-  smtpConfigured: json['smtp_configured'] as bool? ?? false,
-  adminEnabled: json['admin_enabled'] as bool? ?? false,
-  allowUserByok: json['allow_user_byok'] as bool? ?? false,
-  quotaEnforcementEnabled: json['quota_enforcement_enabled'] as bool? ?? false,
-  site: json['site'] == null
-      ? null
-      : SiteConfig.fromJson(json['site'] as Map<String, dynamic>),
-  storageBackend: json['storage_backend'] as String? ?? 'sqlite',
-  blobBackend: json['blob_backend'] as String? ?? 'local',
-  maxAttachmentBytes:
-      (json['max_attachment_bytes'] as num?)?.toInt() ?? 10485760,
-  maxAttachmentsPerTask:
-      (json['max_attachments_per_task'] as num?)?.toInt() ?? 10,
-  llmConfigured: json['llm_configured'] as bool? ?? false,
-  llmSource: json['llm_source'] as String? ?? 'none',
-  aiQuota: json['ai_quota'] == null
-      ? null
-      : AIQuotaInfo.fromJson(json['ai_quota'] as Map<String, dynamic>),
-  llmRoles:
-      (json['llm_roles'] as Map<String, dynamic>?)?.map(
-        (k, e) => MapEntry(k, e as bool),
-      ) ??
-      const <String, bool>{},
-  features:
-      (json['features'] as Map<String, dynamic>?)?.map(
-        (k, e) => MapEntry(k, e as bool),
-      ) ??
-      const <String, bool>{},
-  plugins:
-      (json['plugins'] as List<dynamic>?)?.map((e) => e as String).toList() ??
-      const <String>[],
-  commercial: json['commercial'] == null
-      ? null
-      : CommercialInfo.fromJson(json['commercial'] as Map<String, dynamic>),
-  limits: json['limits'] == null
-      ? null
-      : InstanceLimits.fromJson(json['limits'] as Map<String, dynamic>),
-);
+_Capabilities _$CapabilitiesFromJson(Map<String, dynamic> json) =>
+    _Capabilities(
+      apiVersion: json['api_version'] as String? ?? 'v1',
+      serverVersion: json['server_version'] as String? ?? '',
+      initialized: json['initialized'] as bool? ?? true,
+      registrationOpen: json['registration_open'] as bool? ?? true,
+      registrationMode: json['registration_mode'] as String? ?? 'open',
+      emailVerificationRequired:
+          json['email_verification_required'] as bool? ?? false,
+      smtpConfigured: json['smtp_configured'] as bool? ?? false,
+      adminEnabled: json['admin_enabled'] as bool? ?? false,
+      allowUserByok: json['allow_user_byok'] as bool? ?? false,
+      quotaEnforcementEnabled:
+          json['quota_enforcement_enabled'] as bool? ?? false,
+      site: json['site'] == null
+          ? null
+          : SiteConfig.fromJson(json['site'] as Map<String, dynamic>),
+      storageBackend: json['storage_backend'] as String? ?? 'sqlite',
+      blobBackend: json['blob_backend'] as String? ?? 'local',
+      maxAttachmentBytes:
+          (json['max_attachment_bytes'] as num?)?.toInt() ?? 10485760,
+      maxAttachmentsPerTask:
+          (json['max_attachments_per_task'] as num?)?.toInt() ?? 10,
+      llmConfigured: json['llm_configured'] as bool? ?? false,
+      llmSource: json['llm_source'] as String? ?? 'none',
+      aiQuota: json['ai_quota'] == null
+          ? null
+          : AIQuotaInfo.fromJson(json['ai_quota'] as Map<String, dynamic>),
+      llmRoles:
+          (json['llm_roles'] as Map<String, dynamic>?)?.map(
+            (k, e) => MapEntry(k, e as bool),
+          ) ??
+          const <String, bool>{},
+      features:
+          (json['features'] as Map<String, dynamic>?)?.map(
+            (k, e) => MapEntry(k, e as bool),
+          ) ??
+          const <String, bool>{},
+      plugins: json['plugins'] == null
+          ? const <String, List<String>>{}
+          : _pluginsFromJson(json['plugins']),
+      commercial: json['commercial'] == null
+          ? null
+          : CommercialInfo.fromJson(json['commercial'] as Map<String, dynamic>),
+      limits: json['limits'] == null
+          ? null
+          : InstanceLimits.fromJson(json['limits'] as Map<String, dynamic>),
+    );
 
 Map<String, dynamic> _$CapabilitiesToJson(_Capabilities instance) =>
     <String, dynamic>{

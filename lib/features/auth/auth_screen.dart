@@ -86,6 +86,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     });
   }
 
+  bool _effectiveRegisterMode({bool? initializedOverride}) {
+    final initialized =
+        initializedOverride ??
+        ref.read(authControllerProvider).capabilities?.initialized ??
+        true;
+    return !_userToggledMode && !initialized ? true : _isRegister;
+  }
+
   Future<void> _submit() async {
     setState(() {
       _errorText = null;
@@ -94,8 +102,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
     final ident = _usernameCtrl.text.trim();
     final pw = _passwordCtrl.text;
+    final isRegister = _effectiveRegisterMode();
 
-    if (!_isRegister) {
+    if (!isRegister) {
       if (ident.isEmpty || pw.isEmpty) {
         setState(() => _errorText = '请输入账号/邮箱与密码');
         return;
@@ -122,7 +131,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       final invite = _inviteCtrl.text.trim().isEmpty
           ? null
           : _inviteCtrl.text.trim();
-      if (!_isRegister) {
+      if (!isRegister) {
         await auth.login(
           usernameOrEmail: ident,
           password: pw,
@@ -237,8 +246,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final caps = authState.capabilities;
     final initialized = caps?.initialized ?? true;
     final regMode = caps?.registrationMode ?? 'open';
-    final effectiveRegister =
-        !_userToggledMode && !initialized ? true : _isRegister;
+    final effectiveRegister = _effectiveRegisterMode(
+      initializedOverride: initialized,
+    );
     final regBlocked =
         initialized &&
         effectiveRegister &&

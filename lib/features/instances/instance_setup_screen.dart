@@ -157,7 +157,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '连接 OnCue 实例',
+                              '连接 OnCue 服务器',
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
@@ -165,7 +165,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                               ),
                             ),
                             Text(
-                              '支持自托管服务器与多实例切换，先探测能力再登录',
+                              '输入你的服务器地址以开始使用',
                               style: TextStyle(fontSize: 12, color: c.inkMuted),
                             ),
                           ],
@@ -187,7 +187,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Text(
-                            '服务器地址（Base URL）',
+                            '服务器地址',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -213,7 +213,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            '实例备注名称（选填）',
+                            '备注名称（选填）',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -225,7 +225,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                             key: const ValueKey('server-name-input'),
                             controller: _nameController,
                             decoration: const InputDecoration(
-                              hintText: '例如：团队主服 / 本地调试',
+                              hintText: '例如：团队工作区、个人服务器',
                             ),
                           ),
                           if (_errorText != null) ...[
@@ -283,7 +283,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                         Icons.wifi_tethering,
                                         size: 16,
                                       ),
-                                label: Text(_probing ? '检测中…' : '检测连接'),
+                                label: Text(_probing ? '检测中…' : '测试连接'),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -293,7 +293,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                       ? null
                                       : _saveAndConnect,
                                   child: Text(
-                                    _saving ? '正在连接…' : '保存并继续',
+                                    _saving ? '正在连接…' : '连接并继续',
                                   ),
                                 ),
                               ),
@@ -306,7 +306,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                   if (instances.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Text(
-                      '已保存的服务实例 (${instances.length})',
+                      '已保存的服务器 (${instances.length})',
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -469,7 +469,7 @@ class _CapabilitiesPreviewCard extends StatelessWidget {
               ),
               _MiniChip(label: '存储 ${caps.blobBackend}'),
               _MiniChip(
-                label: caps.llmConfigured ? 'AI 模型已配置' : '确定性模式（无 LLM）',
+                label: caps.llmConfigured ? 'AI 模型已配置' : '基础模式（未配置 AI）',
               ),
             ],
           ),

@@ -234,5 +234,43 @@ void main() {
         isFalse,
       );
     });
+
+    test('Capabilities.fromJson decodes live backend map-shaped plugins and commercial metadata', () {
+      final caps = Capabilities.fromJson(<String, dynamic>{
+        'api_version': 'v1',
+        'server_version': '0.1.0',
+        'initialized': false,
+        'registration_open': true,
+        'registration_mode': 'open',
+        'plugins': <String, dynamic>{
+          'channels': <String>['web_sim'],
+          'llm_providers': <String>['openai_compatible'],
+          'calendars': <String>[],
+          'commercial_extensions': <String>['billing'],
+        },
+        'commercial': <String, dynamic>{
+          'edition': 'commercial',
+          'billing_enabled': true,
+          'extensions': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'extension_id': 'oncue-billing',
+              'display_name': 'OnCue 商业计费与支付网关',
+              'version': '0.1.0',
+              'admin_panels': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'id': 'billing',
+                  'label': '计费与支付',
+                  'path': '/admin#billing',
+                },
+              ],
+            },
+          ],
+        },
+      });
+      expect(caps.initialized, isFalse);
+      expect(caps.commercial?.billingEnabled, isTrue);
+      expect(caps.plugins['commercial_extensions'], <String>['billing']);
+      expect(caps.plugins['channels'], <String>['web_sim']);
+    });
   });
 }

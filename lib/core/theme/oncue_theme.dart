@@ -226,6 +226,8 @@ class OnCueTheme {
       onPrimary: isDark ? const Color(0xFF06202B) : Colors.white,
       secondary: c.ink,
       onSecondary: isDark ? c.canvas : Colors.white,
+      secondaryContainer: c.brandSoft,
+      onSecondaryContainer: c.brand,
       error: c.danger,
       onError: Colors.white,
       surface: c.surface,
@@ -303,6 +305,7 @@ class OnCueTheme {
       chipTheme: ChipThemeData(
         backgroundColor: c.surfaceSubtle,
         selectedColor: c.brandSoft,
+        checkmarkColor: c.brand,
         side: BorderSide(color: c.hair),
         labelStyle: TextStyle(fontSize: 12, color: c.inkSec),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -310,6 +313,10 @@ class OnCueTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: c.surface,
         indicatorColor: c.brandSoft,
+        iconTheme: WidgetStateProperty.resolveWith((states) {
+          final active = states.contains(WidgetState.selected);
+          return IconThemeData(color: active ? c.brand : c.inkMuted);
+        }),
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final active = states.contains(WidgetState.selected);
           return TextStyle(

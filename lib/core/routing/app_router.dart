@@ -14,6 +14,21 @@ import '../../features/settings/settings_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/task_detail/task_detail_screen.dart';
 import '../providers/core_providers.dart';
+import 'deep_link_handler.dart';
+
+/// Normalizes custom-scheme `oncue://` URIs into internal GoRouter paths.
+String? normalizeDeepLinkUriToRoute(Uri uri, {required bool billingEnabled}) {
+  final parsed = parseOnCueDeepLink(uri);
+  if (parsed == null) return null;
+  return switch (parsed) {
+    BillingResultDeepLink(:final orderId) => !billingEnabled
+        ? '/schedule'
+        : (orderId != null && orderId.isNotEmpty
+              ? '/billing?order_id=${Uri.encodeQueryComponent(orderId)}'
+              : '/billing'),
+    RouteDeepLink(:final routePath) => routePath,
+  };
+}
 
 class _RouterRefreshNotifier extends ChangeNotifier {
   void trigger() => notifyListeners();
@@ -59,11 +74,29 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (loc == '/auth' || loc == '/loading' || loc == '/') {
         return '/schedule';
       }
+      final normalizedDeepLink = normalizeDeepLinkUriToRoute(
+        state.uri,
+        billingEnabled: auth.capabilities?.commercial?.billingEnabled == true,
+      );
+      if (normalizedDeepLink != null) {
+        return normalizedDeepLink;
+      }
       if (loc == '/billing' &&
           auth.capabilities?.commercial?.billingEnabled != true) {
         return '/schedule';
       }
       return null;
+    },
+    onException: (context, state, router) {
+      final target =
+          normalizeDeepLinkUriToRoute(
+            state.uri,
+            billingEnabled:
+                ref.read(authControllerProvider).capabilities?.commercial?.billingEnabled ==
+                true,
+          ) ??
+          '/schedule';
+      router.go(target);
     },
     routes: [
       GoRoute(

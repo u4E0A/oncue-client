@@ -33,6 +33,7 @@ migrate_working_dir/
 android/local.properties
 .pub/
 /build/
+/android/build/
 /coverage/
 
 # Symbolication related

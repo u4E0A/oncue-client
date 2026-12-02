@@ -53,6 +53,7 @@ class OnCueCatchupWorker(
 
                 val entrypoint = DartExecutor.DartEntrypoint(
                     loader.findAppBundlePath(),
+                    "package:oncue_client/main.dart",
                     "onCueBackgroundCatchupMain",
                 )
                 created.dartExecutor.executeDartEntrypoint(entrypoint)

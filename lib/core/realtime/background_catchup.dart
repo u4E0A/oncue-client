@@ -55,11 +55,10 @@ Future<int> performUnreadCatchup({
   return alerted;
 }
 
-/// Headless background isolate entrypoint invoked by Android `OnCueCatchupWorker`
-/// (`WorkManager`) and iOS `BGAppRefreshTask`. Keeps Bearer tokens strictly inside
+/// Background catch-up implementation invoked from the top-level VM
+/// entrypoint in `main.dart`. Keeps Bearer tokens strictly inside
 /// `SecureTokenStore` (Android Keystore / iOS Keychain).
-@pragma('vm:entry-point')
-Future<void> onCueBackgroundCatchupMain() async {
+Future<void> runBackgroundUnreadCatchup() async {
   WidgetsFlutterBinding.ensureInitialized();
   const channel = MethodChannel('dev.oncue.client/android_catchup_worker');
 

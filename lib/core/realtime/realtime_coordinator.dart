@@ -123,7 +123,7 @@ class RealtimeCoordinator {
           .read(activeCheckoutProvider.notifier)
           .markUpdatedFromSse(orderId: orderId);
       _ref.read(billingUpdateBannerProvider.notifier).state =
-          '支付状态或订阅方案已更新，权益已实时同步';
+          '套餐或支付状态已更新';
     } else if (t == 'scope.updated' || t == 'member.shadow_promoted') {
       _ref.invalidate(scopesProvider);
       _ref.invalidate(membersByScopeProvider);

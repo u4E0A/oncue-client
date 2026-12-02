@@ -270,7 +270,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Text(
-                  '本周弹性待办',
+                  '本周弹性任务',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
@@ -344,7 +344,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${t.durationMinutes}m',
+                        '${t.durationMinutes} 分钟',
                         style: OnCueTextStyles.monoNum(
                           TextStyle(fontSize: 11, color: c.inkMuted),
                         ),
@@ -360,7 +360,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
                             ),
                             minimumSize: Size.zero,
                           ),
-                          child: const Text('确认', style: TextStyle(fontSize: 11)),
+                          child: const Text('接受', style: TextStyle(fontSize: 11)),
                         ),
                       ] else if (!isReadOnly && t.state == TaskState.ready) ...[
                         const SizedBox(width: 8),
@@ -629,7 +629,7 @@ class _TaskCardTile extends StatelessWidget {
                                   minimumSize: Size.zero,
                                 ),
                                 child: const Text(
-                                  '确认知晓',
+                                  '知晓并移出',
                                   style: TextStyle(fontSize: 12),
                                 ),
                               ),
@@ -673,7 +673,7 @@ class _TaskCardTile extends StatelessWidget {
                               if (hasPendingFactAck)
                                 _CardMetaChip(
                                   icon: Icons.warning_amber_rounded,
-                                  label: '资料口径变更待核对',
+                                  label: '资料说明已变更',
                                   color: c.warn,
                                   background: c.warnSoft,
                                 ),

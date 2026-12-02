@@ -14,7 +14,7 @@ class AppBuildFlags {
   ///
   /// Defaults to `false` on iOS App Store builds unless explicitly overridden via
   /// `--dart-define=ENABLE_IN_APP_EXTERNAL_CHECKOUT=true`, and defaults to
-  /// `true` on Android, Windows, macOS, and Linux.
+  /// `true` on Android, Windows, and macOS.
   static bool isInAppExternalCheckoutEnabled({
     TargetPlatform? platformOverride,
   }) {

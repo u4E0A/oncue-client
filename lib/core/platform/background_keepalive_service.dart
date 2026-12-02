@@ -23,7 +23,7 @@ class AndroidKeepAliveStatus {
 class AndroidKeepAliveService {
   AndroidKeepAliveService({MethodChannel? channel})
     : _channel =
-          channel ?? const MethodChannel('dev.oncue.client/android_keepalive');
+          channel ?? const MethodChannel('io.github.u4e0a.oncue/android_keepalive');
 
   final MethodChannel _channel;
 
@@ -142,7 +142,7 @@ class AndroidKeepAliveService {
 class IosBackgroundService {
   IosBackgroundService({MethodChannel? channel})
     : _channel =
-          channel ?? const MethodChannel('dev.oncue.client/ios_background');
+          channel ?? const MethodChannel('io.github.u4e0a.oncue/ios_background');
 
   final MethodChannel _channel;
 
@@ -213,7 +213,7 @@ class ProcessDesktopAutostartDriver implements DesktopAutostartDriver {
         final home = io.Platform.environment['HOME'];
         if (home == null || home.isEmpty) return;
         final agentFile = io.File(
-          '$home/Library/LaunchAgents/dev.oncue.client.plist',
+          '$home/Library/LaunchAgents/io.github.u4e0a.oncue.plist',
         );
         if (enabled) {
           await agentFile.parent.create(recursive: true);
@@ -222,7 +222,7 @@ class ProcessDesktopAutostartDriver implements DesktopAutostartDriver {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>Label</key><string>dev.oncue.client</string>
+  <key>Label</key><string>io.github.u4e0a.oncue</string>
   <key>ProgramArguments</key><array><string>$exe</string></array>
   <key>RunAtLoad</key><true/>
 </dict>
@@ -274,7 +274,7 @@ class DesktopTrayService {
     try {
       if (!TrayManager.instance.isSupported()) return;
       final icon =
-          TrayIcon.createWithIdentifier('dev.oncue.oncue_client') ??
+          TrayIcon.createWithIdentifier('io.github.u4e0a.oncue') ??
           TrayIcon.create();
       if (icon == null) return;
       _trayIcon = icon;

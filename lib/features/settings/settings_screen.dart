@@ -231,7 +231,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               title: Text(
-                externalCheckoutEnabled ? '套餐与账单' : '当前订阅与配额',
+                externalCheckoutEnabled ? '套餐与账单' : '套餐与配额',
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -239,9 +239,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
               ),
               subtitle: Text(
-                externalCheckoutEnabled
-                    ? '当前档位：${(user?.planTier ?? 'free').toUpperCase()} · 查看额度、升级或查看历史订单'
-                    : '当前档位：${(user?.planTier ?? 'free').toUpperCase()} · 查看实时配额与套餐信息',
+                () {
+                  final tierLabel = switch (user?.planTier ?? 'free') {
+                    'pro' => '专业版',
+                    'unlimited' => '团队版',
+                    _ => '免费版',
+                  };
+                  return externalCheckoutEnabled
+                      ? '当前套餐：$tierLabel · 查看额度、升级或历史订单'
+                      : '当前套餐：$tierLabel · 查看实时配额与套餐说明';
+                }(),
                 style: TextStyle(fontSize: 12, color: c.inkMuted),
               ),
               trailing: const Icon(Icons.chevron_right),
@@ -275,8 +282,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SizedBox(height: 6),
                 Text(
                   lastCatchup != null
-                      ? '上次未读补偿同步：${formatShortDateTime(lastCatchup)}'
-                      : '切回前台或恢复网络时自动按 Last-Event-ID 续接并补拉未读通知',
+                      ? '上次未读同步：${formatShortDateTime(lastCatchup)}'
+                      : '切回前台或恢复网络时自动补拉未读通知',
                   style: TextStyle(fontSize: 11, color: c.inkMuted),
                 ),
                 const SizedBox(height: 10),
@@ -294,14 +301,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     key: const ValueKey('android-fg-sync-switch'),
                     contentPadding: EdgeInsets.zero,
                     title: const Text(
-                      '实时连接保活服务',
+                      '实时同步服务',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     subtitle: Text(
-                      '开启 Android 合法前台服务（状态栏展示透明常驻通知，及时送达日程更新）',
+                      '开启后台常驻通知，实时接收日程变更提醒',
                       style: TextStyle(fontSize: 11, color: c.inkMuted),
                     ),
                     value: _androidFgSync,
@@ -321,14 +328,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     key: const ValueKey('android-workmanager-switch'),
                     contentPadding: EdgeInsets.zero,
                     title: const Text(
-                      '后台定期补拉未读通知（WorkManager）',
+                      '后台定期同步未读通知',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                     subtitle: Text(
-                      '应用退至后台时每隔 15 分钟在联网条件下检查一次漏收提醒',
+                      '应用退至后台时定期检查未读提醒',
                       style: TextStyle(fontSize: 11, color: c.inkMuted),
                     ),
                     value: _androidWorkManager,
@@ -400,7 +407,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
                     subtitle: Text(
-                      '关闭窗口后继续在托盘维持轻量 SSE 连接并接收系统桌面通知',
+                      '关闭窗口后继续在托盘保持消息连接与提醒',
                       style: TextStyle(fontSize: 11, color: c.inkMuted),
                     ),
                     value: _desktopMinToTray,
@@ -435,15 +442,15 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
                   const Divider(height: 20),
                   Text(
-                    'iOS 系统策略：应用切入后台后不强制保持 SSE 长连接，改用本地准点日程通知（UNUserNotificationCenter）+ BGAppRefreshTask 定期后台刷新（dev.oncue.client.refresh）。',
+                    '后台策略：应用切入后台后采用系统日程提醒与定期后台刷新，不保持常驻连接',
                     style: TextStyle(fontSize: 11, color: c.inkSec),
                   ),
                 ],
                 const SizedBox(height: 10),
                 Text(
                   pushSupported
-                      ? '当前服务器已启用远程推送扩展契约（push_devices），已就绪 PushTransport 对接。'
-                      : '推送通道：本地 SSE + 系统定时提醒（服务端未启用第三方 APNs/FCM 插件，可按需通过 oncue.hooks.domain 扩展）。',
+                      ? '当前服务器已启用远程推送通知'
+                      : '提醒方式：在线实时同步与系统定时提醒',
                   style: TextStyle(fontSize: 11, color: c.inkMuted),
                 ),
               ],
@@ -458,7 +465,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '当前连接实例',
+                  '当前连接服务器',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -522,14 +529,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   initialValue: const [0, 15, 30, 60, 120, 240].contains(dueSoon)
                       ? dueSoon
                       : 120,
-                  decoration: const InputDecoration(labelText: '本地日程到期提醒提前量'),
+                  decoration: const InputDecoration(labelText: '开始前提醒时间'),
                   items: const [
-                    DropdownMenuItem(value: 0, child: Text('关闭到期前提醒')),
-                    DropdownMenuItem(value: 15, child: Text('到期前 15 分钟')),
-                    DropdownMenuItem(value: 30, child: Text('到期前 30 分钟')),
-                    DropdownMenuItem(value: 60, child: Text('到期前 1 小时')),
-                    DropdownMenuItem(value: 120, child: Text('到期前 2 小时')),
-                    DropdownMenuItem(value: 240, child: Text('到期前 4 小时')),
+                    DropdownMenuItem(value: 0, child: Text('关闭开始前提醒')),
+                    DropdownMenuItem(value: 15, child: Text('开始前 15 分钟')),
+                    DropdownMenuItem(value: 30, child: Text('开始前 30 分钟')),
+                    DropdownMenuItem(value: 60, child: Text('开始前 1 小时')),
+                    DropdownMenuItem(value: 120, child: Text('开始前 2 小时')),
+                    DropdownMenuItem(value: 240, child: Text('开始前 4 小时')),
                   ],
                   onChanged: _savingPrefs || auth.isOfflineSession
                       ? null
@@ -596,9 +603,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     child: LinearProgressIndicator(),
                   ),
                   error: (e, _) => Text(
-                    e is ApiProblemException
-                        ? e.userMessage
-                        : '暂无法获取设备会话列表（离线状态）',
+                    formatFriendlyError(
+                      e,
+                      fallback: '暂无法获取设备会话列表（离线状态）',
+                    ),
                     style: TextStyle(fontSize: 12, color: c.inkMuted),
                   ),
                   data: (sessions) {

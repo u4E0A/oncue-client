@@ -1,4 +1,4 @@
-package dev.oncue.oncue_client
+package io.github.u4e0a.oncue
 
 import android.content.Context
 import androidx.work.CoroutineWorker
@@ -23,7 +23,7 @@ class OnCueCatchupWorker(
 ) : CoroutineWorker(appContext, params) {
     companion object {
         const val UNIQUE_WORK_NAME = "oncue_unread_catchup"
-        private const val CHANNEL = "dev.oncue.client/android_catchup_worker"
+        private const val CHANNEL = "io.github.u4e0a.oncue/android_catchup_worker"
     }
 
     override suspend fun doWork(): Result {

@@ -257,7 +257,7 @@ class _BoardColumn extends StatelessWidget {
                                       children: [
                                         Text(
                                           t.rigidity == Rigidity.hardLock
-                                              ? '刚性锁定'
+                                              ? '已锁定'
                                               : '可协商',
                                           style: TextStyle(
                                             fontSize: 11,

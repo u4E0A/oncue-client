@@ -38,33 +38,33 @@ class ApiProblemException implements Exception {
   String get userMessage {
     switch (code) {
       case 'VERSION_CONFLICT':
-        return detail.isNotEmpty ? detail : '数据已被他人更新，请刷新后重试（版本冲突）';
+        return detail.isNotEmpty ? detail : '数据已被他人更新，请刷新后重试';
       case 'HARD_LOCK_CONFLICT':
-        return detail.isNotEmpty ? detail : '目标时段与刚性锁定日程冲突，请选择其他时间';
+        return detail.isNotEmpty ? detail : '目标时段与已锁定日程冲突，请选择其他时间';
       case 'IDEMPOTENCY_CONFLICT':
-        return detail.isNotEmpty ? detail : '重复提交的幂等键与请求内容不一致，请重新操作';
+        return detail.isNotEmpty ? detail : '重复提交的参数与之前不一致，请刷新后重试';
       case 'ATTACHMENT_TOO_LARGE':
         return detail.isNotEmpty ? detail : '附件体积超出服务器允许上限';
       case 'LLM_NOT_CONFIGURED':
-        return detail.isNotEmpty ? detail : '服务器尚未配置 AI 模型服务，请改用结构化创建或联系管理员';
+        return detail.isNotEmpty ? detail : '服务器尚未配置 AI 服务，请使用手动创建或联系管理员';
       case 'EMAIL_NOT_VERIFIED':
         return detail.isNotEmpty ? detail : '账号尚未完成邮箱验证，请查收验证邮件后再登录';
       case 'PLAN_LIMIT_EXCEEDED':
-        return detail.isNotEmpty ? detail : '已达到当前订阅套餐额度上限';
+        return detail.isNotEmpty ? detail : '已达到当前套餐额度上限';
       case 'AI_QUOTA_EXCEEDED':
-        return detail.isNotEmpty ? detail : '今日 AI 编排额度已用完，请明日再试或升级套餐';
+        return detail.isNotEmpty ? detail : '今日 AI 额度已用完，请明日再试或升级套餐';
       case 'BILLING_CONFIG_ERROR':
         return detail.isNotEmpty ? detail : '支付渠道或计费配置异常，请联系管理员';
       case 'PAYMENT_CHANNEL_DISABLED':
         return detail.isNotEmpty ? detail : '当前支付渠道暂未启用，请选择其他支付方式';
       case 'PAYMENT_GATEWAY_ERROR':
-        return detail.isNotEmpty ? detail : '上游支付网关请求失败，请稍后重试';
+        return detail.isNotEmpty ? detail : '支付服务请求失败，请稍后重试';
       case 'CURRENCY_MISMATCH':
         return detail.isNotEmpty ? detail : '当前套餐或支付渠道不支持所选结算币种';
       case 'BILLING_NOT_FOUND':
-        return detail.isNotEmpty ? detail : '未找到对应的订阅套餐或支付订单';
+        return detail.isNotEmpty ? detail : '未找到对应的套餐或支付订单';
       default:
-        return detail.isNotEmpty ? detail : (title.isNotEmpty ? title : '请求失败 ($status)');
+        return detail.isNotEmpty ? detail : (title.isNotEmpty ? title : '请求失败（$status）');
     }
   }
 
@@ -181,4 +181,16 @@ class ApiProblemException implements Exception {
 
   @override
   String toString() => 'ApiProblemException($status, $code): $detail';
+}
+
+/// Converts any thrown error into a user-safe Chinese message without leaking
+/// raw Dart `Exception` / `DioException` internals into the UI.
+String formatFriendlyError(
+  Object error, {
+  String fallback = '操作失败，请稍后重试',
+}) {
+  if (error is ApiProblemException) {
+    return error.userMessage;
+  }
+  return fallback;
 }

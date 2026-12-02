@@ -4,8 +4,8 @@ import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
-  private let bgTaskId = "dev.oncue.client.refresh"
-  private let iosBgChannelName = "dev.oncue.client/ios_background"
+  private let bgTaskId = "io.github.u4e0a.oncue.refresh"
+  private let iosBgChannelName = "io.github.u4e0a.oncue/ios_background"
 
   override func application(
     _ application: UIApplication,
@@ -39,7 +39,7 @@ import UIKit
         case "cancelRefresh":
           if #available(iOS 13.0, *) {
             BGTaskScheduler.shared.cancel(
-              taskRequestWithIdentifier: self?.bgTaskId ?? "dev.oncue.client.refresh"
+              taskRequestWithIdentifier: self?.bgTaskId ?? "io.github.u4e0a.oncue.refresh"
             )
           }
           result(true)
@@ -63,7 +63,7 @@ import UIKit
     let workerEngine = FlutterEngine(name: "oncue_ios_bg_refresh")
     workerEngine.run(withEntrypoint: "onCueBackgroundCatchupMain")
     let channel = FlutterMethodChannel(
-      name: "dev.oncue.client/android_catchup_worker",
+      name: "io.github.u4e0a.oncue/android_catchup_worker",
       binaryMessenger: workerEngine.binaryMessenger
     )
     var finished = false

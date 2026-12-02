@@ -1,0 +1,32 @@
+# Security Policy
+
+## Supported Versions
+
+| Version | Supported |
+| ------- | --------- |
+| `0.1.x` (`main`) | Yes |
+
+## Reporting a Vulnerability
+
+Please **do not open public GitHub issues** for security vulnerabilities, token storage leaks, cross-instance cache leakage, or redirect/header exposure bugs.
+
+Report all security issues privately through **GitHub Private Vulnerability Reporting**:
+
+- [Open a Private Security Advisory](https://github.com/u4E0A/oncue-client/security/advisories/new) (`Security -> Advisories -> Report a vulnerability`)
+
+Include:
+
+- Affected platform (`Android`, `iOS`, `Windows`, `macOS`) and app version (`0.1.0+1`).
+- Minimal reproduction steps or sanitized logs (redact all Bearer tokens and server credentials).
+- Expected security behavior versus observed behavior.
+
+We aim to acknowledge reports within **48 hours** and coordinate disclosure once a fix is verified.
+
+---
+
+## Client Security Summary
+
+- **Per-Instance Credential Isolation**: Bearer session tokens (`FlutterSecureStorage`) are keyed per server `instance_id` using platform-native secure storage (Android Keystore, Apple Keychain on iOS/macOS, Windows Credential Manager) and wiped immediately on sign-out or instance removal.
+- **Per-Instance Offline Cache Isolation**: Every Drift SQLite table (`cached_capabilities`, `cached_scopes`, `cached_scope_members`, `cached_tasks`, `cached_facts`, `cached_inbox`, `cached_notifications`) is partitioned by `instance_id` and cleared when leaving an instance.
+- **S3 Presigned Redirect Safety**: Attachment downloads follow `301/302/303/307/308` redirects using a bare HTTP client **without** forwarding the `Authorization` Bearer header to object-storage endpoints.
+- **Background Isolate Hygiene**: Android background workers read credentials directly from `FlutterSecureStorage` without persisting plaintext tokens in `SharedPreferences`.

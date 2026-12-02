@@ -60,7 +60,7 @@ Future<int> performUnreadCatchup({
 /// `SecureTokenStore` (Android Keystore / iOS Keychain).
 Future<void> runBackgroundUnreadCatchup() async {
   WidgetsFlutterBinding.ensureInitialized();
-  const channel = MethodChannel('dev.oncue.client/android_catchup_worker');
+  const channel = MethodChannel('io.github.u4e0a.oncue/android_catchup_worker');
 
   try {
     final prefs = await SharedPreferences.getInstance();

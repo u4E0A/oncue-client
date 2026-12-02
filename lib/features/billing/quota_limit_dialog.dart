@@ -31,8 +31,8 @@ Future<void> showApiErrorOrQuotaDialog({
 
   final isAi = error.isAiQuotaExceeded;
   final title = isAi
-      ? '今日 AI 编排次数已用完'
-      : (billingEnabled ? '当前套餐额度已达上限' : '当前实例额度已达上限');
+      ? '今日 AI 额度已用完'
+      : (billingEnabled ? '当前套餐额度已达上限' : '当前服务器额度已达上限');
 
   await showDialog<void>(
     context: context,
@@ -70,7 +70,7 @@ Future<void> showApiErrorOrQuotaDialog({
             if (billingEnabled && !externalCheckoutEnabled) ...[
               const SizedBox(height: 10),
               Text(
-                '您可以在已连接的 OnCue Web 控制台管理订阅或提升配额。',
+                '你可以在已连接的 OnCue 网页端管理套餐或查看配额',
                 style: TextStyle(fontSize: 12, color: c.inkMuted),
               ),
             ],
@@ -88,7 +88,7 @@ Future<void> showApiErrorOrQuotaDialog({
                 Navigator.of(dialogCtx).pop();
                 context.push('/billing');
               },
-              child: Text(externalCheckoutEnabled ? '查看套餐与账单' : '查看当前方案'),
+              child: Text(externalCheckoutEnabled ? '套餐与账单' : '查看当前套餐'),
             ),
         ],
       );

@@ -79,7 +79,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
       setState(() => _errorText = e.userMessage);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = '连接检测失败：$e');
+      setState(() => _errorText = formatFriendlyError(e, fallback: '连接服务器失败，请检查地址是否正确'));
     } finally {
       if (mounted) setState(() => _probing = false);
     }
@@ -125,7 +125,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
       setState(() => _errorText = e.userMessage);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = '保存或连接实例失败：$e');
+      setState(() => _errorText = formatFriendlyError(e, fallback: '保存或连接服务器失败，请稍后重试'));
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -370,7 +370,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                   child: Text(isActive ? '当前使用' : '切换'),
                                 ),
                                 IconButton(
-                                  tooltip: '移除实例',
+                                  tooltip: '移除服务器',
                                   icon: Icon(
                                     Icons.delete_outline,
                                     size: 18,

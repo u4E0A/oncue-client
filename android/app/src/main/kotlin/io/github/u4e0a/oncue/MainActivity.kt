@@ -1,4 +1,4 @@
-package dev.oncue.oncue_client
+package io.github.u4e0a.oncue
 
 import android.content.ComponentName
 import android.content.Context
@@ -21,7 +21,7 @@ import kotlin.math.max
 
 class MainActivity : FlutterActivity() {
     companion object {
-        private const val KEEPALIVE_CHANNEL = "dev.oncue.client/android_keepalive"
+        private const val KEEPALIVE_CHANNEL = "io.github.u4e0a.oncue/android_keepalive"
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {

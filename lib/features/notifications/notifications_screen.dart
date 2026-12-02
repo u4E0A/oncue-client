@@ -84,9 +84,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: ErrorRetryCard(
-              message: err is ApiProblemException
-                  ? err.userMessage
-                  : '加载通知中心失败：$err',
+              message: formatFriendlyError(
+                err,
+                fallback: '加载通知中心失败，请稍后重试',
+              ),
               onRetry: () => ref.invalidate(notificationsProvider),
             ),
           ),
@@ -140,7 +141,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       ),
                       ButtonSegment(
                         value: _NotifFilter.platform,
-                        label: Text('平台'),
+                        label: Text('系统'),
                       ),
                     ],
                     selected: {_filter},
@@ -153,7 +154,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           ? null
                           : _markAllRead,
                       icon: const Icon(Icons.done_all, size: 16),
-                      label: Text(_markingAll ? '处理中…' : '一键全部已读'),
+                      label: Text(_markingAll ? '处理中…' : '全部已读'),
                     ),
                 ],
               ),
@@ -164,7 +165,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   title: _filter == _NotifFilter.unread
                       ? '暂无未读通知'
                       : '暂无该分类通知',
-                  subtitle: '任务状态变更、跨组协商及平台公告都会在此实时推送。',
+                  subtitle: '任务变更、协商更新与系统公告都会显示在这里',
                 )
               else
                 ...filtered.map((item) {

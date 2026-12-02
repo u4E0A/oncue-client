@@ -243,7 +243,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('当前实例额度已达上限'), findsOneWidget);
+      expect(find.text('当前服务器额度已达上限'), findsOneWidget);
       expect(find.text('当前套餐额度已达上限'), findsNothing);
       expect(find.text('附件总空间已达上限'), findsOneWidget);
       expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsNothing);
@@ -488,7 +488,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('今日 AI 编排次数已用完'), findsOneWidget);
+      expect(find.text('今日 AI 额度已用完'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('quota-open-billing-btn')));
       await tester.pumpAndSettle();
 

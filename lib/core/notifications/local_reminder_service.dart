@@ -211,7 +211,7 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
       ),
       windows: WindowsInitializationSettings(
         appName: 'OnCue',
-        appUserModelId: 'dev.oncue.client',
+        appUserModelId: 'io.github.u4e0a.oncue',
         guid: '8b8c9d4e-2a7e-4d5e-9a45-4c1b2d8a3f90',
       ),
     );
@@ -275,8 +275,8 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           'oncue_due_reminders',
-          '日程到期提醒',
-          channelDescription: '任务临近截止时间前自动发送本地提醒',
+          '日程开始提醒',
+          channelDescription: '日程开始前发送本地提醒',
           importance: Importance.high,
           priority: Priority.high,
         ),
@@ -304,7 +304,7 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
         android: AndroidNotificationDetails(
           'oncue_live_notifications',
           'OnCue 实时通知',
-          channelDescription: '实时任务变更、订阅与系统通知推送',
+          channelDescription: '实时任务变更、套餐与系统通知',
           importance: Importance.high,
           priority: Priority.high,
         ),

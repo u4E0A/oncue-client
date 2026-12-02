@@ -4,7 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Parsed SVG QR payload produced by `oncue-billing/oncue_billing/qr.py`
+/// Parsed SVG QR payload from `/api/v1/billing/checkout`
 /// (`data:image/svg+xml;base64,...` containing `<path d="M...h...v...z">`).
 class ParsedSvgQrMatrix {
   const ParsedSvgQrMatrix({required this.viewBoxSize, required this.rects});

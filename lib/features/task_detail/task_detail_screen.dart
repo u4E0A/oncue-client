@@ -15,6 +15,49 @@ import '../billing/quota_limit_dialog.dart';
 import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
+String _diffFieldLabel(String fieldName) {
+  return switch (fieldName) {
+    'title' => '任务标题',
+    'checklist' => '执行步骤',
+    'deliverable' => '交付物',
+    'due_at' => '开始时间',
+    'duration_minutes' => '预计时长',
+    'time_mode' => '时间模式',
+    'depends_on' => '前置依赖',
+    'rigidity' => '锁定状态',
+    _ => fieldName,
+  };
+}
+
+String _auditActionLabel(String action) {
+  return switch (action) {
+    'create' => '创建任务',
+    'patch' => '编辑详情',
+    'accept' => '接受任务',
+    'decline' => '直接拒绝',
+    'request_reschedule' => '申请改期',
+    'complete' => '标记完成',
+    'undo_complete' => '撤销完成',
+    'handoff' => '转派他人',
+    'complete_and_relay' => '完成并交接',
+    'toggle_rigidity' => '切换锁定状态',
+    'cancel' => '取消任务',
+    'ack_cancel' => '知晓取消通知',
+    'fill_slot' => '补充待定信息',
+    'request_slot_fill' => '请求补充信息',
+    'negotiation_submitted' => '发起协商',
+    'negotiation_accept' => '采纳协商建议',
+    'negotiation_counter' => '提出替代方案',
+    'negotiation_reject' => '维持原安排',
+    'negotiation_reassign' => '协商转派',
+    'negotiation_release_unassigned' => '转为待指派',
+    'negotiation_cancel_task' => '同意取消任务',
+    'attachment_added' => '上传附件',
+    'attachment_removed' => '删除附件',
+    _ => action,
+  };
+}
+
 class TaskDetailScreen extends ConsumerStatefulWidget {
   const TaskDetailScreen({super.key, required this.taskId});
 
@@ -411,13 +454,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setStateDialog) => AlertDialog(
-          title: const Text('完结并接力下一棒'),
+          title: const Text('完成并交接下一步'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
                 initialValue: nextAssignee,
-                decoration: const InputDecoration(labelText: '接力执行人'),
+                decoration: const InputDecoration(labelText: '交接给成员'),
                 items: members
                     .map(
                       (m) => DropdownMenuItem(
@@ -434,7 +477,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               TextField(
                 controller: titleCtrl,
                 maxLength: 30,
-                decoration: const InputDecoration(labelText: '下一棒任务标题'),
+                decoration: const InputDecoration(labelText: '后续任务标题'),
               ),
             ],
           ),
@@ -449,7 +492,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 if (t.isEmpty) return;
                 Navigator.of(ctx).pop((assignee: nextAssignee, title: t));
               },
-              child: const Text('确认完结并接力'),
+              child: const Text('确认交接'),
             ),
           ],
         ),
@@ -510,9 +553,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: ErrorRetryCard(
-              message: err is ApiProblemException
-                  ? err.userMessage
-                  : '加载任务详情失败：$err',
+              message: formatFriendlyError(
+                err,
+                fallback: '加载任务详情失败，请稍后重试',
+              ),
               onRetry: () => ref.invalidate(taskDetailProvider(widget.taskId)),
             ),
           ),
@@ -666,7 +710,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                   task: task,
                                   action: TaskAction.accept,
                                 ),
-                                child: const Text('接受安排'),
+                                child: Text(
+                                  task.pendingHandoffTo == currentUserId
+                                      ? '接受转派'
+                                      : (task.pendingDiff.isNotEmpty
+                                            ? '确认变更'
+                                            : '接受'),
+                                ),
                               ),
                             if (task.state == TaskState.pendingConfirm ||
                                 task.state == TaskState.conflict)
@@ -685,11 +735,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                   : Tooltip(
                                       message:
                                           task.permissions?.declineBlockReason ??
-                                          '当前权责策略不允许直接拒绝',
+                                          '当前权限设置不允许直接拒绝',
                                       child: OutlinedButton.icon(
                                         onPressed: null,
                                         icon: const Icon(Icons.block, size: 15),
-                                        label: const Text('不可直接拒'),
+                                        label: const Text('不可拒绝'),
                                       ),
                                     ),
                             if (task.state == TaskState.cancelledNotice)
@@ -703,7 +753,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                   task: task,
                                   action: TaskAction.ackCancel,
                                 ),
-                                child: const Text('确认知晓取消'),
+                                child: const Text('知晓并移出'),
                               ),
                             if ((isAssignee || isPersonal) &&
                                 task.state != TaskState.done &&
@@ -749,7 +799,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                   task,
                                   scopeMembers,
                                 ),
-                                child: const Text('完结并接力'),
+                                child: const Text('完成并交接'),
                               ),
                             if (task.state != TaskState.done &&
                                 task.state != TaskState.cancelledNotice &&
@@ -764,13 +814,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                     builder: (ctx) => AlertDialog(
                                       title: const Text('确认取消此任务？'),
                                       content: const Text(
-                                        '取消后将通知相关执行人并移出活跃排期。',
+                                        '取消后将通知当前负责人并移出活跃排期',
                                       ),
                                       actions: [
                                         TextButton(
                                           onPressed: () =>
                                               Navigator.of(ctx).pop(false),
-                                          child: const Text('再想想'),
+                                          child: const Text('暂不取消'),
                                         ),
                                         FilledButton(
                                           style: FilledButton.styleFrom(
@@ -816,7 +866,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '需求有实质变更，请核对后重新确认',
+                            '任务内容有变更，请核对后确认',
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -826,7 +876,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                           const SizedBox(height: 6),
                           ...task.pendingDiff.map(
                             (d) => Text(
-                              '${d.fieldName}: ${d.before} → ${d.after}',
+                              '${_diffFieldLabel(d.fieldName)}：${d.before} → ${d.after}',
                               style: TextStyle(fontSize: 12, color: c.inkSec),
                             ),
                           ),
@@ -844,7 +894,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '执行清单（最多 3 项）',
+                            '执行步骤（最多 3 项）',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -1042,7 +1092,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                             segments: const [
                               ButtonSegment(
                                 value: TimeMode.exact,
-                                label: Text('精确时间'),
+                                label: Text('指定时间'),
                               ),
                               ButtonSegment(
                                 value: TimeMode.flexible,
@@ -1128,10 +1178,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                               ),
                               child: Text(
                                 _ripple!.hasHardConflict
-                                    ? '警告：目标时段撞上刚性锁定，保存将被拦截。'
+                                    ? '目标时段与已锁定日程冲突，无法保存'
                                     : _ripple!.causesCascade
-                                    ? '提示：将影响 ${_ripple!.downstreamImpacts.where((d) => d.requiresShift).length} 项下游顺延。'
-                                    : '余量充足：无冲突与下游级联顺延。',
+                                    ? '将带动 ${_ripple!.downstreamImpacts.where((d) => d.requiresShift).length} 项后续任务顺延'
+                                    : '余量充足，无需顺延后续任务',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color:
@@ -1542,7 +1592,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                         Align(
                           alignment: Alignment.centerLeft,
                           child: Text(
-                            task.sourceText ?? '通过结构化创建',
+                            task.sourceText ?? '手动创建',
                             style: TextStyle(fontSize: 12, color: c.inkSec),
                           ),
                         ),
@@ -1554,7 +1604,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceBetween,
                               children: [
                                 Text(
-                                  a.action,
+                                  _auditActionLabel(a.action),
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: c.inkMuted,

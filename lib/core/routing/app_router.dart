@@ -187,7 +187,7 @@ class _SessionBootstrapScreen extends StatelessWidget {
           children: [
             CircularProgressIndicator(),
             SizedBox(height: 12),
-            Text('正在校验实例与登录会话…'),
+            Text('正在检查登录状态…'),
           ],
         ),
       ),

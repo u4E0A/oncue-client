@@ -180,7 +180,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = '请求失败：$e');
+      setState(() => _errorText = formatFriendlyError(e));
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -194,7 +194,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         title: const Text('输入邮箱验证令牌'),
         content: TextField(
           controller: tokenCtrl,
-          decoration: const InputDecoration(hintText: '粘贴邮件链接中的验证 token'),
+          decoration: const InputDecoration(hintText: '粘贴邮件中的验证码'),
         ),
         actions: [
           TextButton(
@@ -305,7 +305,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           TextButton.icon(
                             onPressed: () => context.go('/instances'),
                             icon: const Icon(Icons.swap_horiz, size: 16),
-                            label: const Text('切换实例'),
+                            label: const Text('切换服务器'),
                           ),
                         ],
                       ),
@@ -598,8 +598,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         const SizedBox(height: 10),
                         Text(
                           regMode == 'closed'
-                              ? '当前实例已关闭自助注册，请联系管理员'
-                              : '当前实例仅支持凭有效邀请码注册',
+                              ? '当前服务器已关闭注册，请联系管理员'
+                              : '当前服务器仅支持凭邀请码注册',
                           style: TextStyle(fontSize: 12, color: c.warn),
                         ),
                       ],
@@ -611,7 +611,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         child: Text(
                           _submitting
                               ? '提交中…'
-                              : (effectiveRegister ? '创建账号并进入' : '登录'),
+                              : (effectiveRegister ? '创建账号' : '立即登录'),
                         ),
                       ),
                     ],

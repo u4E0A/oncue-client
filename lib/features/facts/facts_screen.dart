@@ -65,7 +65,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                 TextField(
                   controller: labelCtrl,
                   decoration: const InputDecoration(
-                    labelText: '资料名称',
+                    labelText: '名称',
                     hintText: '例如：沙龙场地 / 预算上限',
                   ),
                 ),
@@ -73,7 +73,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                 TextField(
                   controller: valueCtrl,
                   decoration: const InputDecoration(
-                    labelText: '当前内容值',
+                    labelText: '内容',
                     hintText: '例如：漕河泾 3 楼路演厅',
                   ),
                 ),
@@ -81,7 +81,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                 TextField(
                   controller: defCtrl,
                   decoration: const InputDecoration(
-                    labelText: '定义口径说明',
+                    labelText: '说明',
                     hintText: '例如：含投影与 60 人坐席',
                   ),
                 ),
@@ -157,10 +157,10 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                 children: [
                   SegmentedButton<String>(
                     segments: const [
-                      ButtonSegment(value: 'value_only', label: Text('仅改数值')),
+                      ButtonSegment(value: 'value_only', label: Text('仅更新内容')),
                       ButtonSegment(
                         value: 'semantic_definition',
-                        label: Text('改口径定义'),
+                        label: Text('修改说明（通知核对）'),
                       ),
                     ],
                     selected: {mode},
@@ -176,7 +176,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '修改语义口径后，所有引用此资料的关联任务卡片上将出现核对提醒。',
+                        '修改说明后，关联任务将显示核对提示',
                         style: TextStyle(fontSize: 11, color: c.warn),
                       ),
                     ),
@@ -184,14 +184,14 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: valCtrl,
-                    decoration: const InputDecoration(labelText: '新内容值'),
+                    decoration: const InputDecoration(labelText: '内容'),
                   ),
                   if (mode == 'semantic_definition') ...[
                     const SizedBox(height: 10),
                     TextField(
                       controller: defCtrl,
                       maxLines: 2,
-                      decoration: const InputDecoration(labelText: '新口径定义'),
+                      decoration: const InputDecoration(labelText: '说明'),
                     ),
                   ],
                 ],
@@ -273,9 +273,10 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: ErrorRetryCard(
-                message: err is ApiProblemException
-                    ? err.userMessage
-                    : '加载项目资料失败：$err',
+                message: formatFriendlyError(
+                  err,
+                  fallback: '加载项目资料失败，请稍后重试',
+                ),
                 onRetry: () => ref.invalidate(myFactsProvider),
               ),
             ),
@@ -306,7 +307,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                   controller: _searchCtrl,
                   onChanged: (v) => setState(() => _query = v),
                   decoration: const InputDecoration(
-                    hintText: '搜索地点、预算、人数口径或内容…',
+                    hintText: '搜索名称、内容或说明…',
                     prefixIcon: Icon(Icons.search, size: 18),
                   ),
                 ),
@@ -432,7 +433,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                                 child: OutlinedButton.icon(
                                   onPressed: () => _openEditDialog(fact),
                                   icon: const Icon(Icons.sync, size: 14),
-                                  label: const Text('更新内容 / 改口径'),
+                                  label: const Text('更新内容 / 修改说明'),
                                 ),
                               ),
                             ],

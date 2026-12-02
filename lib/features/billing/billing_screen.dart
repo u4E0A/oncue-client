@@ -51,7 +51,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     return switch (status) {
       'active' => '生效中',
       'past_due' => '宽限期',
-      'expired' => '已过期（回落免费档）',
+      'expired' => '已过期（当前为免费版）',
       'trialing' => '试用中',
       'canceled' => '已取消',
       _ => '免费版',
@@ -70,7 +70,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
     if (channelId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('当前币种暂无可用的在线支付渠道，请联系管理员配置或使用人工开通。'),
+          content: Text('当前币种暂不支持在线支付，请联系管理员'),
         ),
       );
       return;
@@ -138,8 +138,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         body: const Center(
           child: EmptyStateCard(
             icon: Icons.layers_clear_outlined,
-            title: '当前为开源自托管实例',
-            subtitle: '该 OnCue 实例未启用商业计费扩展，所有标准协作功能可直接免费使用。',
+            title: '当前未启用计费功能',
+            subtitle: '该 OnCue 服务器未开启套餐计费，所有标准协作功能均可直接使用',
           ),
         ),
       );
@@ -150,7 +150,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         title: const Text('套餐与账单'),
         actions: [
           IconButton(
-            tooltip: '刷新订阅状态',
+            tooltip: '刷新状态',
             onPressed: () {
               unawaited(ref.read(authControllerProvider.notifier).refresh());
               ref.invalidate(billingSummaryProvider);
@@ -174,9 +174,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: ErrorRetryCard(
-                message: err is ApiProblemException
-                    ? err.userMessage
-                    : '加载订阅与账单失败：$err',
+                message: formatFriendlyError(
+                  err,
+                  fallback: '加载套餐与账单失败，请稍后重试',
+                ),
                 onRetry: () => ref.invalidate(billingSummaryProvider),
               ),
             ),
@@ -231,7 +232,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Text(
-                            ent.planName ?? '当前方案',
+                            ent.planName ?? '当前套餐',
                             style: TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w700,
@@ -286,7 +287,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             children: [
                               _QuotaStatCard(
                                 width: tileWidth,
-                                label: '今日 AI 编排',
+                                label: '今日 AI 额度',
                                 value: ent.dailyAiLimit != null
                                     ? '${ent.usedAiToday} / ${ent.dailyAiLimit}'
                                     : '${ent.usedAiToday} / 不限',
@@ -361,7 +362,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             Icon(Icons.info_outline, size: 18, color: c.brand),
                             const SizedBox(width: 8),
                             Text(
-                              '订阅与配额说明（App Store 合规模式）',
+                              '套餐与配额说明',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -372,8 +373,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          '当前 iOS 客户端仅展示账号现有订阅方案与实时配额用量。如需升级套餐、修改结算周期或下载发票，请使用电脑/网页浏览器登录您连接的 OnCue 服务网页端控制台（设置 → 套餐与账单）。'
-                          '${activeInstance != null ? '\n当前实例地址：${activeInstance.baseUrl}' : ''}',
+                          '当前客户端仅展示账号现有套餐与实时配额。如需变更套餐、调整周期或获取账单，请用网页浏览器访问所连服务器的「设置 → 套餐与账单」'
+                          '${activeInstance != null ? '\n当前服务器：${activeInstance.baseUrl}' : ''}',
                           style: TextStyle(fontSize: 12, color: c.inkSec),
                         ),
                       ],
@@ -390,8 +391,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                       SegmentedButton<String>(
                         key: const ValueKey('billing-cycle-switcher'),
                         segments: const [
-                          ButtonSegment(value: 'monthly', label: Text('按月订阅')),
-                          ButtonSegment(value: 'yearly', label: Text('按年订阅')),
+                          ButtonSegment(value: 'monthly', label: Text('按月')),
+                          ButtonSegment(value: 'yearly', label: Text('按年')),
                         ],
                         selected: {_cycle},
                         onSelectionChanged: (sel) =>
@@ -522,7 +523,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                                   BorderRadius.circular(6),
                                             ),
                                             child: const Text(
-                                              '当前方案',
+                                              '当前套餐',
                                               style: TextStyle(
                                                 fontSize: 10,
                                                 fontWeight: FontWeight.w600,
@@ -604,7 +605,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                         ),
                                         alignment: Alignment.center,
                                         child: Text(
-                                          isCurrent ? '当前生效中' : '默认基础方案',
+                                          isCurrent ? '当前生效中' : '默认套餐',
                                           style: TextStyle(
                                             fontSize: 12,
                                             color: c.inkMuted,
@@ -634,7 +635,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                               : effectiveChannel.isEmpty
                                               ? '暂未开通在线支付'
                                               : isCurrent
-                                              ? '续费此方案'
+                                              ? '续费套餐'
                                               : '立即开通',
                                         ),
                                       ),
@@ -658,7 +659,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '历史订单 (${summary.orders.length})',
+                            '历史订单（${summary.orders.length}）',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -671,7 +672,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                               dense: true,
                               contentPadding: EdgeInsets.zero,
                               title: Text(
-                                '${o.planNameSnapshot} · ${o.billingCycle == 'yearly' ? '年付' : '月付'}',
+                                '${o.planNameSnapshot} · ${o.billingCycle == 'yearly' ? '按年' : '按月'}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
@@ -869,7 +870,7 @@ class _ActiveCheckoutCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '请使用对应客户端扫码完成支付\n系统每 3 秒自动同步支付结果',
+                        '请使用对应应用扫码支付，页面将自动更新状态',
                         style: TextStyle(fontSize: 12, color: c.inkSec),
                       ),
                       const SizedBox(height: 10),

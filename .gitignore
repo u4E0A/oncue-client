@@ -49,3 +49,13 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Release signing keys & provisioning profiles
+android/key.properties
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+.env
+.env.*
+

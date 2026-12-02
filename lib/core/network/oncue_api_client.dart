@@ -6,7 +6,7 @@ import '../config/scope_path.dart';
 import '../models/models.dart';
 import 'oncue_http_client.dart';
 
-/// Typed REST client covering OnCue OpenAPI v1 endpoints (`oncue-core @ 85cdffd`).
+/// Typed REST client covering OnCue OpenAPI v1 endpoints (`oncue-core >= 0.1.0`).
 class OnCueApiClient {
   const OnCueApiClient(this._http);
 
@@ -527,7 +527,7 @@ class OnCueApiClient {
     return (json['unread_count'] as num?)?.toInt() ?? 0;
   }
 
-  // ---- Commercial Billing (`oncue-billing`) ----
+  // ---- Commercial Billing Extension API (`/api/v1/billing/*`) ----
 
   Future<BillingPlansResponse> billingPlans({String? currency}) async {
     final cleanCurrency = currency?.trim();

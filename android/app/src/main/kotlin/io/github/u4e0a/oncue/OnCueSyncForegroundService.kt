@@ -1,4 +1,4 @@
-package dev.oncue.oncue_client
+package io.github.u4e0a.oncue
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -20,7 +20,7 @@ class OnCueSyncForegroundService : Service() {
         const val NOTIFICATION_ID = 41001
         const val EXTRA_TITLE = "title"
         const val EXTRA_TEXT = "text"
-        const val ACTION_STOP = "dev.oncue.oncue_client.ACTION_STOP_SYNC"
+        const val ACTION_STOP = "io.github.u4e0a.oncue.ACTION_STOP_SYNC"
 
         @Volatile
         var isRunning: Boolean = false

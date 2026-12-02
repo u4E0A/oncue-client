@@ -149,7 +149,7 @@ class AppShell extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
                           child: Text(
-                            '工作空间',
+                            '工作区',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,

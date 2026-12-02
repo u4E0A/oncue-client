@@ -189,9 +189,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: ErrorRetryCard(
-              message: err is ApiProblemException
-                  ? err.userMessage
-                  : '加载收件箱失败：$err',
+              message: formatFriendlyError(
+                err,
+                fallback: '加载待处理列表失败，请稍后重试',
+              ),
               onRetry: () => ref.invalidate(myInboxProvider),
             ),
           ),
@@ -219,14 +220,14 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
               if (total == 0)
                 const EmptyStateCard(
                   icon: Icons.inbox_outlined,
-                  title: '收件箱已清空',
-                  subtitle: '所有待确认任务、排期冲突与跨组协调都已妥善处理。',
+                  title: '暂无待处理事项',
+                  subtitle: '所有待确认与协作请求均已处理',
                 )
               else ...[
                 if (inbox.taskNegotiations.isNotEmpty) ...[
                   _SectionHeader(
                     icon: Icons.forum_outlined,
-                    title: '任务协商与拒绝反馈 (${inbox.taskNegotiations.length})',
+                    title: '协商与拒绝（${inbox.taskNegotiations.length}）',
                     color: c.brand,
                   ),
                   ...inbox.taskNegotiations.map((neg) {
@@ -323,7 +324,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                       null)
                                     _ProposalChip(
                                       label:
-                                          '工时：${neg.proposedChanges.durationMinutes} 分钟',
+                                          '预计时长：${neg.proposedChanges.durationMinutes} 分钟',
                                     ),
                                   if (neg.proposedChanges.deliverable != null)
                                     _ProposalChip(
@@ -338,7 +339,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                               TextField(
                                 controller: _negReplyCtrl(neg.negotiationId),
                                 decoration: const InputDecoration(
-                                  hintText: '批注回复（选填）',
+                                  hintText: '补充说明（选填）',
                                 ),
                               ),
                               const SizedBox(height: 8),
@@ -355,7 +356,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                               TaskNegotiationLeaderDecision
                                                   .accept,
                                             ),
-                                      child: const Text('同意并应用建议'),
+                                      child: const Text('采纳建议'),
                                     ),
                                     OutlinedButton(
                                       onPressed: busy
@@ -404,7 +405,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                                   .reassign,
                                               assigneeId: selectedTarget,
                                             ),
-                                      child: const Text('改派给 Ta'),
+                                      child: const Text('确认改派'),
                                     ),
                                   ],
                                   if (isDecline)
@@ -416,7 +417,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                               TaskNegotiationLeaderDecision
                                                   .releaseUnassigned,
                                             ),
-                                      child: const Text('留待认领'),
+                                      child: const Text('转为待指派'),
                                     ),
                                   TextButton(
                                     onPressed: busy
@@ -444,7 +445,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                 if (inbox.cancelledNotices.isNotEmpty) ...[
                   _SectionHeader(
                     icon: Icons.cancel_outlined,
-                    title: '取消通知 (${inbox.cancelledNotices.length})',
+                    title: '任务取消通知（${inbox.cancelledNotices.length}）',
                     color: c.danger,
                   ),
                   ...inbox.cancelledNotices.map(
@@ -454,8 +455,8 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                         title: Text(t.title),
                         subtitle: Text(
                           t.upstreamCancelled
-                              ? '上游依赖任务已取消，请确认调整或关闭'
-                              : '该任务已通知取消',
+                              ? '前置任务已取消，请知晓后移出或查看详情'
+                              : '该任务已取消，请知晓后移出',
                         ),
                         onTap: () => context.push('/tasks/${t.taskId}'),
                         trailing: isReadOnly
@@ -470,7 +471,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                   task: t,
                                   action: TaskAction.ackCancel,
                                 ),
-                                child: const Text('确认知晓'),
+                                child: const Text('知晓并移出'),
                               ),
                       ),
                     ),
@@ -482,7 +483,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   _SectionHeader(
                     icon: Icons.warning_amber_rounded,
                     title:
-                        '冲突与跨组顺延协调 (${inbox.myRebalances.length + inbox.conflicts.length})',
+                        '冲突与协调（${inbox.myRebalances.length + inbox.conflicts.length}）',
                     color: c.warn,
                   ),
                   ...inbox.myRebalances.map((rb) {
@@ -507,7 +508,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              rb.teamBTitle ?? '跨组高优协作事项',
+                              rb.teamBTitle ?? '跨组协作事项',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -640,7 +641,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                 FilledButton(
                                   onPressed: () =>
                                       context.push('/tasks/${t.taskId}'),
-                                  child: const Text('打开改期 / 详情'),
+                                  child: const Text('查看并改期'),
                                 ),
                                 if (!isReadOnly &&
                                     (t.permissions?.canDirectDecline ?? true))
@@ -665,7 +666,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   _SectionHeader(
                     icon: Icons.how_to_reg_outlined,
                     title:
-                        '待确认事项 (${inbox.teamAApprovals.length + inbox.pendingConfirm.length})',
+                        '待确认事项（${inbox.teamAApprovals.length + inbox.pendingConfirm.length}）',
                     color: c.confirm,
                   ),
                   ...inbox.teamAApprovals.map((rb) {
@@ -679,7 +680,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${rb.teamATaskTitle ?? '下游任务'} → 申请改至 ${formatShortDateTime(rb.proposedNewStartAt)}',
+                              '${rb.teamATaskTitle ?? '关联任务'} → 申请改至 ${formatShortDateTime(rb.proposedNewStartAt)}',
                               style: TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700,
@@ -718,7 +719,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                             ),
                                             rb.rebalanceId,
                                           ),
-                                    child: const Text('不同意'),
+                                    child: const Text('拒绝顺延'),
                                   ),
                                 ],
                               ),
@@ -730,6 +731,10 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                   }),
                   ...inbox.pendingConfirm.map((t) {
                     final canDecline = t.permissions?.canDirectDecline ?? true;
+                    final isIncomingHandoff = t.pendingHandoffTo == currentUserId;
+                    final acceptLabel = isIncomingHandoff
+                        ? '接受转派'
+                        : (t.pendingDiff.isNotEmpty ? '确认变更' : '接受');
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),
                       child: Padding(
@@ -787,7 +792,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                                           task: t,
                                           action: TaskAction.accept,
                                         ),
-                                    child: const Text('确认排期'),
+                                    child: Text(acceptLabel),
                                   ),
                               ],
                             ),
@@ -801,7 +806,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
                 if (inbox.slotRequests.isNotEmpty) ...[
                   _SectionHeader(
                     icon: Icons.edit_note_outlined,
-                    title: '待补充信息 (${inbox.slotRequests.length})',
+                    title: '待补充信息（${inbox.slotRequests.length}）',
                     color: c.inkSec,
                   ),
                   ...inbox.slotRequests.map((t) {

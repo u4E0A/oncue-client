@@ -89,9 +89,10 @@ class ScheduleScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: ErrorRetryCard(
-                message: err is ApiProblemException
-                    ? err.userMessage
-                    : '加载排期失败：$err',
+                message: formatFriendlyError(
+                  err,
+                  fallback: '加载排期失败，请稍后重试',
+                ),
                 onRetry: () => ref.invalidate(myScheduleProvider),
               ),
             ),
@@ -180,7 +181,7 @@ class ScheduleScreen extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.only(right: 6),
                           child: ChoiceChip(
-                            label: const Text('全部空间'),
+                            label: const Text('全部工作区'),
                             selected: scopeFilter == 'ALL',
                             onSelected: (_) =>
                                 ref

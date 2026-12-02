@@ -156,7 +156,7 @@ void main() {
       );
       expect(aiErr.isAiQuotaExceeded, isTrue);
       expect(aiErr.isQuotaOrPlanError, isTrue);
-      expect(aiErr.userMessage, contains('AI 编排额度已用完'));
+      expect(aiErr.userMessage, contains('AI 额度已用完'));
 
       for (final code in const <String>[
         'BILLING_CONFIG_ERROR',
@@ -172,7 +172,7 @@ void main() {
           detail: '',
         );
         expect(err.userMessage.isNotEmpty, isTrue);
-        expect(err.userMessage, isNot(equals('请求失败 (400)')));
+        expect(err.userMessage, isNot(equals('请求失败（400）')));
       }
     });
 
@@ -253,7 +253,7 @@ void main() {
           'billing_enabled': true,
           'extensions': <Map<String, dynamic>>[
             <String, dynamic>{
-              'extension_id': 'oncue-billing',
+              'extension_id': 'example-billing',
               'display_name': 'OnCue 商业计费与支付网关',
               'version': '0.1.0',
               'admin_panels': <Map<String, dynamic>>[

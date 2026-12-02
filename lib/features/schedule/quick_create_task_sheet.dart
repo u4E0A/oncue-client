@@ -198,14 +198,14 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                         : (widget.scopes.isNotEmpty
                               ? widget.scopes.first.scopeId
                               : null),
-                    decoration: const InputDecoration(labelText: '目标空间'),
+                    decoration: const InputDecoration(labelText: '目标工作区'),
                     items: widget.scopes
                         .map(
                           (s) => DropdownMenuItem(
                             value: s.scopeId,
                             child: Text(
                               s.effectiveTier == 'PERSONAL'
-                                  ? '私事（仅自己）'
+                                  ? '个人私事'
                                   : s.name,
                             ),
                           ),
@@ -236,7 +236,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                             )
                           ? _assigneeId
                           : scopeMembers.first.userId,
-                      decoration: const InputDecoration(labelText: '执行人'),
+                      decoration: const InputDecoration(labelText: '负责人'),
                       items: scopeMembers
                           .map(
                             (m) => DropdownMenuItem(
@@ -288,8 +288,8 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             const SizedBox(height: 12),
             SegmentedButton<TimeMode>(
               segments: const [
-                ButtonSegment(value: TimeMode.exact, label: Text('精确时间')),
-                ButtonSegment(value: TimeMode.flexible, label: Text('弹性待办')),
+                ButtonSegment(value: TimeMode.exact, label: Text('指定时间')),
+                ButtonSegment(value: TimeMode.flexible, label: Text('本周弹性')),
                 ButtonSegment(value: TimeMode.tbd, label: Text('待定')),
               ],
               selected: {_timeMode},
@@ -360,7 +360,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
               maxLines: 3,
               minLines: 2,
               decoration: const InputDecoration(
-                labelText: '执行清单（最多 3 行，每行一项，选填）',
+                labelText: '执行步骤（最多 3 行，每行一项，选填）',
               ),
             ),
             const SizedBox(height: 12),
@@ -371,9 +371,9 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('刚性锁定（HARD_LOCK）', style: TextStyle(fontSize: 13)),
+              title: const Text('锁定时间', style: TextStyle(fontSize: 13)),
               subtitle: const Text(
-                '锁定后不可被他人排期自动挤占',
+                '锁定后不会因协作排期自动顺延',
                 style: TextStyle(fontSize: 11),
               ),
               value: _rigidity == Rigidity.hardLock,

@@ -310,7 +310,7 @@ TaskTimingStatus? getTaskTimingStatus(
   if (dueSoonMinutes > 0 && startMs - nowMs <= dueSoonMinutes * 60000) {
     return const TaskTimingStatus(
       kind: TaskTimingKind.dueSoon,
-      label: '即将到期',
+      label: '即将开始',
     );
   }
   return null;

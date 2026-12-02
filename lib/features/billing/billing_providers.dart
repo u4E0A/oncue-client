@@ -165,7 +165,7 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
             orderStatus: 'paid',
             paid: true,
             checking: false,
-            statusMessage: '支付成功，订阅权益已生效',
+            statusMessage: '支付成功，套餐已生效',
           );
         }
         await _refreshAfterBillingChange();
@@ -215,7 +215,7 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
         orderStatus: 'paid',
         paid: true,
         checking: false,
-        statusMessage: '支付成功，订阅权益已生效',
+        statusMessage: '支付成功，套餐已生效',
       );
     }
     await _refreshAfterBillingChange();

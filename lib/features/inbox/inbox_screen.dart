@@ -8,6 +8,7 @@ import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../auth/auth_controller.dart';
+import '../billing/quota_limit_dialog.dart';
 import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
@@ -137,9 +138,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       }
     } on ApiProblemException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.userMessage)),
-        );
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     } finally {
       if (mounted) setState(() => _busyId = null);
@@ -153,9 +152,7 @@ class _InboxScreenState extends ConsumerState<InboxScreen> {
       invalidateWorkspaceData(ref);
     } on ApiProblemException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.userMessage)),
-        );
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     } finally {
       if (mounted) setState(() => _busyId = null);

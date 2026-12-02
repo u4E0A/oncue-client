@@ -26,10 +26,30 @@ class _MemoryTokenStore implements TokenStore {
 
 class _NoopReminderService implements ReminderService {
   @override
+  Future<bool> canScheduleExactAlarms() async => true;
+
+  @override
   Future<void> cancelAll() async {}
 
   @override
-  Future<void> initialize({void Function(String taskId)? onTapTask}) async {}
+  Future<void> cancelForTask(String taskId) async {}
+
+  @override
+  Future<void> initialize({
+    void Function(String taskId)? onTapTask,
+    void Function(String routePath)? onTapRoute,
+  }) async {}
+
+  @override
+  Future<void> requestExactAlarmPermission() async {}
+
+  @override
+  Future<void> showInstantNotification({
+    required String dedupeKey,
+    required String title,
+    required String body,
+    required String routePayload,
+  }) async {}
 
   @override
   Future<void> syncDueReminders(

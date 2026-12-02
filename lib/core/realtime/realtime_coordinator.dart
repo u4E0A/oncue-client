@@ -1,0 +1,220 @@
+import 'dart:async';
+
+import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../features/auth/auth_controller.dart';
+import '../../features/billing/billing_providers.dart';
+import '../../features/workspace/workspace_providers.dart';
+import '../models/models.dart';
+import '../notifications/local_reminder_service.dart';
+import '../providers/core_providers.dart';
+import 'background_catchup.dart';
+
+final lastCatchupSyncAtProvider = StateProvider<DateTime?>((ref) => null);
+final syncStatusNoticeProvider = StateProvider<String?>((ref) => null);
+
+/// Coordinates SSE lifecycle, `AppLifecycleState` catch-up, connectivity
+/// recovery, SSE `billing.updated` / `notification.*` / `task.*` synchronization,
+/// ghost-reminder cleanup, and desktop tray unread badge sync.
+class RealtimeCoordinator {
+  RealtimeCoordinator(this._ref, {DateTime Function()? clock})
+    : _clock = clock ?? DateTime.now;
+
+  final Ref _ref;
+  final DateTime Function() _clock;
+  bool _wasOffline = false;
+  bool _catchingUp = false;
+
+  Future<void> syncKeepAlivePreferences() async {
+    final store = _ref.read(instanceRegistryStoreProvider);
+    final android = _ref.read(androidKeepAliveServiceProvider);
+    final auth = _ref.read(authControllerProvider);
+
+    if (android.isSupported) {
+      if (auth.isAuthenticated && store.loadAndroidForegroundSyncEnabled()) {
+        await android.startForegroundSync();
+      } else {
+        await android.stopForegroundSync();
+      }
+      if (auth.isAuthenticated && store.loadAndroidPeriodicCatchupEnabled()) {
+        await android.schedulePeriodicCatchup(intervalMinutes: 15);
+      } else {
+        await android.cancelPeriodicCatchup();
+      }
+    }
+  }
+
+  Future<int> catchUpUnread() async {
+    if (_catchingUp) return 0;
+    final auth = _ref.read(authControllerProvider);
+    final active = _ref.read(instanceRegistryProvider).activeInstance;
+    final api = _ref.read(apiClientProvider);
+    if (!auth.isAuthenticated || active == null || api == null) {
+      return 0;
+    }
+
+    _catchingUp = true;
+    try {
+      final count = await performUnreadCatchup(
+        api: api,
+        store: _ref.read(instanceRegistryStoreProvider),
+        instanceId: active.id,
+        reminders: _ref.read(reminderServiceProvider),
+      );
+      _ref.read(lastCatchupSyncAtProvider.notifier).state = _clock();
+      _ref.invalidate(notificationsProvider);
+      return count;
+    } catch (_) {
+      return 0;
+    } finally {
+      _catchingUp = false;
+    }
+  }
+
+  Future<void> onAppLifecycleChanged(AppLifecycleState state) async {
+    final auth = _ref.read(authControllerProvider);
+    if (state == AppLifecycleState.resumed) {
+      if (auth.isAuthenticated) {
+        _ref.read(sseClientProvider)?.reconnectNow();
+        await catchUpUnread();
+        await _ref.read(activeCheckoutProvider.notifier).checkOrderNow();
+      }
+    } else if (state == AppLifecycleState.paused) {
+      if (auth.isAuthenticated) {
+        await _ref
+            .read(iosBackgroundServiceProvider)
+            .scheduleRefresh(intervalMinutes: 15);
+      }
+    }
+  }
+
+  Future<void> handleConnectivityChanged(
+    List<ConnectivityResult> results,
+  ) async {
+    final isOffline =
+        results.isEmpty ||
+        results.every((r) => r == ConnectivityResult.none);
+    if (isOffline) {
+      _wasOffline = true;
+      return;
+    }
+    if (_wasOffline) {
+      _wasOffline = false;
+      final auth = _ref.read(authControllerProvider);
+      if (auth.isAuthenticated) {
+        _ref.read(sseClientProvider)?.reconnectNow();
+        await catchUpUnread();
+        invalidateWorkspaceFromRef(_ref);
+      }
+    }
+  }
+
+  Future<void> handleDomainEvent(OnCueDomainEvent ev) async {
+    final t = ev.eventType;
+    if (t == 'instance.settings_updated') {
+      await _ref.read(authControllerProvider.notifier).refreshCapabilitiesOnly();
+      _ref.invalidate(billingSummaryProvider);
+      _ref.invalidate(billingPlansProvider);
+    } else if (t == 'billing.updated') {
+      final orderId = ev.payload['order_id']?.toString();
+      await _ref
+          .read(activeCheckoutProvider.notifier)
+          .markUpdatedFromSse(orderId: orderId);
+      _ref.read(billingUpdateBannerProvider.notifier).state =
+          '支付状态或订阅方案已更新，权益已实时同步';
+    } else if (t == 'scope.updated' || t == 'member.shadow_promoted') {
+      _ref.invalidate(scopesProvider);
+      _ref.invalidate(membersByScopeProvider);
+    } else if (t == 'notification.created' || t == 'notification.dispatched') {
+      _ref.invalidate(notificationsProvider);
+      await _dispatchRealtimeOsNotification(ev);
+    } else if (t.startsWith('notification.')) {
+      _ref.invalidate(notificationsProvider);
+    } else if (t.startsWith('fact.')) {
+      _ref.invalidate(myFactsProvider);
+    }
+
+    if (t == 'task.completed' || t == 'task.cancelled') {
+      final taskId = ev.payload['task_id']?.toString() ?? '';
+      if (taskId.isNotEmpty) {
+        await _ref.read(reminderServiceProvider).cancelForTask(taskId);
+      }
+    }
+
+    if (t.startsWith('task.') || t.startsWith('rebalance.')) {
+      _ref.invalidate(myScheduleProvider);
+      _ref.invalidate(myInboxProvider);
+      final taskId = ev.payload['task_id']?.toString();
+      if (taskId != null && taskId.isNotEmpty) {
+        _ref.invalidate(taskDetailProvider(taskId));
+      }
+    }
+  }
+
+  Future<void> _dispatchRealtimeOsNotification(OnCueDomainEvent ev) async {
+    final active = _ref.read(instanceRegistryProvider).activeInstance;
+    final store = _ref.read(instanceRegistryStoreProvider);
+    final reminders = _ref.read(reminderServiceProvider);
+
+    final diff = _clock().toUtc().difference(ev.occurredAt.toUtc()).abs();
+    if (diff > const Duration(minutes: 5)) return;
+
+    final notifId =
+        ev.payload['notif_id']?.toString().trim().isNotEmpty == true
+        ? ev.payload['notif_id'].toString().trim()
+        : 'evt_${ev.eventId}';
+
+    if (active != null) {
+      final seen = store.loadSeenNotifIds(active.id);
+      if (seen.contains(notifId)) return;
+      seen.add(notifId);
+      await store.saveSeenNotifIds(active.id, seen);
+    }
+
+    final title =
+        ev.payload['title']?.toString().trim().isNotEmpty == true
+        ? ev.payload['title'].toString().trim()
+        : 'OnCue 日程提醒';
+    final body = ev.payload['body']?.toString() ?? '';
+    final route = resolveNotificationRoute(
+      actionType: ev.payload['action_type']?.toString(),
+      actionTargetId: ev.payload['action_target_id']?.toString(),
+      payload: ev.payload,
+      kind: ev.payload['kind']?.toString(),
+    );
+
+    await reminders.showInstantNotification(
+      dedupeKey: notifId,
+      title: title,
+      body: body,
+      routePayload: route,
+    );
+  }
+}
+
+final realtimeCoordinatorProvider = Provider<RealtimeCoordinator>((ref) {
+  final coordinator = RealtimeCoordinator(ref);
+
+  ref.listen<AsyncValue<List<ConnectivityResult>>>(
+    connectivityStreamProvider,
+    (_, next) {
+      next.whenData((results) {
+        unawaited(coordinator.handleConnectivityChanged(results));
+      });
+    },
+  );
+
+  ref.listen<AsyncValue<CachedData<NotificationsResponse>>>(
+    notificationsProvider,
+    (_, next) {
+      final unread = next.valueOrNull?.data.unreadCount;
+      if (unread != null) {
+        ref.read(desktopTrayServiceProvider).updateUnreadCount(unread);
+      }
+    },
+  );
+
+  return coordinator;
+});

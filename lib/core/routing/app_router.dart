@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/auth_controller.dart';
 import '../../features/auth/auth_screen.dart';
+import '../../features/billing/billing_screen.dart';
 import '../../features/facts/facts_screen.dart';
 import '../../features/inbox/inbox_screen.dart';
 import '../../features/instances/instance_setup_screen.dart';
@@ -30,6 +31,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     authControllerProvider.select((s) => s.status),
     (_, _) => refreshNotifier.trigger(),
   );
+  ref.listen<bool>(
+    authControllerProvider.select(
+      (s) => s.capabilities?.commercial?.billingEnabled == true,
+    ),
+    (_, _) => refreshNotifier.trigger(),
+  );
 
   return GoRouter(
     initialLocation: '/schedule',
@@ -50,6 +57,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return '/auth';
       }
       if (loc == '/auth' || loc == '/loading' || loc == '/') {
+        return '/schedule';
+      }
+      if (loc == '/billing' &&
+          auth.capabilities?.commercial?.billingEnabled != true) {
         return '/schedule';
       }
       return null;
@@ -117,6 +128,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         path: '/tasks/:taskId',
         builder: (context, state) => TaskDetailScreen(
           taskId: state.pathParameters['taskId'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/billing',
+        builder: (context, state) => BillingScreen(
+          initialOrderId:
+              state.uri.queryParameters['order_id'] ??
+              state.uri.queryParameters['billing_order'],
         ),
       ),
     ],

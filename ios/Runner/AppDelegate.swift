@@ -1,16 +1,90 @@
+import BackgroundTasks
 import Flutter
 import UIKit
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
+  private let bgTaskId = "dev.oncue.client.refresh"
+  private let iosBgChannelName = "dev.oncue.client/ios_background"
+
   override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    if #available(iOS 13.0, *) {
+      BGTaskScheduler.shared.register(forTaskWithIdentifier: bgTaskId, using: nil) { [weak self] task in
+        guard let refreshTask = task as? BGAppRefreshTask else {
+          task.setTaskCompleted(success: false)
+          return
+        }
+        self?.handleAppRefresh(task: refreshTask)
+      }
+    }
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "OnCueIosBackgroundPlugin") {
+      let channel = FlutterMethodChannel(
+        name: iosBgChannelName,
+        binaryMessenger: registrar.messenger()
+      )
+      channel.setMethodCallHandler { [weak self] call, result in
+        switch call.method {
+        case "scheduleRefresh":
+          let mins = (call.arguments as? [String: Any])?["intervalMinutes"] as? Int ?? 15
+          self?.scheduleBackgroundRefresh(intervalMinutes: mins)
+          result(true)
+        case "cancelRefresh":
+          if #available(iOS 13.0, *) {
+            BGTaskScheduler.shared.cancel(
+              taskRequestWithIdentifier: self?.bgTaskId ?? "dev.oncue.client.refresh"
+            )
+          }
+          result(true)
+        default:
+          result(FlutterMethodNotImplemented)
+        }
+      }
+    }
+  }
+
+  @available(iOS 13.0, *)
+  private func scheduleBackgroundRefresh(intervalMinutes: Int) {
+    let request = BGAppRefreshTaskRequest(identifier: bgTaskId)
+    request.earliestBeginDate = Date(timeIntervalSinceNow: TimeInterval(max(15, intervalMinutes) * 60))
+    try? BGTaskScheduler.shared.submit(request)
+  }
+
+  @available(iOS 13.0, *)
+  private func handleAppRefresh(task: BGAppRefreshTask) {
+    scheduleBackgroundRefresh(intervalMinutes: 15)
+    let workerEngine = FlutterEngine(name: "oncue_ios_bg_refresh")
+    workerEngine.run(withEntrypoint: "onCueBackgroundCatchupMain")
+    let channel = FlutterMethodChannel(
+      name: "dev.oncue.client/android_catchup_worker",
+      binaryMessenger: workerEngine.binaryMessenger
+    )
+    var finished = false
+    channel.setMethodCallHandler { call, result in
+      if call.method == "complete" {
+        result(nil)
+        if !finished {
+          finished = true
+          workerEngine.destroyContext()
+          task.setTaskCompleted(success: true)
+        }
+      } else {
+        result(FlutterMethodNotImplemented)
+      }
+    }
+    task.expirationHandler = {
+      if !finished {
+        finished = true
+        workerEngine.destroyContext()
+        task.setTaskCompleted(success: false)
+      }
+    }
   }
 }

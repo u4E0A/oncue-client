@@ -142,8 +142,11 @@ class OnCueSseClient {
   OnCueSseClient({
     required this.baseUrl,
     required this._tokenProvider,
+    String? initialLastEventId,
+    this._onLastEventIdChanged,
     Dio? dioOverride,
-  }) : _dio =
+  }) : _lastEventId = initialLastEventId,
+       _dio =
            dioOverride ??
            Dio(
              BaseOptions(
@@ -158,6 +161,7 @@ class OnCueSseClient {
 
   final String baseUrl;
   final TokenProvider _tokenProvider;
+  final void Function(String eventId)? _onLastEventIdChanged;
   final Dio _dio;
 
   final _eventsController = StreamController<OnCueDomainEvent>.broadcast();
@@ -174,6 +178,7 @@ class OnCueSseClient {
 
   bool _disposed = false;
   bool _running = false;
+  int _connectEpoch = 0;
   CancelToken? _cancelToken;
   Timer? _reconnectTimer;
   int _backoffMs = 800;
@@ -190,23 +195,47 @@ class OnCueSseClient {
     if (_disposed || _running) return;
     _running = true;
     _backoffMs = 800;
-    unawaited(_connect());
+    _connectEpoch++;
+    unawaited(_connect(_connectEpoch));
+  }
+
+  /// Forces an immediate reconnect (e.g. on `AppLifecycleState.resumed` or
+  /// network recovery), cancelling any pending backoff timer and replaying
+  /// from [lastEventId].
+  void reconnectNow() {
+    if (_disposed || !_running) return;
+    _reconnectTimer?.cancel();
+    _reconnectTimer = null;
+    final oldToken = _cancelToken;
+    _cancelToken = null;
+    oldToken?.cancel('reconnectNow');
+    _backoffMs = 800;
+    _connectEpoch++;
+    unawaited(_connect(_connectEpoch));
   }
 
   void stop() {
     _running = false;
+    _connectEpoch++;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
-    _cancelToken?.cancel('stopped');
+    final oldToken = _cancelToken;
     _cancelToken = null;
+    oldToken?.cancel('stopped');
     _setState(SseConnectionState.disconnected);
   }
 
-  Future<void> _connect() async {
-    if (_disposed || !_running) return;
+  Future<void> _connect(int epoch) async {
+    if (_disposed || !_running || epoch != _connectEpoch) return;
     final token = await _tokenProvider();
-    if (_disposed || !_running || token == null || token.isEmpty) {
-      _setState(SseConnectionState.disconnected);
+    if (_disposed ||
+        !_running ||
+        epoch != _connectEpoch ||
+        token == null ||
+        token.isEmpty) {
+      if (token == null || token.isEmpty) {
+        _setState(SseConnectionState.disconnected);
+      }
       return;
     }
 
@@ -240,10 +269,11 @@ class OnCueSseClient {
 
       final body = response.data;
       if (body == null) {
-        _scheduleReconnect();
+        if (epoch == _connectEpoch) _scheduleReconnect();
         return;
       }
 
+      if (epoch != _connectEpoch) return;
       _backoffMs = 800;
       _setState(SseConnectionState.connected);
 
@@ -253,9 +283,15 @@ class OnCueSseClient {
           .transform(const SseFrameParser());
 
       await for (final frame in frameStream) {
-        if (_disposed || !_running || cancelToken.isCancelled) break;
+        if (_disposed ||
+            !_running ||
+            epoch != _connectEpoch ||
+            cancelToken.isCancelled) {
+          break;
+        }
         if (frame.id != null && frame.id!.isNotEmpty) {
           _lastEventId = frame.id;
+          _onLastEventIdChanged?.call(frame.id!);
         }
         try {
           final parsed = jsonDecode(frame.data);
@@ -273,18 +309,23 @@ class OnCueSseClient {
         }
       }
 
-      if (!_disposed && _running && !cancelToken.isCancelled) {
+      if (!_disposed &&
+          _running &&
+          epoch == _connectEpoch &&
+          !cancelToken.isCancelled) {
         _scheduleReconnect();
       }
     } on DioException catch (e) {
-      if (CancelToken.isCancel(e)) return;
+      if (CancelToken.isCancel(e) || epoch != _connectEpoch) return;
       if (e.response?.statusCode == 401) {
         stop();
         return;
       }
       _scheduleReconnect();
     } catch (_) {
-      _scheduleReconnect();
+      if (epoch == _connectEpoch) {
+        _scheduleReconnect();
+      }
     }
   }
 
@@ -293,10 +334,11 @@ class OnCueSseClient {
     _setState(SseConnectionState.reconnecting);
     final delayMs = _backoffMs;
     _backoffMs = min(12000, (_backoffMs * 1.8).round());
+    final scheduledEpoch = _connectEpoch;
     _reconnectTimer?.cancel();
     _reconnectTimer = Timer(Duration(milliseconds: delayMs), () {
-      if (!_disposed && _running) {
-        unawaited(_connect());
+      if (!_disposed && _running && scheduledEpoch == _connectEpoch) {
+        unawaited(_connect(scheduledEpoch));
       }
     });
   }

@@ -15,9 +15,15 @@ Cross-platform Flutter client for **OnCue** (iOS, Android, Windows, macOS), desi
 - **Task Detail Inspector**: Inline editing with live `ripple-preview` conflict checks, `If-Match` optimistic locking, all 12 FSM actions gated by `task.permissions`, linked `CanonicalFact` semantic change acknowledgement, binary attachments (upload / safe inline raster preview / download / delete), and audit history.
 - **Canonical Facts**: Search, create, and update (`value_only` silent sync vs `semantic_definition` alert).
 - **Real-Time SSE & Notification Center**: Reconnectable `/api/v1/me/events` stream with `Last-Event-ID` and `: ping` keepalive handling, filterable Notification Center, and click-to-navigate targets.
-- **Offline Read-Only Cache & Local Reminders**: Instance-isolated Drift (SQLite) read-only cache and `flutter_local_notifications` due-soon reminders.
+- **Offline Read-Only Cache & Local Reminders**: Instance-isolated Drift (SQLite) read-only cache and `flutter_local_notifications` due-soon reminders (with immediate ghost-reminder cancellation on task completion/cancellation and exact/inexact alarm fallback).
+- **Commercial Billing Integration (`oncue-billing`, Phase 2)**: Capability-gated plan comparison, quota KPIs, idempotent checkout (`Idempotency-Key`), native SVG QR code matrix rendering (`qr_code_url`) with live countdown & 3s order polling, `oncue://billing/result` deep links, `billing.updated` SSE instant refresh, `403 PLAN_LIMIT_EXCEEDED` / `429 AI_QUOTA_EXCEEDED` upgrade guidance, and `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance flag. Completely hidden on open-source self-hosted instances (`billing_enabled != true`).
+- **Multi-Platform Push & Legal Keep-Alive (Phase 2)**: Persisted SSE `Last-Event-ID`, automatic `AppLifecycleState.resumed` and connectivity-recovery unread catch-up, desktop system tray (`tray_manager` / `window_manager`), opt-in Android Foreground Service (`dataSync`) + WorkManager periodic catch-up + battery/autostart settings shortcuts, iOS `BGAppRefreshTask`, and pluggable `PushTransport` abstraction.
 
-See [docs/architecture.md](docs/architecture.md) for the full architecture and phased roadmap.
+See [docs/architecture.md](docs/architecture.md) and [docs/push-architecture.md](docs/push-architecture.md) for the full architecture, push SPI contract, and phased roadmap.
+
+### Store Compliance Flag (Billing Checkout)
+
+Pass `--dart-define=ENABLE_IN_APP_EXTERNAL_CHECKOUT=true|false` at build time if overriding platform defaults (defaults to `true` on Android/Windows/macOS/Linux and `false` read-only quota mode on iOS App Store builds).
 
 ---
 

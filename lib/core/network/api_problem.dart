@@ -30,6 +30,10 @@ class ApiProblemException implements Exception {
   bool get isHardLockConflict => status == 409 && code == 'HARD_LOCK_CONFLICT';
   bool get isUnauthorized => status == 401;
   bool get isLlmNotConfigured => status == 503 && code == 'LLM_NOT_CONFIGURED';
+  bool get isPlanLimitExceeded =>
+      status == 403 && code == 'PLAN_LIMIT_EXCEEDED';
+  bool get isAiQuotaExceeded => status == 429 && code == 'AI_QUOTA_EXCEEDED';
+  bool get isQuotaOrPlanError => isPlanLimitExceeded || isAiQuotaExceeded;
 
   String get userMessage {
     switch (code) {
@@ -45,6 +49,20 @@ class ApiProblemException implements Exception {
         return detail.isNotEmpty ? detail : '服务器尚未配置 AI 模型服务，请改用结构化创建或联系管理员';
       case 'EMAIL_NOT_VERIFIED':
         return detail.isNotEmpty ? detail : '账号尚未完成邮箱验证，请查收验证邮件后再登录';
+      case 'PLAN_LIMIT_EXCEEDED':
+        return detail.isNotEmpty ? detail : '已达到当前订阅套餐额度上限';
+      case 'AI_QUOTA_EXCEEDED':
+        return detail.isNotEmpty ? detail : '今日 AI 编排额度已用完，请明日再试或升级套餐';
+      case 'BILLING_CONFIG_ERROR':
+        return detail.isNotEmpty ? detail : '支付渠道或计费配置异常，请联系管理员';
+      case 'PAYMENT_CHANNEL_DISABLED':
+        return detail.isNotEmpty ? detail : '当前支付渠道暂未启用，请选择其他支付方式';
+      case 'PAYMENT_GATEWAY_ERROR':
+        return detail.isNotEmpty ? detail : '上游支付网关请求失败，请稍后重试';
+      case 'CURRENCY_MISMATCH':
+        return detail.isNotEmpty ? detail : '当前套餐或支付渠道不支持所选结算币种';
+      case 'BILLING_NOT_FOUND':
+        return detail.isNotEmpty ? detail : '未找到对应的订阅套餐或支付订单';
       default:
         return detail.isNotEmpty ? detail : (title.isNotEmpty ? title : '请求失败 ($status)');
     }
@@ -82,9 +100,7 @@ class ApiProblemException implements Exception {
             ? map['code'].toString()
             : 'HTTP_$status',
         title: map['title']?.toString() ?? '',
-        detail: (map['detail']?.toString() ?? '').isNotEmpty
-            ? map['detail'].toString()
-            : fallbackMessage,
+        detail: map['detail']?.toString() ?? '',
         instance: map['instance']?.toString() ?? '',
         requestId: map['request_id']?.toString() ?? '',
         meta: metaMap,

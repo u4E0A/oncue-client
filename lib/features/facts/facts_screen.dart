@@ -5,6 +5,7 @@ import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../billing/quota_limit_dialog.dart';
 import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
@@ -112,8 +113,13 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                   if (ctx.mounted) Navigator.of(ctx).pop(true);
                 } on ApiProblemException catch (e) {
                   if (ctx.mounted) {
-                    ScaffoldMessenger.of(ctx).showSnackBar(
-                      SnackBar(content: Text(e.userMessage)),
+                    Navigator.of(ctx).pop(false);
+                  }
+                  if (mounted) {
+                    await showApiErrorOrQuotaDialog(
+                      context: context,
+                      ref: ref,
+                      error: e,
                     );
                   }
                 }
@@ -213,8 +219,13 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                     if (ctx.mounted) Navigator.of(ctx).pop(true);
                   } on ApiProblemException catch (e) {
                     if (ctx.mounted) {
-                      ScaffoldMessenger.of(ctx).showSnackBar(
-                        SnackBar(content: Text(e.userMessage)),
+                      Navigator.of(ctx).pop(false);
+                    }
+                    if (mounted) {
+                      await showApiErrorOrQuotaDialog(
+                        context: context,
+                        ref: ref,
+                        error: e,
                       );
                     }
                   }

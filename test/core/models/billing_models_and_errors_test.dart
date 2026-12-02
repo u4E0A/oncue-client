@@ -1,0 +1,238 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:oncue_client/core/config/app_build_flags.dart';
+import 'package:oncue_client/core/models/models.dart';
+import 'package:oncue_client/core/network/api_problem.dart';
+import 'package:oncue_client/core/network/oncue_api_client.dart';
+import 'package:oncue_client/core/network/oncue_http_client.dart';
+import 'package:oncue_client/features/billing/qr_code_widget.dart';
+
+class _FakeHttpClientAdapter implements HttpClientAdapter {
+  _FakeHttpClientAdapter(this.handler);
+
+  final Future<ResponseBody> Function(RequestOptions options) handler;
+  final List<RequestOptions> captured = <RequestOptions>[];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    captured.add(options);
+    return handler(options);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody _jsonBody(Map<String, dynamic> json, {int status = 200}) {
+  return ResponseBody.fromString(
+    jsonEncode(json),
+    status,
+    headers: const <String, List<String>>{
+      Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+    },
+  );
+}
+
+void main() {
+  group('Billing models & helpers', () {
+    test('roundtrips BillingPlansResponse and resolves multi-currency prices', () {
+      final raw = <String, dynamic>{
+        'default_currency': 'CNY',
+        'enabled_currencies': [
+          {'code': 'CNY', 'symbol': '¥', 'name': '人民币', 'minor_unit': 2},
+          {'code': 'USD', 'symbol': '\$', 'name': '美元', 'minor_unit': 2},
+          {'code': 'JPY', 'symbol': '¥', 'name': '日元', 'minor_unit': 0},
+        ],
+        'enforcement_enabled': true,
+        'plans': [
+          {
+            'plan_id': 'pro',
+            'tier': 'pro',
+            'display_name': 'Pro 团队版',
+            'description': '适合高频协作团队',
+            'currency': 'CNY',
+            'monthly_price_cents': 4900,
+            'yearly_price_cents': 49000,
+            'pricing_overrides': {
+              'USD': {'monthly_price_cents': 700, 'yearly_price_cents': 7000},
+            },
+            'features': ['每日 200 次 AI 编排', '50 人工作区'],
+          },
+        ],
+        'channels': [
+          {
+            'channel_id': 'wechat_pay',
+            'display_name': '微信支付',
+            'environment': 'production',
+            'supported_currencies': ['CNY'],
+            'checkout_mode': 'qrcode',
+          },
+          {
+            'channel_id': 'stripe',
+            'display_name': 'Stripe',
+            'environment': 'sandbox',
+            'supported_currencies': ['USD', 'CNY'],
+            'checkout_mode': 'redirect',
+          },
+        ],
+      };
+
+      final res = BillingPlansResponse.fromJson(raw);
+      expect(res.enforcementEnabled, isTrue);
+      expect(res.plans.single.planId, 'pro');
+      expect(res.channels.length, 2);
+
+      final cnyMonth = resolvePlanPriceCents(res.plans.single, 'monthly', 'CNY');
+      expect(cnyMonth.supported, isTrue);
+      expect(cnyMonth.cents, 4900);
+      expect(
+        formatBillingPrice(cnyMonth.cents!, 'CNY', res.enabledCurrencies),
+        '¥49.00',
+      );
+
+      final usdYear = resolvePlanPriceCents(res.plans.single, 'yearly', 'USD');
+      expect(usdYear.supported, isTrue);
+      expect(usdYear.cents, 7000);
+      expect(
+        formatBillingPrice(usdYear.cents!, 'USD', res.enabledCurrencies),
+        '\$70.00',
+      );
+
+      final jpyMissing = resolvePlanPriceCents(res.plans.single, 'monthly', 'JPY');
+      expect(jpyMissing.supported, isFalse);
+      expect(
+        formatBillingPrice(1200, 'JPY', res.enabledCurrencies),
+        '¥1200',
+      );
+    });
+
+    test('ParsedSvgQrMatrix decodes backend inline SVG data URI', () {
+      const svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 29 29" '
+          'width="240" height="240" shape-rendering="crispEdges">'
+          '<rect width="29" height="29" fill="#FFFFFF"/>'
+          '<path d="M4 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1z" fill="#0F172A"/>'
+          '</svg>';
+      final dataUri =
+          'data:image/svg+xml;base64,${base64Encode(utf8.encode(svg))}';
+
+      final parsed = ParsedSvgQrMatrix.tryParseDataUri(dataUri);
+      expect(parsed, isNotNull);
+      expect(parsed!.viewBoxSize, 29);
+      expect(parsed.rects.length, 3);
+      expect(parsed.rects.first, const Rect.fromLTWH(4, 4, 7, 1));
+    });
+  });
+
+  group('Billing error codes & API client', () {
+    test('classifies PLAN_LIMIT_EXCEEDED, AI_QUOTA_EXCEEDED and gateway errors', () {
+      final planErr = ApiProblemException.fromResponseData(
+        status: 403,
+        data: <String, dynamic>{
+          'status': 403,
+          'code': 'PLAN_LIMIT_EXCEEDED',
+          'detail': '当前工作区成员数已达免费档上限（5人）。',
+        },
+      );
+      expect(planErr.isPlanLimitExceeded, isTrue);
+      expect(planErr.isQuotaOrPlanError, isTrue);
+      expect(planErr.userMessage, '当前工作区成员数已达免费档上限（5人）。');
+
+      final aiErr = ApiProblemException.fromResponseData(
+        status: 429,
+        data: <String, dynamic>{
+          'status': 429,
+          'code': 'AI_QUOTA_EXCEEDED',
+          'detail': '',
+        },
+      );
+      expect(aiErr.isAiQuotaExceeded, isTrue);
+      expect(aiErr.isQuotaOrPlanError, isTrue);
+      expect(aiErr.userMessage, contains('AI 编排额度已用完'));
+
+      for (final code in const <String>[
+        'BILLING_CONFIG_ERROR',
+        'PAYMENT_CHANNEL_DISABLED',
+        'PAYMENT_GATEWAY_ERROR',
+        'CURRENCY_MISMATCH',
+        'BILLING_NOT_FOUND',
+      ]) {
+        final err = ApiProblemException(
+          status: 400,
+          code: code,
+          title: code,
+          detail: '',
+        );
+        expect(err.userMessage.isNotEmpty, isTrue);
+        expect(err.userMessage, isNot(equals('请求失败 (400)')));
+      }
+    });
+
+    test('OnCueApiClient.billingCheckout sends explicit Idempotency-Key', () async {
+      final dio = Dio();
+      final adapter = _FakeHttpClientAdapter((opts) async {
+        if (opts.path == '/api/v1/billing/checkout') {
+          return _jsonBody(<String, dynamic>{
+            'order_id': 'ord_123',
+            'session_id': 'sess_123',
+            'channel': 'wechat_pay',
+            'checkout_mode': 'qrcode',
+            'checkout_url': 'weixin://wxpay/bizpayurl?pr=abc',
+            'qr_code_url': 'data:image/svg+xml;base64,abc',
+            'expires_at': DateTime.utc(2026, 12, 3, 12, 0).toIso8601String(),
+          });
+        }
+        return _jsonBody(<String, dynamic>{}, status: 404);
+      });
+      dio.httpClientAdapter = adapter;
+
+      final http = OnCueHttpClient(
+        baseUrl: 'https://oncue.example.com',
+        tokenProvider: () async => 'tok_1',
+        dioOverride: dio,
+      );
+      final api = OnCueApiClient(http);
+
+      final res = await api.billingCheckout(
+        planId: 'pro',
+        billingCycle: 'yearly',
+        paymentChannel: 'wechat_pay',
+        currency: 'CNY',
+        idempotencyKey: 'idem_fixed_key_1',
+      );
+      expect(res.orderId, 'ord_123');
+      expect(res.checkoutMode, 'qrcode');
+      expect(adapter.captured.single.headers['Idempotency-Key'], 'idem_fixed_key_1');
+      expect(adapter.captured.single.headers['Authorization'], 'Bearer tok_1');
+    });
+
+    test('AppBuildFlags defaults external checkout on Android/desktop and read-only on iOS', () {
+      expect(
+        AppBuildFlags.isInAppExternalCheckoutEnabled(
+          platformOverride: TargetPlatform.android,
+        ),
+        isTrue,
+      );
+      expect(
+        AppBuildFlags.isInAppExternalCheckoutEnabled(
+          platformOverride: TargetPlatform.windows,
+        ),
+        isTrue,
+      );
+      expect(
+        AppBuildFlags.isInAppExternalCheckoutEnabled(
+          platformOverride: TargetPlatform.iOS,
+        ),
+        isFalse,
+      );
+    });
+  });
+}

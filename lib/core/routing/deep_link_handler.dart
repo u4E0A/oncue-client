@@ -1,0 +1,102 @@
+import 'dart:async';
+
+import 'package:app_links/app_links.dart';
+
+import '../config/app_build_flags.dart';
+
+sealed class ParsedDeepLink {
+  const ParsedDeepLink();
+}
+
+final class BillingResultDeepLink extends ParsedDeepLink {
+  const BillingResultDeepLink({this.orderId, this.result});
+
+  final String? orderId;
+  final String? result;
+}
+
+final class RouteDeepLink extends ParsedDeepLink {
+  const RouteDeepLink(this.routePath);
+
+  final String routePath;
+}
+
+ParsedDeepLink? parseOnCueDeepLink(Uri uri) {
+  if (uri.scheme.toLowerCase() != AppBuildFlags.deepLinkScheme) {
+    return null;
+  }
+  final host = uri.host.toLowerCase();
+  if (host == AppBuildFlags.billingDeepLinkHost) {
+    final orderId =
+        uri.queryParameters['order_id'] ?? uri.queryParameters['billing_order'];
+    final result =
+        uri.queryParameters['result'] ?? uri.queryParameters['billing_result'];
+    return BillingResultDeepLink(
+      orderId: orderId?.trim().isEmpty == true ? null : orderId?.trim(),
+      result: result?.trim().isEmpty == true ? null : result?.trim(),
+    );
+  }
+  if (host == 'tasks' && uri.pathSegments.isNotEmpty) {
+    return RouteDeepLink('/tasks/${uri.pathSegments.first}');
+  }
+  if (host == 'inbox' ||
+      host == 'facts' ||
+      host == 'notifications' ||
+      host == 'schedule' ||
+      host == 'settings') {
+    return RouteDeepLink('/$host');
+  }
+  return null;
+}
+
+abstract class DeepLinkSource {
+  Future<Uri?> getInitialLink();
+  Stream<Uri> get uriLinkStream;
+}
+
+class AppLinksDeepLinkSource implements DeepLinkSource {
+  AppLinksDeepLinkSource([AppLinks? appLinks])
+    : _appLinks = appLinks ?? AppLinks();
+
+  final AppLinks _appLinks;
+
+  @override
+  Future<Uri?> getInitialLink() => _appLinks.getInitialLink();
+
+  @override
+  Stream<Uri> get uriLinkStream => _appLinks.uriLinkStream;
+}
+
+/// Listens for cold-start and foreground incoming `oncue://` URIs and forwards
+/// parsed intents to the billing / navigation callbacks.
+class DeepLinkHandler {
+  DeepLinkHandler({DeepLinkSource? source})
+    : _source = source ?? AppLinksDeepLinkSource();
+
+  final DeepLinkSource _source;
+  StreamSubscription<Uri>? _sub;
+
+  Future<void> start(void Function(ParsedDeepLink link) onLink) async {
+    try {
+      final initial = await _source.getInitialLink();
+      if (initial != null) {
+        final parsed = parseOnCueDeepLink(initial);
+        if (parsed != null) onLink(parsed);
+      }
+    } catch (_) {}
+
+    await _sub?.cancel();
+    _sub = _source.uriLinkStream.listen(
+      (uri) {
+        final parsed = parseOnCueDeepLink(uri);
+        if (parsed != null) onLink(parsed);
+      },
+      onError: (_) {},
+    );
+  }
+
+  Future<void> dispose() async {
+    await _sub?.cancel();
+    _sub = null;
+  }
+}

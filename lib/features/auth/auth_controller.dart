@@ -258,9 +258,13 @@ class AuthController extends Notifier<AuthState> {
       } catch (_) {}
     }
     await ref.read(reminderServiceProvider).cancelAll();
+    await ref.read(androidKeepAliveServiceProvider).stopForegroundSync();
+    await ref.read(androidKeepAliveServiceProvider).cancelPeriodicCatchup();
+    await ref.read(iosBackgroundServiceProvider).cancelRefresh();
     if (active != null) {
       await ref.read(tokenStoreProvider).deleteToken(active.id);
       await ref.read(instanceRegistryStoreProvider).clearCachedUser(active.id);
+      await ref.read(instanceRegistryStoreProvider).clearLastEventId(active.id);
       await ref.read(appDatabaseProvider).clearInstance(active.id);
     }
     state = AuthState.unauthenticated(capabilities: state.capabilities);
@@ -272,8 +276,12 @@ class AuthController extends Notifier<AuthState> {
     if (active != null) {
       await ref.read(tokenStoreProvider).deleteToken(active.id);
       await ref.read(instanceRegistryStoreProvider).clearCachedUser(active.id);
+      await ref.read(instanceRegistryStoreProvider).clearLastEventId(active.id);
     }
     await ref.read(reminderServiceProvider).cancelAll();
+    await ref.read(androidKeepAliveServiceProvider).stopForegroundSync();
+    await ref.read(androidKeepAliveServiceProvider).cancelPeriodicCatchup();
+    await ref.read(iosBackgroundServiceProvider).cancelRefresh();
     state = AuthState.unauthenticated(
       capabilities: state.capabilities,
       errorMessage: '登录会话已失效，请重新登录',

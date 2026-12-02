@@ -10,8 +10,8 @@
 | ----- | -------------------- | ------ |
 | **Phase 0: Foundation** | Independent Git repo, isolated `.pub-cache` / `.gradle-home`, Light/Dark Slate + `#0E7490` design tokens (`CueMark`, tabular numerals), Freezed + `json_serializable` DTOs, Dio client with RFC 7807 + `If-Match` + `Idempotency-Key` + S3-redirect-safe download, slash-preserving `scope_id` encoder, custom SSE parser (`Last-Event-ID`, `: ping`), `FlutterSecureStorage` per-instance tokens, Drift SQLite instance-scoped offline cache, `flutter_local_notifications` due reminders, responsive GoRouter shell. | **Implemented** |
 | **Phase 1: Core Closed-Loop MVP** | Multi-instance discovery (`GET /api/v1/capabilities`), Login / Register / Invite preview (`GET /api/v1/invites/{code}`) / Email verification, My Schedule (Timeline + 7-Day Week View + Status Board) + Deterministic Quick Create, Pending Inbox (negotiations, direct declines, conflicts, pending confirm, cancelled notices, slot requests, cross-team rebalances), Task Detail Inspector (12 FSM actions, `task.permissions` gating, 5s `undo_complete` SnackBar, live ripple preview, linked fact semantic ack, binary attachments upload/preview/download/delete, audit trail), CanonicalFacts (`value_only` silent propagation vs `semantic_definition` change alerts), Notification Center, Settings (sessions, preferences, `due_soon_minutes`, theme, server switcher), unit/Drift/SSE/widget test suite. | **Implemented** |
-| **Phase 2: Advanced Collaboration & AI** | Week-grid drag-and-drop move/resize with debounced ripple preview, natural-language task bargaining dialog (`/tasks/{id}/negotiations/parse`) + two-tier recommendations (`/scopes/{id}/suggestions`, `/tasks/{id}/negotiations/suggestions`, and on-demand `/ai`), AI Ingest & Planner draft review (`/scopes/{id}/ingest` -> `/runs/{id}/resume` + `/parsers/upload`), BYOK LLM configuration (`/me/llm-config*`), `.ics` subscription & external calendar sync (`/me/calendar.ics`, `/me/external-blocks/sync`), workspace governance & member/shadow invite management. | Planned |
-| **Phase 3: Release Hardening & CI** | iOS / macOS CI signing builds, Windows desktop packaging, deep links (`/?invite=`, `/verify-email`), accessibility & performance profiling. | Planned |
+| **Phase 2: Billing & Multi-Platform Push** | **Commercial Billing (`oncue-billing`)**: capability-gated visibility (`commercial.billing_enabled == true` required; hidden cleanly on open-source servers), `GET /api/v1/billing/{plans,me,orders}`, idempotent `POST /api/v1/billing/checkout` (`Idempotency-Key`), native SVG QR code matrix renderer (`qr_code_url`) + countdown + 3s order polling, external checkout + `oncue://billing/result` deep link, SSE `billing.updated` live refresh, `403 PLAN_LIMIT_EXCEEDED` / `429 AI_QUOTA_EXCEEDED` dialog, and `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance flag.<br>**Multi-Platform Push & Legal Keep-Alive**: SSE persisted `Last-Event-ID` + `reconnectNow()` on `AppLifecycleState.resumed` / connectivity recovery + `unread_only=true` catch-up, instant notification dedupe & route deep links, exact/inexact Android alarm fallback + immediate ghost-reminder cancellation, desktop system tray + minimize-to-tray + autostart, opt-in Android `OnCueSyncForegroundService` (`dataSync`) + WorkManager `OnCueCatchupWorker` + OEM/battery shortcuts, iOS `BGAppRefreshTask`, and pluggable `PushTransport` contract. | **Implemented** |
+| **Phase 3: Advanced Collaboration & Release CI** | Week-grid drag-and-drop move/resize with debounced ripple preview, natural-language task bargaining dialog (`/tasks/{id}/negotiations/parse`) + two-tier recommendations (`/scopes/{id}/suggestions`, `/tasks/{id}/negotiations/suggestions`, and on-demand `/ai`), AI Ingest & Planner draft review (`/scopes/{id}/ingest` -> `/runs/{id}/resume` + `/parsers/upload`), BYOK LLM configuration (`/me/llm-config*`), `.ics` subscription & external calendar sync (`/me/calendar.ics`, `/me/external-blocks/sync`), workspace governance, iOS/macOS signing & Windows C++ packaging CI. | Planned |
 
 ---
 
@@ -19,27 +19,36 @@
 
 ```text
 lib/
-├── app.dart                         # ProviderScope + MaterialApp.router + OnCue Light/Dark themes
-├── main.dart                        # Entrypoint initializing SharedPreferences, TimeZone & Reminders
+├── app.dart                         # ProviderScope + WidgetsBindingObserver lifecycle + MaterialApp.router
+├── main.dart                        # Entrypoint initializing Prefs, Reminders, DesktopTray, DeepLinks & BG entrypoint
 ├── core/
 │   ├── config/
+│   │   ├── app_build_flags.dart     # ENABLE_IN_APP_EXTERNAL_CHECKOUT & `oncue://` deep link constants
 │   │   ├── scope_path.dart          # encodeScopeIdPath() preserving `/` in `personal/{user_id}`
 │   │   └── server_instance.dart     # ServerInstance model + normalizeServerUrl()
-│   ├── models/                      # Freezed + json_serializable DTOs matching schemas.py & types.ts
+│   ├── models/                      # Freezed + json_serializable DTOs (core + oncue-billing)
 │   ├── network/
-│   │   ├── api_problem.dart         # RFC 7807 application/problem+json parser & localized messages
+│   │   ├── api_problem.dart         # RFC 7807 parser incl. PLAN_LIMIT_EXCEEDED, AI_QUOTA_EXCEEDED & billing codes
 │   │   ├── oncue_http_client.dart   # Dio wrapper: Bearer auth, If-Match, Idempotency-Key, S3-safe 302
-│   │   ├── oncue_api_client.dart    # Typed REST client covering OnCue /api/v1/*
-│   │   └── sse_client.dart          # SseFrameParser + reconnectable /api/v1/me/events stream
+│   │   ├── oncue_api_client.dart    # Typed REST client covering /api/v1/* & /api/v1/billing/*
+│   │   └── sse_client.dart          # SseFrameParser + persisted Last-Event-ID + reconnectNow()
 │   ├── notifications/
-│   │   └── local_reminder_service.dart # Pure schedule planner + flutter_local_notifications sync
+│   │   └── local_reminder_service.dart # Exact/inexact reminders, instant alerts & zero-ghost cancellation
+│   ├── platform/
+│   │   └── background_keepalive_service.dart # Desktop Tray, Android Foreground/WorkManager & iOS BGAppRefresh
 │   ├── providers/
-│   │   └── core_providers.dart      # Riverpod 2.x DI for stores, DB, HTTP, SSE, theme, registry
+│   │   └── core_providers.dart      # Riverpod 2.x DI for stores, DB, HTTP, SSE, tray, connectivity, deep links
+│   ├── push/
+│   │   └── push_transport.dart      # Pluggable PushTransport SPI + LocalOnlyPushTransport default
+│   ├── realtime/
+│   │   ├── background_catchup.dart  # Shared unread catch-up & background isolate entrypoint
+│   │   └── realtime_coordinator.dart # Lifecycle/connectivity catch-up & SSE billing/notification/task sync
 │   ├── routing/
-│   │   └── app_router.dart          # GoRouter with auth/instance guards & shell branches
+│   │   ├── app_router.dart          # GoRouter with auth, instance & billing_enabled route guards
+│   │   └── deep_link_handler.dart   # `oncue://` URI listener via app_links
 │   ├── storage/
 │   │   ├── app_database.dart        # Drift SQLite instance-scoped offline read-only cache
-│   │   ├── instance_registry_store.dart # Multi-instance list, active ID & ThemeMode persistence
+│   │   ├── instance_registry_store.dart # Multi-instance list, Last-Event-ID, seen notifs & keep-alive prefs
 │   │   └── secure_token_store.dart  # Per-instance Bearer session tokens via FlutterSecureStorage
 │   ├── theme/
 │   │   ├── cue_mark.dart            # CustomPainter brand glyph matching Web CueMark.tsx
@@ -49,15 +58,16 @@ lib/
 │       └── text_width.dart          # 30-visual-unit CJK/ASCII title width rule
 └── features/
     ├── auth/                        # AuthController + Login/Register/Invite/Verify screen
+    ├── billing/                     # BillingScreen, native SVG QR painter, countdown, 3s polling & quota dialog
     ├── facts/                       # CanonicalFact search, create, value_only/semantic_definition edit
     ├── inbox/                       # Pending confirm, conflicts, declines/negotiations, rebalances, slots
     ├── instances/                   # Server URL probe (/api/v1/capabilities) & multi-instance switcher
     ├── notifications/               # Notification Center filters, mark read & deep-link navigation
     ├── schedule/                    # Timeline, 7-day Week Grid, Status Board, Quick Create sheet
-    ├── settings/                    # Profile/sessions, work/reminder preferences, theme, server switch
+    ├── settings/                    # Billing entry (gated), push & keep-alive controls, sessions, prefs, theme
     ├── shell/                       # Responsive AppShell (<720dp bottom nav / >=720dp rail sidebar)
     ├── task_detail/                 # Inspector: inline edits, 12 FSM actions, ripple, attachments, facts
-    └── workspace/                   # CachedData<T> Riverpod state + SSE live invalidation
+    └── workspace/                   # CachedData<T> Riverpod state + SSE live invalidation & quota error handling
 ```
 
 ---

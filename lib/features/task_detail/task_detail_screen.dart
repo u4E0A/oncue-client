@@ -11,6 +11,7 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/text_width.dart';
 import '../auth/auth_controller.dart';
+import '../billing/quota_limit_dialog.dart';
 import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
@@ -199,9 +200,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         ref.invalidate(taskDetailProvider(task.taskId));
       }
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.userMessage)),
-        );
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -230,9 +229,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       );
     } on ApiProblemException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.userMessage)),
-        );
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     } finally {
       if (mounted) setState(() => _uploadingAttachment = false);

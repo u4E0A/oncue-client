@@ -7,6 +7,7 @@ import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/text_width.dart';
+import '../billing/quota_limit_dialog.dart';
 import '../workspace/workspace_providers.dart';
 
 class QuickCreateTaskSheet extends ConsumerStatefulWidget {
@@ -139,7 +140,11 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
       Navigator.of(context).pop(true);
     } on ApiProblemException catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = e.userMessage);
+      if (e.isQuotaOrPlanError) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      } else {
+        setState(() => _errorText = e.userMessage);
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }

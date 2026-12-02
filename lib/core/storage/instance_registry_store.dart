@@ -16,8 +16,17 @@ class InstanceRegistryStore {
   static const _instancesKey = 'oncue_server_instances_v1';
   static const _activeIdKey = 'oncue_active_instance_id_v1';
   static const _themeModeKey = 'oncue_theme_mode_v1';
+  static const _androidForegroundSyncKey = 'oncue_android_fg_sync_v1';
+  static const _androidPeriodicCatchupKey = 'oncue_android_catchup_v1';
+  static const _desktopMinimizeToTrayKey = 'oncue_desktop_min_to_tray_v1';
+  static const _desktopAutostartKey = 'oncue_desktop_autostart_v1';
+
   static String _cachedUserKey(String instanceId) =>
       'oncue_cached_user_$instanceId';
+  static String _lastEventIdKey(String instanceId) =>
+      'oncue_last_event_id_$instanceId';
+  static String _seenNotifIdsKey(String instanceId) =>
+      'oncue_seen_notif_ids_$instanceId';
 
   List<ServerInstance> loadInstances() {
     final raw = _prefs.getString(_instancesKey);
@@ -78,4 +87,62 @@ class InstanceRegistryStore {
   Future<void> clearCachedUser(String instanceId) {
     return _prefs.remove(_cachedUserKey(instanceId));
   }
+
+  String? loadLastEventId(String instanceId) {
+    final val = _prefs.getString(_lastEventIdKey(instanceId));
+    return (val == null || val.isEmpty) ? null : val;
+  }
+
+  Future<void> saveLastEventId(String instanceId, String? eventId) {
+    if (eventId == null || eventId.isEmpty) {
+      return _prefs.remove(_lastEventIdKey(instanceId));
+    }
+    return _prefs.setString(_lastEventIdKey(instanceId), eventId);
+  }
+
+  Future<void> clearLastEventId(String instanceId) {
+    return _prefs.remove(_lastEventIdKey(instanceId));
+  }
+
+  Set<String> loadSeenNotifIds(String instanceId) {
+    final list = _prefs.getStringList(_seenNotifIdsKey(instanceId));
+    if (list == null) return <String>{};
+    return list.where((e) => e.isNotEmpty).toSet();
+  }
+
+  Future<void> saveSeenNotifIds(String instanceId, Iterable<String> ids) {
+    final list = ids.where((e) => e.isNotEmpty).toList();
+    final capped = list.length > 200
+        ? list.sublist(list.length - 200)
+        : list;
+    return _prefs.setStringList(_seenNotifIdsKey(instanceId), capped);
+  }
+
+  Future<void> clearSeenNotifIds(String instanceId) {
+    return _prefs.remove(_seenNotifIdsKey(instanceId));
+  }
+
+  bool loadAndroidForegroundSyncEnabled() =>
+      _prefs.getBool(_androidForegroundSyncKey) ?? false;
+
+  Future<void> saveAndroidForegroundSyncEnabled(bool enabled) =>
+      _prefs.setBool(_androidForegroundSyncKey, enabled);
+
+  bool loadAndroidPeriodicCatchupEnabled() =>
+      _prefs.getBool(_androidPeriodicCatchupKey) ?? true;
+
+  Future<void> saveAndroidPeriodicCatchupEnabled(bool enabled) =>
+      _prefs.setBool(_androidPeriodicCatchupKey, enabled);
+
+  bool loadDesktopMinimizeToTray() =>
+      _prefs.getBool(_desktopMinimizeToTrayKey) ?? true;
+
+  Future<void> saveDesktopMinimizeToTray(bool enabled) =>
+      _prefs.setBool(_desktopMinimizeToTrayKey, enabled);
+
+  bool loadDesktopAutostartEnabled() =>
+      _prefs.getBool(_desktopAutostartKey) ?? false;
+
+  Future<void> saveDesktopAutostartEnabled(bool enabled) =>
+      _prefs.setBool(_desktopAutostartKey, enabled);
 }

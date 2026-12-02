@@ -1,13 +1,19 @@
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
+import '../../core/network/sse_client.dart';
 import '../../core/providers/core_providers.dart';
+import '../../core/push/push_transport.dart';
+import '../../core/realtime/realtime_coordinator.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../auth/auth_controller.dart';
+import '../billing/billing_providers.dart';
+import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
 final sessionsProvider = FutureProvider<List<AuthSessionInfo>>((ref) async {
@@ -26,6 +32,63 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _savingPrefs = false;
+  bool _syncingUnread = false;
+  bool _androidFgSync = false;
+  bool _androidWorkManager = true;
+  bool _desktopMinToTray = true;
+  bool _desktopAutostart = false;
+  bool _ignoringBatteryOpt = false;
+  bool _exactAlarmAllowed = true;
+
+  @override
+  void initState() {
+    super.initState();
+    final store = ref.read(instanceRegistryStoreProvider);
+    _androidFgSync = store.loadAndroidForegroundSyncEnabled();
+    _androidWorkManager = store.loadAndroidPeriodicCatchupEnabled();
+    _desktopMinToTray = store.loadDesktopMinimizeToTray();
+    _desktopAutostart = store.loadDesktopAutostartEnabled();
+    Future.microtask(_loadPlatformStatus);
+  }
+
+  Future<void> _loadPlatformStatus() async {
+    final android = ref.read(androidKeepAliveServiceProvider);
+    final reminders = ref.read(reminderServiceProvider);
+    final exact = await reminders.canScheduleExactAlarms();
+    var battery = false;
+    var fgRunning = _androidFgSync;
+    if (android.isSupported) {
+      final st = await android.loadStatus();
+      battery = st.ignoringBatteryOptimizations;
+      fgRunning = st.foregroundSyncRunning || _androidFgSync;
+    }
+    if (!mounted) return;
+    setState(() {
+      _exactAlarmAllowed = exact;
+      _ignoringBatteryOpt = battery;
+      _androidFgSync = fgRunning;
+    });
+  }
+
+  Future<void> _catchUpNow() async {
+    setState(() => _syncingUnread = true);
+    try {
+      final alerted = await ref
+          .read(realtimeCoordinatorProvider)
+          .catchUpUnread();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              alerted > 0 ? '已补拉并同步 $alerted 条未读通知' : '未读消息已全部同步，暂无漏收提醒',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _syncingUnread = false);
+    }
+  }
 
   Future<void> _updateDueSoon(int minutes) async {
     final api = ref.read(apiClientProvider);
@@ -71,6 +134,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
     final themeMode = ref.watch(themeModeProvider);
     final sessionsAsync = ref.watch(sessionsProvider);
+    final billingEnabled = ref.watch(isBillingEnabledProvider);
+    final externalCheckoutEnabled = ref.watch(
+      inAppExternalCheckoutEnabledProvider,
+    );
+    final sseState =
+        ref.watch(sseConnectionStateProvider).valueOrNull ??
+        SseConnectionState.disconnected;
+    final lastCatchup = ref.watch(lastCatchupSyncAtProvider);
+    final androidKeepAlive = ref.watch(androidKeepAliveServiceProvider);
+    final desktopTray = ref.watch(desktopTrayServiceProvider);
+    final pushSupported = PushTransport.serverSupportsPushDevices(
+      auth.capabilities,
+    );
     final dueSoon = user?.preferences.dueSoonMinutes ?? 120;
 
     return ListView(
@@ -140,6 +216,251 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               ),
             ),
           ),
+        if (billingEnabled) ...[
+          const SizedBox(height: 12),
+          Card(
+            key: const ValueKey('settings-billing-entry'),
+            child: ListTile(
+              leading: CircleAvatar(
+                radius: 18,
+                backgroundColor: c.brandSoft,
+                child: Icon(
+                  Icons.workspace_premium_outlined,
+                  size: 18,
+                  color: c.brand,
+                ),
+              ),
+              title: Text(
+                externalCheckoutEnabled ? '套餐与账单' : '当前订阅与配额',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: c.ink,
+                ),
+              ),
+              subtitle: Text(
+                externalCheckoutEnabled
+                    ? '当前档位：${(user?.planTier ?? 'free').toUpperCase()} · 查看额度、升级或查看历史订单'
+                    : '当前档位：${(user?.planTier ?? 'free').toUpperCase()} · 查看实时配额与套餐信息',
+                style: TextStyle(fontSize: 12, color: c.inkMuted),
+              ),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => context.push('/billing'),
+            ),
+          ),
+        ],
+        const SizedBox(height: 12),
+        Card(
+          key: const ValueKey('settings-push-keepalive-card'),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        '消息推送与后台保活',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: c.ink,
+                        ),
+                      ),
+                    ),
+                    SseStatusPill(state: sseState),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  lastCatchup != null
+                      ? '上次未读补偿同步：${formatShortDateTime(lastCatchup)}'
+                      : '切回前台或恢复网络时自动按 Last-Event-ID 续接并补拉未读通知',
+                  style: TextStyle(fontSize: 11, color: c.inkMuted),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const ValueKey('settings-catchup-now-btn'),
+                  onPressed: (_syncingUnread || auth.isOfflineSession)
+                      ? null
+                      : _catchUpNow,
+                  icon: const Icon(Icons.sync, size: 16),
+                  label: Text(_syncingUnread ? '同步中…' : '立即同步未读消息'),
+                ),
+                if (androidKeepAlive.isSupported) ...[
+                  const Divider(height: 20),
+                  SwitchListTile(
+                    key: const ValueKey('android-fg-sync-switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      '实时连接保活服务',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '开启 Android 合法前台服务（状态栏展示透明常驻通知，及时送达日程更新）',
+                      style: TextStyle(fontSize: 11, color: c.inkMuted),
+                    ),
+                    value: _androidFgSync,
+                    onChanged: (val) async {
+                      setState(() => _androidFgSync = val);
+                      await ref
+                          .read(instanceRegistryStoreProvider)
+                          .saveAndroidForegroundSyncEnabled(val);
+                      if (val) {
+                        await androidKeepAlive.startForegroundSync();
+                      } else {
+                        await androidKeepAlive.stopForegroundSync();
+                      }
+                    },
+                  ),
+                  SwitchListTile(
+                    key: const ValueKey('android-workmanager-switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      '后台定期补拉未读通知（WorkManager）',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '应用退至后台时每隔 15 分钟在联网条件下检查一次漏收提醒',
+                      style: TextStyle(fontSize: 11, color: c.inkMuted),
+                    ),
+                    value: _androidWorkManager,
+                    onChanged: (val) async {
+                      setState(() => _androidWorkManager = val);
+                      await ref
+                          .read(instanceRegistryStoreProvider)
+                          .saveAndroidPeriodicCatchupEnabled(val);
+                      if (val) {
+                        await androidKeepAlive.schedulePeriodicCatchup();
+                      } else {
+                        await androidKeepAlive.cancelPeriodicCatchup();
+                      }
+                    },
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await androidKeepAlive
+                              .openBatteryOptimizationSettings();
+                          await _loadPlatformStatus();
+                        },
+                        icon: Icon(
+                          _ignoringBatteryOpt
+                              ? Icons.battery_saver
+                              : Icons.battery_alert_outlined,
+                          size: 15,
+                        ),
+                        label: Text(
+                          _ignoringBatteryOpt ? '已忽略电池优化' : '忽略电池优化',
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: androidKeepAlive.openAutostartSettings,
+                        icon: const Icon(Icons.bolt_outlined, size: 15),
+                        label: const Text('自启动权限'),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          await ref
+                              .read(reminderServiceProvider)
+                              .requestExactAlarmPermission();
+                          await _loadPlatformStatus();
+                        },
+                        icon: Icon(
+                          _exactAlarmAllowed
+                              ? Icons.alarm_on_outlined
+                              : Icons.alarm_add_outlined,
+                          size: 15,
+                        ),
+                        label: Text(
+                          _exactAlarmAllowed ? '精确闹钟已允许' : '授权精确闹钟',
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: androidKeepAlive.openAppNotificationSettings,
+                        icon: const Icon(
+                          Icons.notifications_active_outlined,
+                          size: 15,
+                        ),
+                        label: const Text('系统通知设置'),
+                      ),
+                    ],
+                  ),
+                ],
+                if (desktopTray.isSupportedPlatform) ...[
+                  const Divider(height: 20),
+                  SwitchListTile(
+                    key: const ValueKey('desktop-tray-switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      '关闭主窗口时最小化到系统托盘',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '关闭窗口后继续在托盘维持轻量 SSE 连接并接收系统桌面通知',
+                      style: TextStyle(fontSize: 11, color: c.inkMuted),
+                    ),
+                    value: _desktopMinToTray,
+                    onChanged: (val) async {
+                      setState(() => _desktopMinToTray = val);
+                      await ref
+                          .read(instanceRegistryStoreProvider)
+                          .saveDesktopMinimizeToTray(val);
+                      desktopTray.setMinimizeToTray(val);
+                    },
+                  ),
+                  SwitchListTile(
+                    key: const ValueKey('desktop-autostart-switch'),
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text(
+                      '开机自动启动',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    value: _desktopAutostart,
+                    onChanged: (val) async {
+                      setState(() => _desktopAutostart = val);
+                      await ref
+                          .read(instanceRegistryStoreProvider)
+                          .saveDesktopAutostartEnabled(val);
+                      await desktopTray.setAutostartEnabled(val);
+                    },
+                  ),
+                ],
+                if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
+                  const Divider(height: 20),
+                  Text(
+                    'iOS 系统策略：应用切入后台后不强制保持 SSE 长连接，改用本地准点日程通知（UNUserNotificationCenter）+ BGAppRefreshTask 定期后台刷新（dev.oncue.client.refresh）。',
+                    style: TextStyle(fontSize: 11, color: c.inkSec),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                Text(
+                  pushSupported
+                      ? '当前服务器已启用远程推送扩展契约（push_devices），已就绪 PushTransport 对接。'
+                      : '推送通道：本地 SSE + 系统定时提醒（服务端未启用第三方 APNs/FCM 插件，可按需通过 oncue.hooks.domain 扩展）。',
+                  style: TextStyle(fontSize: 11, color: c.inkMuted),
+                ),
+              ],
+            ),
+          ),
+        ),
         const SizedBox(height: 12),
         Card(
           child: Padding(

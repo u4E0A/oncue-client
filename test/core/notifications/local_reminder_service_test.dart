@@ -4,8 +4,11 @@ import 'package:oncue_client/core/notifications/local_reminder_service.dart';
 
 class _FakeNotificationDriver implements NotificationDriver {
   final List<PlannedReminder> scheduled = [];
+  final List<({int id, String title, String body, String? payload})> instant =
+      [];
   final List<int> cancelled = [];
   bool clearedAll = false;
+  bool exactAllowed = true;
 
   @override
   Future<void> initialize({void Function(String? payload)? onSelect}) async {}
@@ -13,6 +16,16 @@ class _FakeNotificationDriver implements NotificationDriver {
   @override
   Future<void> schedule(PlannedReminder item) async {
     scheduled.add(item);
+  }
+
+  @override
+  Future<void> showInstant({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    instant.add((id: id, title: title, body: body, payload: payload));
   }
 
   @override
@@ -24,6 +37,14 @@ class _FakeNotificationDriver implements NotificationDriver {
   Future<void> cancelAll() async {
     clearedAll = true;
     scheduled.clear();
+  }
+
+  @override
+  Future<bool> canScheduleExactAlarms() async => exactAllowed;
+
+  @override
+  Future<void> requestExactAlarmPermission() async {
+    exactAllowed = true;
   }
 }
 

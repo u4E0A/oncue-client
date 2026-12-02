@@ -1,16 +1,21 @@
 import 'dart:async';
 
+import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../config/app_build_flags.dart';
 import '../config/server_instance.dart';
 import '../models/models.dart';
 import '../network/oncue_api_client.dart';
 import '../network/oncue_http_client.dart';
 import '../network/sse_client.dart';
 import '../notifications/local_reminder_service.dart';
+import '../platform/background_keepalive_service.dart';
+import '../push/push_transport.dart';
+import '../routing/deep_link_handler.dart';
 import '../storage/app_database.dart';
 import '../storage/instance_registry_store.dart';
 import '../storage/secure_token_store.dart';
@@ -31,8 +36,40 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 });
 
 final reminderServiceProvider = Provider<ReminderService>(
-  (ref) => LocalReminderService(),
+  (ref) => LocalReminderService(prefs: ref.watch(sharedPreferencesProvider)),
 );
+
+final inAppExternalCheckoutEnabledProvider = Provider<bool>(
+  (ref) => AppBuildFlags.isInAppExternalCheckoutEnabled(),
+);
+
+final androidKeepAliveServiceProvider = Provider<AndroidKeepAliveService>(
+  (ref) => AndroidKeepAliveService(),
+);
+
+final iosBackgroundServiceProvider = Provider<IosBackgroundService>(
+  (ref) => IosBackgroundService(),
+);
+
+final desktopTrayServiceProvider = Provider<DesktopTrayService>((ref) {
+  final service = DesktopTrayService();
+  ref.onDispose(() => unawaited(service.dispose()));
+  return service;
+});
+
+final pushTransportProvider = Provider<PushTransport>(
+  (ref) => const LocalOnlyPushTransport(),
+);
+
+final connectivityStreamProvider = StreamProvider<List<ConnectivityResult>>(
+  (ref) => Connectivity().onConnectivityChanged,
+);
+
+final deepLinkHandlerProvider = Provider<DeepLinkHandler>((ref) {
+  final handler = DeepLinkHandler();
+  ref.onDispose(() => unawaited(handler.dispose()));
+  return handler;
+});
 
 final instanceRegistryStoreProvider = Provider<InstanceRegistryStore>(
   (ref) => InstanceRegistryStore(ref.watch(sharedPreferencesProvider)),
@@ -177,6 +214,8 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
     await store.saveActiveInstanceId(nextActive);
     await ref.read(tokenStoreProvider).deleteToken(id);
     await ref.read(instanceRegistryStoreProvider).clearCachedUser(id);
+    await ref.read(instanceRegistryStoreProvider).clearLastEventId(id);
+    await ref.read(instanceRegistryStoreProvider).clearSeenNotifIds(id);
     await ref.read(appDatabaseProvider).clearInstance(id);
   }
 }
@@ -237,9 +276,14 @@ final sseClientProvider = Provider<OnCueSseClient?>((ref) {
   );
   if (active == null) return null;
   final tokenStore = ref.watch(tokenStoreProvider);
+  final registryStore = ref.watch(instanceRegistryStoreProvider);
   final client = OnCueSseClient(
     baseUrl: active.baseUrl,
     tokenProvider: () => tokenStore.readToken(active.id),
+    initialLastEventId: registryStore.loadLastEventId(active.id),
+    onLastEventIdChanged: (id) {
+      unawaited(registryStore.saveLastEventId(active.id, id));
+    },
   );
   ref.onDispose(client.dispose);
   return client;

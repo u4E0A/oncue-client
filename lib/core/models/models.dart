@@ -1,4 +1,5 @@
 export 'auth_models.dart';
+export 'billing_models.dart';
 export 'capabilities_models.dart';
 export 'event_models.dart';
 export 'fact_models.dart';

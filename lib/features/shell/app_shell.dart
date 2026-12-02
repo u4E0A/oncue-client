@@ -8,6 +8,7 @@ import '../../core/providers/core_providers.dart';
 import '../../core/theme/cue_mark.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../auth/auth_controller.dart';
+import '../billing/billing_providers.dart';
 import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
@@ -30,6 +31,17 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     ref.watch(realtimeSyncProvider);
+    ref.listen<String?>(billingUpdateBannerProvider, (_, next) {
+      if (next == null || next.isEmpty) return;
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(next)),
+        );
+      }
+      Future.microtask(
+        () => ref.read(billingUpdateBannerProvider.notifier).state = null,
+      );
+    });
 
     final c = context.oncueColors;
     final auth = ref.watch(authControllerProvider);

@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
+import '../../core/realtime/realtime_coordinator.dart';
 import '../auth/auth_controller.dart';
+import '../billing/quota_limit_dialog.dart';
 
 enum ScheduleViewMode { timeline, week, board }
 
@@ -317,34 +319,21 @@ void invalidateWorkspaceFromRef(Ref ref) {
 final realtimeSyncProvider = Provider<void>((ref) {
   final auth = ref.watch(authControllerProvider);
   final sse = ref.watch(sseClientProvider);
+  final coordinator = ref.watch(realtimeCoordinatorProvider);
   if (sse == null) return;
 
   if (!auth.isAuthenticated) {
     sse.stop();
+    unawaited(coordinator.syncKeepAlivePreferences());
     return;
   }
 
   sse.start();
+  unawaited(coordinator.syncKeepAlivePreferences());
+  unawaited(coordinator.catchUpUnread());
+
   final sub = sse.events.listen((ev) {
-    final t = ev.eventType;
-    if (t == 'instance.settings_updated') {
-      unawaited(ref.read(authControllerProvider.notifier).refreshCapabilitiesOnly());
-    } else if (t == 'scope.updated' || t == 'member.shadow_promoted') {
-      ref.invalidate(scopesProvider);
-      ref.invalidate(membersByScopeProvider);
-    } else if (t.startsWith('notification.')) {
-      ref.invalidate(notificationsProvider);
-    } else if (t.startsWith('fact.')) {
-      ref.invalidate(myFactsProvider);
-    }
-    if (t.startsWith('task.') || t.startsWith('rebalance.')) {
-      ref.invalidate(myScheduleProvider);
-      ref.invalidate(myInboxProvider);
-      final taskId = ev.payload['task_id']?.toString();
-      if (taskId != null && taskId.isNotEmpty) {
-        ref.invalidate(taskDetailProvider(taskId));
-      }
-    }
+    unawaited(coordinator.handleDomainEvent(ev));
   });
 
   ref.onDispose(() {
@@ -372,6 +361,9 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
       payload: payload,
       expectedVersion: task.version,
     );
+    if (action == TaskAction.complete || action == TaskAction.cancel) {
+      await ref.read(reminderServiceProvider).cancelForTask(task.taskId);
+    }
     invalidateWorkspaceData(ref);
     ref.invalidate(taskDetailProvider(task.taskId));
     if (!context.mounted) return res;
@@ -432,7 +424,7 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
       ref.invalidate(taskDetailProvider(task.taskId));
     }
     if (context.mounted) {
-      messenger.showSnackBar(SnackBar(content: Text(e.userMessage)));
+      await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
     }
     return null;
   }

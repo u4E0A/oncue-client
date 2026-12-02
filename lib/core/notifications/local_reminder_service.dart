@@ -1,6 +1,9 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_10y.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
@@ -23,14 +26,71 @@ class PlannedReminder {
   final DateTime fireAt;
 }
 
-/// Deterministic 31-bit non-negative notification ID from a `task_id`.
-int stableReminderId(String taskId) {
+/// Deterministic 31-bit non-negative notification ID from an arbitrary key.
+int stableReminderId(String key) {
   var hash = 0x811c9dc5;
-  for (final codeUnit in taskId.codeUnits) {
+  for (final codeUnit in key.codeUnits) {
     hash ^= codeUnit;
     hash = (hash * 0x01000193) & 0x7fffffff;
   }
   return hash == 0 ? 1 : hash;
+}
+
+/// Resolves an incoming OnCue notification or SSE payload into a GoRouter path.
+String resolveNotificationRoute({
+  String? actionType,
+  String? actionTargetId,
+  Map<String, dynamic>? payload,
+  String? kind,
+}) {
+  final normalizedKind = (kind ?? payload?['kind']?.toString() ?? '')
+      .trim()
+      .toUpperCase();
+  final normalizedAction = (actionType ?? '').trim().toUpperCase();
+
+  if (normalizedKind.startsWith('BILLING_') ||
+      normalizedAction == 'BILLING' ||
+      normalizedAction == 'OPEN_BILLING') {
+    return '/billing';
+  }
+
+  final targetId = (actionTargetId ?? '').trim();
+  if ((normalizedAction == 'TASK' ||
+          normalizedAction == 'OPEN_TASK' ||
+          normalizedAction == 'TASK_DETAIL') &&
+      targetId.isNotEmpty) {
+    return '/tasks/$targetId';
+  }
+
+  final payloadTaskId = payload?['task_id']?.toString().trim() ?? '';
+  if (payloadTaskId.isNotEmpty) {
+    return '/tasks/$payloadTaskId';
+  }
+
+  if (normalizedKind.contains('REBALANCE') ||
+      normalizedKind.contains('NEGOTIATION') ||
+      normalizedAction == 'INBOX' ||
+      normalizedAction == 'OPEN_INBOX' ||
+      (payload?['rebalance_id']?.toString().trim().isNotEmpty ?? false)) {
+    return '/inbox';
+  }
+
+  if (normalizedKind.contains('FACT') ||
+      normalizedAction == 'FACTS' ||
+      normalizedAction == 'OPEN_FACTS') {
+    return '/facts';
+  }
+
+  return '/notifications';
+}
+
+/// Normalizes notification click payloads into router paths while preserving
+/// backwards compatibility with bare `taskId` strings.
+String normalizeNotificationPayloadToRoute(String payload) {
+  final trimmed = payload.trim();
+  if (trimmed.isEmpty) return '/notifications';
+  if (trimmed.startsWith('/')) return trimmed;
+  return '/tasks/$trimmed';
 }
 
 /// Pure reminder schedule planner using the user's `due_soon_minutes` lead time.
@@ -58,14 +118,11 @@ List<PlannedReminder> computeReminderSchedule(
         ? candidate
         : now.add(const Duration(seconds: 5));
     if (!fireAt.isBefore(dueLocal) && dueSoonMinutes > 0) {
-      // Only skip if lead-adjusted fireAt is after dueAt (e.g. <5s remaining).
       if (dueLocal.difference(now) <= const Duration(seconds: 5)) continue;
     }
 
     final formattedDue = formatShortDateTime(dueLocal);
-    final body = dueSoonMinutes > 0
-        ? '日程将在 $formattedDue 开始（提前 $dueSoonMinutes 分钟提醒）'
-        : '日程将于 $formattedDue 到期';
+    final body = '日程将在 $formattedDue 开始（提前 $dueSoonMinutes 分钟提醒）';
 
     plans.add(
       PlannedReminder(
@@ -83,24 +140,50 @@ List<PlannedReminder> computeReminderSchedule(
 }
 
 abstract class ReminderService {
-  Future<void> initialize({void Function(String taskId)? onTapTask});
+  Future<void> initialize({
+    void Function(String taskId)? onTapTask,
+    void Function(String routePath)? onTapRoute,
+  });
+
   Future<void> syncDueReminders(
     List<TaskCard> tasks, {
     required int dueSoonMinutes,
   });
+
+  Future<void> cancelForTask(String taskId);
+
+  Future<void> showInstantNotification({
+    required String dedupeKey,
+    required String title,
+    required String body,
+    required String routePayload,
+  });
+
+  Future<bool> canScheduleExactAlarms();
+
+  Future<void> requestExactAlarmPermission();
+
   Future<void> cancelAll();
 }
 
 abstract class NotificationDriver {
   Future<void> initialize({void Function(String? payload)? onSelect});
   Future<void> schedule(PlannedReminder item);
+  Future<void> showInstant({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  });
   Future<void> cancel(int id);
   Future<void> cancelAll();
+  Future<bool> canScheduleExactAlarms();
+  Future<void> requestExactAlarmPermission();
 }
 
 class FlutterLocalNotificationDriver implements NotificationDriver {
   FlutterLocalNotificationDriver([FlutterLocalNotificationsPlugin? plugin])
-      : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
+    : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _tzInitialized = false;
@@ -148,9 +231,42 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
   }
 
   @override
+  Future<bool> canScheduleExactAlarms() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return true;
+    }
+    try {
+      final android = _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      return await android?.canScheduleExactNotifications() ?? false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> requestExactAlarmPermission() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _plugin
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >()
+          ?.requestExactAlarmsPermission();
+    } catch (_) {}
+  }
+
+  @override
   Future<void> schedule(PlannedReminder item) async {
     _ensureTimeZones();
     final scheduled = tz.TZDateTime.from(item.fireAt.toUtc(), tz.UTC);
+    final exactAllowed = await canScheduleExactAlarms();
+    final scheduleMode = exactAllowed
+        ? AndroidScheduleMode.exactAllowWhileIdle
+        : AndroidScheduleMode.inexactAllowWhileIdle;
+
     await _plugin.zonedSchedule(
       id: item.notificationId,
       title: item.title,
@@ -168,8 +284,35 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
         macOS: DarwinNotificationDetails(),
         windows: WindowsNotificationDetails(),
       ),
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      payload: item.taskId,
+      androidScheduleMode: scheduleMode,
+      payload: '/tasks/${item.taskId}',
+    );
+  }
+
+  @override
+  Future<void> showInstant({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails(
+          'oncue_live_notifications',
+          'OnCue 实时通知',
+          channelDescription: '实时任务变更、订阅与系统通知推送',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+        iOS: DarwinNotificationDetails(),
+        macOS: DarwinNotificationDetails(),
+        windows: WindowsNotificationDetails(),
+      ),
+      payload: payload,
     );
   }
 
@@ -180,27 +323,68 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
   Future<void> cancelAll() => _plugin.cancelAll();
 }
 
-/// Manages local due-soon reminders synced with the user's latest schedule.
+/// Manages local due-soon reminders and instant notifications synced with the
+/// user's schedule and SSE / background catch-up events.
 class LocalReminderService implements ReminderService {
   LocalReminderService({
     NotificationDriver? driver,
     DateTime Function()? clock,
+    this._prefs,
   }) : _driver = driver ?? FlutterLocalNotificationDriver(),
-       _clock = clock ?? DateTime.now;
+       _clock = clock ?? DateTime.now {
+    _loadPersistedIds();
+  }
+
+  static const _scheduledIdsKey = 'oncue_scheduled_reminder_ids_v1';
 
   final NotificationDriver _driver;
   final DateTime Function() _clock;
+  final SharedPreferences? _prefs;
   bool _initialized = false;
   final Set<int> _scheduledIds = <int>{};
+  final Set<String> _shownInstantKeys = <String>{};
+
+  void _loadPersistedIds() {
+    final raw = _prefs?.getString(_scheduledIdsKey);
+    if (raw == null || raw.isEmpty) return;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is List) {
+        for (final item in decoded) {
+          if (item is num) {
+            _scheduledIds.add(item.toInt());
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _persistScheduledIds() async {
+    final prefs = _prefs;
+    if (prefs == null) return;
+    await prefs.setString(
+      _scheduledIdsKey,
+      jsonEncode(_scheduledIds.toList()),
+    );
+  }
 
   @override
-  Future<void> initialize({void Function(String taskId)? onTapTask}) async {
+  Future<void> initialize({
+    void Function(String taskId)? onTapTask,
+    void Function(String routePath)? onTapRoute,
+  }) async {
     if (_initialized) return;
     try {
       await _driver.initialize(
         onSelect: (payload) {
-          if (payload != null && payload.isNotEmpty) {
-            onTapTask?.call(payload);
+          if (payload == null || payload.isEmpty) return;
+          final route = normalizeNotificationPayloadToRoute(payload);
+          onTapRoute?.call(route);
+          if (onTapTask != null && route.startsWith('/tasks/')) {
+            final taskId = route.substring('/tasks/'.length);
+            if (taskId.isNotEmpty) {
+              onTapTask(taskId);
+            }
           }
         },
       );
@@ -241,11 +425,68 @@ class LocalReminderService implements ReminderService {
         _scheduledIds.add(item.notificationId);
       } catch (_) {}
     }
+    await _persistScheduledIds();
+  }
+
+  @override
+  Future<void> cancelForTask(String taskId) async {
+    final id = stableReminderId(taskId);
+    _scheduledIds.remove(id);
+    await _persistScheduledIds();
+    if (!_initialized) return;
+    try {
+      await _driver.cancel(id);
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> showInstantNotification({
+    required String dedupeKey,
+    required String title,
+    required String body,
+    required String routePayload,
+  }) async {
+    if (!_initialized) return;
+    if (dedupeKey.isNotEmpty && _shownInstantKeys.contains(dedupeKey)) {
+      return;
+    }
+    if (dedupeKey.isNotEmpty) {
+      _shownInstantKeys.add(dedupeKey);
+      if (_shownInstantKeys.length > 200) {
+        _shownInstantKeys.remove(_shownInstantKeys.first);
+      }
+    }
+    try {
+      await _driver.showInstant(
+        id: stableReminderId('instant:$dedupeKey'),
+        title: title,
+        body: body,
+        payload: routePayload,
+      );
+    } catch (_) {}
+  }
+
+  @override
+  Future<bool> canScheduleExactAlarms() async {
+    try {
+      return await _driver.canScheduleExactAlarms();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  Future<void> requestExactAlarmPermission() async {
+    try {
+      await _driver.requestExactAlarmPermission();
+    } catch (_) {}
   }
 
   @override
   Future<void> cancelAll() async {
     _scheduledIds.clear();
+    _shownInstantKeys.clear();
+    await _persistScheduledIds();
     if (!_initialized) return;
     try {
       await _driver.cancelAll();

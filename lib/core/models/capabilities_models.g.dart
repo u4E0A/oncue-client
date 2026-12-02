@@ -1,0 +1,185 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'capabilities_models.dart';
+
+// **************************************************************************
+// JsonSerializableGenerator
+// **************************************************************************
+
+_AIQuotaInfo _$AIQuotaInfoFromJson(Map<String, dynamic> json) => _AIQuotaInfo(
+  planTier: json['plan_tier'] as String? ?? 'free',
+  dailyLimit: (json['daily_limit'] as num?)?.toInt(),
+  usedToday: (json['used_today'] as num?)?.toInt() ?? 0,
+  remainingToday: (json['remaining_today'] as num?)?.toInt(),
+  unlimitedReason: json['unlimited_reason'] as String?,
+);
+
+Map<String, dynamic> _$AIQuotaInfoToJson(_AIQuotaInfo instance) =>
+    <String, dynamic>{
+      'plan_tier': instance.planTier,
+      'daily_limit': instance.dailyLimit,
+      'used_today': instance.usedToday,
+      'remaining_today': instance.remainingToday,
+      'unlimited_reason': instance.unlimitedReason,
+    };
+
+_CommercialExtensionSummary _$CommercialExtensionSummaryFromJson(
+  Map<String, dynamic> json,
+) => _CommercialExtensionSummary(
+  extensionId: json['extension_id'] as String,
+  displayName: json['display_name'] as String,
+  version: json['version'] as String,
+);
+
+Map<String, dynamic> _$CommercialExtensionSummaryToJson(
+  _CommercialExtensionSummary instance,
+) => <String, dynamic>{
+  'extension_id': instance.extensionId,
+  'display_name': instance.displayName,
+  'version': instance.version,
+};
+
+_CommercialInfo _$CommercialInfoFromJson(Map<String, dynamic> json) =>
+    _CommercialInfo(
+      edition: json['edition'] as String? ?? 'community',
+      billingEnabled: json['billing_enabled'] as bool? ?? false,
+      extensions:
+          (json['extensions'] as List<dynamic>?)
+              ?.map(
+                (e) => CommercialExtensionSummary.fromJson(
+                  e as Map<String, dynamic>,
+                ),
+              )
+              .toList() ??
+          const <CommercialExtensionSummary>[],
+    );
+
+Map<String, dynamic> _$CommercialInfoToJson(_CommercialInfo instance) =>
+    <String, dynamic>{
+      'edition': instance.edition,
+      'billing_enabled': instance.billingEnabled,
+      'extensions': instance.extensions.map((e) => e.toJson()).toList(),
+    };
+
+_SiteConfig _$SiteConfigFromJson(Map<String, dynamic> json) => _SiteConfig(
+  siteName: json['site_name'] as String? ?? 'OnCue',
+  siteSubtitle: json['site_subtitle'] as String? ?? '',
+  publicBaseUrl: json['public_base_url'] as String? ?? '',
+  announcementBanner: json['announcement_banner'] as String? ?? '',
+  footerText: json['footer_text'] as String? ?? '',
+  icpNumber: json['icp_number'] as String? ?? '',
+  icpUrl: json['icp_url'] as String? ?? '',
+  defaultTimezone: json['default_timezone'] as String? ?? 'Asia/Shanghai',
+);
+
+Map<String, dynamic> _$SiteConfigToJson(_SiteConfig instance) =>
+    <String, dynamic>{
+      'site_name': instance.siteName,
+      'site_subtitle': instance.siteSubtitle,
+      'public_base_url': instance.publicBaseUrl,
+      'announcement_banner': instance.announcementBanner,
+      'footer_text': instance.footerText,
+      'icp_number': instance.icpNumber,
+      'icp_url': instance.icpUrl,
+      'default_timezone': instance.defaultTimezone,
+    };
+
+_InstanceLimits _$InstanceLimitsFromJson(
+  Map<String, dynamic> json,
+) => _InstanceLimits(
+  maxIngestChars: (json['max_ingest_chars'] as num?)?.toInt() ?? 200000,
+  batchThresholdChars: (json['batch_threshold_chars'] as num?)?.toInt() ?? 2000,
+  maxTaskTitleChars: (json['max_task_title_chars'] as num?)?.toInt() ?? 15,
+  maxChecklistItems: (json['max_checklist_items'] as num?)?.toInt() ?? 3,
+  maxChecklistItemChars:
+      (json['max_checklist_item_chars'] as num?)?.toInt() ?? 25,
+  maxMissingSlots: (json['max_missing_slots'] as num?)?.toInt() ?? 2,
+  maxExtensionsBytes: (json['max_extensions_bytes'] as num?)?.toInt() ?? 16384,
+);
+
+Map<String, dynamic> _$InstanceLimitsToJson(_InstanceLimits instance) =>
+    <String, dynamic>{
+      'max_ingest_chars': instance.maxIngestChars,
+      'batch_threshold_chars': instance.batchThresholdChars,
+      'max_task_title_chars': instance.maxTaskTitleChars,
+      'max_checklist_items': instance.maxChecklistItems,
+      'max_checklist_item_chars': instance.maxChecklistItemChars,
+      'max_missing_slots': instance.maxMissingSlots,
+      'max_extensions_bytes': instance.maxExtensionsBytes,
+    };
+
+_Capabilities _$CapabilitiesFromJson(
+  Map<String, dynamic> json,
+) => _Capabilities(
+  apiVersion: json['api_version'] as String? ?? 'v1',
+  serverVersion: json['server_version'] as String? ?? '',
+  initialized: json['initialized'] as bool? ?? true,
+  registrationOpen: json['registration_open'] as bool? ?? true,
+  registrationMode: json['registration_mode'] as String? ?? 'open',
+  emailVerificationRequired:
+      json['email_verification_required'] as bool? ?? false,
+  smtpConfigured: json['smtp_configured'] as bool? ?? false,
+  adminEnabled: json['admin_enabled'] as bool? ?? false,
+  allowUserByok: json['allow_user_byok'] as bool? ?? false,
+  quotaEnforcementEnabled: json['quota_enforcement_enabled'] as bool? ?? false,
+  site: json['site'] == null
+      ? null
+      : SiteConfig.fromJson(json['site'] as Map<String, dynamic>),
+  storageBackend: json['storage_backend'] as String? ?? 'sqlite',
+  blobBackend: json['blob_backend'] as String? ?? 'local',
+  maxAttachmentBytes:
+      (json['max_attachment_bytes'] as num?)?.toInt() ?? 10485760,
+  maxAttachmentsPerTask:
+      (json['max_attachments_per_task'] as num?)?.toInt() ?? 10,
+  llmConfigured: json['llm_configured'] as bool? ?? false,
+  llmSource: json['llm_source'] as String? ?? 'none',
+  aiQuota: json['ai_quota'] == null
+      ? null
+      : AIQuotaInfo.fromJson(json['ai_quota'] as Map<String, dynamic>),
+  llmRoles:
+      (json['llm_roles'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, e as bool),
+      ) ??
+      const <String, bool>{},
+  features:
+      (json['features'] as Map<String, dynamic>?)?.map(
+        (k, e) => MapEntry(k, e as bool),
+      ) ??
+      const <String, bool>{},
+  plugins:
+      (json['plugins'] as List<dynamic>?)?.map((e) => e as String).toList() ??
+      const <String>[],
+  commercial: json['commercial'] == null
+      ? null
+      : CommercialInfo.fromJson(json['commercial'] as Map<String, dynamic>),
+  limits: json['limits'] == null
+      ? null
+      : InstanceLimits.fromJson(json['limits'] as Map<String, dynamic>),
+);
+
+Map<String, dynamic> _$CapabilitiesToJson(_Capabilities instance) =>
+    <String, dynamic>{
+      'api_version': instance.apiVersion,
+      'server_version': instance.serverVersion,
+      'initialized': instance.initialized,
+      'registration_open': instance.registrationOpen,
+      'registration_mode': instance.registrationMode,
+      'email_verification_required': instance.emailVerificationRequired,
+      'smtp_configured': instance.smtpConfigured,
+      'admin_enabled': instance.adminEnabled,
+      'allow_user_byok': instance.allowUserByok,
+      'quota_enforcement_enabled': instance.quotaEnforcementEnabled,
+      'site': instance.site?.toJson(),
+      'storage_backend': instance.storageBackend,
+      'blob_backend': instance.blobBackend,
+      'max_attachment_bytes': instance.maxAttachmentBytes,
+      'max_attachments_per_task': instance.maxAttachmentsPerTask,
+      'llm_configured': instance.llmConfigured,
+      'llm_source': instance.llmSource,
+      'ai_quota': instance.aiQuota?.toJson(),
+      'llm_roles': instance.llmRoles,
+      'features': instance.features,
+      'plugins': instance.plugins,
+      'commercial': instance.commercial?.toJson(),
+      'limits': instance.limits?.toJson(),
+    };

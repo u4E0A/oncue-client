@@ -1,0 +1,144 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../features/auth/auth_controller.dart';
+import '../../features/auth/auth_screen.dart';
+import '../../features/facts/facts_screen.dart';
+import '../../features/inbox/inbox_screen.dart';
+import '../../features/instances/instance_setup_screen.dart';
+import '../../features/notifications/notifications_screen.dart';
+import '../../features/schedule/schedule_screen.dart';
+import '../../features/settings/settings_screen.dart';
+import '../../features/shell/app_shell.dart';
+import '../../features/task_detail/task_detail_screen.dart';
+import '../providers/core_providers.dart';
+
+class _RouterRefreshNotifier extends ChangeNotifier {
+  void trigger() => notifyListeners();
+}
+
+final appRouterProvider = Provider<GoRouter>((ref) {
+  final refreshNotifier = _RouterRefreshNotifier();
+  ref.onDispose(refreshNotifier.dispose);
+
+  ref.listen<String?>(
+    instanceRegistryProvider.select((s) => s.activeInstanceId),
+    (_, _) => refreshNotifier.trigger(),
+  );
+  ref.listen<AuthStatus>(
+    authControllerProvider.select((s) => s.status),
+    (_, _) => refreshNotifier.trigger(),
+  );
+
+  return GoRouter(
+    initialLocation: '/schedule',
+    refreshListenable: refreshNotifier,
+    redirect: (context, state) {
+      final activeInstance = ref.read(instanceRegistryProvider).activeInstance;
+      final auth = ref.read(authControllerProvider);
+      final loc = state.matchedLocation;
+
+      if (activeInstance == null || auth.status == AuthStatus.unconfigured) {
+        return loc == '/instances' ? null : '/instances';
+      }
+      if (auth.status == AuthStatus.checking) {
+        return loc == '/loading' || loc == '/instances' ? null : '/loading';
+      }
+      if (!auth.isAuthenticated) {
+        if (loc == '/instances' || loc == '/auth') return null;
+        return '/auth';
+      }
+      if (loc == '/auth' || loc == '/loading' || loc == '/') {
+        return '/schedule';
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/loading',
+        builder: (context, state) => const _SessionBootstrapScreen(),
+      ),
+      GoRoute(
+        path: '/instances',
+        builder: (context, state) => const InstanceSetupScreen(),
+      ),
+      GoRoute(
+        path: '/auth',
+        builder: (context, state) => const AuthScreen(),
+      ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) =>
+            AppShell(navigationShell: navigationShell),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/schedule',
+                builder: (context, state) => const ScheduleScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/inbox',
+                builder: (context, state) => const InboxScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/facts',
+                builder: (context, state) => const FactsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/notifications',
+                builder: (context, state) => const NotificationsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/tasks/:taskId',
+        builder: (context, state) => TaskDetailScreen(
+          taskId: state.pathParameters['taskId'] ?? '',
+        ),
+      ),
+    ],
+  );
+});
+
+class _SessionBootstrapScreen extends StatelessWidget {
+  const _SessionBootstrapScreen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            CircularProgressIndicator(),
+            SizedBox(height: 12),
+            Text('正在校验实例与登录会话…'),
+          ],
+        ),
+      ),
+    );
+  }
+}

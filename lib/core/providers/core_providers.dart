@@ -1,0 +1,266 @@
+import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:uuid/uuid.dart';
+
+import '../config/server_instance.dart';
+import '../models/models.dart';
+import '../network/oncue_api_client.dart';
+import '../network/oncue_http_client.dart';
+import '../network/sse_client.dart';
+import '../notifications/local_reminder_service.dart';
+import '../storage/app_database.dart';
+import '../storage/instance_registry_store.dart';
+import '../storage/secure_token_store.dart';
+import '../../features/auth/auth_controller.dart';
+
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw UnimplementedError('sharedPreferencesProvider must be overridden');
+});
+
+final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
+
+final appDatabaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(() {
+    unawaited(db.close());
+  });
+  return db;
+});
+
+final reminderServiceProvider = Provider<ReminderService>(
+  (ref) => LocalReminderService(),
+);
+
+final instanceRegistryStoreProvider = Provider<InstanceRegistryStore>(
+  (ref) => InstanceRegistryStore(ref.watch(sharedPreferencesProvider)),
+);
+
+class InstanceRegistryState {
+  const InstanceRegistryState({
+    this.instances = const <ServerInstance>[],
+    this.activeInstanceId,
+  });
+
+  final List<ServerInstance> instances;
+  final String? activeInstanceId;
+
+  ServerInstance? get activeInstance {
+    if (activeInstanceId == null) return null;
+    for (final item in instances) {
+      if (item.id == activeInstanceId) return item;
+    }
+    return instances.isNotEmpty ? instances.first : null;
+  }
+
+  InstanceRegistryState copyWith({
+    List<ServerInstance>? instances,
+    String? activeInstanceId,
+    bool clearActive = false,
+  }) {
+    return InstanceRegistryState(
+      instances: instances ?? this.instances,
+      activeInstanceId: clearActive
+          ? null
+          : (activeInstanceId ?? this.activeInstanceId),
+    );
+  }
+}
+
+class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
+  static const _uuid = Uuid();
+
+  @override
+  InstanceRegistryState build() {
+    final store = ref.watch(instanceRegistryStoreProvider);
+    final instances = store.loadInstances();
+    final savedActive = store.loadActiveInstanceId();
+    final activeExists =
+        savedActive != null && instances.any((e) => e.id == savedActive);
+    return InstanceRegistryState(
+      instances: instances,
+      activeInstanceId: activeExists
+          ? savedActive
+          : (instances.isNotEmpty ? instances.first.id : null),
+    );
+  }
+
+  Future<ServerInstance> upsertAndActivate({
+    required String baseUrl,
+    String? name,
+    String? siteName,
+    String? siteSubtitle,
+  }) async {
+    final normalized = normalizeServerUrl(baseUrl);
+    final store = ref.read(instanceRegistryStoreProvider);
+    final now = DateTime.now().toUtc();
+    final existingIdx = state.instances.indexWhere(
+      (i) => i.baseUrl == normalized,
+    );
+    final ServerInstance saved;
+    final List<ServerInstance> nextList;
+
+    if (existingIdx >= 0) {
+      final existing = state.instances[existingIdx];
+      saved = existing.copyWith(
+        name: (name != null && name.trim().isNotEmpty)
+            ? name.trim()
+            : existing.name,
+        siteName: siteName ?? existing.siteName,
+        siteSubtitle: siteSubtitle ?? existing.siteSubtitle,
+        lastConnectedAt: now,
+      );
+      nextList = [...state.instances]..[existingIdx] = saved;
+    } else {
+      saved = ServerInstance(
+        id: _uuid.v4(),
+        name: (name ?? '').trim(),
+        baseUrl: normalized,
+        siteName: siteName,
+        siteSubtitle: siteSubtitle,
+        lastConnectedAt: now,
+      );
+      nextList = [saved, ...state.instances];
+    }
+
+    state = InstanceRegistryState(
+      instances: nextList,
+      activeInstanceId: saved.id,
+    );
+    await store.saveInstances(nextList);
+    await store.saveActiveInstanceId(saved.id);
+    return saved;
+  }
+
+  Future<void> selectInstance(String id) async {
+    if (!state.instances.any((e) => e.id == id)) return;
+    final store = ref.read(instanceRegistryStoreProvider);
+    final nextList = state.instances
+        .map(
+          (e) =>
+              e.id == id ? e.copyWith(lastConnectedAt: DateTime.now().toUtc()) : e,
+        )
+        .toList();
+    state = InstanceRegistryState(instances: nextList, activeInstanceId: id);
+    await store.saveInstances(nextList);
+    await store.saveActiveInstanceId(id);
+  }
+
+  Future<void> updateSiteMetadata(
+    String instanceId, {
+    String? siteName,
+    String? siteSubtitle,
+  }) async {
+    final idx = state.instances.indexWhere((e) => e.id == instanceId);
+    if (idx < 0) return;
+    final cur = state.instances[idx];
+    if (cur.siteName == siteName && cur.siteSubtitle == siteSubtitle) return;
+    final next = [...state.instances]
+      ..[idx] = cur.copyWith(siteName: siteName, siteSubtitle: siteSubtitle);
+    state = state.copyWith(instances: next);
+    await ref.read(instanceRegistryStoreProvider).saveInstances(next);
+  }
+
+  Future<void> removeInstance(String id) async {
+    final store = ref.read(instanceRegistryStoreProvider);
+    final nextList = state.instances.where((e) => e.id != id).toList();
+    final nextActive = state.activeInstanceId == id
+        ? (nextList.isNotEmpty ? nextList.first.id : null)
+        : state.activeInstanceId;
+    state = InstanceRegistryState(
+      instances: nextList,
+      activeInstanceId: nextActive,
+    );
+    await store.saveInstances(nextList);
+    await store.saveActiveInstanceId(nextActive);
+    await ref.read(tokenStoreProvider).deleteToken(id);
+    await ref.read(instanceRegistryStoreProvider).clearCachedUser(id);
+    await ref.read(appDatabaseProvider).clearInstance(id);
+  }
+}
+
+final instanceRegistryProvider =
+    NotifierProvider<InstanceRegistryNotifier, InstanceRegistryState>(
+      InstanceRegistryNotifier.new,
+    );
+
+class ThemeModeNotifier extends Notifier<ThemeMode> {
+  @override
+  ThemeMode build() {
+    return ref.watch(instanceRegistryStoreProvider).loadThemeMode();
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    state = mode;
+    await ref.read(instanceRegistryStoreProvider).saveThemeMode(mode);
+  }
+}
+
+final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
+  ThemeModeNotifier.new,
+);
+
+/// Hook invoked by [httpClientProvider] when an authenticated request returns 401.
+final unauthorizedHandlerProvider = Provider<VoidCallback?>((ref) {
+  return () {
+    Future.microtask(
+      () => ref.read(authControllerProvider.notifier).handleUnauthorized(),
+    );
+  };
+});
+
+final httpClientProvider = Provider<OnCueHttpClient?>((ref) {
+  final active = ref.watch(
+    instanceRegistryProvider.select((s) => s.activeInstance),
+  );
+  if (active == null) return null;
+  final tokenStore = ref.watch(tokenStoreProvider);
+  final onUnauthorized = ref.watch(unauthorizedHandlerProvider);
+  return OnCueHttpClient(
+    baseUrl: active.baseUrl,
+    tokenProvider: () => tokenStore.readToken(active.id),
+    onUnauthorized: onUnauthorized,
+  );
+});
+
+final apiClientProvider = Provider<OnCueApiClient?>((ref) {
+  final http = ref.watch(httpClientProvider);
+  if (http == null) return null;
+  return OnCueApiClient(http);
+});
+
+final sseClientProvider = Provider<OnCueSseClient?>((ref) {
+  final active = ref.watch(
+    instanceRegistryProvider.select((s) => s.activeInstance),
+  );
+  if (active == null) return null;
+  final tokenStore = ref.watch(tokenStoreProvider);
+  final client = OnCueSseClient(
+    baseUrl: active.baseUrl,
+    tokenProvider: () => tokenStore.readToken(active.id),
+  );
+  ref.onDispose(client.dispose);
+  return client;
+});
+
+final sseConnectionStateProvider = StreamProvider<SseConnectionState>((ref) {
+  final client = ref.watch(sseClientProvider);
+  if (client == null) {
+    return Stream<SseConnectionState>.value(SseConnectionState.disconnected);
+  }
+  return client.stateStream;
+});
+
+typedef CapabilitiesProber = Future<Capabilities> Function(String normalizedUrl);
+
+final capabilitiesProberProvider = Provider<CapabilitiesProber>((ref) {
+  return (String normalizedUrl) async {
+    final http = OnCueHttpClient(
+      baseUrl: normalizedUrl,
+      tokenProvider: () async => null,
+    );
+    return OnCueApiClient(http).capabilities();
+  };
+});

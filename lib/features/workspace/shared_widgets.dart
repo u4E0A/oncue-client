@@ -1,0 +1,195 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/network/sse_client.dart';
+import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/date_utils.dart';
+
+class OfflineCacheBanner extends StatelessWidget {
+  const OfflineCacheBanner({
+    super.key,
+    required this.cachedAt,
+    this.onRetry,
+  });
+
+  final DateTime? cachedAt;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    final stamp = cachedAt != null ? formatShortDateTime(cachedAt) : '本地快照';
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: c.warnSoft,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: c.warn.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.cloud_off_outlined, size: 16, color: c.warn),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              '离线只读缓存（快照：$stamp）· 写操作暂不可用',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+                color: c.warn,
+              ),
+            ),
+          ),
+          if (onRetry != null)
+            TextButton(
+              onPressed: onRetry,
+              child: const Text('重试'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class EmptyStateCard extends StatelessWidget {
+  const EmptyStateCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.action,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Widget? action;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: c.hair),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: c.surfaceSubtle,
+            child: Icon(icon, size: 22, color: c.inkMuted),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: c.ink,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: c.inkMuted),
+          ),
+          if (action != null) ...[
+            const SizedBox(height: 14),
+            action!,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class ErrorRetryCard extends StatelessWidget {
+  const ErrorRetryCard({
+    super.key,
+    required this.message,
+    required this.onRetry,
+  });
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: c.dangerSoft,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.danger.withValues(alpha: 0.3)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.error_outline, color: c.danger, size: 24),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 13, color: c.danger),
+          ),
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh, size: 16),
+            label: const Text('重新加载'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SseStatusPill extends StatelessWidget {
+  const SseStatusPill({super.key, required this.state});
+
+  final SseConnectionState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    final (Color dot, String text) = switch (state) {
+      SseConnectionState.connected => (c.ready, '实时同步'),
+      SseConnectionState.connecting => (c.brand, '连接中'),
+      SseConnectionState.reconnecting => (c.warn, '重连中'),
+      SseConnectionState.disconnected => (c.inkFaint, '离线'),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.surfaceSubtle,
+        borderRadius: BorderRadius.circular(99),
+        border: Border.all(color: c.hair),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 5),
+          Text(
+            text,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              color: c.inkSec,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

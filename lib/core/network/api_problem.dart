@@ -1,0 +1,168 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+
+/// Structured RFC 7807 `application/problem+json` error from `oncue-core`,
+/// or a classified local network/transport failure.
+class ApiProblemException implements Exception {
+  const ApiProblemException({
+    required this.status,
+    required this.code,
+    required this.title,
+    required this.detail,
+    this.instance = '',
+    this.requestId = '',
+    this.meta = const <String, dynamic>{},
+    this.isNetworkError = false,
+  });
+
+  final int status;
+  final String code;
+  final String title;
+  final String detail;
+  final String instance;
+  final String requestId;
+  final Map<String, dynamic> meta;
+  final bool isNetworkError;
+
+  bool get isVersionConflict => status == 409 && code == 'VERSION_CONFLICT';
+  bool get isHardLockConflict => status == 409 && code == 'HARD_LOCK_CONFLICT';
+  bool get isUnauthorized => status == 401;
+  bool get isLlmNotConfigured => status == 503 && code == 'LLM_NOT_CONFIGURED';
+
+  String get userMessage {
+    switch (code) {
+      case 'VERSION_CONFLICT':
+        return detail.isNotEmpty ? detail : '数据已被他人更新，请刷新后重试（版本冲突）';
+      case 'HARD_LOCK_CONFLICT':
+        return detail.isNotEmpty ? detail : '目标时段与刚性锁定日程冲突，请选择其他时间';
+      case 'IDEMPOTENCY_CONFLICT':
+        return detail.isNotEmpty ? detail : '重复提交的幂等键与请求内容不一致，请重新操作';
+      case 'ATTACHMENT_TOO_LARGE':
+        return detail.isNotEmpty ? detail : '附件体积超出服务器允许上限';
+      case 'LLM_NOT_CONFIGURED':
+        return detail.isNotEmpty ? detail : '服务器尚未配置 AI 模型服务，请改用结构化创建或联系管理员';
+      case 'EMAIL_NOT_VERIFIED':
+        return detail.isNotEmpty ? detail : '账号尚未完成邮箱验证，请查收验证邮件后再登录';
+      default:
+        return detail.isNotEmpty ? detail : (title.isNotEmpty ? title : '请求失败 ($status)');
+    }
+  }
+
+  factory ApiProblemException.fromResponseData({
+    required int status,
+    required Object? data,
+    String fallbackMessage = '请求失败',
+  }) {
+    Map<String, dynamic>? map;
+    if (data is Map<String, dynamic>) {
+      map = data;
+    } else if (data is Map) {
+      map = data.map((k, v) => MapEntry(k.toString(), v));
+    } else if (data is String && data.trim().startsWith('{')) {
+      try {
+        final parsed = jsonDecode(data);
+        if (parsed is Map) {
+          map = parsed.map((k, v) => MapEntry(k.toString(), v));
+        }
+      } catch (_) {
+        map = null;
+      }
+    }
+
+    if (map != null) {
+      final rawMeta = map['meta'];
+      final metaMap = rawMeta is Map
+          ? rawMeta.map((k, v) => MapEntry(k.toString(), v))
+          : const <String, dynamic>{};
+      return ApiProblemException(
+        status: (map['status'] as num?)?.toInt() ?? status,
+        code: (map['code']?.toString() ?? '').isNotEmpty
+            ? map['code'].toString()
+            : 'HTTP_$status',
+        title: map['title']?.toString() ?? '',
+        detail: (map['detail']?.toString() ?? '').isNotEmpty
+            ? map['detail'].toString()
+            : fallbackMessage,
+        instance: map['instance']?.toString() ?? '',
+        requestId: map['request_id']?.toString() ?? '',
+        meta: metaMap,
+      );
+    }
+
+    return ApiProblemException(
+      status: status,
+      code: 'HTTP_$status',
+      title: '',
+      detail: fallbackMessage,
+    );
+  }
+
+  factory ApiProblemException.fromDioException(DioException e) {
+    final inner = e.error;
+    if (inner is ApiProblemException) return inner;
+
+    final resp = e.response;
+    if (resp != null) {
+      return ApiProblemException.fromResponseData(
+        status: resp.statusCode ?? 500,
+        data: resp.data,
+        fallbackMessage: e.message ?? '服务器返回错误 (${resp.statusCode})',
+      );
+    }
+
+    switch (e.type) {
+      case DioExceptionType.connectionTimeout:
+      case DioExceptionType.sendTimeout:
+      case DioExceptionType.receiveTimeout:
+      case DioExceptionType.transformTimeout:
+        return const ApiProblemException(
+          status: 0,
+          code: 'NETWORK_TIMEOUT',
+          title: 'Request timeout',
+          detail: '连接服务器超时，请检查网络或服务器地址是否正确',
+          isNetworkError: true,
+        );
+      case DioExceptionType.connectionError:
+        return const ApiProblemException(
+          status: 0,
+          code: 'NETWORK_UNREACHABLE',
+          title: 'Connection error',
+          detail: '无法连接到 OnCue 服务器，请确认服务是否启动以及地址可访问',
+          isNetworkError: true,
+        );
+      case DioExceptionType.badCertificate:
+        return const ApiProblemException(
+          status: 0,
+          code: 'TLS_CERTIFICATE_ERROR',
+          title: 'TLS certificate error',
+          detail: '服务器 HTTPS 证书校验失败',
+          isNetworkError: true,
+        );
+      case DioExceptionType.cancel:
+        return const ApiProblemException(
+          status: 0,
+          code: 'REQUEST_CANCELLED',
+          title: 'Cancelled',
+          detail: '请求已取消',
+          isNetworkError: true,
+        );
+      case DioExceptionType.badResponse:
+      case DioExceptionType.unknown:
+        final isSocket = inner is SocketException || inner is HandshakeException;
+        return ApiProblemException(
+          status: 0,
+          code: isSocket ? 'NETWORK_UNREACHABLE' : 'NETWORK_ERROR',
+          title: 'Network error',
+          detail: isSocket
+              ? '无法连接到 OnCue 服务器，当前可浏览离线缓存数据'
+              : (e.message ?? '网络通信异常'),
+          isNetworkError: true,
+        );
+    }
+  }
+
+  @override
+  String toString() => 'ApiProblemException($status, $code): $detail';
+}

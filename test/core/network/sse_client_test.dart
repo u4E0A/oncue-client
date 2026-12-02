@@ -1,0 +1,115 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:oncue_client/core/network/sse_client.dart';
+
+class _StreamAdapter implements HttpClientAdapter {
+  _StreamAdapter(this.onFetch);
+
+  final Future<ResponseBody> Function(RequestOptions options) onFetch;
+  final List<RequestOptions> requests = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    requests.add(options);
+    return onFetch(options);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+void main() {
+  group('SseFrameParser', () {
+    test('ignores : ping keepalive comments and reassembles split chunks', () async {
+      final raw = [
+        ': ping\n\n',
+        'id: 101\nevent: task.',
+        'created\ndata: {"hello":\n',
+        'data: "world"}\n\n',
+        'event: custom.unlisted_event\ndata: {"x":1}\r\n\r\n',
+      ];
+
+      final frames = await Stream<String>.fromIterable(
+        raw,
+      ).transform(const SseFrameParser()).toList();
+
+      expect(frames.length, 2);
+      expect(frames[0].id, '101');
+      expect(frames[0].event, 'task.created');
+      expect(frames[0].data, '{"hello":\n"world"}');
+      expect(frames[1].event, 'custom.unlisted_event');
+      expect(frames[1].data, '{"x":1}');
+    });
+  });
+
+  group('OnCueSseClient', () {
+    test(
+      'streams events with Bearer auth and replays Last-Event-ID on reconnect',
+      () async {
+        var attempt = 0;
+        final dio = Dio();
+        late _StreamAdapter adapter;
+
+        adapter = _StreamAdapter((opts) async {
+          attempt += 1;
+          final controller = StreamController<Uint8List>();
+          if (attempt == 1) {
+            controller.add(
+              utf8.encode(
+                ': ping\n\n'
+                'id: 42\n'
+                'event: task.updated\n'
+                'data: {"event_id":42,"event_uid":"ev_42","event_type":"task.updated","schema_version":1,"occurred_at":"2026-12-02T10:00:00Z","scope_id":"default","actor_id":"u_1","payload":{"task_id":"t_1"}}\n\n',
+              ),
+            );
+            // Close stream to trigger reconnect
+            unawaited(controller.close());
+          } else {
+            controller.add(
+              utf8.encode(
+                'id: 43\n'
+                'event: notification.created\n'
+                'data: {"event_id":43,"event_uid":"ev_43","event_type":"notification.created","schema_version":1,"occurred_at":"2026-12-02T10:00:05Z","scope_id":null,"actor_id":null,"payload":{"title":"hi"}}\n\n',
+              ),
+            );
+          }
+          return ResponseBody(controller.stream, 200);
+        });
+        dio.httpClientAdapter = adapter;
+
+        final client = OnCueSseClient(
+          baseUrl: 'https://oncue.example.com',
+          tokenProvider: () async => 'tok_live',
+          dioOverride: dio,
+        );
+
+        final received = <String>[];
+        final done = Completer<void>();
+        final sub = client.events.listen((ev) {
+          received.add('${ev.eventId}:${ev.eventType}');
+          if (received.length >= 2 && !done.isCompleted) {
+            done.complete();
+          }
+        });
+
+        client.start();
+        await done.future.timeout(const Duration(seconds: 5));
+        await sub.cancel();
+        client.dispose();
+
+        expect(received, ['42:task.updated', '43:notification.created']);
+        expect(adapter.requests.first.headers['Authorization'], 'Bearer tok_live');
+        expect(adapter.requests[1].headers['Last-Event-ID'], '42');
+        expect(adapter.requests[1].queryParameters['after_event_id'], '42');
+      },
+    );
+  });
+}

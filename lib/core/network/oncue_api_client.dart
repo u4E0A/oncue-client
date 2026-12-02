@@ -1,0 +1,529 @@
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+
+import '../config/scope_path.dart';
+import '../models/models.dart';
+import 'oncue_http_client.dart';
+
+/// Typed REST client covering OnCue OpenAPI v1 endpoints (`oncue-core @ 85cdffd`).
+class OnCueApiClient {
+  const OnCueApiClient(this._http);
+
+  final OnCueHttpClient _http;
+
+  String get baseUrl => _http.baseUrl;
+
+  Future<Capabilities> capabilities() async {
+    final json = await _http.getJson('/api/v1/capabilities');
+    return Capabilities.fromJson(json);
+  }
+
+  Future<AuthMeResponse> me() async {
+    final json = await _http.getJson('/api/v1/auth/me');
+    return AuthMeResponse.fromJson(json);
+  }
+
+  Future<LoginResponse> login({
+    required String usernameOrEmail,
+    required String password,
+    String? inviteCode,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/auth/login',
+      data: <String, dynamic>{
+        'username_or_email': usernameOrEmail,
+        'password': password,
+        if (inviteCode != null && inviteCode.trim().isNotEmpty)
+          'invite_code': inviteCode.trim(),
+      },
+    );
+    return LoginResponse.fromJson(json);
+  }
+
+  Future<RegisterResponse> register({
+    String? username,
+    required String displayName,
+    required String password,
+    String? confirmPassword,
+    String? email,
+    String? timezone,
+    String? inviteCode,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/auth/register',
+      data: <String, dynamic>{
+        if (username != null && username.trim().isNotEmpty)
+          'username': username.trim(),
+        'display_name': displayName.trim(),
+        'password': password,
+        'confirm_password': ?confirmPassword,
+        if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+        if (timezone != null && timezone.trim().isNotEmpty)
+          'timezone': timezone.trim(),
+        if (inviteCode != null && inviteCode.trim().isNotEmpty)
+          'invite_code': inviteCode.trim(),
+      },
+    );
+    return RegisterResponse.fromJson(json);
+  }
+
+  Future<VerifyEmailResponse> verifyEmail(String token) async {
+    final json = await _http.postJson(
+      '/api/v1/auth/verify-email',
+      data: <String, dynamic>{'token': token},
+    );
+    return VerifyEmailResponse.fromJson(json);
+  }
+
+  Future<ResendVerificationResponse> resendVerification(
+    String usernameOrEmail,
+  ) async {
+    final json = await _http.postJson(
+      '/api/v1/auth/resend-verification',
+      data: <String, dynamic>{'username_or_email': usernameOrEmail},
+    );
+    return ResendVerificationResponse.fromJson(json);
+  }
+
+  Future<void> logout() async {
+    await _http.postJson('/api/v1/auth/logout');
+  }
+
+  Future<int> logoutAll({bool keepCurrent = true}) async {
+    final json = await _http.postJson(
+      '/api/v1/auth/logout-all',
+      data: <String, dynamic>{'keep_current': keepCurrent},
+    );
+    return (json['revoked_sessions'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<User> updateProfile({
+    String? username,
+    String? displayName,
+    String? email,
+    bool clearEmail = false,
+  }) async {
+    final json = await _http.patchJson(
+      '/api/v1/auth/profile',
+      data: <String, dynamic>{
+        'username': ?username,
+        'display_name': ?displayName,
+        'email': ?email,
+        if (clearEmail) 'clear_email': true,
+      },
+    );
+    return User.fromJson(json['user'] as Map<String, dynamic>);
+  }
+
+  Future<User> patchPreferences(Map<String, dynamic> payload) async {
+    final json = await _http.patchJson('/api/v1/me/preferences', data: payload);
+    return User.fromJson(json['user'] as Map<String, dynamic>);
+  }
+
+  Future<List<AuthSessionInfo>> listSessions() async {
+    final json = await _http.getJson('/api/v1/auth/sessions');
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(AuthSessionInfo.fromJson)
+        .toList();
+  }
+
+  Future<void> revokeSession(String sessionId) async {
+    await _http.deleteJson(
+      '/api/v1/auth/sessions/${Uri.encodeComponent(sessionId)}',
+    );
+  }
+
+  Future<InvitePreview> previewInvite(String code) async {
+    final json = await _http.getJson(
+      '/api/v1/invites/${Uri.encodeComponent(code)}',
+    );
+    return InvitePreview.fromJson(json);
+  }
+
+  Future<InviteClaimInfo> acceptInvite(String code) async {
+    final json = await _http.postJson(
+      '/api/v1/invites/${Uri.encodeComponent(code)}/accept',
+      useIdempotency: true,
+    );
+    return InviteClaimInfo.fromJson(json);
+  }
+
+  // ---- Scopes & Members ----
+
+  Future<List<Scope>> listScopes() async {
+    final json = await _http.getJson('/api/v1/scopes');
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items.whereType<Map<String, dynamic>>().map(Scope.fromJson).toList();
+  }
+
+  Future<Scope> createScope({
+    required String name,
+    String? accentColor,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes',
+      data: <String, dynamic>{
+        'name': name,
+        'accent_color': ?accentColor,
+      },
+      useIdempotency: true,
+    );
+    return Scope.fromJson(json['scope'] as Map<String, dynamic>);
+  }
+
+  Future<List<ScopeMember>> listMembers(String scopeId) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members',
+    );
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(ScopeMember.fromJson)
+        .toList();
+  }
+
+  Future<List<TaskCard>> scopeSchedule(
+    String scopeId, {
+    bool includeDone = true,
+  }) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/schedule',
+      queryParameters: <String, dynamic>{'include_done': includeDone},
+    );
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(TaskCard.fromJson)
+        .toList();
+  }
+
+  Future<RadarSnapshot> radar(
+    String scopeId,
+    String userId, {
+    DateTime? from,
+    int durationMinutes = 60,
+  }) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members/${Uri.encodeComponent(userId)}/radar',
+      queryParameters: <String, dynamic>{
+        'duration_minutes': durationMinutes,
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+      },
+    );
+    return RadarSnapshot.fromJson(json);
+  }
+
+  // ---- Schedule, Inbox & Search ----
+
+  Future<MyScheduleResponse> mySchedule({bool includeDone = true}) async {
+    final json = await _http.getJson(
+      '/api/v1/me/schedule',
+      queryParameters: <String, dynamic>{'include_done': includeDone},
+    );
+    return MyScheduleResponse.fromJson(json);
+  }
+
+  Future<MyInboxResponse> myInbox() async {
+    final json = await _http.getJson('/api/v1/me/inbox');
+    return MyInboxResponse.fromJson(json);
+  }
+
+  // ---- Tasks, Actions, Ripple, Negotiations & Attachments ----
+
+  Future<TaskCard> getTask(String taskId) async {
+    final json = await _http.getJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}',
+    );
+    return TaskCard.fromJson(json['task'] as Map<String, dynamic>);
+  }
+
+  Future<TaskCard> createTask(
+    String scopeId,
+    Map<String, dynamic> payload,
+  ) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/tasks',
+      data: payload,
+      useIdempotency: true,
+    );
+    return TaskCard.fromJson(json['task'] as Map<String, dynamic>);
+  }
+
+  Future<TaskCard> patchTask(
+    String taskId,
+    Map<String, dynamic> payload, {
+    int? expectedVersion,
+  }) async {
+    final json = await _http.patchJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}',
+      data: payload,
+      expectedVersion: expectedVersion,
+      useIdempotency: true,
+    );
+    return TaskCard.fromJson(json['task'] as Map<String, dynamic>);
+  }
+
+  Future<TaskActionResponse> taskAction(
+    String taskId,
+    TaskAction action, {
+    Map<String, dynamic> payload = const <String, dynamic>{},
+    int? expectedVersion,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/actions',
+      data: <String, dynamic>{
+        'action': action.apiValue,
+        'payload': payload,
+      },
+      expectedVersion: expectedVersion,
+      useIdempotency: true,
+    );
+    return TaskActionResponse.fromJson(json);
+  }
+
+  Future<RippleImpact> ripplePreview(
+    String taskId, {
+    required DateTime proposedDueAt,
+    int? proposedDurationMinutes,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/ripple-preview',
+      data: <String, dynamic>{
+        'proposed_due_at': proposedDueAt.toUtc().toIso8601String(),
+        'proposed_duration_minutes': ?proposedDurationMinutes,
+      },
+    );
+    return RippleImpact.fromJson(json);
+  }
+
+  Future<List<TaskAuditItem>> taskHistory(String taskId) async {
+    final json = await _http.getJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/history',
+    );
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(TaskAuditItem.fromJson)
+        .toList();
+  }
+
+  Future<List<TaskNegotiationItem>> listTaskNegotiations(String taskId) async {
+    final json = await _http.getJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/negotiations',
+    );
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(TaskNegotiationItem.fromJson)
+        .toList();
+  }
+
+  Future<({TaskNegotiationItem negotiation, TaskCard task})>
+  resolveTaskNegotiation(
+    String taskId,
+    String negotiationId, {
+    required TaskNegotiationLeaderDecision decision,
+    String? reply,
+    String? assigneeId,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/negotiations/${Uri.encodeComponent(negotiationId)}/resolve',
+      data: <String, dynamic>{
+        'decision': decision.apiValue,
+        if (reply != null && reply.trim().isNotEmpty) 'reply': reply.trim(),
+        if (assigneeId != null && assigneeId.isNotEmpty)
+          'assignee_id': assigneeId,
+      },
+      useIdempotency: true,
+    );
+    return (
+      negotiation: TaskNegotiationItem.fromJson(
+        json['negotiation'] as Map<String, dynamic>,
+      ),
+      task: TaskCard.fromJson(json['task'] as Map<String, dynamic>),
+    );
+  }
+
+  Future<List<TaskAttachmentItem>> listTaskAttachments(String taskId) async {
+    final json = await _http.getJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/attachments',
+    );
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(TaskAttachmentItem.fromJson)
+        .toList();
+  }
+
+  Future<TaskAttachmentItem> uploadTaskAttachment(
+    String taskId, {
+    required String filename,
+    required Uint8List bytes,
+  }) async {
+    final fd = FormData.fromMap(<String, dynamic>{
+      'file': MultipartFile.fromBytes(bytes, filename: filename),
+    });
+    final json = await _http.postMultipart(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/attachments',
+      formData: fd,
+      useIdempotency: true,
+    );
+    return TaskAttachmentItem.fromJson(
+      json['attachment'] as Map<String, dynamic>,
+    );
+  }
+
+  Future<void> deleteTaskAttachment(String attachmentId) async {
+    await _http.deleteJson(
+      '/api/v1/attachments/${Uri.encodeComponent(attachmentId)}',
+      useIdempotency: true,
+    );
+  }
+
+  Future<DownloadedAttachment> downloadTaskAttachment(
+    TaskAttachmentItem attachment, {
+    bool inline = false,
+  }) {
+    final url = attachment.downloadUrl.isNotEmpty
+        ? attachment.downloadUrl
+        : '/api/v1/attachments/${Uri.encodeComponent(attachment.attachmentId)}/download';
+    return _http.downloadAttachmentBytes(url, inline: inline);
+  }
+
+  // ---- Rebalance ----
+
+  Future<RebalanceItem> rebalanceDecide(
+    String rebalanceId, {
+    required String decision,
+    String? handoffToUserId,
+    String? reason,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/rebalance/${Uri.encodeComponent(rebalanceId)}/decide',
+      data: <String, dynamic>{
+        'decision': decision,
+        'handoff_to_user_id': ?handoffToUserId,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+      useIdempotency: true,
+    );
+    return RebalanceItem.fromJson(json['rebalance'] as Map<String, dynamic>);
+  }
+
+  Future<RebalanceItem> rebalanceTeamARespond(
+    String rebalanceId, {
+    required String decision,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/rebalance/${Uri.encodeComponent(rebalanceId)}/team-a-respond',
+      data: <String, dynamic>{'decision': decision},
+      useIdempotency: true,
+    );
+    return RebalanceItem.fromJson(json['rebalance'] as Map<String, dynamic>);
+  }
+
+  Future<RebalanceItem> rebalanceWithdraw(String rebalanceId) async {
+    final json = await _http.postJson(
+      '/api/v1/rebalance/${Uri.encodeComponent(rebalanceId)}/withdraw',
+      useIdempotency: true,
+    );
+    return RebalanceItem.fromJson(json['rebalance'] as Map<String, dynamic>);
+  }
+
+  // ---- Canonical Facts ----
+
+  Future<List<CanonicalFact>> myFacts() async {
+    final json = await _http.getJson('/api/v1/me/facts');
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(CanonicalFact.fromJson)
+        .toList();
+  }
+
+  Future<CanonicalFact> createFact(
+    String scopeId, {
+    required String label,
+    required String definition,
+    required String value,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/facts',
+      data: <String, dynamic>{
+        'label': label,
+        'definition': definition,
+        'value': value,
+      },
+      useIdempotency: true,
+    );
+    return CanonicalFact.fromJson(json['fact'] as Map<String, dynamic>);
+  }
+
+  Future<UpdateFactResponse> updateFact(
+    String factId, {
+    required String updateMode,
+    String? value,
+    String? definition,
+    int? expectedVersion,
+  }) async {
+    final json = await _http.patchJson(
+      '/api/v1/facts/${Uri.encodeComponent(factId)}',
+      data: <String, dynamic>{
+        'update_mode': updateMode,
+        'value': ?value,
+        'definition': ?definition,
+      },
+      expectedVersion: expectedVersion,
+      useIdempotency: true,
+    );
+    return UpdateFactResponse.fromJson(json);
+  }
+
+  Future<TaskCard> ackFactSemantic(String taskId, String factId) async {
+    final json = await _http.postJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/facts/${Uri.encodeComponent(factId)}/ack-semantic-change',
+      useIdempotency: true,
+    );
+    return TaskCard.fromJson(json['task'] as Map<String, dynamic>);
+  }
+
+  // ---- Notification Center ----
+
+  Future<NotificationsResponse> listNotifications({
+    NotificationCategory? category,
+    bool unreadOnly = false,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final json = await _http.getJson(
+      '/api/v1/me/notifications',
+      queryParameters: <String, dynamic>{
+        if (category != null) 'category': category.apiValue,
+        if (unreadOnly) 'unread_only': true,
+        'limit': limit,
+        'offset': offset,
+      },
+    );
+    return NotificationsResponse.fromJson(json);
+  }
+
+  Future<int> markNotificationRead(String notifId) async {
+    final json = await _http.postJson(
+      '/api/v1/me/notifications/${Uri.encodeComponent(notifId)}/read',
+    );
+    return (json['unread_count'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<int> markAllNotificationsRead({
+    NotificationCategory? category,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/me/notifications/read-all',
+      data: <String, dynamic>{'category': category?.apiValue},
+    );
+    return (json['unread_count'] as num?)?.toInt() ?? 0;
+  }
+}

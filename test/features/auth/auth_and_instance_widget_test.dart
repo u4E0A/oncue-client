@@ -1,0 +1,325 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:oncue_client/core/models/models.dart';
+import 'package:oncue_client/core/network/api_problem.dart';
+import 'package:oncue_client/core/network/oncue_api_client.dart';
+import 'package:oncue_client/core/network/oncue_http_client.dart';
+import 'package:oncue_client/core/notifications/local_reminder_service.dart';
+import 'package:oncue_client/core/providers/core_providers.dart';
+import 'package:oncue_client/core/storage/app_database.dart';
+import 'package:oncue_client/core/storage/secure_token_store.dart';
+import 'package:oncue_client/core/theme/oncue_theme.dart';
+import 'package:oncue_client/features/auth/auth_controller.dart';
+import 'package:oncue_client/features/auth/auth_screen.dart';
+import 'package:oncue_client/features/instances/instance_setup_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class _MemoryTokenStore implements TokenStore {
+  final Map<String, String> tokens = <String, String>{};
+
+  @override
+  Future<void> deleteToken(String instanceId) async {
+    tokens.remove(instanceId);
+  }
+
+  @override
+  Future<String?> readToken(String instanceId) async => tokens[instanceId];
+
+  @override
+  Future<void> writeToken(String instanceId, String token) async {
+    tokens[instanceId] = token;
+  }
+}
+
+class _NoopReminderService implements ReminderService {
+  @override
+  Future<void> cancelAll() async {}
+
+  @override
+  Future<void> initialize({void Function(String taskId)? onTapTask}) async {}
+
+  @override
+  Future<void> syncDueReminders(
+    List<TaskCard> tasks, {
+    required int dueSoonMinutes,
+  }) async {}
+}
+
+class _FakeHttpClientAdapter implements HttpClientAdapter {
+  _FakeHttpClientAdapter(this.handler);
+
+  final Future<ResponseBody> Function(RequestOptions options) handler;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) {
+    return handler(options);
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
+ResponseBody _jsonBody(Map<String, dynamic> data, {int status = 200}) {
+  return ResponseBody.fromString(
+    jsonEncode(data),
+    status,
+    headers: const {
+      Headers.contentTypeHeader: [Headers.jsonContentType],
+    },
+  );
+}
+
+Capabilities _sampleCapabilities({String siteName = 'Test OnCue'}) {
+  return Capabilities(
+    apiVersion: 'v1',
+    serverVersion: '0.9.0',
+    initialized: true,
+    registrationOpen: true,
+    registrationMode: 'open',
+    llmConfigured: true,
+    site: SiteConfig(
+      siteName: siteName,
+      siteSubtitle: '团队测试环境',
+      defaultTimezone: 'Asia/Shanghai',
+    ),
+  );
+}
+
+void main() {
+  testWidgets(
+    'InstanceSetupScreen validates URL, displays capabilities card on probe, and surfaces probe errors',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final tokenStore = _MemoryTokenStore();
+
+      var shouldFail = false;
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(tokenStore),
+            reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+            capabilitiesProberProvider.overrideWithValue((url) async {
+              if (shouldFail) {
+                throw const ApiProblemException(
+                  status: 0,
+                  code: 'NETWORK_UNREACHABLE',
+                  title: 'Connection error',
+                  detail: '无法连接到服务器，请确认地址与网络状态',
+                  isNetworkError: true,
+                );
+              }
+              return _sampleCapabilities();
+            }),
+          ],
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const InstanceSetupScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Invalid URL scheme shows validation error without probing.
+      await tester.enterText(
+        find.byKey(const ValueKey('server-url-input')),
+        'ftp://bad.example.com',
+      );
+      await tester.tap(find.byKey(const ValueKey('probe-server-btn')));
+      await tester.pump();
+      expect(
+        find.text('服务器地址须以 http:// 或 https:// 开头并包含有效主机名'),
+        findsOneWidget,
+      );
+
+      // Failed probe renders backend/network detail cleanly.
+      shouldFail = true;
+      await tester.enterText(
+        find.byKey(const ValueKey('server-url-input')),
+        'https://oncue.example.com/',
+      );
+      await tester.tap(find.byKey(const ValueKey('probe-server-btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('无法连接到服务器，请确认地址与网络状态'), findsOneWidget);
+
+      // Successful probe shows capabilities preview and prefills site name.
+      shouldFail = false;
+      await tester.tap(find.byKey(const ValueKey('probe-server-btn')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Test OnCue · v0.9.0'), findsOneWidget);
+      expect(find.text('已初始化'), findsOneWidget);
+      expect(find.text('开放注册'), findsOneWidget);
+      expect(find.text('AI 模型已配置'), findsOneWidget);
+      final nameField = tester.widget<TextField>(
+        find.byKey(const ValueKey('server-name-input')),
+      );
+      expect(nameField.controller?.text, 'Test OnCue');
+    },
+  );
+
+  testWidgets(
+    'AuthScreen switches login/register modes, previews invite code, and navigates on login',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final tokenStore = _MemoryTokenStore();
+
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        if (opts.path == '/api/v1/capabilities') {
+          return _jsonBody(_sampleCapabilities().toJson());
+        }
+        if (opts.path == '/api/v1/invites/INV12345') {
+          return _jsonBody({
+            'scope_id': 'core-dev',
+            'scope_name': '核心研发组',
+            'inviter_name': 'Alice',
+            'shadow_user_id': 'shadow_1',
+            'shadow_display_name': 'Bob',
+            'shadow_task_count': 2,
+            'expires_at': DateTime.utc(2026, 12, 31).toIso8601String(),
+          });
+        }
+        if (opts.path == '/api/v1/auth/login') {
+          final body = opts.data as Map<String, dynamic>;
+          expect(body['username_or_email'], 'bob');
+          expect(body['password'], 'secret123');
+          return _jsonBody({
+            'session_token': 'sess_test_token',
+            'user': {
+              'user_id': 'u_bob',
+              'username': 'bob',
+              'display_name': 'Bob',
+              'is_instance_admin': false,
+              'plan_tier': 'free',
+              'email_verified': true,
+              'personal_scope_id': 'personal/u_bob',
+              'preferences': <String, dynamic>{},
+            },
+          });
+        }
+        return _jsonBody({'detail': 'unexpected route ${opts.path}'}, status: 404);
+      });
+
+      final httpClient = OnCueHttpClient(
+        baseUrl: 'https://oncue.example.com',
+        tokenProvider: () async => null,
+        dioOverride: dio,
+      );
+      final apiClient = OnCueApiClient(httpClient);
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(tokenStore),
+          reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+          httpClientProvider.overrideWithValue(httpClient),
+          apiClientProvider.overrideWithValue(apiClient),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final inst = await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(
+            baseUrl: 'https://oncue.example.com',
+            name: 'Test Server',
+          );
+
+      final router = GoRouter(
+        initialLocation: '/auth',
+        routes: [
+          GoRoute(path: '/auth', builder: (_, _) => const AuthScreen()),
+          GoRoute(
+            path: '/schedule',
+            builder: (_, _) =>
+                const Scaffold(body: Center(child: Text('SCHEDULE_HOME'))),
+          ),
+          GoRoute(
+            path: '/instances',
+            builder: (_, _) => const InstanceSetupScreen(),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            theme: OnCueTheme.light(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Switch to register mode via SegmentedButton.
+      await tester.tap(find.text('注册'));
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('auth-displayname-input')), findsOneWidget);
+      expect(find.byKey(const ValueKey('auth-email-input')), findsOneWidget);
+      expect(find.byKey(const ValueKey('auth-confirm-input')), findsOneWidget);
+
+      // Enter invite code and verify debounce preview & shadow display name fill.
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-invite-input')),
+        'INV12345',
+      );
+      await tester.pump(const Duration(milliseconds: 350));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('将加入团队「核心研发组」（由 Alice 邀请，可认领 2 条任务）'),
+        findsOneWidget,
+      );
+      final displayField = tester.widget<TextField>(
+        find.byKey(const ValueKey('auth-displayname-input')),
+      );
+      expect(displayField.controller?.text, 'Bob');
+
+      // Switch back to login mode, submit credentials, and verify navigation & token storage.
+      await tester.tap(find.text('登录').first);
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-username-input')),
+        'bob',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('auth-password-input')),
+        'secret123',
+      );
+      await tester.tap(find.byKey(const ValueKey('auth-submit-btn')));
+      await tester.pumpAndSettle();
+
+      expect(await tokenStore.readToken(inst.id), 'sess_test_token');
+      expect(
+        container.read(authControllerProvider).status,
+        AuthStatus.authenticated,
+      );
+      expect(find.text('SCHEDULE_HOME'), findsOneWidget);
+    },
+  );
+}

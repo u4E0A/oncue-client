@@ -203,6 +203,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v4
         with:
@@ -216,33 +218,25 @@ jobs:
           sha256sum OnCue-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
+      - name: Generate structured release notes from CHANGELOG.md
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          python3 .github/scripts/build_release_notes.py \
+            --tag "$TAG" \
+            --repo "${{ github.repository }}" \
+            --output /tmp/release-notes.md
+
       - name: Create or update GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${{ github.event.inputs.tag || github.ref_name }}"
-          VERSION="${TAG#v}"
           PRERELEASE_FLAG=""
           if [[ "$TAG" == v0.* || "$TAG" == *-* ]]; then
             PRERELEASE_FLAG="--prerelease"
           fi
-
-          sed 's/^          //' > /tmp/release-notes.md <<EOF
-          ## OnCue Client ${TAG}
-
-          Cross-platform Flutter client for [\`oncue-core\`](https://github.com/u4E0A/oncue-core) (\`>= 0.1.0\`).
-          Package / Bundle ID: \`io.github.u4e0a.oncue\`
-
-          ### Downloads
-          - **Windows Installer (\`OnCue-${VERSION}-windows-x64-setup.exe\`)**: Standard Windows x64 installer with Start Menu/Desktop shortcut options and \`oncue://\` deep-link registration (defaults to user-level install without admin prompt). *(Unsigned community build: Windows SmartScreen may ask you to click "More info -> Run anyway".)*
-          - **Windows Portable (\`OnCue-${VERSION}-windows-x64-portable.zip\`)**: Extract and run \`OnCue.exe\` directly in self-contained portable mode (\`portable_data/\` beside \`OnCue.exe\`, without writing to \`%APPDATA%\`).
-          - **Android arm64-v8a (\`OnCue-${VERSION}-android-arm64-v8a.apk\`)**: Recommended for most modern Android devices, signed with the official OnCue release keystore.
-          - **Android Universal (\`OnCue-${VERSION}-android-universal.apk\`)**: Multi-ABI APK covering arm64-v8a, armeabi-v7a, and x86_64.
-          - **Checksums (\`SHA256SUMS.txt\`)**: SHA-256 digests for all binary assets.
-
-          See [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/${TAG}/CHANGELOG.md) for detailed release notes.
-          EOF
 
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber

@@ -6,32 +6,24 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Windows Self-Contained Portable Mode**: The portable zip now runs in isolated portable mode (`portable.mode` marker + `portable_data/` beside `OnCue.exe`), keeping local caches and runtime data inside the extracted folder without writing to `%APPDATA%` or the startup registry, and hiding the Windows autostart toggle in Settings.
+- **Windows Installer Optional Cleanup**: Uninstalling interactively now prompts whether to remove local user data, while silent uninstalls preserve user data by default.
+
 ## [0.1.1] - 2026-12-03
 
 ### Fixed
-- **Android Release Startup Crash (AGP 9 / R8 Full Mode)**:
-  - Added `android/app/proguard-rules.pro` and wired it in `android/app/build.gradle.kts` to preserve `RoomDatabase` / `androidx.work.impl.WorkDatabase_Impl` no-arg constructors (preventing `NoSuchMethodException` inside `InitializationProvider` -> `WorkManagerInitializer`), plus `OnCueCatchupWorker` and `OnCueSyncForegroundService`.
-  - Added `android/app/src/main/res/raw/keep.xml` to protect dynamically referenced launcher/notification icon resources from R8 resource shrinking.
-  - Set `android:allowBackup="false"` in `AndroidManifest.xml` to prevent `flutter_secure_storage` Keystore decryption failures after Android Auto Backup restores.
+- **Android Release Startup Crash**: Fixed an immediate launch crash on signed release builds where R8 full mode stripped `androidx.work.impl.WorkDatabase_Impl`'s no-arg constructor (along with `OnCueCatchupWorker`, `OnCueSyncForegroundService`, and launcher/notification icon resources) during WorkManager initialization.
+- **Credential Persistence Across Android Backups**: Disabled Android Auto Backup (`android:allowBackup="false"`) so restored app installs no longer break Keystore-encrypted session storage.
 
 ## [0.1.0] - 2026-12-03
 
 Initial open-source release under the **Apache License 2.0**.
 
 ### Added
-- **Multi-Server & Secure Authentication**:
-  - Multi-instance onboarding (`GET /api/v1/capabilities`), server switching, sign-in, registration, invitation preview (`GET /api/v1/invites/{code}`), email verification, and active session management.
-  - Per-instance Bearer session storage via `FlutterSecureStorage` (Android Keystore, Apple Keychain, Windows Credential Manager) with `oncue://` deep links (`io.github.u4e0a.oncue`).
-- **Schedule, Inbox, Facts & Task Inspector**:
-  - Schedule screen with Timeline (live now indicator, flexible task dock, lock toggles, 5-second undo bar), 7-Day Week Grid (`08:00–22:00`), Status Board, and deterministic Quick Create with 30 visual-unit title validation.
-  - Pending Inbox (`待处理`) covering confirmations, conflicts, declines/negotiations, cancellation notices, missing slot requests, and cross-team rebalances.
-  - Task Inspector supporting inline edits with live `ripple-preview`, `If-Match` optimistic locking, all 12 permission-gated task actions, fact change confirmation, attachments (upload, safe raster preview, S3-redirect-safe download, delete), and audit history.
-  - Canonical Facts view supporting content updates vs semantic change review flags.
-- **Real-Time SSE, Offline Cache & Multi-Platform Background Sync**:
-  - Reconnectable `/api/v1/me/events` SSE client with persisted `Last-Event-ID`, `: ping` heartbeat handling, unread notification catch-up on app resume/connectivity restore, Notification Center filters, and deep-link routing.
-  - Instance-isolated Drift SQLite offline read-only cache with read-only banner fallback, plus `flutter_local_notifications` due-soon reminders with automatic cancellation on task completion or cancellation.
-  - Desktop tray integration (`tray_manager` / `window_manager`), opt-in Android Foreground Service (`OnCueSyncForegroundService`) + WorkManager periodic catch-up (`OnCueCatchupWorker`), iOS `BGAppRefreshTask` (`io.github.u4e0a.oncue.refresh`), and extensible `PushTransport` interface.
-- **Capability-Gated Plan & Quota Views**:
-  - Plan overview, quota metrics, order history, SVG QR code renderer, 3s polling, and `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance flag (hidden automatically on community instances when `commercial.billing_enabled != true`).
-- **Release Readiness & CI**:
-  - Standardized package/bundle identifiers (`io.github.u4e0a.oncue`), unified cross-platform Chinese UI copy & friendly error formatting, Apache-2.0 `LICENSE`, `SECURITY.md`, `CONTRIBUTING.md`, bilingual READMEs, and GitHub Actions CI (`flutter analyze`, `flutter test`).
+- **Multi-Server Onboarding & Secure Sessions**: Connect to and switch between multiple `oncue-core` (`>= 0.1.0`) servers with capability probing, invitation preview, email verification, session management, `oncue://` deep links, and per-server credentials stored in system secure storage.
+- **Schedule Views & Quick Capture**: Timeline (live now indicator, flexible weekly task dock, lock toggles, 5-second undo bar), 7-Day Week Grid (`08:00–22:00`), Status Board, and instant offline task creation with 30-unit title validation.
+- **Pending Inbox, Project Facts & Task Inspector**: Handle confirmations, schedule conflicts, declines and negotiations, missing-slot requests, cancellations, and cross-team rebalances; inspect and edit tasks inline with conflict previews, permission-gated actions, file attachments (upload, safe image preview, download, delete), and audit history.
+- **Real-Time Sync, Offline Cache & Background Reminders**: Reconnectable live event stream with missed-event catch-up, filterable Notification Center, per-server read-only offline cache, due-soon local reminders (auto-canceled on completion/cancellation), desktop system tray/autostart, optional Android background sync, and iOS background refresh.
+- **Capability-Gated Plan Views**: Automatically hidden on community/self-hosted servers (`commercial.billing_enabled != true`); adapts dynamically when connected to commercial deployments with store compliance flags (`ENABLE_IN_APP_EXTERNAL_CHECKOUT`).
+- **Release Packaging & CI**: Automated Android release APK builds (ARM64 + multi-ABI) verified with `apksigner`, Windows x64 Inno Setup installer and portable zip packaging, Apache-2.0 governance docs, and GitHub Actions CI (`flutter analyze`, `flutter test`).

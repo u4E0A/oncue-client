@@ -419,25 +419,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       desktopTray.setMinimizeToTray(val);
                     },
                   ),
-                  SwitchListTile(
-                    key: const ValueKey('desktop-autostart-switch'),
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text(
-                      '开机自动启动',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
+                  if (desktopTray.isAutostartSupported)
+                    SwitchListTile(
+                      key: const ValueKey('desktop-autostart-switch'),
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text(
+                        '开机自动启动',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
+                      value: _desktopAutostart,
+                      onChanged: (val) async {
+                        setState(() => _desktopAutostart = val);
+                        await ref
+                            .read(instanceRegistryStoreProvider)
+                            .saveDesktopAutostartEnabled(val);
+                        await desktopTray.setAutostartEnabled(val);
+                      },
                     ),
-                    value: _desktopAutostart,
-                    onChanged: (val) async {
-                      setState(() => _desktopAutostart = val);
-                      await ref
-                          .read(instanceRegistryStoreProvider)
-                          .saveDesktopAutostartEnabled(val);
-                      await desktopTray.setAutostartEnabled(val);
-                    },
-                  ),
                 ],
                 if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
                   const Divider(height: 20),

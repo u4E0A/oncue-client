@@ -10,6 +10,7 @@ import 'core/providers/core_providers.dart';
 import 'core/realtime/background_catchup.dart';
 import 'core/routing/app_router.dart';
 import 'core/routing/deep_link_handler.dart';
+import 'core/storage/portable_storage.dart';
 import 'features/auth/auth_controller.dart';
 import 'features/billing/billing_providers.dart';
 
@@ -21,6 +22,7 @@ Future<void> onCueBackgroundCatchupMain() => runBackgroundUnreadCatchup();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await configureWindowsPortableStorageIfNeeded();
   final prefs = await SharedPreferences.getInstance();
   final reminderService = LocalReminderService(prefs: prefs);
 

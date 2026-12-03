@@ -162,7 +162,14 @@ jobs:
         run: |
           $version = "${{ steps.ver.outputs.version }}"
           New-Item -ItemType Directory -Force -Path dist | Out-Null
-          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "dist\OnCue-${version}-windows-x64-portable.zip" -Force
+          $stageDir = "build\windows\x64\runner\PortableStage"
+          Remove-Item -Recurse -Force $stageDir -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          Copy-Item -Recurse -Force "build\windows\x64\runner\Release\*" $stageDir
+          New-Item -ItemType File -Force -Path (Join-Path $stageDir "portable.mode") | Out-Null
+          New-Item -ItemType Directory -Force -Path (Join-Path $stageDir "portable_data") | Out-Null
+          Compress-Archive -Path "$stageDir\*" -DestinationPath "dist\OnCue-${version}-windows-x64-portable.zip" -Force
+          Remove-Item -Recurse -Force $stageDir -ErrorAction SilentlyContinue
 
       - name: Build Inno Setup installer (.exe)
         shell: pwsh
@@ -229,7 +236,7 @@ jobs:
 
           ### Downloads
           - **Windows Installer (\`OnCue-${VERSION}-windows-x64-setup.exe\`)**: Standard Windows x64 installer with Start Menu/Desktop shortcut options and \`oncue://\` deep-link registration (defaults to user-level install without admin prompt). *(Unsigned community build: Windows SmartScreen may ask you to click "More info -> Run anyway".)*
-          - **Windows Portable (\`OnCue-${VERSION}-windows-x64-portable.zip\`)**: Extract and run \`OnCue.exe\` directly.
+          - **Windows Portable (\`OnCue-${VERSION}-windows-x64-portable.zip\`)**: Extract and run \`OnCue.exe\` directly in self-contained portable mode (\`portable_data/\` beside \`OnCue.exe\`, without writing to \`%APPDATA%\`).
           - **Android arm64-v8a (\`OnCue-${VERSION}-android-arm64-v8a.apk\`)**: Recommended for most modern Android devices, signed with the official OnCue release keystore.
           - **Android Universal (\`OnCue-${VERSION}-android-universal.apk\`)**: Multi-ABI APK covering arm64-v8a, armeabi-v7a, and x86_64.
           - **Checksums (\`SHA256SUMS.txt\`)**: SHA-256 digests for all binary assets.

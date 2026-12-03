@@ -48,3 +48,33 @@ Root: HKA; Subkey: "Software\Classes\oncue\shell\open\command"; ValueType: strin
 
 [Run]
 Filename: "{app}\OnCue.exe"; Description: "{cm:LaunchProgram,OnCue}"; Flags: nowait postinstall skipifsilent
+
+[Code]
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  DataDir: string;
+  ParentDir: string;
+  HasDataDir: Boolean;
+  HasRunKey: Boolean;
+begin
+  if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
+  begin
+    DataDir := ExpandConstant('{userappdata}\OnCue Contributors\OnCue');
+    ParentDir := ExpandConstant('{userappdata}\OnCue Contributors');
+    HasDataDir := DirExists(DataDir);
+    HasRunKey := RegValueExists(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'OnCue');
+    if HasDataDir or HasRunKey then
+    begin
+      if MsgBox('Do you also want to remove OnCue local user data (server list, offline cache, and saved login tokens)?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+      begin
+        if HasDataDir then
+        begin
+          DelTree(DataDir, True, True, True);
+          RemoveDir(ParentDir);
+        end;
+        if HasRunKey then
+          RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'OnCue');
+      end;
+    end;
+  end;
+end;

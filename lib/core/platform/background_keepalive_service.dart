@@ -6,6 +6,8 @@ import 'package:flutter/services.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../storage/portable_storage.dart';
+
 class AndroidKeepAliveStatus {
   const AndroidKeepAliveStatus({
     this.foregroundSyncRunning = false,
@@ -178,6 +180,7 @@ class ProcessDesktopAutostartDriver implements DesktopAutostartDriver {
   @override
   bool get isSupported =>
       !kIsWeb &&
+      !WindowsPortableMode.isActive &&
       (defaultTargetPlatform == TargetPlatform.windows ||
           defaultTargetPlatform == TargetPlatform.macOS);
 
@@ -250,6 +253,8 @@ class DesktopTrayService {
       (defaultTargetPlatform == TargetPlatform.windows ||
           defaultTargetPlatform == TargetPlatform.macOS ||
           defaultTargetPlatform == TargetPlatform.linux);
+
+  bool get isAutostartSupported => _autostart.isSupported;
 
   TrayIcon? _trayIcon;
   Menu? _menu;

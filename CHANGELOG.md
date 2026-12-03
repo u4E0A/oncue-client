@@ -6,7 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-## [0.1.0+1] - 2026-12-03
+## [0.1.1] - 2026-12-03
+
+### Fixed
+- **Android Release Startup Crash (AGP 9 / R8 Full Mode)**:
+  - Added `android/app/proguard-rules.pro` and wired it in `android/app/build.gradle.kts` to preserve `RoomDatabase` / `androidx.work.impl.WorkDatabase_Impl` no-arg constructors (preventing `NoSuchMethodException` inside `InitializationProvider` -> `WorkManagerInitializer`), plus `OnCueCatchupWorker` and `OnCueSyncForegroundService`.
+  - Added `android/app/src/main/res/raw/keep.xml` to protect dynamically referenced launcher/notification icon resources from R8 resource shrinking.
+  - Set `android:allowBackup="false"` in `AndroidManifest.xml` to prevent `flutter_secure_storage` Keystore decryption failures after Android Auto Backup restores.
+
+## [0.1.0] - 2026-12-03
 
 Initial open-source release under the **Apache License 2.0**.
 

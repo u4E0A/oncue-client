@@ -268,6 +268,32 @@ String formatBillingPrice(
   return (cents: null, supported: false);
 }
 
+int billingTierRank(String tier) {
+  return switch (tier.trim().toLowerCase()) {
+    'pro' => 1,
+    'unlimited' => 2,
+    _ => 0,
+  };
+}
+
+bool isDowngradeBlockedByActiveSubscription({
+  required BillingSubscriptionSummary subscription,
+  required BillingPlan targetPlan,
+  DateTime? now,
+}) {
+  final active =
+      subscription.status == 'active' || subscription.status == 'trialing';
+  if (!active || subscription.currentPeriodEnd == null) {
+    return false;
+  }
+  final refTime = (now ?? DateTime.now()).toUtc();
+  if (!subscription.currentPeriodEnd!.toUtc().isAfter(refTime)) {
+    return false;
+  }
+  return billingTierRank(subscription.planTier) >
+      billingTierRank(targetPlan.tier);
+}
+
 String orderStatusLabel(String status) {
   return switch (status) {
     'pending' => '待支付',

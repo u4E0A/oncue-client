@@ -1,17 +1,17 @@
 # OnCue Flutter Client Architecture (`oncue-client`)
 
-> **Version**: `0.1.0+1` (`io.github.u4e0a.oncue`)  
+> **Version**: `0.1.1+2` (`io.github.u4e0a.oncue`)  
 > **Backend Compatibility**: [`oncue-core`](https://github.com/u4E0A/oncue-core) `>= 0.1.0` — OpenAPI v1 (`/api/v1/*`), SSE event stream (`/api/v1/me/events`), RFC 7807 `application/problem+json`.
 
 ---
 
 ## 1. Current Capabilities & Roadmap
 
-### Current (`v0.1.0+1`)
+### Current (`v0.1.1` + Unreleased Security/UX Hardening)
 
-- **Foundation**: Cross-platform Flutter shell (`Android`, `iOS`, `Windows`, `macOS`), Light/Dark Slate + `#0E7490` palette (`CueMark`, tabular numerals), Freezed + `json_serializable` DTOs, Dio client (`Bearer`, `If-Match`, `Idempotency-Key`, S3-redirect-safe downloads), slash-preserving `scope_id` path encoding, custom SSE parser (`Last-Event-ID`, `: ping`), `FlutterSecureStorage` token store, Drift SQLite per-instance offline cache, `flutter_local_notifications`, responsive `GoRouter` shell.
-- **Core Workflows**: Multi-server probing (`GET /api/v1/capabilities`), auth & invitation preview (`GET /api/v1/invites/{code}`), email verification, My Schedule (Timeline, 7-Day Week Grid, Status Board, Quick Create), Pending Inbox (confirmations, conflicts, declines/negotiations, cancellations, missing slot requests, cross-team rebalances), Task Detail Inspector (inline editing, live `ripple-preview`, 12 permission-gated task actions, 5s `undo_complete`, linked fact confirmation, attachments upload/preview/download/delete, audit history), Canonical Facts, Notification Center, and Settings.
-- **Push, Background Sync & Capability-Gated Billing**: Persisted `Last-Event-ID` + app-resume/connectivity unread catch-up, notification dedupe & deep-link routing, exact/inexact Android alarms with automatic cancellation, desktop tray + autostart, opt-in Android `OnCueSyncForegroundService` (`dataSync`) + WorkManager `OnCueCatchupWorker`, iOS `BGAppRefreshTask` (`io.github.u4e0a.oncue.refresh`), `PushTransport` interface, and capability-gated `/api/v1/billing/*` views with `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance flag.
+- **Foundation**: Cross-platform Flutter shell (`Android`, `iOS`, `Windows`, `macOS`), Light/Dark Slate + `#0E7490` palette (`CueMark`, tabular numerals), Freezed + `json_serializable` DTOs (`Capabilities` + `InstanceLimits`), Dio client (`Bearer`, `If-Match`, `Idempotency-Key`, S3-redirect-safe downloads), slash-preserving `scope_id` path encoding, custom SSE parser (`Last-Event-ID`, `: ping`, `429 Retry-After` connection-cap backoff), `FlutterSecureStorage` token store, Drift SQLite per-instance offline cache, `portable.mode` Windows self-contained portable data isolation, `flutter_local_notifications`, responsive `GoRouter` shell.
+- **Core Workflows**: Multi-server probing (`GET /api/v1/capabilities`), auth & invitation preview (`GET /api/v1/invites/{code}`), email verification, My Schedule (Timeline, 7-Day Week Grid, Status Board, Quick Create with backend-aligned form bounds), Pending Inbox (confirmations, conflicts, declines/negotiations, cancellations, missing info requests, cross-team rebalances), Task Detail Inspector (inline editing, live `ripple-preview`, 12 permission-gated task actions, 5s `undo_complete`, linked fact confirmation, attachments upload with client pre-validation against server/plan limits, safe image preview/download/delete, audit history), Project Facts, Notification Center, and Settings.
+- **Push, Background Sync & Capability-Gated Billing**: Persisted `Last-Event-ID` + app-resume/connectivity unread catch-up, notification dedupe & deep-link routing, exact/inexact Android alarms with automatic cancellation, desktop tray + autostart (hidden in Windows portable mode), opt-in Android `OnCueSyncForegroundService` (`dataSync`) + WorkManager `OnCueCatchupWorker` (with R8 keep rules), iOS `BGAppRefreshTask` (`io.github.u4e0a.oncue.refresh`), `PushTransport` interface, structured limit/rate-limit dialogs, and capability-gated `/api/v1/billing/*` views with active higher-tier downgrade guards, pending-order notices, same-origin checkout compatibility, and `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance flag.
 
 ### Planned (`v0.2+`)
 
@@ -34,10 +34,10 @@ lib/
 │   │   └── server_instance.dart     # ServerInstance model + normalizeServerUrl()
 │   ├── models/                      # Freezed + json_serializable DTOs
 │   ├── network/
-│   │   ├── api_problem.dart         # RFC 7807 parser, friendly Chinese error mapping & quota codes
+│   │   ├── api_problem.dart         # RFC 7807 parser, Retry-After hints, friendly Chinese error & limit codes
 │   │   ├── oncue_http_client.dart   # Dio wrapper: Bearer auth, If-Match, Idempotency-Key, S3-safe 302
 │   │   ├── oncue_api_client.dart    # Typed REST client covering /api/v1/* & /api/v1/billing/*
-│   │   └── sse_client.dart          # SseFrameParser + persisted Last-Event-ID + reconnectNow()
+│   │   └── sse_client.dart          # SseFrameParser, Last-Event-ID, reconnectNow() & 429 Retry-After backoff
 │   ├── notifications/
 │   │   └── local_reminder_service.dart # Exact/inexact reminders, instant alerts & task cancellation
 │   ├── platform/
@@ -55,6 +55,7 @@ lib/
 │   ├── storage/
 │   │   ├── app_database.dart        # Drift SQLite instance-isolated offline read-only cache
 │   │   ├── instance_registry_store.dart # Multi-server list, Last-Event-ID, seen notifs & keep-alive prefs
+│   │   ├── portable_storage.dart    # Windows portable mode (`portable.mode` + `portable_data/`) resolver
 │   │   └── secure_token_store.dart  # Per-instance Bearer tokens via FlutterSecureStorage
 │   ├── theme/
 │   │   ├── cue_mark.dart            # CustomPainter brand glyph
@@ -82,12 +83,12 @@ lib/
 
 | Requirement | Implementation | Source |
 | ----------- | -------------- | ------ |
-| **Multi-Server Discovery** | Probes `GET /api/v1/capabilities`; reads `initialized`, `registration_mode`, `email_verification_required`, `site`, `blob_backend`, `max_attachment_bytes`, `commercial`. | `lib/core/config/server_instance.dart`, `lib/features/instances/instance_setup_screen.dart` |
-| **Bearer Auth & Secure Storage** | Sends `Authorization: Bearer <token>`; isolates tokens per `instanceId` in `FlutterSecureStorage` (Apple Keychain / Android Keystore / Windows Credential Manager). Supports session list & revocation. | `lib/core/storage/secure_token_store.dart`, `lib/features/settings/settings_screen.dart` |
+| **Multi-Server Discovery** | Probes `GET /api/v1/capabilities`; reads `initialized`, `registration_mode`, `email_verification_required`, `site`, `blob_backend`, `max_attachment_bytes`, `max_attachments_per_task`, `limits`, `commercial`. | `lib/core/config/server_instance.dart`, `lib/features/instances/instance_setup_screen.dart` |
+| **Bearer Auth & Secure Storage** | Sends `Authorization: Bearer <token>`; isolates tokens per `instanceId` in `FlutterSecureStorage` (Apple Keychain / Android Keystore / Windows Credential Manager; `allowBackup="false"` on Android). Supports session list & revocation. | `lib/core/storage/secure_token_store.dart`, `lib/features/settings/settings_screen.dart` |
 | **Slash-Preserving `{scope_id:path}`** | `encodeScopeIdPath("personal/u_123")` encodes path segments while keeping `/`. | `lib/core/config/scope_path.dart` |
-| **RFC 7807 Error Parsing** | Parses `application/problem+json` and maps codes (`VERSION_CONFLICT`, `HARD_LOCK_CONFLICT`, `ATTACHMENT_TOO_LARGE`, `LLM_NOT_CONFIGURED`, `EMAIL_NOT_VERIFIED`, `IDEMPOTENCY_CONFLICT`, quota/billing codes). | `lib/core/network/api_problem.dart` |
+| **RFC 7807 Error Parsing & Limits** | Parses `application/problem+json` + `Retry-After` headers; handles `VERSION_CONFLICT`, `HARD_LOCK_CONFLICT`, `RATE_LIMITED` (`429`), `REQUEST_TOO_LARGE` / `PARSER_FILE_TOO_LARGE` / `ATTACHMENT_TOO_LARGE` (`413`), `PLAN_LIMIT_EXCEEDED` (`403`/`413`), `AI_QUOTA_EXCEEDED`, `EMAIL_NOT_VERIFIED`, `IDEMPOTENCY_CONFLICT`, and billing gateway codes; pre-checks attachment size/count and form lengths before upload/submit. | `lib/core/network/api_problem.dart`, `lib/features/billing/quota_limit_dialog.dart` |
 | **Concurrency & Idempotency** | Sends `If-Match: "v{version}"` on task/fact mutations and generates UUID v4 `Idempotency-Key` headers. | `lib/core/network/oncue_http_client.dart` |
-| **Real-Time SSE Sync** | Subscribes to `GET /api/v1/me/events` with `Last-Event-ID` + `?after_event_id=`, skips 15s `: ping` keepalives, reconnects with exponential backoff (`800ms` -> `12s`). | `lib/core/network/sse_client.dart`, `lib/features/workspace/workspace_providers.dart` |
+| **Real-Time SSE Sync** | Subscribes to `GET /api/v1/me/events` with `Last-Event-ID` + `?after_event_id=`, skips 15s `: ping` keepalives, reconnects with exponential backoff (`800ms` -> `12s`), and backs off on `429` connection-cap responses via `Retry-After` + status notice. | `lib/core/network/sse_client.dart`, `lib/features/workspace/workspace_providers.dart` |
 | **S3-Redirect-Safe Downloads** | Follows 301/302/303/307/308 redirects with a bare Dio client **without** forwarding `Authorization`. Raster inline previews use `?inline=true`. | `lib/core/network/oncue_http_client.dart`, `lib/features/task_detail/task_detail_screen.dart` |
 | **Zero-Mock Production Policy** | `lib/` contains zero mock data or stubbed endpoints; all test doubles live under `test/`. | `lib/` vs `test/` |
 

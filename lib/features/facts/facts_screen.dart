@@ -32,102 +32,169 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
     final labelCtrl = TextEditingController();
     final valueCtrl = TextEditingController();
     final defCtrl = TextEditingController();
+    String? dialogError;
+    var saving = false;
 
     final created = await showDialog<bool>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) => AlertDialog(
-          title: const Text('新增项目资料（CanonicalFact）'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: selectedScopeId,
-                  decoration: const InputDecoration(labelText: '所属工作区'),
-                  items: scopes
-                      .map(
-                        (s) => DropdownMenuItem(
-                          value: s.scopeId,
-                          child: Text(
-                            s.effectiveTier == 'PERSONAL'
-                                ? '私事（仅自己）'
-                                : s.name,
+        builder: (ctx, setStateDialog) {
+          final c = ctx.oncueColors;
+          return AlertDialog(
+            title: const Text('新增项目资料'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedScopeId,
+                    decoration: const InputDecoration(labelText: '所属工作区'),
+                    items: scopes
+                        .map(
+                          (s) => DropdownMenuItem(
+                            value: s.scopeId,
+                            child: Text(
+                              s.effectiveTier == 'PERSONAL'
+                                  ? '个人空间（仅自己）'
+                                  : s.name,
+                            ),
                           ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setStateDialog(() => selectedScopeId = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: labelCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '名称',
-                    hintText: '例如：沙龙场地 / 预算上限',
+                        )
+                        .toList(),
+                    onChanged: saving
+                        ? null
+                        : (v) {
+                            if (v != null) {
+                              setStateDialog(() => selectedScopeId = v);
+                            }
+                          },
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: valueCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '内容',
-                    hintText: '例如：漕河泾 3 楼路演厅',
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: labelCtrl,
+                    maxLength: 40,
+                    onChanged: (_) {
+                      if (dialogError != null) {
+                        setStateDialog(() => dialogError = null);
+                      }
+                    },
+                    decoration: const InputDecoration(
+                      labelText: '名称',
+                      hintText: '例如：沙龙场地 / 预算上限',
+                    ),
                   ),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: defCtrl,
-                  decoration: const InputDecoration(
-                    labelText: '说明',
-                    hintText: '例如：含投影与 60 人坐席',
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: valueCtrl,
+                    maxLength: 4000,
+                    maxLines: 3,
+                    minLines: 1,
+                    onChanged: (_) {
+                      if (dialogError != null) {
+                        setStateDialog(() => dialogError = null);
+                      }
+                    },
+                    decoration: const InputDecoration(
+                      labelText: '内容',
+                      hintText: '例如：漕河泾 3 楼路演厅',
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: defCtrl,
+                    maxLength: 240,
+                    onChanged: (_) {
+                      if (dialogError != null) {
+                        setStateDialog(() => dialogError = null);
+                      }
+                    },
+                    decoration: const InputDecoration(
+                      labelText: '说明',
+                      hintText: '例如：含投影与 60 人坐席',
+                    ),
+                  ),
+                  if (dialogError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      dialogError!,
+                      style: TextStyle(fontSize: 12, color: c.danger),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () async {
-                if (labelCtrl.text.trim().isEmpty ||
-                    valueCtrl.text.trim().isEmpty) {
-                  return;
-                }
-                final api = ref.read(apiClientProvider);
-                if (api == null) return;
-                try {
-                  await api.createFact(
-                    selectedScopeId,
-                    label: labelCtrl.text.trim(),
-                    definition: defCtrl.text.trim().isNotEmpty
-                        ? defCtrl.text.trim()
-                        : labelCtrl.text.trim(),
-                    value: valueCtrl.text.trim(),
-                  );
-                  if (ctx.mounted) Navigator.of(ctx).pop(true);
-                } on ApiProblemException catch (e) {
-                  if (ctx.mounted) {
-                    Navigator.of(ctx).pop(false);
-                  }
-                  if (mounted) {
-                    await showApiErrorOrQuotaDialog(
-                      context: context,
-                      ref: ref,
-                      error: e,
-                    );
-                  }
-                }
-              },
-              child: const Text('保存条目'),
-            ),
-          ],
-        ),
+            actions: [
+              TextButton(
+                onPressed: saving ? null : () => Navigator.of(ctx).pop(false),
+                child: const Text('取消'),
+              ),
+              FilledButton(
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final label = labelCtrl.text.trim();
+                        final value = valueCtrl.text.trim();
+                        final definition = defCtrl.text.trim().isNotEmpty
+                            ? defCtrl.text.trim()
+                            : label;
+                        if (label.isEmpty || label.length > 40) {
+                          setStateDialog(
+                            () => dialogError = '名称不能为空且不超过 40 字',
+                          );
+                          return;
+                        }
+                        if (value.isEmpty || value.length > 4000) {
+                          setStateDialog(
+                            () => dialogError = '内容不能为空且不超过 4000 字',
+                          );
+                          return;
+                        }
+                        if (definition.length > 240) {
+                          setStateDialog(
+                            () => dialogError = '说明不可超过 240 字',
+                          );
+                          return;
+                        }
+                        final api = ref.read(apiClientProvider);
+                        if (api == null) return;
+                        setStateDialog(() {
+                          saving = true;
+                          dialogError = null;
+                        });
+                        try {
+                          await api.createFact(
+                            selectedScopeId,
+                            label: label,
+                            definition: definition,
+                            value: value,
+                          );
+                          if (ctx.mounted) Navigator.of(ctx).pop(true);
+                        } on ApiProblemException catch (e) {
+                          if (ctx.mounted) {
+                            setStateDialog(() {
+                              saving = false;
+                              dialogError = e.userMessage;
+                            });
+                            if (e.isStructuredLimitError) {
+                              await showApiErrorOrQuotaDialog(
+                                context: ctx,
+                                ref: ref,
+                                error: e,
+                              );
+                            }
+                          }
+                        } finally {
+                          if (ctx.mounted) {
+                            setStateDialog(() => saving = false);
+                          }
+                        }
+                      },
+                child: Text(saving ? '保存中…' : '保存条目'),
+              ),
+            ],
+          );
+        },
       ),
     );
     labelCtrl.dispose();
@@ -142,6 +209,8 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
     var mode = 'value_only';
     final valCtrl = TextEditingController(text: fact.value);
     final defCtrl = TextEditingController(text: fact.definition);
+    String? dialogError;
+    var saving = false;
 
     final saved = await showDialog<bool>(
       context: context,
@@ -164,8 +233,9 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                       ),
                     ],
                     selected: {mode},
-                    onSelectionChanged: (s) =>
-                        setStateDialog(() => mode = s.first),
+                    onSelectionChanged: saving
+                        ? null
+                        : (s) => setStateDialog(() => mode = s.first),
                   ),
                   if (mode == 'semantic_definition') ...[
                     const SizedBox(height: 10),
@@ -184,14 +254,35 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                   const SizedBox(height: 12),
                   TextField(
                     controller: valCtrl,
+                    maxLength: 4000,
+                    maxLines: 3,
+                    minLines: 1,
+                    onChanged: (_) {
+                      if (dialogError != null) {
+                        setStateDialog(() => dialogError = null);
+                      }
+                    },
                     decoration: const InputDecoration(labelText: '内容'),
                   ),
                   if (mode == 'semantic_definition') ...[
                     const SizedBox(height: 10),
                     TextField(
                       controller: defCtrl,
+                      maxLength: 240,
                       maxLines: 2,
+                      onChanged: (_) {
+                        if (dialogError != null) {
+                          setStateDialog(() => dialogError = null);
+                        }
+                      },
                       decoration: const InputDecoration(labelText: '说明'),
+                    ),
+                  ],
+                  if (dialogError != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      dialogError!,
+                      style: TextStyle(fontSize: 12, color: c.danger),
                     ),
                   ],
                 ],
@@ -199,38 +290,66 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
             ),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(ctx).pop(false),
+                onPressed: saving ? null : () => Navigator.of(ctx).pop(false),
                 child: const Text('取消'),
               ),
               FilledButton(
-                onPressed: () async {
-                  final api = ref.read(apiClientProvider);
-                  if (api == null) return;
-                  try {
-                    await api.updateFact(
-                      fact.factId,
-                      updateMode: mode,
-                      value: valCtrl.text.trim(),
-                      definition: mode == 'semantic_definition'
-                          ? defCtrl.text.trim()
-                          : null,
-                      expectedVersion: fact.version,
-                    );
-                    if (ctx.mounted) Navigator.of(ctx).pop(true);
-                  } on ApiProblemException catch (e) {
-                    if (ctx.mounted) {
-                      Navigator.of(ctx).pop(false);
-                    }
-                    if (mounted) {
-                      await showApiErrorOrQuotaDialog(
-                        context: context,
-                        ref: ref,
-                        error: e,
-                      );
-                    }
-                  }
-                },
-                child: const Text('保存更新'),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final nextValue = valCtrl.text.trim();
+                        final nextDef = defCtrl.text.trim();
+                        if (nextValue.isEmpty || nextValue.length > 4000) {
+                          setStateDialog(
+                            () => dialogError = '内容不能为空且不超过 4000 字',
+                          );
+                          return;
+                        }
+                        if (mode == 'semantic_definition' &&
+                            (nextDef.isEmpty || nextDef.length > 240)) {
+                          setStateDialog(
+                            () => dialogError = '说明不能为空且不超过 240 字',
+                          );
+                          return;
+                        }
+                        final api = ref.read(apiClientProvider);
+                        if (api == null) return;
+                        setStateDialog(() {
+                          saving = true;
+                          dialogError = null;
+                        });
+                        try {
+                          await api.updateFact(
+                            fact.factId,
+                            updateMode: mode,
+                            value: nextValue,
+                            definition: mode == 'semantic_definition'
+                                ? nextDef
+                                : null,
+                            expectedVersion: fact.version,
+                          );
+                          if (ctx.mounted) Navigator.of(ctx).pop(true);
+                        } on ApiProblemException catch (e) {
+                          if (ctx.mounted) {
+                            setStateDialog(() {
+                              saving = false;
+                              dialogError = e.userMessage;
+                            });
+                            if (e.isStructuredLimitError) {
+                              await showApiErrorOrQuotaDialog(
+                                context: ctx,
+                                ref: ref,
+                                error: e,
+                              );
+                            }
+                          }
+                        } finally {
+                          if (ctx.mounted) {
+                            setStateDialog(() => saving = false);
+                          }
+                        }
+                      },
+                child: Text(saving ? '保存中…' : '保存更新'),
               ),
             ],
           );
@@ -315,7 +434,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                 if (filtered.isEmpty)
                   EmptyStateCard(
                     icon: Icons.menu_book_outlined,
-                    title: cached.data.isEmpty ? '暂无项目共享事实' : '未找到匹配资料',
+                    title: cached.data.isEmpty ? '暂无项目资料' : '未找到匹配资料',
                     subtitle: cached.data.isEmpty
                         ? '把易变的场地、名额或预算记在这里，引用该资料的任务将自动保持同步。'
                         : '请更换关键词重试。',
@@ -324,7 +443,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                   ...filtered.map((fact) {
                     final sc = scopesById[fact.scopeId];
                     final scopeLabel = sc?.effectiveTier == 'PERSONAL'
-                        ? '私事'
+                        ? '个人空间'
                         : (sc?.name ?? fact.scopeId);
                     return Card(
                       margin: const EdgeInsets.only(bottom: 10),

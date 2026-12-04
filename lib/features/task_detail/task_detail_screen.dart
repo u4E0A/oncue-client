@@ -11,6 +11,7 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/text_width.dart';
 import '../auth/auth_controller.dart';
+import '../billing/billing_providers.dart';
 import '../billing/quota_limit_dialog.dart';
 import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
@@ -102,10 +103,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     super.dispose();
   }
 
-  void _hydrateFromTask(TaskCard task) {
-    if (_hydratedTask?.taskId == task.taskId &&
-        _hydratedTask?.version == task.version &&
-        _dirty) {
+  void _hydrateFromTask(TaskCard task, {bool force = false}) {
+    if (!force &&
+        _hydratedTask?.taskId == task.taskId &&
+        (_hydratedTask?.version == task.version || _dirty)) {
       return;
     }
     _hydratedTask = task;
@@ -125,7 +126,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     _dirty = false;
     _ripple = null;
     _handoffRadar = null;
-    unawaited(_loadSideData(task.taskId));
+    final targetTaskId = task.taskId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _hydratedTask?.taskId == targetTaskId) {
+        unawaited(_loadSideData(targetTaskId));
+      }
+    });
   }
 
   Future<void> _loadSideData(String taskId) async {
@@ -204,12 +210,25 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
 
-    final checklist = [
+    final allSteps = [
       ..._stepCtrls.map((c) => c.text.trim()),
       if (_newStepCtrl.text.trim().isNotEmpty) _newStepCtrl.text.trim(),
-    ].where((e) => e.isNotEmpty).take(3).toList();
+    ].where((e) => e.isNotEmpty).toList();
+    if (allSteps.length > 3 || allSteps.any((e) => e.length > 25)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('执行步骤最多 3 项，每项不超过 25 字')),
+      );
+      return;
+    }
+    final checklist = allSteps;
 
     final deliverable = _deliverableCtrl.text.trim();
+    if (deliverable.length > 500) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('交付物说明不可超过 500 字')),
+      );
+      return;
+    }
     setState(() => _saving = true);
     try {
       final updated = await api.patchTask(
@@ -231,7 +250,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       invalidateWorkspaceData(ref);
       ref.invalidate(taskDetailProvider(task.taskId));
       _dirty = false;
-      _hydrateFromTask(updated);
+      _hydrateFromTask(updated, force: true);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('日程详情已保存')),
@@ -250,15 +269,148 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
   }
 
+  ({
+    int maxCount,
+    int serverMaxBytes,
+    int? planMaxBytes,
+    int effectiveMaxBytes,
+    int? planMaxStorage,
+    int usedStorage,
+  }) _resolveAttachmentLimits({
+    required Capabilities? caps,
+    required bool billingEnabled,
+    required BillingUserSummary? billingSummary,
+  }) {
+    final maxCount = caps?.maxAttachmentsPerTask ?? 20;
+    final serverMaxBytes = caps?.maxAttachmentBytes ?? 20971520;
+    final planMaxBytes = billingEnabled
+        ? billingSummary?.entitlement.maxAttachmentBytes
+        : null;
+    final effectiveMaxBytes =
+        planMaxBytes != null && planMaxBytes < serverMaxBytes
+        ? planMaxBytes
+        : serverMaxBytes;
+    final planMaxStorage = billingEnabled
+        ? billingSummary?.entitlement.maxStorageBytes
+        : null;
+    final usedStorage = billingEnabled
+        ? (billingSummary?.entitlement.usedStorageBytes ?? 0)
+        : 0;
+    return (
+      maxCount: maxCount,
+      serverMaxBytes: serverMaxBytes,
+      planMaxBytes: planMaxBytes,
+      effectiveMaxBytes: effectiveMaxBytes,
+      planMaxStorage: planMaxStorage,
+      usedStorage: usedStorage,
+    );
+  }
+
   Future<void> _uploadAttachment(TaskCard task) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
+    final caps = ref.read(authControllerProvider).capabilities;
+    final billingEnabled = ref.read(isBillingEnabledProvider);
+    final billingSummary = billingEnabled
+        ? ref.read(billingSummaryProvider).valueOrNull
+        : null;
+    final limits = _resolveAttachmentLimits(
+      caps: caps,
+      billingEnabled: billingEnabled,
+      billingSummary: billingSummary,
+    );
+
+    if (_attachments.length >= limits.maxCount) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '单个任务最多上传 ${limits.maxCount} 个附件，请先删除旧附件后再试',
+          ),
+        ),
+      );
+      return;
+    }
+
     final picked = await FilePicker.pickFile();
     if (picked == null) return;
 
     setState(() => _uploadingAttachment = true);
     try {
       final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty) {
+        setState(() => _uploadingAttachment = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('所选文件为空，无法上传')),
+        );
+        return;
+      }
+      final planMaxBytes = limits.planMaxBytes;
+      if (planMaxBytes != null &&
+          bytes.length > planMaxBytes &&
+          bytes.length <= limits.serverMaxBytes) {
+        setState(() => _uploadingAttachment = false);
+        await showApiErrorOrQuotaDialog(
+          context: context,
+          ref: ref,
+          error: ApiProblemException(
+            status: 413,
+            code: 'PLAN_LIMIT_EXCEEDED',
+            title: 'Subscription plan limit exceeded',
+            detail:
+                '单个附件大小超出当前套餐上限（最大 ${formatBytes(planMaxBytes)}），请升级套餐或压缩文件。',
+            meta: <String, dynamic>{
+              'limit_kind': 'max_attachment_bytes',
+              'limit': planMaxBytes,
+              'actual_bytes': bytes.length,
+            },
+          ),
+        );
+        return;
+      }
+      if (bytes.length > limits.serverMaxBytes) {
+        setState(() => _uploadingAttachment = false);
+        await showApiErrorOrQuotaDialog(
+          context: context,
+          ref: ref,
+          error: ApiProblemException(
+            status: 413,
+            code: 'ATTACHMENT_TOO_LARGE',
+            title: 'Attachment exceeds maximum allowed size',
+            detail:
+                '单个附件大小超出服务器上限（最大 ${formatBytes(limits.serverMaxBytes)}），请压缩后重试。',
+            meta: <String, dynamic>{
+              'max_file_bytes': limits.serverMaxBytes,
+              'actual_bytes': bytes.length,
+            },
+          ),
+        );
+        return;
+      }
+      final planMaxStorage = limits.planMaxStorage;
+      if (planMaxStorage != null &&
+          limits.usedStorage + bytes.length > planMaxStorage) {
+        setState(() => _uploadingAttachment = false);
+        await showApiErrorOrQuotaDialog(
+          context: context,
+          ref: ref,
+          error: ApiProblemException(
+            status: 403,
+            code: 'PLAN_LIMIT_EXCEEDED',
+            title: 'Subscription plan limit exceeded',
+            detail:
+                '附件存储空间不足（总容量 ${formatBytes(planMaxStorage)}），请清理旧附件或升级套餐。',
+            meta: <String, dynamic>{
+              'limit_kind': 'max_storage_bytes',
+              'used_bytes': limits.usedStorage,
+              'incoming_bytes': bytes.length,
+              'limit': planMaxStorage,
+            },
+          ),
+        );
+        return;
+      }
+
       final added = await api.uploadTaskAttachment(
         task.taskId,
         filename: picked.name,
@@ -266,12 +418,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       );
       if (!mounted) return;
       setState(() => _attachments = [..._attachments, added]);
+      if (billingEnabled) {
+        ref.invalidate(billingSummaryProvider);
+      }
       unawaited(_loadSideData(task.taskId));
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('已上传「${picked.name}」')),
       );
     } on ApiProblemException catch (e) {
       if (mounted) {
+        setState(() => _uploadingAttachment = false);
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     } finally {
@@ -338,9 +494,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       }
     } on ApiProblemException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.userMessage)),
-        );
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     }
   }
@@ -450,52 +604,81 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     if (members.isEmpty) return;
     var nextAssignee = members.first.userId;
     final titleCtrl = TextEditingController();
+    String? relayError;
     final confirmed = await showDialog<({String assignee, String title})?>(
       context: context,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) => AlertDialog(
-          title: const Text('完成并交接下一步'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              DropdownButtonFormField<String>(
-                initialValue: nextAssignee,
-                decoration: const InputDecoration(labelText: '交接给成员'),
-                items: members
-                    .map(
-                      (m) => DropdownMenuItem(
-                        value: m.userId,
-                        child: Text(m.displayName),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) setStateDialog(() => nextAssignee = v);
-                },
+        builder: (ctx, setStateDialog) {
+          final units = visualWidth(titleCtrl.text.trim());
+          return AlertDialog(
+            title: const Text('完成并交接下一步'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: nextAssignee,
+                  decoration: const InputDecoration(labelText: '交接给成员'),
+                  items: members
+                      .map(
+                        (m) => DropdownMenuItem(
+                          value: m.userId,
+                          child: Text(m.displayName),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) setStateDialog(() => nextAssignee = v);
+                  },
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: titleCtrl,
+                  maxLength: 30,
+                  onChanged: (_) => setStateDialog(() => relayError = null),
+                  decoration: InputDecoration(
+                    labelText: '后续任务标题',
+                    counterText: '$units/$kMaxTitleVisualUnits',
+                  ),
+                ),
+                if (relayError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    relayError!,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: ctx.oncueColors.danger,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: const Text('取消'),
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: titleCtrl,
-                maxLength: 30,
-                decoration: const InputDecoration(labelText: '后续任务标题'),
+              FilledButton(
+                onPressed: () {
+                  final t = titleCtrl.text.trim();
+                  if (t.isEmpty) {
+                    setStateDialog(() => relayError = '请输入后续任务标题');
+                    return;
+                  }
+                  if (visualWidth(t) > kMaxTitleVisualUnits) {
+                    setStateDialog(
+                      () => relayError =
+                          '标题视觉长度不可超过 $kMaxTitleVisualUnits 单位（约 15 个汉字）',
+                    );
+                    return;
+                  }
+                  Navigator.of(ctx).pop((assignee: nextAssignee, title: t));
+                },
+                child: const Text('确认交接'),
               ),
             ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              onPressed: () {
-                final t = titleCtrl.text.trim();
-                if (t.isEmpty) return;
-                Navigator.of(ctx).pop((assignee: nextAssignee, title: t));
-              },
-              child: const Text('确认交接'),
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
     titleCtrl.dispose();
@@ -516,6 +699,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     final auth = ref.watch(authControllerProvider);
+    final billingEnabled = ref.watch(isBillingEnabledProvider);
+    final billingSummary = billingEnabled
+        ? ref.watch(billingSummaryProvider).valueOrNull
+        : null;
+    final attachmentLimits = _resolveAttachmentLimits(
+      caps: auth.capabilities,
+      billingEnabled: billingEnabled,
+      billingSummary: billingSummary,
+    );
     final currentUserId = auth.user?.userId ?? '';
     final detailAsync = ref.watch(taskDetailProvider(widget.taskId));
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
@@ -609,7 +801,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                               const SizedBox(width: 6),
                               Text(
                                 isPersonal
-                                    ? '私事'
+                                    ? '个人空间'
                                     : (scope?.name ?? task.scopeId),
                                 style: TextStyle(
                                   fontSize: 12,
@@ -960,6 +1152,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                           TextField(
                             controller: _deliverableCtrl,
                             enabled: !isReadOnly,
+                            maxLength: 500,
                             decoration: const InputDecoration(labelText: '交付物'),
                             onChanged: (_) => setState(() => _dirty = true),
                           ),
@@ -978,7 +1171,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '待补充槽位',
+                              '待补充信息',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -1080,7 +1273,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '时间与涟漪冲突预览',
+                            '时间与排期影响预览',
                             style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w700,
@@ -1211,7 +1404,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '负责人与转派（含脱敏雷达预览）',
+                              '负责人与转派',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
@@ -1385,14 +1578,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                                 );
                                               } on ApiProblemException catch (e) {
                                                 if (context.mounted) {
-                                                  ScaffoldMessenger.of(
-                                                    context,
-                                                  ).showSnackBar(
-                                                    SnackBar(
-                                                      content: Text(
-                                                        e.userMessage,
-                                                      ),
-                                                    ),
+                                                  await showApiErrorOrQuotaDialog(
+                                                    context: context,
+                                                    ref: ref,
+                                                    error: e,
                                                   );
                                                 }
                                               }
@@ -1438,18 +1627,45 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                         children: [
                           Row(
                             children: [
-                              Text(
-                                '任务附件 (${_attachments.length})',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: c.ink,
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '任务附件 (${_attachments.length}/${attachmentLimits.maxCount})',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w700,
+                                        color: c.ink,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      attachmentLimits.planMaxStorage != null
+                                          ? '单文件上限 ${formatBytes(attachmentLimits.effectiveMaxBytes)} · 已用 ${formatBytes(attachmentLimits.usedStorage)} / ${formatBytes(attachmentLimits.planMaxStorage!)}'
+                                          : '单文件上限 ${formatBytes(attachmentLimits.effectiveMaxBytes)}',
+                                      key: const ValueKey(
+                                        'task-attachment-limit-hint',
+                                      ),
+                                      style: OnCueTextStyles.monoNum(
+                                        TextStyle(
+                                          fontSize: 11,
+                                          color: c.inkMuted,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
-                              const Spacer(),
                               if (!isReadOnly)
                                 OutlinedButton.icon(
-                                  onPressed: _uploadingAttachment
+                                  key: const ValueKey(
+                                    'task-upload-attachment-btn',
+                                  ),
+                                  onPressed:
+                                      (_uploadingAttachment ||
+                                          _attachments.length >=
+                                              attachmentLimits.maxCount)
                                       ? null
                                       : () => _uploadAttachment(task),
                                   icon: _uploadingAttachment
@@ -1462,7 +1678,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                         )
                                       : const Icon(Icons.upload_file, size: 15),
                                   label: Text(
-                                    _uploadingAttachment ? '上传中…' : '上传附件',
+                                    _uploadingAttachment
+                                        ? '上传中…'
+                                        : (_attachments.length >=
+                                                  attachmentLimits.maxCount
+                                              ? '已达附件上限'
+                                              : '上传附件'),
                                   ),
                                 ),
                             ],
@@ -1492,7 +1713,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                                 subtitle: Text(
-                                  '${formatBytes(att.sizeBytes)} · ${att.storageBackend}',
+                                  formatBytes(att.sizeBytes),
                                   style: OnCueTextStyles.monoNum(
                                     TextStyle(fontSize: 11, color: c.inkMuted),
                                   ),
@@ -1545,15 +1766,18 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                                     )
                                                     .toList();
                                               });
+                                              if (billingEnabled) {
+                                                ref.invalidate(
+                                                  billingSummaryProvider,
+                                                );
+                                              }
                                             }
                                           } on ApiProblemException catch (e) {
                                             if (context.mounted) {
-                                              ScaffoldMessenger.of(
-                                                context,
-                                              ).showSnackBar(
-                                                SnackBar(
-                                                  content: Text(e.userMessage),
-                                                ),
+                                              await showApiErrorOrQuotaDialog(
+                                                context: context,
+                                                ref: ref,
+                                                error: e,
                                               );
                                             }
                                           }

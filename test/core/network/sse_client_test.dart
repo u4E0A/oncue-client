@@ -111,5 +111,81 @@ void main() {
         expect(adapter.requests[1].queryParameters['after_event_id'], '42');
       },
     );
+
+    test(
+      'handles 429 connection cap with Retry-After notice and rateLimited state before recovering',
+      () async {
+        var attempt = 0;
+        final dio = Dio();
+        Duration? observedPlannedDelay;
+
+        dio.httpClientAdapter = _StreamAdapter((opts) async {
+          attempt += 1;
+          if (attempt == 1) {
+            final errBody = ResponseBody.fromString(
+              jsonEncode({
+                'status': 429,
+                'code': 'RATE_LIMITED',
+                'detail': '实时同步连接数已达上限，请关闭多余页面后重试。',
+                'meta': {'limit': 10, 'retry_after_seconds': 5},
+              }),
+              429,
+              headers: {
+                Headers.contentTypeHeader: ['application/problem+json'],
+                'retry-after': ['5'],
+              },
+            );
+            return errBody;
+          }
+          final controller = StreamController<Uint8List>();
+          controller.add(
+            utf8.encode(
+              'id: 77\n'
+              'event: task.updated\n'
+              'data: {"event_id":77,"event_uid":"ev_77","event_type":"task.updated","schema_version":1,"occurred_at":"2026-12-04T00:00:00Z","scope_id":"default","actor_id":"u_1","payload":{"task_id":"t_9"}}\n\n',
+            ),
+          );
+          return ResponseBody(controller.stream, 200);
+        });
+
+        final client = OnCueSseClient(
+          baseUrl: 'https://oncue.example.com',
+          tokenProvider: () async => 'tok_live',
+          backoffOverride: (planned) {
+            observedPlannedDelay = planned;
+            return const Duration(milliseconds: 20);
+          },
+          dioOverride: dio,
+        );
+
+        final states = <SseConnectionState>[];
+        final notices = <String?>[];
+        final connectedDone = Completer<void>();
+
+        final stateSub = client.stateStream.listen((st) {
+          states.add(st);
+          if (st == SseConnectionState.connected && !connectedDone.isCompleted) {
+            connectedDone.complete();
+          }
+        });
+        final noticeSub = client.noticeStream.listen(notices.add);
+
+        client.start();
+        await connectedDone.future.timeout(const Duration(seconds: 5));
+        await stateSub.cancel();
+        await noticeSub.cancel();
+        client.dispose();
+
+        expect(attempt, 2);
+        expect(observedPlannedDelay, const Duration(seconds: 5));
+        expect(states, contains(SseConnectionState.rateLimited));
+        expect(states.last, SseConnectionState.connected);
+        expect(
+          notices.any((n) => n != null && n.contains('实时同步连接数已达上限')),
+          isTrue,
+        );
+        expect(notices.last, isNull);
+      },
+    );
   });
 }

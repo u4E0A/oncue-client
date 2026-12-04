@@ -297,6 +297,14 @@ final sseConnectionStateProvider = StreamProvider<SseConnectionState>((ref) {
   return client.stateStream;
 });
 
+final sseStatusNoticeProvider = StreamProvider<String?>((ref) {
+  final client = ref.watch(sseClientProvider);
+  if (client == null) {
+    return Stream<String?>.value(null);
+  }
+  return client.noticeStream;
+});
+
 typedef CapabilitiesProber = Future<Capabilities> Function(String normalizedUrl);
 
 final capabilitiesProberProvider = Provider<CapabilitiesProber>((ref) {

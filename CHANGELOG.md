@@ -10,6 +10,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - **Windows Self-Contained Portable Mode**: The portable zip now runs in isolated portable mode (`portable.mode` marker + `portable_data/` beside `OnCue.exe`), keeping local caches and runtime data inside the extracted folder without writing to `%APPDATA%` or the startup registry, and hiding the Windows autostart toggle in Settings.
 - **Windows Installer Optional Cleanup**: Uninstalling interactively now prompts whether to remove local user data, while silent uninstalls preserve user data by default.
 
+### Changed
+- **Clearer Limit & Rate-Limit Feedback**: Added structured dialogs and wait-time (`Retry-After`) hints for rate limits, request/attachment size limits, and plan attachment/storage caps (including `413 PLAN_LIMIT_EXCEEDED`), plus client-side pre-upload size/count checks and form length guards matching `oncue-core` security bounds.
+- **Billing Downgrade & Pending-Order Safeguards**: Disabled checkout for lower-tier plans while an active or trialing higher-tier subscription has not expired, surfaced pending-order reminders near the per-user cap, and sanitized duplicate-submission conflict messages.
+- **UI Copy & Terminology Alignment**: Standardized end-user labels across schedule, task detail, and project facts screens (`个人空间`, `项目资料`, `待补充信息`, `排期影响预览`) and removed internal engineering identifiers from ordinary views.
+
+### Fixed
+- **Live Sync Connection-Cap Handling**: Handled `/api/v1/me/events` `429` connection limits with `Retry-After` backoff, a `连接达上限` status badge, and an inline reconnect prompt in Settings instead of rapidly retrying.
+- **Plan Attachment Limit Dialog Classification**: Recognized `413 PLAN_LIMIT_EXCEEDED` responses as plan limit dialogs (with billing navigation gated strictly to commercial deployments).
+- **Task Detail Hydration Loop**: Prevented repeated attachment and history reloads during clean renders of Task Detail views by skipping redundant task rehydration on unchanged versions and scheduling side-data loading post-frame.
+
 ## [0.1.1] - 2026-12-03
 
 ### Fixed

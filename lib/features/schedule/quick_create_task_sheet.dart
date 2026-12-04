@@ -106,19 +106,27 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
       return;
     }
 
-    final checklist = _checklistCtrl.text
+    final rawLines = _checklistCtrl.text
         .split('\n')
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
-        .take(3)
         .toList();
+    if (rawLines.length > 3 || rawLines.any((line) => line.length > 25)) {
+      setState(() => _errorText = '执行步骤最多 3 项，每项不超过 25 字');
+      return;
+    }
+
+    final deliverable = _deliverableCtrl.text.trim();
+    if (deliverable.length > 500) {
+      setState(() => _errorText = '交付物说明不可超过 500 字');
+      return;
+    }
 
     final isPersonal = _scopeId.startsWith('personal/');
     final payload = <String, dynamic>{
       'title': title,
-      'checklist': checklist,
-      if (_deliverableCtrl.text.trim().isNotEmpty)
-        'deliverable': _deliverableCtrl.text.trim(),
+      'checklist': rawLines,
+      if (deliverable.isNotEmpty) 'deliverable': deliverable,
       'assignee_id': isPersonal ? widget.currentUserId : _assigneeId,
       'time_mode': _timeMode.name.toUpperCase(),
       if (_timeMode == TimeMode.exact)
@@ -140,7 +148,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
       Navigator.of(context).pop(true);
     } on ApiProblemException catch (e) {
       if (!mounted) return;
-      if (e.isQuotaOrPlanError) {
+      if (e.isStructuredLimitError) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       } else {
         setState(() => _errorText = e.userMessage);
@@ -174,7 +182,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             Row(
               children: [
                 Text(
-                  '快速结构化新建任务',
+                  '新建任务',
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -205,7 +213,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                             value: s.scopeId,
                             child: Text(
                               s.effectiveTier == 'PERSONAL'
-                                  ? '个人私事'
+                                  ? '个人空间'
                                   : s.name,
                             ),
                           ),
@@ -366,6 +374,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             const SizedBox(height: 12),
             TextField(
               controller: _deliverableCtrl,
+              maxLength: 500,
               decoration: const InputDecoration(labelText: '交付物（选填）'),
             ),
             const SizedBox(height: 8),
@@ -391,7 +400,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _submitting ? null : _submit,
-              child: Text(_submitting ? '创建中…' : '创建微卡片'),
+              child: Text(_submitting ? '创建中…' : '创建任务'),
             ),
           ],
         ),

@@ -467,7 +467,9 @@ class _CapabilitiesPreviewCard extends StatelessWidget {
               _MiniChip(
                 label: '附件上限 ${formatBytes(caps.maxAttachmentBytes)}',
               ),
-              _MiniChip(label: '存储 ${caps.blobBackend}'),
+              _MiniChip(
+                label: caps.blobBackend == 's3' ? '对象存储' : '本地存储',
+              ),
               _MiniChip(
                 label: caps.llmConfigured ? 'AI 模型已配置' : '基础模式（未配置 AI）',
               ),

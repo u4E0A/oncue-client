@@ -33,6 +33,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _inviteCtrl = TextEditingController();
 
   String? _errorText;
+  bool _isRateLimitError = false;
   String? _infoBanner;
   String? _pendingVerifyIdent;
   String? _pendingVerifyMessage;
@@ -97,6 +98,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Future<void> _submit() async {
     setState(() {
       _errorText = null;
+      _isRateLimitError = false;
       _infoBanner = null;
     });
 
@@ -172,15 +174,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       if (e.code == 'EMAIL_NOT_VERIFIED') {
         setState(() {
+          _isRateLimitError = false;
           _pendingVerifyIdent = ident;
           _pendingVerifyMessage = e.userMessage;
         });
       } else {
-        setState(() => _errorText = e.userMessage);
+        setState(() {
+          _isRateLimitError = e.isRateLimited;
+          _errorText = e.userMessage;
+        });
       }
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = formatFriendlyError(e));
+      setState(() {
+        _isRateLimitError = false;
+        _errorText = formatFriendlyError(e);
+      });
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -423,9 +432,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                               );
                                             } on ApiProblemException catch (e) {
                                               if (!mounted) return;
-                                              setState(
-                                                () => _errorText = e.userMessage,
-                                              );
+                                              setState(() {
+                                                _isRateLimitError =
+                                                    e.isRateLimited;
+                                                _errorText = e.userMessage;
+                                              });
                                             } finally {
                                               if (mounted) {
                                                 setState(
@@ -460,6 +471,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             _userToggledMode = true;
                             _isRegister = sel.first;
                             _errorText = null;
+                            _isRateLimitError = false;
                           });
                         },
                       ),
@@ -585,12 +597,20 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         Container(
                           padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            color: c.dangerSoft,
+                            color: _isRateLimitError ? c.warnSoft : c.dangerSoft,
                             borderRadius: BorderRadius.circular(10),
+                            border: _isRateLimitError
+                                ? Border.all(
+                                    color: c.warn.withValues(alpha: 0.35),
+                                  )
+                                : null,
                           ),
                           child: Text(
                             _errorText!,
-                            style: TextStyle(fontSize: 12, color: c.danger),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: _isRateLimitError ? c.warn : c.danger,
+                            ),
                           ),
                         ),
                       ],

@@ -13,6 +13,7 @@ import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/network/api_problem.dart';
 import 'package:oncue_client/core/network/oncue_api_client.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
+import 'package:oncue_client/core/network/sse_client.dart';
 import 'package:oncue_client/core/notifications/local_reminder_service.dart';
 import 'package:oncue_client/core/platform/background_keepalive_service.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
@@ -730,6 +731,370 @@ void main() {
       expect((r0.top - r1.top).abs(), lessThan(1.0));
       expect(r2.top, greaterThan(r0.bottom));
       expect((r2.top - r3.top).abs(), lessThan(1.0));
+    },
+  );
+
+  Future<void> pumpQuotaHost(
+    WidgetTester tester, {
+    required bool billingEnabled,
+  }) async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+          inAppExternalCheckoutEnabledProvider.overrideWithValue(true),
+          authControllerProvider.overrideWith(
+            () => _MutableAuthController(
+              AuthState(
+                status: AuthStatus.authenticated,
+                user: _sampleUser(),
+                capabilities: _caps(billingEnabled: billingEnabled),
+              ),
+            ),
+          ),
+        ],
+        child: MaterialApp(
+          theme: OnCueTheme.light(),
+          home: Scaffold(
+            body: Consumer(
+              builder: (ctx, ref, _) => Center(
+                child: Column(
+                  children: [
+                    TextButton(
+                      onPressed: () => showApiErrorOrQuotaDialog(
+                        context: ctx,
+                        ref: ref,
+                        error: const ApiProblemException(
+                          status: 413,
+                          code: 'PLAN_LIMIT_EXCEEDED',
+                          title: 'Subscription plan limit exceeded',
+                          detail: '单个附件大小超出当前套餐上限（最大 5 MB）。',
+                          meta: {
+                            'limit_kind': 'max_attachment_bytes',
+                            'limit': 5242880,
+                            'actual_bytes': 8388608,
+                          },
+                        ),
+                      ),
+                      child: const Text('open-plan-413'),
+                    ),
+                    TextButton(
+                      onPressed: () => showApiErrorOrQuotaDialog(
+                        context: ctx,
+                        ref: ref,
+                        error: const ApiProblemException(
+                          status: 429,
+                          code: 'RATE_LIMITED',
+                          title: 'Rate limit exceeded',
+                          detail: '当前待支付订单过多，请完成现有订单或等待超时后再试。',
+                          retryAfterSeconds: 60,
+                          meta: {
+                            'retry_after_seconds': 60,
+                            'max_pending_orders': 5,
+                          },
+                        ),
+                      ),
+                      child: const Text('open-pending-rate-limit'),
+                    ),
+                    TextButton(
+                      onPressed: () => showApiErrorOrQuotaDialog(
+                        context: ctx,
+                        ref: ref,
+                        error: const ApiProblemException(
+                          status: 413,
+                          code: 'ATTACHMENT_TOO_LARGE',
+                          title: 'Attachment exceeds maximum allowed size',
+                          detail: '单个附件大小超出上限（最大 20 MB）。',
+                          meta: {
+                            'max_file_bytes': 20971520,
+                            'actual_bytes': 26214400,
+                          },
+                        ),
+                      ),
+                      child: const Text('open-att-413'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'showApiErrorOrQuotaDialog renders 413 PLAN_LIMIT_EXCEEDED, 429 RATE_LIMITED, pending-order cap, and 413 payload limits on commercial instances',
+    (tester) async {
+      await pumpQuotaHost(tester, billingEnabled: true);
+
+      // Commercial mode shows plan attachment limit dialog with billing CTA.
+      await tester.tap(find.text('open-plan-413'));
+      await tester.pumpAndSettle();
+      expect(find.text('附件超出当前套餐上限'), findsOneWidget);
+      expect(find.text('当前文件 8 MB · 上限 5 MB'), findsOneWidget);
+      expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsOneWidget);
+      await tester.tap(find.text('知道了'));
+      await tester.pumpAndSettle();
+
+      // Pending-order 429 RATE_LIMITED shows rate-limit dialog without billing CTA.
+      await tester.tap(find.text('open-pending-rate-limit'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('rate-limit-dialog')), findsOneWidget);
+      expect(find.text('待支付订单已达上限'), findsOneWidget);
+      expect(find.textContaining('请约 1 分钟后再试'), findsOneWidget);
+      expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsNothing);
+      await tester.tap(find.text('知道了'));
+      await tester.pumpAndSettle();
+
+      // 413 ATTACHMENT_TOO_LARGE shows payload-limit dialog without billing CTA.
+      await tester.tap(find.text('open-att-413'));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('payload-limit-dialog')), findsOneWidget);
+      expect(find.text('附件超出大小上限'), findsOneWidget);
+      expect(find.text('当前大小 25 MB · 上限 20 MB'), findsOneWidget);
+      expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsNothing);
+      await tester.tap(find.text('知道了'));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'showApiErrorOrQuotaDialog hides billing CTA for 413 PLAN_LIMIT_EXCEEDED on OSS instances',
+    (tester) async {
+      await pumpQuotaHost(tester, billingEnabled: false);
+      await tester.tap(find.text('open-plan-413'));
+      await tester.pumpAndSettle();
+      expect(find.text('附件超出服务器上限'), findsOneWidget);
+      expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'BillingScreen blocks downgrades for active higher-tier subscriptions and warns on pending orders',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final futureEnd = DateTime.now().toUtc().add(const Duration(days: 15));
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        if (opts.path == '/api/v1/billing/me') {
+          return _jsonBody(<String, dynamic>{
+            'settings': {
+              'default_currency': 'CNY',
+              'enabled_currencies': [
+                {'code': 'CNY', 'symbol': '¥', 'name': '人民币', 'minor_unit': 2},
+              ],
+              'enforcement_enabled': true,
+              'grace_period_days': 0,
+              'contact_email': '',
+              'invoice_note': '',
+            },
+            'subscription': {
+              'subscription_id': 'sub_team',
+              'plan_id': 'team',
+              'plan_name': 'Team 团队版',
+              'plan_tier': 'unlimited',
+              'billing_cycle': 'monthly',
+              'status': 'active',
+              'channel_id': 'wechat_pay',
+              'current_period_end': futureEnd.toIso8601String(),
+              'cancel_at_period_end': false,
+            },
+            'entitlement': {
+              'plan_id': 'team',
+              'plan_name': 'Team 团队版',
+              'plan_tier': 'unlimited',
+              'subscription_status': 'active',
+              'daily_ai_limit': 1000,
+              'used_ai_today': 10,
+            },
+            'orders': [
+              for (var i = 0; i < 3; i++)
+                {
+                  'order_id': 'ord_pend_$i',
+                  'user_id': 'u_1',
+                  'plan_id': 'team',
+                  'plan_name_snapshot': 'Team 团队版',
+                  'billing_cycle': 'monthly',
+                  'channel_id': 'wechat_pay',
+                  'amount_cents': 19900,
+                  'currency': 'CNY',
+                  'status': 'pending',
+                  'expires_at': futureEnd.toIso8601String(),
+                },
+            ],
+          });
+        }
+        if (opts.path == '/api/v1/billing/plans') {
+          return _jsonBody(<String, dynamic>{
+            'default_currency': 'CNY',
+            'enabled_currencies': [
+              {'code': 'CNY', 'symbol': '¥', 'name': '人民币', 'minor_unit': 2},
+            ],
+            'enforcement_enabled': true,
+            'plans': [
+              {
+                'plan_id': 'pro',
+                'tier': 'pro',
+                'display_name': 'Pro 专业版',
+                'currency': 'CNY',
+                'monthly_price_cents': 4900,
+                'features': ['更多 AI 次数'],
+              },
+              {
+                'plan_id': 'team',
+                'tier': 'unlimited',
+                'display_name': 'Team 团队版',
+                'currency': 'CNY',
+                'monthly_price_cents': 19900,
+                'features': ['不限成员'],
+              },
+            ],
+            'channels': [
+              {
+                'channel_id': 'wechat_pay',
+                'display_name': '微信支付',
+                'environment': 'production',
+                'supported_currencies': ['CNY'],
+                'checkout_mode': 'qrcode',
+              },
+            ],
+          });
+        }
+        return _jsonBody(<String, dynamic>{}, status: 404);
+      });
+
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://pro.example.com',
+          tokenProvider: () async => 'tok',
+          dioOverride: dio,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+            reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+            apiClientProvider.overrideWithValue(api),
+            inAppExternalCheckoutEnabledProvider.overrideWithValue(true),
+            authControllerProvider.overrideWith(
+              () => _MutableAuthController(
+                AuthState(
+                  status: AuthStatus.authenticated,
+                  user: _sampleUser(planTier: 'unlimited'),
+                  capabilities: _caps(billingEnabled: true),
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const BillingScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('billing-pending-orders-notice')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('当前有 3 笔待支付订单'), findsOneWidget);
+
+      final proBtn = tester.widget<FilledButton>(
+        find.byKey(const ValueKey('billing-checkout-pro')),
+      );
+      expect(proBtn.onPressed, isNull);
+      expect(find.text('高阶套餐未到期'), findsOneWidget);
+      expect(find.text('当前高阶套餐未到期，暂不支持直接降级'), findsOneWidget);
+
+      final teamBtn = tester.widget<FilledButton>(
+        find.byKey(const ValueKey('billing-checkout-team')),
+      );
+      expect(teamBtn.onPressed, isNotNull);
+    },
+  );
+
+  testWidgets(
+    'SettingsScreen renders SseConnectionState.rateLimited status pill and reconnect banner',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        if (opts.path == '/api/v1/auth/sessions') {
+          return _jsonBody(<String, dynamic>{'items': <Object>[]});
+        }
+        return _jsonBody(<String, dynamic>{}, status: 404);
+      });
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://oss.example.com',
+          tokenProvider: () async => 'tok',
+          dioOverride: dio,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+            reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+            apiClientProvider.overrideWithValue(api),
+            sseConnectionStateProvider.overrideWith(
+              (ref) => Stream<SseConnectionState>.value(
+                SseConnectionState.rateLimited,
+              ),
+            ),
+            sseStatusNoticeProvider.overrideWith(
+              (ref) => Stream<String?>.value('实时同步连接数已达上限，请关闭多余页面后重试。'),
+            ),
+            authControllerProvider.overrideWith(
+              () => _MutableAuthController(
+                AuthState(
+                  status: AuthStatus.authenticated,
+                  user: _sampleUser(),
+                  capabilities: _caps(billingEnabled: false),
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const Scaffold(body: SettingsScreen()),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('连接达上限'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('sse-rate-limit-banner')),
+        findsOneWidget,
+      );
+      expect(find.text('立即重连'), findsOneWidget);
     },
   );
 }

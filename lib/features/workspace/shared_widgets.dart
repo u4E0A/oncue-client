@@ -151,44 +151,55 @@ class ErrorRetryCard extends StatelessWidget {
 }
 
 class SseStatusPill extends StatelessWidget {
-  const SseStatusPill({super.key, required this.state});
+  const SseStatusPill({super.key, required this.state, this.tooltip});
 
   final SseConnectionState state;
+  final String? tooltip;
 
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
-    final (Color dot, String text) = switch (state) {
-      SseConnectionState.connected => (c.ready, '实时同步'),
-      SseConnectionState.connecting => (c.brand, '连接中'),
-      SseConnectionState.reconnecting => (c.warn, '重连中'),
-      SseConnectionState.disconnected => (c.inkFaint, '离线'),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: c.surfaceSubtle,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: c.hair),
+    final (Color dot, String text, String fallbackTip) = switch (state) {
+      SseConnectionState.connected => (c.ready, '实时同步', '实时同步连接正常'),
+      SseConnectionState.connecting => (c.brand, '连接中', '正在建立实时同步连接'),
+      SseConnectionState.reconnecting => (c.warn, '重连中', '正在重新连接实时同步'),
+      SseConnectionState.rateLimited => (
+        c.warn,
+        '连接达上限',
+        '实时同步连接数已达上限，请关闭多余设备或页面后重试',
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 7,
-            height: 7,
-            decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 5),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: c.inkSec,
+      SseConnectionState.disconnected => (c.inkFaint, '离线', '当前处于离线状态'),
+    };
+    return Tooltip(
+      message: (tooltip != null && tooltip!.isNotEmpty)
+          ? tooltip!
+          : fallbackTip,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+        decoration: BoxDecoration(
+          color: c.surfaceSubtle,
+          borderRadius: BorderRadius.circular(99),
+          border: Border.all(color: c.hair),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
             ),
-          ),
-        ],
+            const SizedBox(width: 5),
+            Text(
+              text,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w500,
+                color: c.inkSec,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

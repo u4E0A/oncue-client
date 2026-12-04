@@ -51,6 +51,7 @@ class AppShell extends ConsumerWidget {
     final sseState =
         ref.watch(sseConnectionStateProvider).valueOrNull ??
         SseConnectionState.disconnected;
+    final sseNotice = ref.watch(sseStatusNoticeProvider).valueOrNull;
 
     final scheduleCount =
         ref.watch(myScheduleProvider).valueOrNull?.data.scheduledTasks.length ??
@@ -276,7 +277,10 @@ class AppShell extends ConsumerWidget {
                         actions: [
                           Padding(
                             padding: const EdgeInsets.only(right: 14),
-                            child: SseStatusPill(state: sseState),
+                            child: SseStatusPill(
+                              state: sseState,
+                              tooltip: sseNotice,
+                            ),
                           ),
                         ],
                       ),
@@ -313,7 +317,7 @@ class AppShell extends ConsumerWidget {
             actions: [
               Padding(
                 padding: const EdgeInsets.only(right: 12),
-                child: SseStatusPill(state: sseState),
+                child: SseStatusPill(state: sseState, tooltip: sseNotice),
               ),
             ],
           ),

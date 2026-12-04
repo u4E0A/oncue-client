@@ -212,6 +212,65 @@ void main() {
       expect(res.checkoutMode, 'qrcode');
       expect(adapter.captured.single.headers['Idempotency-Key'], 'idem_fixed_key_1');
       expect(adapter.captured.single.headers['Authorization'], 'Bearer tok_1');
+      final body = adapter.captured.single.data as Map<String, dynamic>;
+      expect(body.containsKey('success_url'), isFalse);
+      expect(body.containsKey('cancel_url'), isFalse);
+    });
+
+    test('billingTierRank and isDowngradeBlockedByActiveSubscription guard active higher tiers', () {
+      expect(billingTierRank('free'), 0);
+      expect(billingTierRank('pro'), 1);
+      expect(billingTierRank('unlimited'), 2);
+
+      final now = DateTime.utc(2026, 12, 4, 12, 0);
+      final proPlan = const BillingPlan(
+        planId: 'pro',
+        tier: 'pro',
+        displayName: 'Pro',
+      );
+      final teamPlan = const BillingPlan(
+        planId: 'team',
+        tier: 'unlimited',
+        displayName: 'Team',
+      );
+
+      final activeTeam = BillingSubscriptionSummary(
+        planId: 'team',
+        planTier: 'unlimited',
+        status: 'active',
+        currentPeriodEnd: now.add(const Duration(days: 10)),
+      );
+      expect(
+        isDowngradeBlockedByActiveSubscription(
+          subscription: activeTeam,
+          targetPlan: proPlan,
+          now: now,
+        ),
+        isTrue,
+      );
+      expect(
+        isDowngradeBlockedByActiveSubscription(
+          subscription: activeTeam,
+          targetPlan: teamPlan,
+          now: now,
+        ),
+        isFalse,
+      );
+
+      final expiredTeam = BillingSubscriptionSummary(
+        planId: 'team',
+        planTier: 'unlimited',
+        status: 'active',
+        currentPeriodEnd: now.subtract(const Duration(minutes: 1)),
+      );
+      expect(
+        isDowngradeBlockedByActiveSubscription(
+          subscription: expiredTeam,
+          targetPlan: proPlan,
+          now: now,
+        ),
+        isFalse,
+      );
     });
 
     test('AppBuildFlags defaults external checkout on Android/desktop and read-only on iOS', () {

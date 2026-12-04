@@ -221,7 +221,7 @@ class _BoardColumn extends StatelessWidget {
                                         Expanded(
                                           child: Text(
                                             isPersonal
-                                                ? '私事'
+                                                ? '个人空间'
                                                 : (sc?.name ?? t.scopeId),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,

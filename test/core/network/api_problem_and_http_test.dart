@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oncue_client/core/models/capabilities_models.dart';
 import 'package:oncue_client/core/network/api_problem.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
 
@@ -50,6 +51,159 @@ void main() {
       expect(err.isHardLockConflict, isTrue);
       expect(err.requestId, 'req_42');
       expect(err.userMessage, '目标时段已有刚性锁定安排，无法直接排入。');
+    });
+
+    test(
+      'parses 413 PLAN_LIMIT_EXCEEDED, 429 RATE_LIMITED Retry-After, 413 REQUEST_TOO_LARGE, and sanitized IDEMPOTENCY_CONFLICT',
+      () {
+        final plan413 = ApiProblemException.fromResponseData(
+          status: 413,
+          data: {
+            'status': 413,
+            'code': 'PLAN_LIMIT_EXCEEDED',
+            'detail': '单个附件大小超出当前套餐上限（最大 5 MB）。',
+            'meta': {'limit_kind': 'max_attachment_bytes', 'limit': 5242880},
+          },
+        );
+        expect(plan413.isPlanLimitExceeded, isTrue);
+        expect(plan413.isQuotaOrPlanError, isTrue);
+        expect(plan413.isStructuredLimitError, isTrue);
+        expect(plan413.limitKind, 'max_attachment_bytes');
+
+        final rateHeader = ApiProblemException.fromDioException(
+          DioException(
+            requestOptions: RequestOptions(path: '/api/v1/auth/login'),
+            response: Response<dynamic>(
+              requestOptions: RequestOptions(path: '/api/v1/auth/login'),
+              statusCode: 429,
+              headers: Headers.fromMap({
+                'retry-after': ['45'],
+              }),
+              data: {
+                'status': 429,
+                'code': 'RATE_LIMITED',
+                'detail': '登录尝试过于频繁。',
+              },
+            ),
+            type: DioExceptionType.badResponse,
+          ),
+        );
+        expect(rateHeader.isRateLimited, isTrue);
+        expect(rateHeader.isStructuredLimitError, isTrue);
+        expect(rateHeader.retryAfterSeconds, 45);
+        expect(rateHeader.userMessage, '登录尝试过于频繁（请约 45 秒后再试）');
+
+        final rateExistingWait = ApiProblemException.fromResponseData(
+          status: 429,
+          retryAfterSeconds: 60,
+          data: {
+            'status': 429,
+            'code': 'RATE_LIMITED',
+            'detail': '请求过于频繁，请 60 秒后再试。',
+            'meta': {'retry_after_seconds': 60},
+          },
+        );
+        expect(rateExistingWait.userMessage, '请求过于频繁，请 60 秒后再试。');
+
+        final tooLarge = ApiProblemException.fromResponseData(
+          status: 413,
+          data: {
+            'status': 413,
+            'code': 'REQUEST_TOO_LARGE',
+            'detail': '请求体大小超出上限（最大 1048576 字节）。',
+            'meta': {'max_bytes': 1048576},
+          },
+        );
+        expect(tooLarge.isPayloadTooLarge, isTrue);
+        expect(tooLarge.userMessage, contains('最大 1 MB'));
+        expect(tooLarge.userMessage, isNot(contains('1048576 字节')));
+
+        final parserTooLarge = ApiProblemException.fromResponseData(
+          status: 413,
+          data: {
+            'status': 413,
+            'code': 'PARSER_FILE_TOO_LARGE',
+            'detail': '上传解析文件超出大小上限（最大 2 MB）。',
+          },
+        );
+        expect(parserTooLarge.isPayloadTooLarge, isTrue);
+
+        final idem = ApiProblemException.fromResponseData(
+          status: 409,
+          data: {
+            'status': 409,
+            'code': 'IDEMPOTENCY_CONFLICT',
+            'detail': 'Idempotency-Key 与已有订单参数不一致，请刷新后重试。',
+          },
+        );
+        expect(idem.userMessage, isNot(contains('Idempotency-Key')));
+        expect(idem.userMessage, contains('防重复提交参数'));
+
+        final inputTooLargeChars = ApiProblemException.fromResponseData(
+          status: 413,
+          data: {
+            'status': 413,
+            'code': 'INPUT_TOO_LARGE',
+            'detail': '',
+            'meta': {'max_chars': 30000, 'actual_chars': 42000},
+          },
+        );
+        expect(inputTooLargeChars.isPayloadTooLarge, isTrue);
+        expect(inputTooLargeChars.isStructuredLimitError, isTrue);
+        expect(inputTooLargeChars.userMessage, contains('最多 30000 字'));
+
+        final inputTooLargeChunks = ApiProblemException.fromResponseData(
+          status: 413,
+          data: {
+            'status': 413,
+            'code': 'INPUT_TOO_LARGE',
+            'detail': '',
+            'meta': {'max_chunks': 10, 'actual_chunks': 14},
+          },
+        );
+        expect(inputTooLargeChunks.isPayloadTooLarge, isTrue);
+        expect(inputTooLargeChunks.userMessage, contains('最多 10 段'));
+
+        final proxy413 = ApiProblemException.fromResponseData(
+          status: 413,
+          data: '<html>413 Request Entity Too Large</html>',
+          fallbackMessage: 'Request failed [413]',
+        );
+        expect(proxy413.code, 'REQUEST_TOO_LARGE');
+        expect(proxy413.isPayloadTooLarge, isTrue);
+        expect(proxy413.userMessage, contains('超出服务器大小上限'));
+
+        final proxy429 = ApiProblemException.fromResponseData(
+          status: 429,
+          data: 'Too Many Requests',
+          retryAfterSeconds: 25,
+        );
+        expect(proxy429.code, 'RATE_LIMITED');
+        expect(proxy429.isRateLimited, isTrue);
+        expect(proxy429.userMessage, '操作过于频繁，请约 25 秒后再试');
+      },
+    );
+
+    test('Capabilities and InstanceLimits decode new backend limits fields and defaults', () {
+      const defaults = Capabilities();
+      expect(defaults.maxAttachmentBytes, 20971520);
+      expect(defaults.maxAttachmentsPerTask, 20);
+
+      final parsed = Capabilities.fromJson(<String, dynamic>{
+        'limits': <String, dynamic>{
+          'max_ingest_chars': 30000,
+          'max_plan_chars': 4000,
+          'max_ingest_chunks': 10,
+          'max_parser_upload_bytes': 2097152,
+          'max_json_body_bytes': 1048576,
+          'batch_threshold_chars': 2000,
+        },
+      });
+      expect(parsed.limits?.maxIngestChars, 30000);
+      expect(parsed.limits?.maxPlanChars, 4000);
+      expect(parsed.limits?.maxIngestChunks, 10);
+      expect(parsed.limits?.maxParserUploadBytes, 2097152);
+      expect(parsed.limits?.maxJsonBodyBytes, 1048576);
     });
   });
 

@@ -87,7 +87,12 @@ Map<String, dynamic> _$SiteConfigToJson(_SiteConfig instance) =>
 _InstanceLimits _$InstanceLimitsFromJson(
   Map<String, dynamic> json,
 ) => _InstanceLimits(
-  maxIngestChars: (json['max_ingest_chars'] as num?)?.toInt() ?? 200000,
+  maxIngestChars: (json['max_ingest_chars'] as num?)?.toInt() ?? 30000,
+  maxPlanChars: (json['max_plan_chars'] as num?)?.toInt() ?? 4000,
+  maxIngestChunks: (json['max_ingest_chunks'] as num?)?.toInt() ?? 10,
+  maxParserUploadBytes:
+      (json['max_parser_upload_bytes'] as num?)?.toInt() ?? 2097152,
+  maxJsonBodyBytes: (json['max_json_body_bytes'] as num?)?.toInt() ?? 1048576,
   batchThresholdChars: (json['batch_threshold_chars'] as num?)?.toInt() ?? 2000,
   maxTaskTitleChars: (json['max_task_title_chars'] as num?)?.toInt() ?? 15,
   maxChecklistItems: (json['max_checklist_items'] as num?)?.toInt() ?? 3,
@@ -100,6 +105,10 @@ _InstanceLimits _$InstanceLimitsFromJson(
 Map<String, dynamic> _$InstanceLimitsToJson(_InstanceLimits instance) =>
     <String, dynamic>{
       'max_ingest_chars': instance.maxIngestChars,
+      'max_plan_chars': instance.maxPlanChars,
+      'max_ingest_chunks': instance.maxIngestChunks,
+      'max_parser_upload_bytes': instance.maxParserUploadBytes,
+      'max_json_body_bytes': instance.maxJsonBodyBytes,
       'batch_threshold_chars': instance.batchThresholdChars,
       'max_task_title_chars': instance.maxTaskTitleChars,
       'max_checklist_items': instance.maxChecklistItems,
@@ -128,9 +137,9 @@ _Capabilities _$CapabilitiesFromJson(Map<String, dynamic> json) =>
       storageBackend: json['storage_backend'] as String? ?? 'sqlite',
       blobBackend: json['blob_backend'] as String? ?? 'local',
       maxAttachmentBytes:
-          (json['max_attachment_bytes'] as num?)?.toInt() ?? 10485760,
+          (json['max_attachment_bytes'] as num?)?.toInt() ?? 20971520,
       maxAttachmentsPerTask:
-          (json['max_attachments_per_task'] as num?)?.toInt() ?? 10,
+          (json['max_attachments_per_task'] as num?)?.toInt() ?? 20,
       llmConfigured: json['llm_configured'] as bool? ?? false,
       llmSource: json['llm_source'] as String? ?? 'none',
       aiQuota: json['ai_quota'] == null

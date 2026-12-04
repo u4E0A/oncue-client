@@ -66,7 +66,15 @@ abstract class SiteConfig with _$SiteConfig {
 @freezed
 abstract class InstanceLimits with _$InstanceLimits {
   const factory InstanceLimits({
-    @JsonKey(name: 'max_ingest_chars') @Default(200000) int maxIngestChars,
+    @JsonKey(name: 'max_ingest_chars') @Default(30000) int maxIngestChars,
+    @JsonKey(name: 'max_plan_chars') @Default(4000) int maxPlanChars,
+    @JsonKey(name: 'max_ingest_chunks') @Default(10) int maxIngestChunks,
+    @JsonKey(name: 'max_parser_upload_bytes')
+    @Default(2097152)
+    int maxParserUploadBytes,
+    @JsonKey(name: 'max_json_body_bytes')
+    @Default(1048576)
+    int maxJsonBodyBytes,
     @JsonKey(name: 'batch_threshold_chars')
     @Default(2000)
     int batchThresholdChars,
@@ -128,10 +136,10 @@ abstract class Capabilities with _$Capabilities {
     @JsonKey(name: 'storage_backend') @Default('sqlite') String storageBackend,
     @JsonKey(name: 'blob_backend') @Default('local') String blobBackend,
     @JsonKey(name: 'max_attachment_bytes')
-    @Default(10485760)
+    @Default(20971520)
     int maxAttachmentBytes,
     @JsonKey(name: 'max_attachments_per_task')
-    @Default(10)
+    @Default(20)
     int maxAttachmentsPerTask,
     @JsonKey(name: 'llm_configured') @Default(false) bool llmConfigured,
     @JsonKey(name: 'llm_source') @Default('none') String llmSource,

@@ -68,7 +68,7 @@ class _TimelineViewState extends State<TimelineView> {
           EmptyStateCard(
             icon: Icons.calendar_today_outlined,
             title: '当前筛选条件下暂无排期',
-            subtitle: '可点击右上角或下方按钮直接创建结构化微卡片',
+            subtitle: '点击下方按钮即可快速创建日程',
             action: widget.isReadOnly
                 ? null
                 : FilledButton.icon(
@@ -419,7 +419,7 @@ class _TaskCardTile extends StatelessWidget {
     final stateMeta = TaskStateMeta.of(task.state, c);
     final accent = parseHexColor(scope?.accentColor, fallback: c.brand);
     final isPersonal = task.scopeId.startsWith('personal/');
-    final scopeLabel = isPersonal ? '私事' : (scope?.name ?? task.scopeId);
+    final scopeLabel = isPersonal ? '个人空间' : (scope?.name ?? task.scopeId);
     final timing = getTaskTimingStatus(
       task,
       now,

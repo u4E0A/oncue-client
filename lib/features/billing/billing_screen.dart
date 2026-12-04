@@ -211,6 +211,15 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
             final ent = summary.entitlement;
             final sub = summary.subscription;
+            final nowUtc = DateTime.now().toUtc();
+            final pendingCount = summary.orders
+                .where(
+                  (o) =>
+                      o.status == 'pending' &&
+                      (o.expiresAt == null ||
+                          o.expiresAt!.toUtc().isAfter(nowUtc)),
+                )
+                .length;
 
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
@@ -381,6 +390,39 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     ),
                   )
                 else ...[
+                  if (pendingCount >= 3) ...[
+                    Container(
+                      key: const ValueKey('billing-pending-orders-notice'),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.warnSoft,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: c.warn.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.receipt_long_outlined,
+                            size: 16,
+                            color: c.warn,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '当前有 $pendingCount 笔待支付订单，请先完成现有支付或等待超时后再新建（上限 5 笔）',
+                              style: TextStyle(fontSize: 12, color: c.warn),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   // Cycle + Currency + Channel Controls
                   Wrap(
                     spacing: 10,
@@ -478,7 +520,13 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                             );
                             final isCurrent =
                                 sub.planId == plan.planId &&
-                                sub.status == 'active';
+                                (sub.status == 'active' ||
+                                    sub.status == 'trialing');
+                            final isDowngradeBlocked =
+                                isDowngradeBlockedByActiveSubscription(
+                                  subscription: sub,
+                                  targetPlan: plan,
+                                );
                             final isFree =
                                 price.cents != null && price.cents! <= 0;
                             final isSubmitting =
@@ -612,7 +660,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                           ),
                                         ),
                                       )
-                                    else
+                                    else ...[
                                       FilledButton(
                                         key: ValueKey(
                                           'billing-checkout-${plan.planId}',
@@ -621,6 +669,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                             (!price.supported ||
                                                 price.cents == null ||
                                                 effectiveChannel.isEmpty ||
+                                                isDowngradeBlocked ||
                                                 isSubmitting)
                                             ? null
                                             : () => _handleCheckout(
@@ -634,11 +683,25 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                               ? '下单中…'
                                               : effectiveChannel.isEmpty
                                               ? '暂未开通在线支付'
+                                              : isDowngradeBlocked
+                                              ? '高阶套餐未到期'
                                               : isCurrent
                                               ? '续费套餐'
                                               : '立即开通',
                                         ),
                                       ),
+                                      if (isDowngradeBlocked) ...[
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          '当前高阶套餐未到期，暂不支持直接降级',
+                                          textAlign: TextAlign.center,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: c.inkMuted,
+                                          ),
+                                        ),
+                                      ],
+                                    ],
                                   ],
                                 ),
                               ),

@@ -13,6 +13,7 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../auth/auth_controller.dart';
 import '../billing/billing_providers.dart';
+import '../billing/quota_limit_dialog.dart';
 import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
@@ -115,9 +116,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       }
     } on ApiProblemException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.userMessage)),
-        );
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     } finally {
       if (mounted) setState(() => _savingPrefs = false);
@@ -141,6 +140,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final sseState =
         ref.watch(sseConnectionStateProvider).valueOrNull ??
         SseConnectionState.disconnected;
+    final sseNotice = ref.watch(sseStatusNoticeProvider).valueOrNull;
     final lastCatchup = ref.watch(lastCatchupSyncAtProvider);
     final androidKeepAlive = ref.watch(androidKeepAliveServiceProvider);
     final desktopTray = ref.watch(desktopTrayServiceProvider);
@@ -276,9 +276,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                       ),
                     ),
-                    SseStatusPill(state: sseState),
+                    SseStatusPill(state: sseState, tooltip: sseNotice),
                   ],
                 ),
+                if (sseState == SseConnectionState.rateLimited) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    key: const ValueKey('sse-rate-limit-banner'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.warnSoft,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: c.warn.withValues(alpha: 0.35)),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.schedule_outlined, size: 16, color: c.warn),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            (sseNotice != null && sseNotice.isNotEmpty)
+                                ? sseNotice
+                                : '实时同步连接数已达上限，请关闭多余设备或页面后重试',
+                            style: TextStyle(fontSize: 12, color: c.warn),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () =>
+                              ref.read(sseClientProvider)?.reconnectNow(),
+                          child: const Text('立即重连'),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 6),
                 Text(
                   lastCatchup != null
@@ -587,8 +621,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 }
                               } on ApiProblemException catch (e) {
                                 if (context.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text(e.userMessage)),
+                                  await showApiErrorOrQuotaDialog(
+                                    context: context,
+                                    ref: ref,
+                                    error: e,
                                   );
                                 }
                               }
@@ -668,12 +704,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                       ref.invalidate(sessionsProvider);
                                     } on ApiProblemException catch (e) {
                                       if (context.mounted) {
-                                        ScaffoldMessenger.of(
-                                          context,
-                                        ).showSnackBar(
-                                          SnackBar(
-                                            content: Text(e.userMessage),
-                                          ),
+                                        await showApiErrorOrQuotaDialog(
+                                          context: context,
+                                          ref: ref,
+                                          error: e,
                                         );
                                       }
                                     }

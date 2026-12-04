@@ -194,7 +194,7 @@ class ScheduleScreen extends ConsumerWidget {
                         ),
                         ...scopes.map((s) {
                           final label = s.effectiveTier == 'PERSONAL'
-                              ? '私事'
+                              ? '个人空间'
                               : s.name;
                           final accent = parseHexColor(
                             s.accentColor,

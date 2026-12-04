@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:dio/dio.dart';
 
 import '../models/models.dart';
+import 'api_problem.dart';
 import 'oncue_http_client.dart';
 
 class SseFrame {
@@ -133,17 +134,25 @@ class SseFrameParser extends StreamTransformerBase<String, SseFrame> {
   }
 }
 
-enum SseConnectionState { disconnected, connecting, connected, reconnecting }
+enum SseConnectionState {
+  disconnected,
+  connecting,
+  connected,
+  reconnecting,
+  rateLimited,
+}
 
 /// Persistent SSE client subscribed to `/api/v1/me/events` with
-/// `Authorization: Bearer`, `Last-Event-ID`, `?after_event_id=`, and
-/// exponential backoff reconnect (`800ms` -> `12000ms`).
+/// `Authorization: Bearer`, `Last-Event-ID`, `?after_event_id=`,
+/// exponential backoff reconnect (`800ms` -> `12000ms`), and `429 Retry-After` backoff.
 class OnCueSseClient {
   OnCueSseClient({
     required this.baseUrl,
     required this._tokenProvider,
     String? initialLastEventId,
     this._onLastEventIdChanged,
+    this._onNoticeChanged,
+    this._backoffOverride,
     Dio? dioOverride,
   }) : _lastEventId = initialLastEventId,
        _dio =
@@ -162,19 +171,29 @@ class OnCueSseClient {
   final String baseUrl;
   final TokenProvider _tokenProvider;
   final void Function(String eventId)? _onLastEventIdChanged;
+  final void Function(String? notice)? _onNoticeChanged;
+  final Duration Function(Duration planned)? _backoffOverride;
   final Dio _dio;
 
   final _eventsController = StreamController<OnCueDomainEvent>.broadcast();
   final _stateController = StreamController<SseConnectionState>.broadcast();
+  final _noticeController = StreamController<String?>.broadcast();
 
   Stream<OnCueDomainEvent> get events => _eventsController.stream;
   Stream<SseConnectionState> get stateStream => _stateController.stream;
+  Stream<String?> get noticeStream => _noticeController.stream;
 
   SseConnectionState _state = SseConnectionState.disconnected;
   SseConnectionState get state => _state;
 
   String? _lastEventId;
   String? get lastEventId => _lastEventId;
+
+  String? _lastErrorMessage;
+  String? get lastErrorMessage => _lastErrorMessage;
+
+  int? _retryAfterSeconds;
+  int? get retryAfterSeconds => _retryAfterSeconds;
 
   bool _disposed = false;
   bool _running = false;
@@ -188,6 +207,20 @@ class OnCueSseClient {
     _state = next;
     if (!_stateController.isClosed) {
       _stateController.add(next);
+    }
+  }
+
+  void _setNotice(String? message, {int? retryAfter}) {
+    if (_disposed) return;
+    final changed =
+        _lastErrorMessage != message || _retryAfterSeconds != retryAfter;
+    _lastErrorMessage = message;
+    _retryAfterSeconds = retryAfter;
+    if (changed) {
+      _onNoticeChanged?.call(message);
+      if (!_noticeController.isClosed) {
+        _noticeController.add(message);
+      }
     }
   }
 
@@ -210,6 +243,7 @@ class OnCueSseClient {
     _cancelToken = null;
     oldToken?.cancel('reconnectNow');
     _backoffMs = 800;
+    _setNotice(null);
     _connectEpoch++;
     unawaited(_connect(_connectEpoch));
   }
@@ -222,7 +256,76 @@ class OnCueSseClient {
     final oldToken = _cancelToken;
     _cancelToken = null;
     oldToken?.cancel('stopped');
+    _setNotice(null);
     _setState(SseConnectionState.disconnected);
+  }
+
+  Future<({String? detail, int? retryAfterSeconds})> _extractSseErrorBody(
+    Response<dynamic>? response,
+  ) async {
+    if (response == null) {
+      return (detail: null, retryAfterSeconds: null);
+    }
+    final headerSeconds = parseRetryAfterSeconds(
+      headerValue: response.headers.value('retry-after'),
+    );
+    final data = response.data;
+    if (data == null) {
+      return (detail: null, retryAfterSeconds: headerSeconds);
+    }
+
+    Object? decoded = data;
+    if (data is ResponseBody) {
+      try {
+        final bytes = <int>[];
+        const maxBytes = 4096;
+        await for (final chunk in data.stream.timeout(
+          const Duration(seconds: 1),
+        )) {
+          final remaining = maxBytes - bytes.length;
+          if (remaining <= 0) break;
+          bytes.addAll(
+            chunk.length <= remaining ? chunk : chunk.take(remaining),
+          );
+          if (bytes.length >= maxBytes) break;
+        }
+        if (bytes.isEmpty) {
+          return (detail: null, retryAfterSeconds: headerSeconds);
+        }
+        decoded = utf8.decode(bytes, allowMalformed: true);
+      } catch (_) {
+        return (detail: null, retryAfterSeconds: headerSeconds);
+      }
+    }
+
+    Map<String, dynamic>? map;
+    if (decoded is Map<String, dynamic>) {
+      map = decoded;
+    } else if (decoded is Map) {
+      map = decoded.map((k, v) => MapEntry(k.toString(), v));
+    } else if (decoded is String && decoded.trim().startsWith('{')) {
+      try {
+        final parsed = jsonDecode(decoded);
+        if (parsed is Map) {
+          map = parsed.map((k, v) => MapEntry(k.toString(), v));
+        }
+      } catch (_) {
+        map = null;
+      }
+    }
+    if (map != null) {
+      final rawMeta = map['meta'];
+      final metaRetry = rawMeta is Map ? rawMeta['retry_after_seconds'] : null;
+      final rawDetail = map['detail']?.toString().trim();
+      return (
+        detail: (rawDetail != null && rawDetail.isNotEmpty) ? rawDetail : null,
+        retryAfterSeconds: parseRetryAfterSeconds(
+          metaValue: metaRetry,
+          headerValue: headerSeconds?.toString(),
+        ),
+      );
+    }
+    return (detail: null, retryAfterSeconds: headerSeconds);
   }
 
   Future<void> _connect(int epoch) async {
@@ -275,6 +378,7 @@ class OnCueSseClient {
 
       if (epoch != _connectEpoch) return;
       _backoffMs = 800;
+      _setNotice(null);
       _setState(SseConnectionState.connected);
 
       final frameStream = body.stream
@@ -317,26 +421,56 @@ class OnCueSseClient {
       }
     } on DioException catch (e) {
       if (CancelToken.isCancel(e) || epoch != _connectEpoch) return;
-      if (e.response?.statusCode == 401) {
+      final status = e.response?.statusCode;
+      if (status == 401) {
         stop();
         return;
       }
+      if (status == 429) {
+        final info = await _extractSseErrorBody(e.response);
+        if (_disposed || !_running || epoch != _connectEpoch) return;
+        final headerRetry = parseRetryAfterSeconds(
+          headerValue: e.response?.headers.value('retry-after'),
+        );
+        final waitSec = max(
+          info.retryAfterSeconds ?? headerRetry ?? 5,
+          (_backoffMs / 1000).ceil(),
+        ).clamp(1, 60);
+        _backoffMs = min(60000, max(_backoffMs * 2, waitSec * 1000));
+        final msg = info.detail ?? '实时同步连接数已达上限，请关闭多余设备或页面后重试';
+        _setNotice(msg, retryAfter: waitSec);
+        _scheduleReconnect(
+          targetState: SseConnectionState.rateLimited,
+          plannedDelay: Duration(seconds: waitSec),
+          advanceBackoff: false,
+        );
+        return;
+      }
+      _setNotice(null);
       _scheduleReconnect();
     } catch (_) {
       if (epoch == _connectEpoch) {
+        _setNotice(null);
         _scheduleReconnect();
       }
     }
   }
 
-  void _scheduleReconnect() {
+  void _scheduleReconnect({
+    SseConnectionState targetState = SseConnectionState.reconnecting,
+    Duration? plannedDelay,
+    bool advanceBackoff = true,
+  }) {
     if (_disposed || !_running) return;
-    _setState(SseConnectionState.reconnecting);
-    final delayMs = _backoffMs;
-    _backoffMs = min(12000, (_backoffMs * 1.8).round());
+    _setState(targetState);
+    final planned = plannedDelay ?? Duration(milliseconds: _backoffMs);
+    if (advanceBackoff) {
+      _backoffMs = min(12000, (_backoffMs * 1.8).round());
+    }
+    final effectiveDelay = _backoffOverride?.call(planned) ?? planned;
     final scheduledEpoch = _connectEpoch;
     _reconnectTimer?.cancel();
-    _reconnectTimer = Timer(Duration(milliseconds: delayMs), () {
+    _reconnectTimer = Timer(effectiveDelay, () {
       if (!_disposed && _running && scheduledEpoch == _connectEpoch) {
         unawaited(_connect(scheduledEpoch));
       }
@@ -348,5 +482,6 @@ class OnCueSseClient {
     stop();
     unawaited(_eventsController.close());
     unawaited(_stateController.close());
+    unawaited(_noticeController.close());
   }
 }

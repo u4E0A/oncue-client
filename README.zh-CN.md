@@ -27,7 +27,7 @@
 | 平台 | 安装包 | 说明 |
 | ---- | ------ | ---- |
 | **Windows（安装版）** | `OnCue-*-windows-x64-setup.exe` | 默认当前用户安装（无需管理员权限），创建快捷方式并注册 `oncue://` 链接 *（未做商业签名，SmartScreen 弹窗点击「更多信息 -> 仍要运行」即可）* |
-| **Windows（便携版）** | `OnCue-*-windows-x64-portable.zip` | 解压即用（直接运行 `OnCue.exe`；自 `main` 未发版起支持将运行数据全量保存在同级 `portable_data/` 中） |
+| **Windows（便携版）** | `OnCue-*-windows-x64-portable.zip` | 解压即用（直接运行 `OnCue.exe`，运行数据全量保存在同级 `portable_data/` 中） |
 | **Android** | `OnCue-*-android-arm64-v8a.apk` / `universal.apk` | 使用官方发布密钥签名，附带 `SHA256SUMS.txt` 可供校验 |
 | **iOS 与 macOS** | 源码编译（`Xcode`） | 暂需在 macOS 上通过源码构建；暂不支持 Linux 桌面端 |
 

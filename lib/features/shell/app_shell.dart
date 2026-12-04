@@ -86,7 +86,9 @@ class AppShell extends ConsumerWidget {
                     color: c.sidebar,
                     border: Border(right: BorderSide(color: c.hair)),
                   ),
-                  child: SafeArea(
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: SafeArea(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
@@ -261,6 +263,7 @@ class AppShell extends ConsumerWidget {
                           ),
                       ],
                     ),
+                  ),
                   ),
                 ),
                 Expanded(

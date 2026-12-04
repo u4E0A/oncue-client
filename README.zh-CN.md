@@ -1,6 +1,12 @@
 <div align="center">
 
-# OnCue 客户端
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/logo-light.svg" />
+  <img alt="OnCue" src="docs/assets/logo-light.svg" width="210" />
+</picture>
+
+<h3>跨平台桌面与移动客户端</h3>
 
 **OnCue 的跨平台桌面与移动客户端——随时随地协调团队排期、处理待办协商，并支持离线查看日程。**
 
@@ -11,10 +17,29 @@
 
 [下载安装](#下载安装) · [核心亮点](#核心亮点) · [源码构建](#源码构建) · [English](README.md)
 
-<!-- 准备好应用截图后放入 docs/screenshots/ 并取消下方注释即可展示：
 <br />
-<img alt="OnCue 桌面与移动端界面" src="docs/screenshots/overview.png" width="880" />
--->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop/timeline-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/desktop/timeline-light.png" />
+  <img alt="OnCue 桌面端时间轴" src="docs/screenshots/desktop/timeline-light.png" width="880" />
+</picture>
+<br />
+<table>
+  <tr>
+    <td align="center" width="46%">
+      <img alt="桌面端 7 日周视图" src="docs/screenshots/desktop/week-light.png" width="390" /><br />
+      <sub><b>桌面端 7 日周视图</b></sub>
+    </td>
+    <td align="center" width="27%">
+      <img alt="移动端（浅色）" src="docs/screenshots/android/mobile-timeline-light.png" width="160" /><br />
+      <sub><b>移动端（浅色）</b></sub>
+    </td>
+    <td align="center" width="27%">
+      <img alt="移动端（深色）" src="docs/screenshots/android/mobile-timeline-dark.png" width="160" /><br />
+      <sub><b>移动端（深色）</b></sub>
+    </td>
+  </tr>
+</table>
 
 </div>
 
@@ -137,7 +162,7 @@ flutter build windows --release
 - **应用标识与链接协议**：`io.github.u4e0a.oncue`（`oncue://`）
 - **协议与架构文档**：对接 `oncue-core >= 0.1.0`（`/api/v1/*`）；客户端架构与推送机制见 [docs/architecture.md](docs/architecture.md) 与 [docs/push-architecture.md](docs/push-architecture.md)。
 - **商店合规开关**：支持通过 `--dart-define=ENABLE_IN_APP_EXTERNAL_CHECKOUT=true|false` 覆盖平台默认值（iOS 默认 `false`，Android/Windows/macOS 默认 `true`；连接开源服务器时计费界面会自动完全隐藏）。
-- **截图目录**：[`docs/screenshots/`](docs/screenshots/.gitkeep)
+- **截图目录**：[`docs/screenshots/`](docs/screenshots/)
 - **治理与发版文档**：[CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
 
 ## 许可证

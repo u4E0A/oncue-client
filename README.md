@@ -1,6 +1,12 @@
 <div align="center">
 
-# OnCue Client
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/logo-light.svg" />
+  <img alt="OnCue" src="docs/assets/logo-light.svg" width="210" />
+</picture>
+
+<h3>Desktop &amp; Mobile Client</h3>
 
 **Cross-platform desktop and mobile client for [OnCue](https://github.com/u4E0A/oncue-core)—coordinate team schedules, triage pending requests, and stay in sync offline.**
 
@@ -11,10 +17,29 @@
 
 [Download](#download) · [Highlights](#highlights) · [Build from Source](#build-from-source) · [简体中文](README.zh-CN.md)
 
-<!-- Uncomment once screenshots are placed under docs/screenshots/:
 <br />
-<img alt="OnCue desktop and mobile views" src="docs/screenshots/overview.png" width="880" />
--->
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop/timeline-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/desktop/timeline-light.png" />
+  <img alt="OnCue desktop timeline" src="docs/screenshots/desktop/timeline-light.png" width="880" />
+</picture>
+<br />
+<table>
+  <tr>
+    <td align="center" width="46%">
+      <img alt="Desktop 7-Day Week View" src="docs/screenshots/desktop/week-light.png" width="390" /><br />
+      <sub><b>Desktop Week Grid</b></sub>
+    </td>
+    <td align="center" width="27%">
+      <img alt="Mobile Light Theme" src="docs/screenshots/android/mobile-timeline-light.png" width="160" /><br />
+      <sub><b>Mobile (Light)</b></sub>
+    </td>
+    <td align="center" width="27%">
+      <img alt="Mobile Dark Theme" src="docs/screenshots/android/mobile-timeline-dark.png" width="160" /><br />
+      <sub><b>Mobile (Dark)</b></sub>
+    </td>
+  </tr>
+</table>
 
 </div>
 
@@ -137,7 +162,7 @@ When testing against a local `oncue-core` server: use `http://10.0.2.2:8000` in 
 - **Application ID & Deep Link Scheme**: `io.github.u4e0a.oncue` (`oncue://`)
 - **Protocol & Architecture**: Targets `oncue-core >= 0.1.0` (`/api/v1/*`, capabilities probing, SSE sync, optimistic locking); see [docs/architecture.md](docs/architecture.md) and [docs/push-architecture.md](docs/push-architecture.md).
 - **Store Compliance Flag**: Override `--dart-define=ENABLE_IN_APP_EXTERNAL_CHECKOUT=true|false` at build time (defaults `false` on iOS, `true` on Android/Windows/macOS; billing views remain hidden automatically on community servers).
-- **Screenshots Directory**: [`docs/screenshots/`](docs/screenshots/.gitkeep)
+- **Screenshots Directory**: [`docs/screenshots/`](docs/screenshots/)
 - **Governance & Releases**: [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
 
 ## License

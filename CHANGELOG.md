@@ -6,6 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-11
+
+### Added
+- **macOS Community DMG Distribution**: Added a `build-macos` job to the release workflow that builds a Universal (`arm64` + `x86_64`) `OnCue.app` and packages `OnCue-<version>-macos-universal.dmg` with Gatekeeper launch notes in release notes and READMEs (pre-built iOS distribution stays deferred until Apple signing credentials are configured).
+
+### Fixed
+- **macOS Keychain Token Storage on Unsigned Builds**: Configured `SecureTokenStore` to use the legacy macOS login Keychain (`usesDataProtectionKeychain: false`) so ad-hoc signed community builds persist server tokens without failing with `errSecMissingEntitlement` (`-34018`).
+- **macOS LaunchAgents Autostart Permissions**: Disabled App Sandbox in macOS `Release.entitlements` and `DebugProfile.entitlements` for non-App-Store community builds and XML-escaped executable paths when writing `~/Library/LaunchAgents/io.github.u4e0a.oncue.plist`.
+- **macOS Menu Bar Tray, Dock Reopen & Quit Lifecycle**: Kept the app alive in the menu bar when closing the main window, restored hidden windows when clicking the Dock icon, configured platform-appropriate tray menu click triggers, and ensured "退出 OnCue" exits the macOS process cleanly.
+- **macOS & iOS Local Server Networking**: Added `NSAllowsLocalNetworking` under `NSAppTransportSecurity` in macOS and iOS `Info.plist` files so self-hosted localhost and LAN HTTP servers connect cleanly.
+- **iOS Background Refresh Execution & Locked Keychain Reads**: Registered Flutter plugins on the headless `BGAppRefreshTask` worker engine, moved worker engine startup and teardown onto the main thread with serialized cleanup, and set iOS token storage accessibility to `KeychainAccessibility.first_unlock_this_device`.
+
 ## [0.1.2] - 2026-12-04
 
 ### Added

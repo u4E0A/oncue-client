@@ -60,30 +60,40 @@ import UIKit
   @available(iOS 13.0, *)
   private func handleAppRefresh(task: BGAppRefreshTask) {
     scheduleBackgroundRefresh(intervalMinutes: 15)
-    let workerEngine = FlutterEngine(name: "oncue_ios_bg_refresh")
-    workerEngine.run(withEntrypoint: "onCueBackgroundCatchupMain")
-    let channel = FlutterMethodChannel(
-      name: "io.github.u4e0a.oncue/android_catchup_worker",
-      binaryMessenger: workerEngine.binaryMessenger
-    )
-    var finished = false
-    channel.setMethodCallHandler { call, result in
-      if call.method == "complete" {
-        result(nil)
-        if !finished {
-          finished = true
-          workerEngine.destroyContext()
-          task.setTaskCompleted(success: true)
-        }
-      } else {
-        result(FlutterMethodNotImplemented)
-      }
-    }
-    task.expirationHandler = {
-      if !finished {
-        finished = true
-        workerEngine.destroyContext()
+    DispatchQueue.main.async {
+      let workerEngine = FlutterEngine(name: "oncue_ios_bg_refresh")
+      guard workerEngine.run(withEntrypoint: "onCueBackgroundCatchupMain") else {
         task.setTaskCompleted(success: false)
+        return
+      }
+      GeneratedPluginRegistrant.register(with: workerEngine)
+
+      let channel = FlutterMethodChannel(
+        name: "io.github.u4e0a.oncue/android_catchup_worker",
+        binaryMessenger: workerEngine.binaryMessenger
+      )
+      var finished = false
+      let finish: (Bool) -> Void = { success in
+        DispatchQueue.main.async {
+          guard !finished else { return }
+          finished = true
+          channel.setMethodCallHandler(nil)
+          workerEngine.destroyContext()
+          task.setTaskCompleted(success: success)
+        }
+      }
+
+      channel.setMethodCallHandler { call, result in
+        if call.method == "complete" {
+          result(nil)
+          finish(true)
+        } else {
+          result(FlutterMethodNotImplemented)
+        }
+      }
+
+      task.expirationHandler = {
+        finish(false)
       }
     }
   }

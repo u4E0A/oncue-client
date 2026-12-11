@@ -169,6 +169,31 @@ class IosBackgroundService {
   }
 }
 
+String _escapeXmlText(String value) {
+  return value
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&apos;');
+}
+
+/// Builds the per-user LaunchAgent property list for macOS autostart.
+@visibleForTesting
+String buildMacOsLaunchAgentPlist(String executablePath) {
+  final escapedExe = _escapeXmlText(executablePath);
+  return '''<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>io.github.u4e0a.oncue</string>
+  <key>ProgramArguments</key><array><string>$escapedExe</string></array>
+  <key>RunAtLoad</key><true/>
+</dict>
+</plist>
+''';
+}
+
 abstract class DesktopAutostartDriver {
   bool get isSupported;
   Future<void> setEnabled(bool enabled);
@@ -220,18 +245,7 @@ class ProcessDesktopAutostartDriver implements DesktopAutostartDriver {
         );
         if (enabled) {
           await agentFile.parent.create(recursive: true);
-          await agentFile.writeAsString(
-            '''<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-  <key>Label</key><string>io.github.u4e0a.oncue</string>
-  <key>ProgramArguments</key><array><string>$exe</string></array>
-  <key>RunAtLoad</key><true/>
-</dict>
-</plist>
-''',
-          );
+          await agentFile.writeAsString(buildMacOsLaunchAgentPlist(exe));
         } else if (await agentFile.exists()) {
           await agentFile.delete();
         }
@@ -243,16 +257,27 @@ class ProcessDesktopAutostartDriver implements DesktopAutostartDriver {
 /// Manages Desktop (Windows / macOS / Linux) system tray icon, minimize-to-tray
 /// close interception, unread count badge in menu, and autostart configuration.
 class DesktopTrayService {
-  DesktopTrayService({DesktopAutostartDriver? autostartDriver})
-    : _autostart = autostartDriver ?? const ProcessDesktopAutostartDriver();
+  DesktopTrayService({
+    DesktopAutostartDriver? autostartDriver,
+    void Function(int code)? exitProcess,
+    this.platformOverride,
+  }) : _autostart = autostartDriver ?? const ProcessDesktopAutostartDriver(),
+       _exitProcess = exitProcess ?? io.exit;
 
   final DesktopAutostartDriver _autostart;
+  final void Function(int code) _exitProcess;
+  @visibleForTesting
+  final TargetPlatform? platformOverride;
+
+  TargetPlatform get _platform => platformOverride ?? defaultTargetPlatform;
+
+  bool get _isMacOs => !kIsWeb && _platform == TargetPlatform.macOS;
 
   bool get isSupportedPlatform =>
       !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.windows ||
-          defaultTargetPlatform == TargetPlatform.macOS ||
-          defaultTargetPlatform == TargetPlatform.linux);
+      (_platform == TargetPlatform.windows ||
+          _platform == TargetPlatform.macOS ||
+          _platform == TargetPlatform.linux);
 
   bool get isAutostartSupported => _autostart.isSupported;
 
@@ -308,6 +333,11 @@ class DesktopTrayService {
         menu.addItem(sep);
         menu.addItem(_quitItem);
         icon.setContextMenu(menu);
+        icon.setContextMenuTrigger(
+          _isMacOs
+              ? ContextMenuTrigger.clicked
+              : ContextMenuTrigger.rightClicked,
+        );
 
         _menuListener = menu.addListener((event) {
           if (event is MenuItemClickedEvent) {
@@ -322,6 +352,12 @@ class DesktopTrayService {
       }
 
       _trayListener = icon.addListener((event) {
+        if (_isMacOs) {
+          if (event is TrayIconRightClickedEvent) {
+            _trayIcon?.openContextMenu();
+          }
+          return;
+        }
         if (event is TrayIconClickedEvent ||
             event is TrayIconDoubleClickedEvent) {
           showMainWindow();
@@ -380,6 +416,9 @@ class DesktopTrayService {
         WindowManager.instance.getCurrent()?.close();
         await SystemNavigator.pop();
       } catch (_) {}
+      if (_isMacOs) {
+        _exitProcess(0);
+      }
     }
   }
 

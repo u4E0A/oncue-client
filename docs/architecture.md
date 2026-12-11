@@ -1,13 +1,13 @@
 # OnCue Flutter Client Architecture (`oncue-client`)
 
-> **Version**: `0.1.2+3` (`io.github.u4e0a.oncue`)  
+> **Version**: `0.1.3+4` (`io.github.u4e0a.oncue`)  
 > **Backend Compatibility**: [`oncue-core`](https://github.com/u4E0A/oncue-core) `>= 0.1.0` — OpenAPI v1 (`/api/v1/*`), SSE event stream (`/api/v1/me/events`), RFC 7807 `application/problem+json`.
 
 ---
 
 ## 1. Current Capabilities & Roadmap
 
-### Current (`v0.1.2`)
+### Current (`v0.1.3`)
 
 - **Foundation**: Cross-platform Flutter shell (`Android`, `iOS`, `Windows`, `macOS`), Light/Dark Slate + `#0E7490` palette (`CueMark`, tabular numerals), Freezed + `json_serializable` DTOs (`Capabilities` + `InstanceLimits`), Dio client (`Bearer`, `If-Match`, `Idempotency-Key`, S3-redirect-safe downloads), slash-preserving `scope_id` path encoding, custom SSE parser (`Last-Event-ID`, `: ping`, `429 Retry-After` connection-cap backoff), `FlutterSecureStorage` token store, Drift SQLite per-instance offline cache, `portable.mode` Windows self-contained portable data isolation, `flutter_local_notifications`, responsive `GoRouter` shell.
 - **Core Workflows**: Multi-server probing (`GET /api/v1/capabilities`), auth & invitation preview (`GET /api/v1/invites/{code}`), email verification, My Schedule (Timeline, 7-Day Week Grid, Status Board, Quick Create with backend-aligned form bounds), Pending Inbox (confirmations, conflicts, declines/negotiations, cancellations, missing info requests, cross-team rebalances), Task Detail Inspector (inline editing, live `ripple-preview`, 12 permission-gated task actions, 5s `undo_complete`, linked fact confirmation, attachments upload with client pre-validation against server/plan limits, safe image preview/download/delete, audit history), Project Facts, Notification Center, and Settings.
@@ -84,7 +84,7 @@ lib/
 | Requirement | Implementation | Source |
 | ----------- | -------------- | ------ |
 | **Multi-Server Discovery** | Probes `GET /api/v1/capabilities`; reads `initialized`, `registration_mode`, `email_verification_required`, `site`, `blob_backend`, `max_attachment_bytes`, `max_attachments_per_task`, `limits`, `commercial`. | `lib/core/config/server_instance.dart`, `lib/features/instances/instance_setup_screen.dart` |
-| **Bearer Auth & Secure Storage** | Sends `Authorization: Bearer <token>`; isolates tokens per `instanceId` in `FlutterSecureStorage` (Apple Keychain / Android Keystore / Windows Credential Manager; `allowBackup="false"` on Android). Supports session list & revocation. | `lib/core/storage/secure_token_store.dart`, `lib/features/settings/settings_screen.dart` |
+| **Bearer Auth & Secure Storage** | Sends `Authorization: Bearer <token>`; isolates tokens per `instanceId` in `FlutterSecureStorage` (macOS login Keychain with `usesDataProtectionKeychain: false` for unsigned community builds, iOS Keychain `first_unlock_this_device` accessibility for background refresh, Android Keystore with `allowBackup="false"`, Windows Credential Manager); configures ATS `NSAllowsLocalNetworking` on macOS/iOS for self-hosted localhost/LAN HTTP servers. Supports session list & revocation. | `lib/core/storage/secure_token_store.dart`, `macos/Runner/Info.plist`, `ios/Runner/Info.plist`, `lib/features/settings/settings_screen.dart` |
 | **Slash-Preserving `{scope_id:path}`** | `encodeScopeIdPath("personal/u_123")` encodes path segments while keeping `/`. | `lib/core/config/scope_path.dart` |
 | **RFC 7807 Error Parsing & Limits** | Parses `application/problem+json` + `Retry-After` headers; handles `VERSION_CONFLICT`, `HARD_LOCK_CONFLICT`, `RATE_LIMITED` (`429`), `REQUEST_TOO_LARGE` / `PARSER_FILE_TOO_LARGE` / `ATTACHMENT_TOO_LARGE` (`413`), `PLAN_LIMIT_EXCEEDED` (`403`/`413`), `AI_QUOTA_EXCEEDED`, `EMAIL_NOT_VERIFIED`, `IDEMPOTENCY_CONFLICT`, and billing gateway codes; pre-checks attachment size/count and form lengths before upload/submit. | `lib/core/network/api_problem.dart`, `lib/features/billing/quota_limit_dialog.dart` |
 | **Concurrency & Idempotency** | Sends `If-Match: "v{version}"` on task/fact mutations and generates UUID v4 `Idempotency-Key` headers. | `lib/core/network/oncue_http_client.dart` |

@@ -52,6 +52,8 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: gradle/actions/setup-gradle@v4
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -197,9 +199,81 @@ jobs:
             dist/OnCue-*.zip
           if-no-files-found: error
 
+  build-macos:
+    name: Build macOS Universal DMG
+    needs: verify
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve version string
+        id: ver
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Build macOS Release app
+        shell: bash
+        run: |
+          flutter pub get
+          flutter build macos --release
+          APP_PATH="build/macos/Build/Products/Release/OnCue.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::Expected $APP_PATH was not produced."
+            exit 1
+          fi
+          lipo -archs "$APP_PATH/Contents/MacOS/OnCue"
+          lipo -info "$APP_PATH/Contents/MacOS/OnCue"
+          codesign -dv --verbose=2 "$APP_PATH"
+          codesign --verify --deep --strict "$APP_PATH"
+
+      - name: Package macOS Universal DMG
+        shell: bash
+        run: |
+          VERSION="${{ steps.ver.outputs.version }}"
+          APP_PATH="build/macos/Build/Products/Release/OnCue.app"
+          STAGE_DIR="build/macos/dmg-stage"
+          DMG_PATH="dist/OnCue-${VERSION}-macos-universal.dmg"
+          mkdir -p dist
+          rm -rf "$STAGE_DIR"
+          mkdir -p "$STAGE_DIR"
+          cp -R "$APP_PATH" "$STAGE_DIR/"
+          ln -s /Applications "$STAGE_DIR/Applications"
+
+          created=false
+          for attempt in 1 2 3; do
+            rm -f "$DMG_PATH"
+            if hdiutil create -volname "OnCue ${VERSION}" -srcfolder "$STAGE_DIR" -ov -format UDZO "$DMG_PATH"; then
+              created=true
+              break
+            fi
+            echo "hdiutil create attempt $attempt failed; retrying in 3s..."
+            sleep 3
+          done
+          rm -rf "$STAGE_DIR"
+          if [ "$created" != "true" ] || [ ! -f "$DMG_PATH" ]; then
+            echo "::error::Failed to produce $DMG_PATH"
+            exit 1
+          fi
+          ls -lh "$DMG_PATH"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-packages
+          path: dist/OnCue-*.dmg
+          if-no-files-found: error
+
   publish-release:
     name: Publish GitHub Release
-    needs: [build-android, build-windows]
+    needs: [build-android, build-windows, build-macos]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

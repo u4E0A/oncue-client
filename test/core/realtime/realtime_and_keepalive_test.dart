@@ -13,6 +13,7 @@ import 'package:oncue_client/core/network/oncue_api_client.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
 import 'package:oncue_client/core/network/sse_client.dart';
 import 'package:oncue_client/core/notifications/local_reminder_service.dart';
+import 'package:oncue_client/core/platform/background_keepalive_service.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/push/push_transport.dart';
 import 'package:oncue_client/core/realtime/realtime_coordinator.dart';
@@ -464,5 +465,43 @@ void main() {
       ),
       isNull,
     );
+  });
+
+  test('buildMacOsLaunchAgentPlist XML-escapes executable paths safely', () {
+    const rawPath =
+        "/Applications/On&Cue <Dev>\"O'Reilly\".app/Contents/MacOS/OnCue";
+    final plist = buildMacOsLaunchAgentPlist(rawPath);
+
+    expect(
+      plist,
+      contains('<key>Label</key><string>io.github.u4e0a.oncue</string>'),
+    );
+    expect(
+      plist,
+      contains(
+        '<key>ProgramArguments</key><array><string>'
+        '/Applications/On&amp;Cue &lt;Dev&gt;&quot;O&apos;Reilly&quot;.app/Contents/MacOS/OnCue'
+        '</string></array>',
+      ),
+    );
+    expect(plist, contains('<key>RunAtLoad</key><true/>'));
+  });
+
+  test('DesktopTrayService.quitApp invokes exit handler only on macOS', () async {
+    final macExitCodes = <int>[];
+    final macTray = DesktopTrayService(
+      platformOverride: TargetPlatform.macOS,
+      exitProcess: macExitCodes.add,
+    );
+    await macTray.quitApp();
+    expect(macExitCodes, [0]);
+
+    final winExitCodes = <int>[];
+    final winTray = DesktopTrayService(
+      platformOverride: TargetPlatform.windows,
+      exitProcess: winExitCodes.add,
+    );
+    await winTray.quitApp();
+    expect(winExitCodes, isEmpty);
   });
 }

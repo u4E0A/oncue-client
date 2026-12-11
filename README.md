@@ -54,7 +54,8 @@ Requires an [`oncue-core`](https://github.com/u4E0A/oncue-core) (`>= 0.1.0`) ser
 | **Windows (Installer)** | `OnCue-*-windows-x64-setup.exe` | Standard per-user installer with shortcuts and `oncue://` links *(unsigned community build: click "More info -> Run anyway" on SmartScreen)* |
 | **Windows (Portable)** | `OnCue-*-windows-x64-portable.zip` | Extract and run `OnCue.exe` directly without installation *(keeps runtime data inside `portable_data/` next to `OnCue.exe`)* |
 | **Android** | `OnCue-*-android-arm64-v8a.apk` / `universal.apk` | Signed with the official release keystore (`SHA256SUMS.txt` included for verification) |
-| **iOS & macOS** | Source build (`Xcode`) | Built from source on macOS; Linux desktop is not supported |
+| **macOS (Universal)** | `OnCue-*-macos-universal.dmg` | Apple Silicon & Intel community DMG: drag `OnCue.app` to `Applications` *(unsigned: allow once in System Settings -> Privacy & Security -> "Open Anyway", or run `xattr -cr /Applications/OnCue.app`)* |
+| **iOS** | Source build (`Xcode`) | Built locally on macOS (prebuilt iOS distribution deferred); Linux desktop is not supported |
 
 ---
 

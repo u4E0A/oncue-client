@@ -162,6 +162,7 @@ flutter build windows --release
 
 - **应用标识与链接协议**：`io.github.u4e0a.oncue`（`oncue://`）
 - **协议与架构文档**：对接 `oncue-core >= 0.1.0`（`/api/v1/*`）；客户端架构与推送机制见 [docs/architecture.md](docs/architecture.md) 与 [docs/push-architecture.md](docs/push-architecture.md)。
+- **默认服务编译注入**：支持在构建时通过 `--dart-define=DEFAULT_SERVER_URL=<url>` 与 `--dart-define=DEFAULT_SERVER_NAME=<名称>` 注入默认入口地址，同时保留自部署服务器切换入口（源码默认留空；发布流水线优先读取 GitHub Actions 仓库变量，未配置时使用 `.example` 占位示例）。
 - **商店合规开关**：支持通过 `--dart-define=ENABLE_IN_APP_EXTERNAL_CHECKOUT=true|false` 覆盖平台默认值（iOS 默认 `false`，Android/Windows/macOS 默认 `true`；连接开源服务器时计费界面会自动完全隐藏）。
 - **截图目录**：[`docs/screenshots/`](docs/screenshots/)
 - **治理与发版文档**：[CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)

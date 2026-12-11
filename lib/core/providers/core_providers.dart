@@ -43,6 +43,10 @@ final inAppExternalCheckoutEnabledProvider = Provider<bool>(
   (ref) => AppBuildFlags.isInAppExternalCheckoutEnabled(),
 );
 
+final defaultServerConfigProvider = Provider<DefaultServerConfig?>(
+  (ref) => AppBuildFlags.defaultServerConfig(),
+);
+
 final androidKeepAliveServiceProvider = Provider<AndroidKeepAliveService>(
   (ref) => AndroidKeepAliveService(),
 );

@@ -159,6 +159,8 @@ abstract class ReminderService {
     required String routePayload,
   });
 
+  Future<bool> sendTestNotification();
+
   Future<bool> canScheduleExactAlarms();
 
   Future<void> requestExactAlarmPermission();
@@ -464,6 +466,25 @@ class LocalReminderService implements ReminderService {
         payload: routePayload,
       );
     } catch (_) {}
+  }
+
+  @override
+  Future<bool> sendTestNotification() async {
+    if (!_initialized) {
+      await initialize();
+    }
+    if (!_initialized) return false;
+    try {
+      await _driver.showInstant(
+        id: stableReminderId('test:${_clock().millisecondsSinceEpoch}'),
+        title: 'OnCue 通知测试',
+        body: '系统通知通道正常，日程和协作提醒将通过这里送达',
+        payload: '/notifications',
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override

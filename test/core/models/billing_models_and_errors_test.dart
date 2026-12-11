@@ -292,6 +292,24 @@ void main() {
         ),
         isFalse,
       );
+      expect(AppBuildFlags.defaultServerConfig(), isNull);
+      expect(
+        AppBuildFlags.defaultServerConfig(urlOverride: 'ftp://invalid.example'),
+        isNull,
+      );
+      final normalized = AppBuildFlags.defaultServerConfig(
+        urlOverride: 'https://cloud.oncue.example/',
+        nameOverride: '  OnCue Cloud  ',
+      );
+      expect(normalized, isNotNull);
+      expect(normalized!.url, 'https://cloud.oncue.example');
+      expect(normalized.name, 'OnCue Cloud');
+      expect(
+        AppBuildFlags.defaultServerConfig(
+          urlOverride: 'http://127.0.0.1:8000',
+        )?.name,
+        'OnCue 官方服务',
+      );
     });
 
     test('Capabilities.fromJson decodes live backend map-shaped plugins and commercial metadata', () {

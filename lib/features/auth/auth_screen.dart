@@ -249,6 +249,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     final authState = ref.watch(authControllerProvider);
+    final defaultServer = ref.watch(defaultServerConfigProvider);
     final activeInstance = ref.watch(
       instanceRegistryProvider.select((s) => s.activeInstance),
     );
@@ -318,7 +319,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           ),
                         ],
                       ),
-                      if (activeInstance != null) ...[
+                      if (activeInstance != null &&
+                          activeInstance.baseUrl != defaultServer?.url) ...[
                         const SizedBox(height: 6),
                         Text(
                           activeInstance.baseUrl,

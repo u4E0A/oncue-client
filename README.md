@@ -162,6 +162,7 @@ When testing against a local `oncue-core` server: use `http://10.0.2.2:8000` in 
 
 - **Application ID & Deep Link Scheme**: `io.github.u4e0a.oncue` (`oncue://`)
 - **Protocol & Architecture**: Targets `oncue-core >= 0.1.0` (`/api/v1/*`, capabilities probing, SSE sync, optimistic locking); see [docs/architecture.md](docs/architecture.md) and [docs/push-architecture.md](docs/push-architecture.md).
+- **Default Hosted Server Flags**: Pass `--dart-define=DEFAULT_SERVER_URL=<url>` and `--dart-define=DEFAULT_SERVER_NAME=<label>` at build time to offer one-tap onboarding alongside self-hosted instances (empty by default in source builds; release workflows read GitHub Actions repository variables with a placeholder `.example` fallback).
 - **Store Compliance Flag**: Override `--dart-define=ENABLE_IN_APP_EXTERNAL_CHECKOUT=true|false` at build time (defaults `false` on iOS, `true` on Android/Windows/macOS; billing views remain hidden automatically on community servers).
 - **Screenshots Directory**: [`docs/screenshots/`](docs/screenshots/)
 - **Governance & Releases**: [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)

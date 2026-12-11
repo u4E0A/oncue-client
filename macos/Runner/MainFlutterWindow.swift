@@ -11,5 +11,9 @@ class MainFlutterWindow: NSWindow {
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()
+
+    if CommandLine.arguments.contains("--minimized") {
+      self.orderOut(nil)
+    }
   }
 }

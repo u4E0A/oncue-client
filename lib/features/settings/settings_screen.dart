@@ -34,6 +34,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _savingPrefs = false;
   bool _syncingUnread = false;
+  bool _sendingTestNotif = false;
   bool _androidFgSync = false;
   bool _androidWorkManager = true;
   bool _desktopMinToTray = true;
@@ -88,6 +89,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       }
     } finally {
       if (mounted) setState(() => _syncingUnread = false);
+    }
+  }
+
+  Future<void> _sendTestNotification() async {
+    setState(() => _sendingTestNotif = true);
+    try {
+      final ok = await ref
+          .read(reminderServiceProvider)
+          .sendTestNotification();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              ok
+                  ? '已发送测试通知，若未弹窗请检查系统通知权限或勿扰/专注模式'
+                  : '无法发送系统通知，请检查系统通知权限设置',
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _sendingTestNotif = false);
     }
   }
 
@@ -321,13 +344,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   style: TextStyle(fontSize: 11, color: c.inkMuted),
                 ),
                 const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  key: const ValueKey('settings-catchup-now-btn'),
-                  onPressed: (_syncingUnread || auth.isOfflineSession)
-                      ? null
-                      : _catchUpNow,
-                  icon: const Icon(Icons.sync, size: 16),
-                  label: Text(_syncingUnread ? '同步中…' : '立即同步未读消息'),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const ValueKey('settings-catchup-now-btn'),
+                      onPressed: (_syncingUnread || auth.isOfflineSession)
+                          ? null
+                          : _catchUpNow,
+                      icon: const Icon(Icons.sync, size: 16),
+                      label: Text(_syncingUnread ? '同步中…' : '立即同步未读消息'),
+                    ),
+                    OutlinedButton.icon(
+                      key: const ValueKey('settings-test-notif-btn'),
+                      onPressed: _sendingTestNotif
+                          ? null
+                          : _sendTestNotification,
+                      icon: const Icon(
+                        Icons.notifications_active_outlined,
+                        size: 16,
+                      ),
+                      label: Text(_sendingTestNotif ? '发送中…' : '发送测试通知'),
+                    ),
+                  ],
                 ),
                 if (androidKeepAlive.isSupported) ...[
                   const Divider(height: 20),

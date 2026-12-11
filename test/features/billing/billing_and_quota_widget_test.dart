@@ -67,6 +67,9 @@ class _NoopReminderService implements ReminderService {
   }) async {}
 
   @override
+  Future<bool> sendTestNotification() async => true;
+
+  @override
   Future<void> syncDueReminders(
     List<TaskCard> tasks, {
     required int dueSoonMinutes,
@@ -1095,6 +1098,13 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('立即重连'), findsOneWidget);
+
+      final testNotifBtn = find.byKey(const ValueKey('settings-test-notif-btn'));
+      expect(testNotifBtn, findsOneWidget);
+      await tester.ensureVisible(testNotifBtn);
+      await tester.tap(testNotifBtn);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('已发送测试通知'), findsOneWidget);
     },
   );
 }

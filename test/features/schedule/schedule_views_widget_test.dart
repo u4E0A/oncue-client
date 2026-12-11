@@ -52,6 +52,9 @@ class _NoopReminderService implements ReminderService {
   }) async {}
 
   @override
+  Future<bool> sendTestNotification() async => true;
+
+  @override
   Future<void> syncDueReminders(
     List<TaskCard> tasks, {
     required int dueSoonMinutes,

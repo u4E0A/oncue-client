@@ -8,6 +8,7 @@ import '../../features/billing/billing_screen.dart';
 import '../../features/facts/facts_screen.dart';
 import '../../features/inbox/inbox_screen.dart';
 import '../../features/instances/instance_setup_screen.dart';
+import '../../features/instances/welcome_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/schedule/schedule_screen.dart';
 import '../../features/settings/settings_screen.dart';
@@ -62,16 +63,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       final loc = state.matchedLocation;
 
       if (activeInstance == null || auth.status == AuthStatus.unconfigured) {
-        return loc == '/instances' ? null : '/instances';
+        return (loc == '/welcome' || loc == '/instances') ? null : '/welcome';
       }
       if (auth.status == AuthStatus.checking) {
-        return loc == '/loading' || loc == '/instances' ? null : '/loading';
+        return (loc == '/loading' || loc == '/instances' || loc == '/welcome')
+            ? null
+            : '/loading';
       }
       if (!auth.isAuthenticated) {
-        if (loc == '/instances' || loc == '/auth') return null;
+        if (loc == '/welcome' || loc == '/instances' || loc == '/auth') {
+          return null;
+        }
         return '/auth';
       }
-      if (loc == '/auth' || loc == '/loading' || loc == '/') {
+      if (loc == '/welcome' ||
+          loc == '/auth' ||
+          loc == '/loading' ||
+          loc == '/') {
         return '/schedule';
       }
       final normalizedDeepLink = normalizeDeepLinkUriToRoute(
@@ -102,6 +110,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/loading',
         builder: (context, state) => const _SessionBootstrapScreen(),
+      ),
+      GoRoute(
+        path: '/welcome',
+        builder: (context, state) => const WelcomeScreen(),
       ),
       GoRoute(
         path: '/instances',

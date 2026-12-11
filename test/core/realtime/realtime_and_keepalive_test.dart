@@ -72,6 +72,9 @@ class _RecordingReminderService implements ReminderService {
   }
 
   @override
+  Future<bool> sendTestNotification() async => true;
+
+  @override
   Future<void> syncDueReminders(
     List<TaskCard> tasks, {
     required int dueSoonMinutes,
@@ -481,10 +484,23 @@ void main() {
       contains(
         '<key>ProgramArguments</key><array><string>'
         '/Applications/On&amp;Cue &lt;Dev&gt;&quot;O&apos;Reilly&quot;.app/Contents/MacOS/OnCue'
-        '</string></array>',
+        '</string><string>--minimized</string></array>',
       ),
     );
     expect(plist, contains('<key>RunAtLoad</key><true/>'));
+  });
+
+  test('formatMacOsTrayTitle adapts to tray icon availability and unread count', () {
+    expect(formatMacOsTrayTitle(unreadCount: 0, hasIconImage: true), '');
+    expect(formatMacOsTrayTitle(unreadCount: 4, hasIconImage: true), ' 4');
+    expect(
+      formatMacOsTrayTitle(unreadCount: 0, hasIconImage: false),
+      'OnCue',
+    );
+    expect(
+      formatMacOsTrayTitle(unreadCount: 3, hasIconImage: false),
+      'OnCue (3)',
+    );
   });
 
   test('DesktopTrayService.quitApp invokes exit handler only on macOS', () async {

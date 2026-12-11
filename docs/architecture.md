@@ -1,16 +1,16 @@
 # OnCue Flutter Client Architecture (`oncue-client`)
 
-> **Version**: `0.1.3+4` (`io.github.u4e0a.oncue`)  
+> **Version**: `0.1.4+5` (`io.github.u4e0a.oncue`)  
 > **Backend Compatibility**: [`oncue-core`](https://github.com/u4E0A/oncue-core) `>= 0.1.0` — OpenAPI v1 (`/api/v1/*`), SSE event stream (`/api/v1/me/events`), RFC 7807 `application/problem+json`.
 
 ---
 
 ## 1. Current Capabilities & Roadmap
 
-### Current (`v0.1.3`)
+### Current (`v0.1.4`)
 
 - **Foundation**: Cross-platform Flutter shell (`Android`, `iOS`, `Windows`, `macOS`), Light/Dark Slate + `#0E7490` palette (`CueMark`, tabular numerals), Freezed + `json_serializable` DTOs (`Capabilities` + `InstanceLimits`), Dio client (`Bearer`, `If-Match`, `Idempotency-Key`, S3-redirect-safe downloads), slash-preserving `scope_id` path encoding, custom SSE parser (`Last-Event-ID`, `: ping`, `429 Retry-After` connection-cap backoff), `FlutterSecureStorage` token store, Drift SQLite per-instance offline cache, `portable.mode` Windows self-contained portable data isolation, `flutter_local_notifications`, responsive `GoRouter` shell.
-- **Core Workflows**: Multi-server probing (`GET /api/v1/capabilities`), auth & invitation preview (`GET /api/v1/invites/{code}`), email verification, My Schedule (Timeline, 7-Day Week Grid, Status Board, Quick Create with backend-aligned form bounds), Pending Inbox (confirmations, conflicts, declines/negotiations, cancellations, missing info requests, cross-team rebalances), Task Detail Inspector (inline editing, live `ripple-preview`, 12 permission-gated task actions, 5s `undo_complete`, linked fact confirmation, attachments upload with client pre-validation against server/plan limits, safe image preview/download/delete, audit history), Project Facts, Notification Center, and Settings.
+- **Core Workflows**: First-run `WelcomeScreen` onboarding (supporting optional build-time `DEFAULT_SERVER_URL` / `DEFAULT_SERVER_NAME` one-tap setup alongside self-hosted instances), multi-server probing (`GET /api/v1/capabilities`), auth & invitation preview (`GET /api/v1/invites/{code}`), email verification, My Schedule (Timeline, 7-Day Week Grid, Status Board, Quick Create with backend-aligned form bounds), Pending Inbox (confirmations, conflicts, declines/negotiations, cancellations, missing info requests, cross-team rebalances), Task Detail Inspector (inline editing, live `ripple-preview`, 12 permission-gated task actions, 5s `undo_complete`, linked fact confirmation, attachments upload with client pre-validation against server/plan limits, safe image preview/download/delete, audit history), Project Facts, Notification Center, and Settings.
 - **Push, Background Sync & Capability-Gated Billing**: Persisted `Last-Event-ID` + app-resume/connectivity unread catch-up, notification dedupe & deep-link routing, exact/inexact Android alarms with automatic cancellation, desktop tray + autostart (hidden in Windows portable mode), opt-in Android `OnCueSyncForegroundService` (`dataSync`) + WorkManager `OnCueCatchupWorker` (with R8 keep rules), iOS `BGAppRefreshTask` (`io.github.u4e0a.oncue.refresh`), `PushTransport` interface, structured limit/rate-limit dialogs, and capability-gated `/api/v1/billing/*` views with active higher-tier downgrade guards, pending-order notices, same-origin checkout compatibility, and `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance flag.
 
 ### Planned (`v0.2+`)
@@ -29,7 +29,7 @@ lib/
 ├── main.dart                        # Startup: Prefs, Reminders, DesktopTray, DeepLinks & BG entrypoint
 ├── core/
 │   ├── config/
-│   │   ├── app_build_flags.dart     # ENABLE_IN_APP_EXTERNAL_CHECKOUT & `oncue://` deep-link constants
+│   │   ├── app_build_flags.dart     # DEFAULT_SERVER_URL, ENABLE_IN_APP_EXTERNAL_CHECKOUT & `oncue://` constants
 │   │   ├── scope_path.dart          # encodeScopeIdPath() preserving `/` in `personal/{user_id}`
 │   │   └── server_instance.dart     # ServerInstance model + normalizeServerUrl()
 │   ├── models/                      # Freezed + json_serializable DTOs
@@ -68,7 +68,7 @@ lib/
     ├── billing/                     # Capability-gated BillingScreen, SVG QR painter, polling & quota dialog
     ├── facts/                       # CanonicalFact search, create & update screens
     ├── inbox/                       # Confirmations, conflicts, declines/negotiations, rebalances, slots
-    ├── instances/                   # Server URL probe (/api/v1/capabilities) & multi-server switcher
+    ├── instances/                   # Welcome onboarding, server URL probe (/api/v1/capabilities) & switcher
     ├── notifications/               # Notification Center filters, mark read & deep-link navigation
     ├── schedule/                    # Timeline, 7-Day Week Grid, Status Board, Quick Create sheet
     ├── settings/                    # Billing entry (gated), push & sync controls, sessions, prefs, theme

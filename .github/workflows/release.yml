@@ -95,10 +95,17 @@ jobs:
 
       - name: Build release APKs (universal + split-per-abi)
         shell: bash
+        env:
+          DEFAULT_SERVER_URL: ${{ vars.DEFAULT_SERVER_URL || 'https://cloud.oncue.example' }}
+          DEFAULT_SERVER_NAME: ${{ vars.DEFAULT_SERVER_NAME || 'OnCue Cloud' }}
         run: |
           flutter pub get
-          flutter build apk --release
-          flutter build apk --release --split-per-abi
+          flutter build apk --release \
+            --dart-define="DEFAULT_SERVER_URL=$DEFAULT_SERVER_URL" \
+            --dart-define="DEFAULT_SERVER_NAME=$DEFAULT_SERVER_NAME"
+          flutter build apk --release --split-per-abi \
+            --dart-define="DEFAULT_SERVER_URL=$DEFAULT_SERVER_URL" \
+            --dart-define="DEFAULT_SERVER_NAME=$DEFAULT_SERVER_NAME"
           mkdir -p dist
           VERSION="${{ steps.ver.outputs.version }}"
           cp build/app/outputs/flutter-apk/app-release.apk "dist/OnCue-${VERSION}-android-universal.apk"
@@ -152,11 +159,17 @@ jobs:
 
       - name: Build Windows Release bundle
         shell: pwsh
+        env:
+          DEFAULT_SERVER_URL: ${{ vars.DEFAULT_SERVER_URL || 'https://cloud.oncue.example' }}
+          DEFAULT_SERVER_NAME: ${{ vars.DEFAULT_SERVER_NAME || 'OnCue Cloud' }}
         run: |
           flutter pub get
-          flutter build windows --release
+          flutter build windows --release "--dart-define=DEFAULT_SERVER_URL=$env:DEFAULT_SERVER_URL" "--dart-define=DEFAULT_SERVER_NAME=$env:DEFAULT_SERVER_NAME"
           if (-not (Test-Path "build\windows\x64\runner\Release\OnCue.exe")) {
             throw "Expected build\windows\x64\runner\Release\OnCue.exe was not produced."
+          }
+          if (-not (Test-Path "build\windows\x64\runner\Release\data\flutter_assets\assets\icons\tray_icon.png")) {
+            throw "Expected tray_icon.png asset was not bundled."
           }
 
       - name: Package portable zip
@@ -222,9 +235,14 @@ jobs:
 
       - name: Build macOS Release app
         shell: bash
+        env:
+          DEFAULT_SERVER_URL: ${{ vars.DEFAULT_SERVER_URL || 'https://cloud.oncue.example' }}
+          DEFAULT_SERVER_NAME: ${{ vars.DEFAULT_SERVER_NAME || 'OnCue Cloud' }}
         run: |
           flutter pub get
-          flutter build macos --release
+          flutter build macos --release \
+            --dart-define="DEFAULT_SERVER_URL=$DEFAULT_SERVER_URL" \
+            --dart-define="DEFAULT_SERVER_NAME=$DEFAULT_SERVER_NAME"
           APP_PATH="build/macos/Build/Products/Release/OnCue.app"
           if [ ! -d "$APP_PATH" ]; then
             echo "::error::Expected $APP_PATH was not produced."

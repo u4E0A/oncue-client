@@ -150,5 +150,20 @@ void main() {
       expect(driver.cancelled, [stableReminderId('t_1')]);
       expect(driver.scheduled.last.taskId, 't_2');
     });
+
+    test('sendTestNotification triggers an instant OS notification', () async {
+      final driver = _FakeNotificationDriver();
+      final service = LocalReminderService(
+        driver: driver,
+        clock: () => DateTime(2026, 12, 12, 0, 30),
+      );
+      await service.initialize();
+
+      final ok = await service.sendTestNotification();
+      expect(ok, isTrue);
+      expect(driver.instant, hasLength(1));
+      expect(driver.instant.single.title, 'OnCue 通知测试');
+      expect(driver.instant.single.payload, '/notifications');
+    });
   });
 }

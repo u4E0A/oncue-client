@@ -187,11 +187,24 @@ String buildMacOsLaunchAgentPlist(String executablePath) {
 <plist version="1.0">
 <dict>
   <key>Label</key><string>io.github.u4e0a.oncue</string>
-  <key>ProgramArguments</key><array><string>$escapedExe</string></array>
+  <key>ProgramArguments</key><array><string>$escapedExe</string><string>--minimized</string></array>
   <key>RunAtLoad</key><true/>
 </dict>
 </plist>
 ''';
+}
+
+/// Formats the macOS menu bar title beside the tray icon.
+@visibleForTesting
+String formatMacOsTrayTitle({
+  required int unreadCount,
+  required bool hasIconImage,
+}) {
+  final count = unreadCount < 0 ? 0 : unreadCount;
+  if (hasIconImage) {
+    return count > 0 ? ' $count' : '';
+  }
+  return count > 0 ? 'OnCue ($count)' : 'OnCue';
 }
 
 abstract class DesktopAutostartDriver {
@@ -285,21 +298,80 @@ class DesktopTrayService {
   Menu? _menu;
   MenuItem? _openItem;
   MenuItem? _unreadItem;
+  MenuItem? _scheduleItem;
+  MenuItem? _inboxItem;
+  MenuItem? _settingsItem;
   MenuItem? _quitItem;
+  Window? _mainWindow;
   ListenerId? _trayListener;
   ListenerId? _menuListener;
   ListenerId? _windowListener;
+  void Function(String routePath)? _onNavigateRoute;
 
   bool _initialized = false;
   bool _minimizeToTray = true;
+  bool _startMinimized = false;
   bool _forceQuitting = false;
+  bool _hasTrayIconImage = false;
   int _unreadCount = 0;
 
   bool get minimizeToTray => _minimizeToTray;
   int get unreadCount => _unreadCount;
 
-  Future<void> initialize({required bool minimizeToTray}) async {
+  Window? _resolveMainWindow() {
+    if (_mainWindow != null) return _mainWindow;
+    final win =
+        WindowManager.instance.getCurrent() ??
+        WindowManager.instance.getAll().firstOrNull;
+    _mainWindow = win;
+    return win;
+  }
+
+  bool _attachMainWindowCloseListener() {
+    if (_windowListener != null) return true;
+    final win = _resolveMainWindow();
+    if (win == null) return false;
+    _windowListener = win.addListener((event) {
+      if (event is WindowCloseRequestedEvent &&
+          _minimizeToTray &&
+          !_forceQuitting) {
+        event.request.cancel();
+        win.hide();
+      }
+    });
+    return true;
+  }
+
+  Future<void> _retryAttachMainWindow() async {
+    for (var attempt = 0; attempt < 6; attempt++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (!_initialized || _forceQuitting) return;
+      if (_attachMainWindowCloseListener()) {
+        if (_startMinimized) {
+          _mainWindow?.hide();
+        }
+        return;
+      }
+    }
+  }
+
+  void _openRoute(String routePath) {
+    final handler = _onNavigateRoute;
+    if (handler != null) {
+      handler(routePath);
+    } else {
+      showMainWindow();
+    }
+  }
+
+  Future<void> initialize({
+    required bool minimizeToTray,
+    bool startMinimized = false,
+    void Function(String routePath)? onNavigateRoute,
+  }) async {
     _minimizeToTray = minimizeToTray;
+    _startMinimized = startMinimized;
+    _onNavigateRoute = onNavigateRoute;
     if (_initialized || !isSupportedPlatform) return;
     try {
       if (!TrayManager.instance.isSupported()) return;
@@ -308,21 +380,54 @@ class DesktopTrayService {
           TrayIcon.create();
       if (icon == null) return;
       _trayIcon = icon;
-      icon.setTitle('OnCue');
-      icon.setTooltip('OnCue 日程与协作客户端');
+
+      var loadedIcon = false;
+      try {
+        final trayImage = ImageAsset.fromAsset('assets/icons/tray_icon.png');
+        if (trayImage != null) {
+          icon.icon = trayImage;
+          loadedIcon = true;
+        }
+      } catch (_) {}
+      _hasTrayIconImage = loadedIcon;
+
+      if (_isMacOs) {
+        icon.setTitle(
+          formatMacOsTrayTitle(
+            unreadCount: _unreadCount,
+            hasIconImage: _hasTrayIconImage,
+          ),
+        );
+      } else {
+        icon.setTitle('OnCue');
+      }
+      icon.setTooltip(
+        _unreadCount > 0 ? 'OnCue · $_unreadCount 条未读通知' : 'OnCue 日程与协作客户端',
+      );
 
       final menu = Menu.create();
       if (menu != null) {
         _menu = menu;
         _openItem = MenuItem.createWithLabelAndType(
-          '打开主窗口',
+          '打开 OnCue',
           MenuItemType.normal,
         );
         _unreadItem = MenuItem.createWithLabelAndType(
           '未读通知 ($_unreadCount)',
           MenuItemType.normal,
         );
-        final sep = MenuItem.createWithLabelAndType('', MenuItemType.separator);
+        _scheduleItem = MenuItem.createWithLabelAndType(
+          '我的日程',
+          MenuItemType.normal,
+        );
+        _inboxItem = MenuItem.createWithLabelAndType(
+          '待处理',
+          MenuItemType.normal,
+        );
+        _settingsItem = MenuItem.createWithLabelAndType(
+          '设置',
+          MenuItemType.normal,
+        );
         _quitItem = MenuItem.createWithLabelAndType(
           '退出 OnCue',
           MenuItemType.normal,
@@ -330,7 +435,11 @@ class DesktopTrayService {
 
         menu.addItem(_openItem);
         menu.addItem(_unreadItem);
-        menu.addItem(sep);
+        menu.addSeparator();
+        menu.addItem(_scheduleItem);
+        menu.addItem(_inboxItem);
+        menu.addItem(_settingsItem);
+        menu.addSeparator();
         menu.addItem(_quitItem);
         icon.setContextMenu(menu);
         icon.setContextMenuTrigger(
@@ -343,9 +452,16 @@ class DesktopTrayService {
           if (event is MenuItemClickedEvent) {
             if (event.itemId == _quitItem?.id) {
               unawaited(quitApp());
-            } else if (event.itemId == _openItem?.id ||
-                event.itemId == _unreadItem?.id) {
+            } else if (event.itemId == _openItem?.id) {
               showMainWindow();
+            } else if (event.itemId == _unreadItem?.id) {
+              _openRoute('/notifications');
+            } else if (event.itemId == _scheduleItem?.id) {
+              _openRoute('/schedule');
+            } else if (event.itemId == _inboxItem?.id) {
+              _openRoute('/inbox');
+            } else if (event.itemId == _settingsItem?.id) {
+              _openRoute('/settings');
             }
           }
         });
@@ -365,19 +481,15 @@ class DesktopTrayService {
       });
 
       icon.setVisible(true);
-
-      _windowListener = WindowManager.instance.addListener((event) {
-        if (event is WindowCloseRequestedEvent &&
-            _minimizeToTray &&
-            !_forceQuitting) {
-          event.request.cancel();
-          WindowManager.instance.getCurrent()?.hide();
-        }
-      });
-
       _initialized = true;
+
+      if (!_attachMainWindowCloseListener()) {
+        unawaited(_retryAttachMainWindow());
+      } else if (_startMinimized) {
+        _mainWindow?.hide();
+      }
     } catch (_) {
-      _initialized = false;
+      await dispose();
     }
   }
 
@@ -390,6 +502,14 @@ class DesktopTrayService {
     if (!_initialized) return;
     try {
       _unreadItem?.label = '未读通知 ($_unreadCount)';
+      if (_isMacOs) {
+        _trayIcon?.setTitle(
+          formatMacOsTrayTitle(
+            unreadCount: _unreadCount,
+            hasIconImage: _hasTrayIconImage,
+          ),
+        );
+      }
       _trayIcon?.setTooltip(
         _unreadCount > 0 ? 'OnCue · $_unreadCount 条未读通知' : 'OnCue · 实时连接中',
       );
@@ -399,7 +519,8 @@ class DesktopTrayService {
   void showMainWindow() {
     if (!isSupportedPlatform) return;
     try {
-      final win = WindowManager.instance.getCurrent();
+      final win = _resolveMainWindow();
+      win?.restore();
       win?.show();
       win?.focus();
     } catch (_) {}
@@ -410,10 +531,12 @@ class DesktopTrayService {
 
   Future<void> quitApp() async {
     _forceQuitting = true;
+    final win = _resolveMainWindow();
     await dispose();
     if (isSupportedPlatform) {
       try {
-        WindowManager.instance.getCurrent()?.close();
+        win?.close();
+        win?.dispose();
         await SystemNavigator.pop();
       } catch (_) {}
       if (_isMacOs) {
@@ -423,13 +546,13 @@ class DesktopTrayService {
   }
 
   Future<void> dispose() async {
-    if (!_initialized) return;
     _initialized = false;
     try {
-      if (_windowListener != null) {
-        WindowManager.instance.removeListener(_windowListener!);
+      if (_windowListener != null && _mainWindow != null) {
+        _mainWindow!.removeListener(_windowListener!);
         _windowListener = null;
       }
+      _mainWindow = null;
       if (_trayListener != null && _trayIcon != null) {
         _trayIcon!.removeListener(_trayListener!);
         _trayListener = null;

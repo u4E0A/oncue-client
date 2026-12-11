@@ -20,9 +20,10 @@ import 'features/billing/billing_providers.dart';
 @pragma('vm:entry-point')
 Future<void> onCueBackgroundCatchupMain() => runBackgroundUnreadCatchup();
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   await configureWindowsPortableStorageIfNeeded();
+  final startMinimized = args.contains('--minimized');
   final prefs = await SharedPreferences.getInstance();
   final reminderService = LocalReminderService(prefs: prefs);
 
@@ -33,11 +34,30 @@ Future<void> main() async {
     ],
   );
 
+  void openWindowAndNavigate(String? routePath) {
+    container.read(desktopTrayServiceProvider).showMainWindow();
+    final target = routePath?.trim() ?? '';
+    if (target.isEmpty) return;
+    final authState = container.read(authControllerProvider);
+    if (!authState.isAuthenticated) return;
+    final router = container.read(appRouterProvider);
+    const rootShellRoutes = <String>{
+      '/schedule',
+      '/inbox',
+      '/facts',
+      '/notifications',
+      '/settings',
+    };
+    if (rootShellRoutes.contains(target)) {
+      router.go(target);
+    } else {
+      router.push(target);
+    }
+  }
+
   unawaited(
     reminderService.initialize(
-      onTapRoute: (routePath) {
-        container.read(appRouterProvider).push(routePath);
-      },
+      onTapRoute: openWindowAndNavigate,
     ),
   );
 
@@ -45,10 +65,15 @@ Future<void> main() async {
   unawaited(
     container
         .read(desktopTrayServiceProvider)
-        .initialize(minimizeToTray: registryStore.loadDesktopMinimizeToTray()),
+        .initialize(
+          minimizeToTray: registryStore.loadDesktopMinimizeToTray(),
+          startMinimized: startMinimized,
+          onNavigateRoute: openWindowAndNavigate,
+        ),
   );
 
   void dispatchDeepLink(ParsedDeepLink link) {
+    container.read(desktopTrayServiceProvider).showMainWindow();
     final router = container.read(appRouterProvider);
     switch (link) {
       case BillingResultDeepLink(:final orderId):

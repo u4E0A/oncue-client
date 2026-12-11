@@ -6,6 +6,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-12
+
+### Added
+- **Welcome Onboarding & Default Server Flag**: Replaced the cold-start raw URL screen with a product welcome screen supporting build-time `DEFAULT_SERVER_URL` / `DEFAULT_SERVER_NAME` injection for one-tap sign-in while keeping self-hosted server setup and switching one tap away.
+- **Desktop Tray Quick Menu & Menu Bar Unread Badge**: Expanded the Windows and macOS tray context menu with direct shortcuts (`打开 OnCue`, `未读通知 (N)`, `我的日程`, `待处理`, `设置`, and `退出 OnCue`) and updated the macOS menu bar icon to show unread notification counts beside the tray icon.
+- **Test Notification Button in Settings**: Added a `发送测试通知` button under **消息推送与后台保活** in Settings so desktop and mobile users can verify OS notification permissions immediately.
+
+### Fixed
+- **Windows Close-to-Tray Interception & Tray Icon Visibility**: Fixed close interception by attaching `WindowCloseRequestedEvent` directly on the native `Window` instance rather than `WindowManager.instance` (so clicking the window close button minimizes to tray instead of exiting the process on Windows), and bundled `assets/icons/tray_icon.png` for crisp system tray icons on Windows and macOS.
+- **Silent `--minimized` Autostart & Notification Window Wake-Up**: Suppressed initial window presentation when launched with `--minimized` on Windows and macOS (and included `--minimized` in macOS LaunchAgent entries), and automatically restored/focused the main window when clicking OS notifications, `oncue://` deep links, or tray shortcuts.
+
 ## [0.1.3] - 2026-12-11
 
 ### Added

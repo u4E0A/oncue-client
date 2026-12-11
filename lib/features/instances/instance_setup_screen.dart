@@ -135,6 +135,8 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     final registry = ref.watch(instanceRegistryProvider);
+    final defaultServer = ref.watch(defaultServerConfigProvider);
+    final hasRouter = GoRouter.maybeOf(context) != null;
     final instances = registry.instances;
     final activeId = registry.activeInstanceId;
 
@@ -171,6 +173,13 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                           ],
                         ),
                       ),
+                      if (instances.isEmpty && hasRouter)
+                        TextButton.icon(
+                          key: const ValueKey('instances-back-welcome-btn'),
+                          onPressed: () => context.go('/welcome'),
+                          icon: const Icon(Icons.arrow_back, size: 16),
+                          label: const Text('返回'),
+                        ),
                       if (instances.isNotEmpty &&
                           ref.watch(authControllerProvider).isAuthenticated)
                         TextButton(
@@ -186,13 +195,40 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Text(
-                            '服务器地址',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              color: c.inkSec,
-                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '服务器地址',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: c.inkSec,
+                                  ),
+                                ),
+                              ),
+                              if (defaultServer != null)
+                                TextButton(
+                                  key: const ValueKey(
+                                    'fill-default-server-btn',
+                                  ),
+                                  style: TextButton.styleFrom(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _urlController.text = defaultServer.url;
+                                      _nameController.text = defaultServer.name;
+                                      _probedCaps = null;
+                                      _errorText = null;
+                                    });
+                                  },
+                                  child: Text('使用默认服务 (${defaultServer.name})'),
+                                ),
+                            ],
                           ),
                           const SizedBox(height: 6),
                           TextField(

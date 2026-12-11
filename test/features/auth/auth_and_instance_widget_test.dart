@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oncue_client/core/config/app_build_flags.dart';
 import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/network/api_problem.dart';
 import 'package:oncue_client/core/network/oncue_api_client.dart';
@@ -19,6 +20,7 @@ import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
 import 'package:oncue_client/features/auth/auth_screen.dart';
 import 'package:oncue_client/features/instances/instance_setup_screen.dart';
+import 'package:oncue_client/features/instances/welcome_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MemoryTokenStore implements TokenStore {
@@ -64,6 +66,9 @@ class _NoopReminderService implements ReminderService {
     required String body,
     required String routePayload,
   }) async {}
+
+  @override
+  Future<bool> sendTestNotification() async => true;
 
   @override
   Future<void> syncDueReminders(
@@ -340,6 +345,169 @@ void main() {
         AuthStatus.authenticated,
       );
       expect(find.text('SCHEDULE_HOME'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'WelcomeScreen handles default server probe failure fallback and successful connection cleanly',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final tokenStore = _MemoryTokenStore();
+      var shouldFail = true;
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(tokenStore),
+          reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+          defaultServerConfigProvider.overrideWithValue(
+            const DefaultServerConfig(
+              url: 'https://cloud.oncue.example',
+              name: 'OnCue Cloud',
+            ),
+          ),
+          capabilitiesProberProvider.overrideWithValue((url) async {
+            expect(url, 'https://cloud.oncue.example');
+            if (shouldFail) {
+              throw const ApiProblemException(
+                status: 0,
+                code: 'NETWORK_UNREACHABLE',
+                title: 'Connection error',
+                detail: '无法连接到示例默认服务器',
+                isNetworkError: true,
+              );
+            }
+            return _sampleCapabilities(siteName: 'OnCue Cloud');
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        initialLocation: '/welcome',
+        routes: [
+          GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+          GoRoute(
+            path: '/instances',
+            builder: (_, _) => const InstanceSetupScreen(),
+          ),
+          GoRoute(
+            path: '/auth',
+            builder: (_, _) =>
+                const Scaffold(body: Center(child: Text('AUTH_ROUTE'))),
+          ),
+          GoRoute(
+            path: '/schedule',
+            builder: (_, _) =>
+                const Scaffold(body: Center(child: Text('SCHEDULE_HOME'))),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      Future<void> pumpViewport(Size size) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp.router(
+              theme: OnCueTheme.light(),
+              routerConfig: router,
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+
+      // Render on mobile viewport (390x844) without overflow.
+      await pumpViewport(const Size(390, 844));
+      expect(find.text('登录 / 注册 OnCue'), findsOneWidget);
+      expect(find.text('连接自部署 / 团队服务器'), findsOneWidget);
+
+      // Failed default probe surfaces error + fallback button without saving broken instance.
+      await tester.tap(find.byKey(const ValueKey('welcome-connect-default-btn')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('welcome-error-banner')), findsOneWidget);
+      expect(find.text('暂时无法连接到默认服务（OnCue Cloud）'), findsOneWidget);
+      expect(container.read(instanceRegistryProvider).instances, isEmpty);
+
+      // Tapping fallback navigates to self-hosted setup, then returning to /welcome works cleanly.
+      await tester.tap(
+        find.byKey(const ValueKey('welcome-fallback-self-hosted-btn')),
+      );
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('server-url-input')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('instances-back-welcome-btn')),
+        findsOneWidget,
+      );
+      await tester.tap(
+        find.byKey(const ValueKey('instances-back-welcome-btn')),
+      );
+      await tester.pumpAndSettle();
+
+      // Render on wide desktop viewport (1280x720) and verify successful connection -> /auth.
+      await pumpViewport(const Size(1280, 720));
+      shouldFail = false;
+      await tester.tap(find.byKey(const ValueKey('welcome-connect-default-btn')));
+      await tester.pumpAndSettle();
+      expect(
+        container.read(instanceRegistryProvider).activeInstance?.baseUrl,
+        'https://cloud.oncue.example',
+      );
+      expect(find.text('AUTH_ROUTE'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'WelcomeScreen without default server routes directly to self-hosted setup',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final router = GoRouter(
+        initialLocation: '/welcome',
+        routes: [
+          GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+          GoRoute(
+            path: '/instances',
+            builder: (_, _) =>
+                const Scaffold(body: Center(child: Text('INSTANCES_ROUTE'))),
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+            reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+            defaultServerConfigProvider.overrideWithValue(null),
+          ],
+          child: MaterialApp.router(
+            theme: OnCueTheme.light(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('连接 OnCue 服务器'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('welcome-self-hosted-btn')));
+      await tester.pumpAndSettle();
+      expect(find.text('INSTANCES_ROUTE'), findsOneWidget);
     },
   );
 }

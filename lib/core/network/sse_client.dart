@@ -119,14 +119,8 @@ class SseFrameParser extends StreamTransformerBase<String, SseFrame> {
           }
         },
         onError: controller.addError,
-        onDone: () {
-          if (lineBuf.isNotEmpty) {
-            processLine(lineBuf);
-            lineBuf = '';
-          }
-          flushFrame();
-          controller.close();
-        },
+        // Only a blank line ends an event. EOF may be a disconnect mid-frame.
+        onDone: controller.close,
         cancelOnError: false,
       );
       controller.onCancel = sub.cancel;
@@ -393,23 +387,20 @@ class OnCueSseClient {
             cancelToken.isCancelled) {
           break;
         }
-        if (frame.id != null && frame.id!.isNotEmpty) {
-          _lastEventId = frame.id;
-          _onLastEventIdChanged?.call(frame.id!);
-        }
+        final OnCueDomainEvent event;
         try {
           final parsed = jsonDecode(frame.data);
-          if (parsed is Map<String, dynamic>) {
-            _eventsController.add(OnCueDomainEvent.fromJson(parsed));
-          } else if (parsed is Map) {
-            _eventsController.add(
-              OnCueDomainEvent.fromJson(
-                parsed.map((k, v) => MapEntry(k.toString(), v)),
-              ),
-            );
-          }
+          if (parsed is! Map<String, dynamic>) continue;
+          event = OnCueDomainEvent.fromJson(parsed);
         } catch (_) {
-          // Ignore malformed JSON frames without breaking the SSE stream.
+          // Keep the previous replay cursor when decoding fails.
+          continue;
+        }
+        _eventsController.add(event);
+        final id = frame.id;
+        if (id != null && id.isNotEmpty) {
+          _lastEventId = id;
+          _onLastEventIdChanged?.call(id);
         }
       }
 

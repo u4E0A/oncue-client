@@ -28,6 +28,13 @@ class _StreamAdapter implements HttpClientAdapter {
 
 void main() {
   group('SseFrameParser', () {
+    test('discards frames that lose the final blank line on disconnect', () async {
+      final frames = await Stream.value('id: 7\ndata: {}\n')
+          .transform(const SseFrameParser())
+          .toList();
+      expect(frames, isEmpty);
+    });
+
     test('ignores : ping keepalive comments and reassembles split chunks', () async {
       final raw = [
         ': ping\n\n',
@@ -51,6 +58,40 @@ void main() {
   });
 
   group('OnCueSseClient', () {
+    test('resumes from the last decoded event after a broken frame', () async {
+      final dio = Dio();
+      final saved = <String>[];
+      final retry = Completer<RequestOptions>();
+      var attempt = 0;
+      dio.httpClientAdapter = _StreamAdapter((options) async {
+        if (++attempt == 1) {
+          return ResponseBody.fromString(
+            'id: 41\ndata: {"event_id":41,"event_uid":"ev_41",'
+            '"event_type":"task.created","occurred_at":"2026-12-02T10:00:00Z"}\n\n'
+            'id: 42\ndata: {}\n\n'
+            'id: 43\ndata: {"event_id":\n',
+            200,
+          );
+        }
+        retry.complete(options);
+        return ResponseBody(const Stream.empty(), 200);
+      });
+      final client = OnCueSseClient(
+        baseUrl: 'https://oncue.example.com',
+        tokenProvider: () async => 'test',
+        onLastEventIdChanged: saved.add,
+        backoffOverride: (_) => Duration.zero,
+        dioOverride: dio,
+      );
+      addTearDown(client.dispose);
+      client.start();
+      final request = await retry.future.timeout(const Duration(seconds: 3));
+      client.stop();
+      expect(saved, ['41']);
+      expect(request.headers['Last-Event-ID'], '41');
+      expect(request.queryParameters['after_event_id'], '41');
+    });
+
     test(
       'streams events with Bearer auth and replays Last-Event-ID on reconnect',
       () async {

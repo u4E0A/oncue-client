@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'billing_models.freezed.dart';
@@ -241,9 +239,15 @@ String formatBillingPrice(
         _ => '$code ',
       };
   final minor = meta?.minorUnit ?? 2;
-  final divisor = math.pow(10, minor);
-  final val = amountCents / divisor;
-  return '$symbol${minor == 0 ? val.round().toString() : val.toStringAsFixed(minor)}';
+  if (minor == 0) return '$symbol$amountCents';
+  if (minor < 0 || minor > 4) return '—';
+  final sign = amountCents < 0 ? '-' : '';
+  final digits = amountCents
+      .toString()
+      .substring(sign.length)
+      .padLeft(minor + 1, '0');
+  final split = digits.length - minor;
+  return '$symbol$sign${digits.substring(0, split)}.${digits.substring(split)}';
 }
 
 ({int? cents, bool supported}) resolvePlanPriceCents(

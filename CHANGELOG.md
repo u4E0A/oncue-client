@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- Plan and order amounts retain all digits, including for large values and currencies with no decimal places.
+
 ## [0.1.4] - 2026-12-12
 
 ### Added

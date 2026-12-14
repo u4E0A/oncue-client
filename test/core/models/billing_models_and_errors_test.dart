@@ -43,6 +43,20 @@ ResponseBody _jsonBody(Map<String, dynamic> json, {int status = 200}) {
 
 void main() {
   group('Billing models & helpers', () {
+    test('formats minor units without rounding or losing leading zeros', () {
+      const currencies = [
+        BillingCurrency(code: 'TEST', symbol: 'T', name: 'Test', minorUnit: 4),
+        BillingCurrency(code: 'JPY', symbol: '¥', name: '日元', minorUnit: 0),
+      ];
+      expect(formatBillingPrice(9007199254740990, 'CNY'), '¥90071992547409.90');
+      expect(formatBillingPrice(1, 'usd'), r'$0.01');
+      expect(formatBillingPrice(7, 'TEST', currencies), 'T0.0007');
+      expect(
+        formatBillingPrice(9007199254740993, 'JPY', currencies),
+        '¥9007199254740993',
+      );
+    });
+
     test('roundtrips BillingPlansResponse and resolves multi-currency prices', () {
       final raw = <String, dynamic>{
         'default_currency': 'CNY',

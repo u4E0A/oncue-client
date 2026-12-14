@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Fixed
+- Joining a workspace refreshes the roster and any tasks transferred from a placeholder member.
 - Reconnecting after an interrupted event resumes from the last complete, decodable update.
 - Plan and order amounts retain all digits, including for large values and currencies with no decimal places.
 

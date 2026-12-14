@@ -124,9 +124,11 @@ class RealtimeCoordinator {
           .markUpdatedFromSse(orderId: orderId);
       _ref.read(billingUpdateBannerProvider.notifier).state =
           '套餐或支付状态已更新';
-    } else if (t == 'scope.updated' || t == 'member.shadow_promoted') {
+    } else if (t == 'scope.updated') {
       _ref.invalidate(scopesProvider);
       _ref.invalidate(membersByScopeProvider);
+    } else if (t == 'member.added' || t == 'member.shadow_promoted') {
+      invalidateWorkspaceFromRef(_ref);
     } else if (t == 'notification.created' || t == 'notification.dispatched') {
       _ref.invalidate(notificationsProvider);
       await _dispatchRealtimeOsNotification(ev);

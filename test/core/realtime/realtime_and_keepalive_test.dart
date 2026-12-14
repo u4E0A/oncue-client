@@ -22,6 +22,7 @@ import 'package:oncue_client/core/routing/deep_link_handler.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
+import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingReminderService implements ReminderService {
@@ -166,6 +167,55 @@ class _StubNotificationDriver implements NotificationDriver {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test('joining a workspace refreshes the roster and reclaimed tasks', () async {
+    var scopeReads = 0;
+    var rosterReads = 0;
+    var scheduleReads = 0;
+    final container = ProviderContainer(
+      overrides: [
+        scopesProvider.overrideWith((ref) async {
+          scopeReads++;
+          return const CachedData(data: <Scope>[], isFromOfflineCache: false);
+        }),
+        membersByScopeProvider.overrideWith((ref) async {
+          rosterReads++;
+          return const CachedData(
+            data: <String, List<ScopeMember>>{},
+            isFromOfflineCache: false,
+          );
+        }),
+        myScheduleProvider.overrideWith((ref) async {
+          scheduleReads++;
+          return const CachedData(
+            data: MyScheduleResponse(),
+            isFromOfflineCache: false,
+          );
+        }),
+      ],
+    );
+    addTearDown(container.dispose);
+    final coordinator = Provider((ref) => RealtimeCoordinator(ref));
+    await container.read(scopesProvider.future);
+    await container.read(membersByScopeProvider.future);
+    await container.read(myScheduleProvider.future);
+    for (final type in ['member.added', 'member.shadow_promoted']) {
+      await container.read(coordinator).handleDomainEvent(
+        OnCueDomainEvent(
+          eventId: scopeReads,
+          eventUid: 'evt_$scopeReads',
+          eventType: type,
+          occurredAt: DateTime.utc(2026, 12, 14),
+        ),
+      );
+      await container.read(scopesProvider.future);
+      await container.read(membersByScopeProvider.future);
+      await container.read(myScheduleProvider.future);
+    }
+    expect(scopeReads, 3);
+    expect(rosterReads, 3);
+    expect(scheduleReads, 3);
+  });
 
   test('OnCueSseClient reconnectNow sends Last-Event-ID immediately and triggers callback', () async {
     var connectCount = 0;

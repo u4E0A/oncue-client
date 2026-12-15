@@ -10,6 +10,7 @@ import '../../core/theme/cue_mark.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../auth/auth_controller.dart';
+import '../workspace/shared_widgets.dart';
 
 class InstanceSetupScreen extends ConsumerStatefulWidget {
   const InstanceSetupScreen({super.key});
@@ -412,9 +413,20 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                     size: 18,
                                     color: c.inkFaint,
                                   ),
-                                  onPressed: () => ref
-                                      .read(instanceRegistryProvider.notifier)
-                                      .removeInstance(inst.id),
+                                  onPressed: () async {
+                                    final ok = await showConfirmDialog(
+                                      context: context,
+                                      title: '确认移除服务器？',
+                                      message:
+                                          '将移除「${inst.displayLabel}」并清除该服务器的本地登录凭据与离线缓存。',
+                                      confirmLabel: '确认移除',
+                                      destructive: true,
+                                    );
+                                    if (!ok || !context.mounted) return;
+                                    await ref
+                                        .read(instanceRegistryProvider.notifier)
+                                        .removeInstance(inst.id);
+                                  },
                                 ),
                               ],
                             ),

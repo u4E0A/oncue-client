@@ -233,6 +233,8 @@ _BillingOrderItem _$BillingOrderItemFromJson(Map<String, dynamic> json) =>
       channelId: json['channel_id'] as String? ?? '',
       amountCents: (json['amount_cents'] as num?)?.toInt() ?? 0,
       currency: json['currency'] as String? ?? 'CNY',
+      refundedAmountCents:
+          (json['refunded_amount_cents'] as num?)?.toInt() ?? 0,
       status: json['status'] as String? ?? 'pending',
       checkoutMode: json['checkout_mode'] as String? ?? 'redirect',
       checkoutUrl: json['checkout_url'] as String? ?? '',
@@ -266,6 +268,7 @@ Map<String, dynamic> _$BillingOrderItemToJson(_BillingOrderItem instance) =>
       'channel_id': instance.channelId,
       'amount_cents': instance.amountCents,
       'currency': instance.currency,
+      'refunded_amount_cents': instance.refundedAmountCents,
       'status': instance.status,
       'checkout_mode': instance.checkoutMode,
       'checkout_url': instance.checkoutUrl,

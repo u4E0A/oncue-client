@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
+import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/shared_widgets.dart';
@@ -21,8 +22,9 @@ class ScheduleScreen extends ConsumerWidget {
     WidgetRef ref,
     List<Scope> scopes,
     Map<String, List<ScopeMember>> membersByScope,
-    String currentUserId,
-  ) async {
+    String currentUserId, {
+    DateTime? initialDueLocal,
+  }) async {
     final selectedFilter = ref.read(selectedScopeFilterProvider);
     await showModalBottomSheet<bool>(
       context: context,
@@ -33,6 +35,7 @@ class ScheduleScreen extends ConsumerWidget {
         membersByScope: membersByScope,
         currentUserId: currentUserId,
         initialScopeId: selectedFilter == 'ALL' ? null : selectedFilter,
+        initialDueLocal: initialDueLocal,
       ),
     );
   }
@@ -51,6 +54,7 @@ class ScheduleScreen extends ConsumerWidget {
     final scopeFilter = ref.watch(selectedScopeFilterProvider);
     final showCompleted = ref.watch(showCompletedBoardProvider);
     final hideWaiting = ref.watch(hideWaitingProvider);
+    final inFlightIds = ref.watch(inFlightTaskActionsProvider);
 
     final scopes = scopesAsync.valueOrNull?.data ?? const <Scope>[];
     final scopesById = {for (final s in scopes) s.scopeId: s};
@@ -129,151 +133,184 @@ class ScheduleScreen extends ConsumerWidget {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 88),
               children: [
-                if (isReadOnly)
-                  OfflineCacheBanner(
-                    cachedAt: cached.cachedAt,
-                    onRetry: () => invalidateWorkspaceData(ref),
-                  ),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
-                  alignment: WrapAlignment.spaceBetween,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    SegmentedButton<ScheduleViewMode>(
-                      key: const ValueKey('schedule-mode-switcher'),
-                      segments: const [
-                        ButtonSegment(
-                          value: ScheduleViewMode.timeline,
-                          label: Text('时间轴'),
-                          icon: Icon(Icons.view_agenda_outlined, size: 16),
+                OnCueContentContainer(
+                  maxWidth: mode == ScheduleViewMode.week ? 1280 : 980,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (isReadOnly)
+                        OfflineCacheBanner(
+                          cachedAt: cached.cachedAt,
+                          onRetry: () => invalidateWorkspaceData(ref),
                         ),
-                        ButtonSegment(
-                          value: ScheduleViewMode.week,
-                          label: Text('7日周视图'),
-                          icon: Icon(Icons.calendar_view_week_outlined, size: 16),
-                        ),
-                        ButtonSegment(
-                          value: ScheduleViewMode.board,
-                          label: Text('状态看板'),
-                          icon: Icon(Icons.view_kanban_outlined, size: 16),
-                        ),
-                      ],
-                      selected: {mode},
-                      onSelectionChanged: (sel) =>
-                          ref.read(scheduleViewModeProvider.notifier).state =
-                              sel.first,
-                    ),
-                    FilterChip(
-                      label: const Text('隐藏等待前置'),
-                      selected: hideWaiting,
-                      onSelected: (v) =>
-                          ref.read(hideWaitingProvider.notifier).state = v,
-                    ),
-                  ],
-                ),
-                if (scopes.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: ChoiceChip(
-                            label: const Text('全部工作区'),
-                            selected: scopeFilter == 'ALL',
-                            onSelected: (_) =>
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          SegmentedButton<ScheduleViewMode>(
+                            key: const ValueKey('schedule-mode-switcher'),
+                            segments: const [
+                              ButtonSegment(
+                                value: ScheduleViewMode.timeline,
+                                label: Text('时间轴'),
+                                icon: Icon(Icons.view_agenda_outlined, size: 16),
+                              ),
+                              ButtonSegment(
+                                value: ScheduleViewMode.week,
+                                label: Text('7日周视图'),
+                                icon: Icon(
+                                  Icons.calendar_view_week_outlined,
+                                  size: 16,
+                                ),
+                              ),
+                              ButtonSegment(
+                                value: ScheduleViewMode.board,
+                                label: Text('状态看板'),
+                                icon: Icon(Icons.view_kanban_outlined, size: 16),
+                              ),
+                            ],
+                            selected: {mode},
+                            onSelectionChanged: (sel) =>
                                 ref
-                                        .read(
-                                          selectedScopeFilterProvider.notifier,
-                                        )
+                                        .read(scheduleViewModeProvider.notifier)
                                         .state =
-                                    'ALL',
+                                    sel.first,
+                          ),
+                          FilterChip(
+                            label: const Text('隐藏等待前置'),
+                            selected: hideWaiting,
+                            onSelected: (v) =>
+                                ref.read(hideWaitingProvider.notifier).state =
+                                    v,
+                          ),
+                        ],
+                      ),
+                      if (scopes.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  label: const Text('全部工作区'),
+                                  selected: scopeFilter == 'ALL',
+                                  onSelected: (_) =>
+                                      ref
+                                              .read(
+                                                selectedScopeFilterProvider
+                                                    .notifier,
+                                              )
+                                              .state =
+                                          'ALL',
+                                ),
+                              ),
+                              ...scopes.map((s) {
+                                final label = s.effectiveTier == 'PERSONAL'
+                                    ? '个人空间'
+                                    : s.name;
+                                final accent = parseHexColor(
+                                  s.accentColor,
+                                  fallback: c.brand,
+                                );
+                                return Padding(
+                                  padding: const EdgeInsets.only(right: 6),
+                                  child: ChoiceChip(
+                                    avatar: CircleAvatar(
+                                      radius: 4,
+                                      backgroundColor: accent,
+                                    ),
+                                    label: Text(label),
+                                    selected: scopeFilter == s.scopeId,
+                                    onSelected: (_) =>
+                                        ref
+                                                .read(
+                                                  selectedScopeFilterProvider
+                                                      .notifier,
+                                                )
+                                                .state =
+                                            s.scopeId,
+                                  ),
+                                );
+                              }),
+                            ],
                           ),
                         ),
-                        ...scopes.map((s) {
-                          final label = s.effectiveTier == 'PERSONAL'
-                              ? '个人空间'
-                              : s.name;
-                          final accent = parseHexColor(
-                            s.accentColor,
-                            fallback: c.brand,
-                          );
-                          return Padding(
-                            padding: const EdgeInsets.only(right: 6),
-                            child: ChoiceChip(
-                              avatar: CircleAvatar(
-                                radius: 4,
-                                backgroundColor: accent,
-                              ),
-                              label: Text(label),
-                              selected: scopeFilter == s.scopeId,
-                              onSelected: (_) =>
-                                  ref
-                                          .read(
-                                            selectedScopeFilterProvider
-                                                .notifier,
-                                          )
-                                          .state =
-                                      s.scopeId,
-                            ),
-                          );
-                        }),
                       ],
-                    ),
+                      const SizedBox(height: 14),
+                      switch (mode) {
+                        ScheduleViewMode.timeline => TimelineView(
+                          tasks: visibleTasks,
+                          flexTasks: visibleFlex,
+                          allTasksById: allTasksById,
+                          scopesById: scopesById,
+                          membersMap: membersMap,
+                          currentUserId: currentUserId,
+                          isReadOnly: isReadOnly,
+                          dueSoonMinutes: dueSoonMinutes,
+                          inFlightTaskIds: inFlightIds,
+                          onOpenTask: (tid) =>
+                              GoRouter.maybeOf(context)?.push('/tasks/$tid'),
+                          onAction: (task, action) =>
+                              performTaskActionWithFeedback(
+                                context: context,
+                                ref: ref,
+                                task: task,
+                                action: action,
+                              ),
+                          onQuickCreate: () => _openQuickCreate(
+                            context,
+                            ref,
+                            scopes,
+                            membersByScope,
+                            currentUserId,
+                          ),
+                        ),
+                        ScheduleViewMode.week => WeekGridView(
+                          tasks: visibleTasks,
+                          scopesById: scopesById,
+                          isReadOnly: isReadOnly,
+                          onCreateAtSlot: (slotLocal) => _openQuickCreate(
+                            context,
+                            ref,
+                            scopes,
+                            membersByScope,
+                            currentUserId,
+                            initialDueLocal: slotLocal,
+                          ),
+                          onOpenTask: (tid) =>
+                              GoRouter.maybeOf(context)?.push('/tasks/$tid'),
+                        ),
+                        ScheduleViewMode.board => StatusBoardView(
+                          tasks: visibleTasks,
+                          scopesById: scopesById,
+                          membersMap: membersMap,
+                          currentUserId: currentUserId,
+                          showCompleted: showCompleted,
+                          isReadOnly: isReadOnly,
+                          inFlightTaskIds: inFlightIds,
+                          onToggleShowCompleted: () =>
+                              ref
+                                      .read(showCompletedBoardProvider.notifier)
+                                      .state =
+                                  !showCompleted,
+                          onOpenTask: (tid) =>
+                              GoRouter.maybeOf(context)?.push('/tasks/$tid'),
+                          onAction: (task, action) =>
+                              performTaskActionWithFeedback(
+                                context: context,
+                                ref: ref,
+                                task: task,
+                                action: action,
+                              ),
+                        ),
+                      },
+                    ],
                   ),
-                ],
-                const SizedBox(height: 14),
-                switch (mode) {
-                  ScheduleViewMode.timeline => TimelineView(
-                    tasks: visibleTasks,
-                    flexTasks: visibleFlex,
-                    allTasksById: allTasksById,
-                    scopesById: scopesById,
-                    membersMap: membersMap,
-                    currentUserId: currentUserId,
-                    isReadOnly: isReadOnly,
-                    dueSoonMinutes: dueSoonMinutes,
-                    onOpenTask: (tid) => context.push('/tasks/$tid'),
-                    onAction: (task, action) => performTaskActionWithFeedback(
-                      context: context,
-                      ref: ref,
-                      task: task,
-                      action: action,
-                    ),
-                    onQuickCreate: () => _openQuickCreate(
-                      context,
-                      ref,
-                      scopes,
-                      membersByScope,
-                      currentUserId,
-                    ),
-                  ),
-                  ScheduleViewMode.week => WeekGridView(
-                    tasks: visibleTasks,
-                    scopesById: scopesById,
-                    onOpenTask: (tid) => context.push('/tasks/$tid'),
-                  ),
-                  ScheduleViewMode.board => StatusBoardView(
-                    tasks: visibleTasks,
-                    scopesById: scopesById,
-                    membersMap: membersMap,
-                    currentUserId: currentUserId,
-                    showCompleted: showCompleted,
-                    isReadOnly: isReadOnly,
-                    onToggleShowCompleted: () =>
-                        ref.read(showCompletedBoardProvider.notifier).state =
-                            !showCompleted,
-                    onOpenTask: (tid) => context.push('/tasks/$tid'),
-                    onAction: (task, action) => performTaskActionWithFeedback(
-                      context: context,
-                      ref: ref,
-                      task: task,
-                      action: action,
-                    ),
-                  ),
-                },
+                ),
               ],
             );
           },

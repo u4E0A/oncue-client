@@ -89,6 +89,7 @@ _InstanceLimits _$InstanceLimitsFromJson(
 ) => _InstanceLimits(
   maxIngestChars: (json['max_ingest_chars'] as num?)?.toInt() ?? 30000,
   maxPlanChars: (json['max_plan_chars'] as num?)?.toInt() ?? 4000,
+  ingestChunkSize: (json['ingest_chunk_size'] as num?)?.toInt() ?? 1600,
   maxIngestChunks: (json['max_ingest_chunks'] as num?)?.toInt() ?? 10,
   maxParserUploadBytes:
       (json['max_parser_upload_bytes'] as num?)?.toInt() ?? 2097152,
@@ -106,6 +107,7 @@ Map<String, dynamic> _$InstanceLimitsToJson(_InstanceLimits instance) =>
     <String, dynamic>{
       'max_ingest_chars': instance.maxIngestChars,
       'max_plan_chars': instance.maxPlanChars,
+      'ingest_chunk_size': instance.ingestChunkSize,
       'max_ingest_chunks': instance.maxIngestChunks,
       'max_parser_upload_bytes': instance.maxParserUploadBytes,
       'max_json_body_bytes': instance.maxJsonBodyBytes,

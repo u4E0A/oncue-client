@@ -86,6 +86,64 @@ class OnCueApiClient {
     return ResendVerificationResponse.fromJson(json);
   }
 
+  Future<ForgotPasswordResponse> forgotPassword(String usernameOrEmail) async {
+    final json = await _http.postJson(
+      '/api/v1/auth/forgot-password',
+      data: <String, dynamic>{'username_or_email': usernameOrEmail},
+    );
+    return ForgotPasswordResponse.fromJson(json);
+  }
+
+  Future<ResetPasswordResponse> resetPassword({
+    required String token,
+    required String newPassword,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/auth/reset-password',
+      data: <String, dynamic>{
+        'token': token,
+        'new_password': newPassword,
+      },
+    );
+    return ResetPasswordResponse.fromJson(json);
+  }
+
+  Future<int> changePassword({
+    required String currentPassword,
+    required String newPassword,
+    bool revokeOtherSessions = true,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/auth/change-password',
+      data: <String, dynamic>{
+        'current_password': currentPassword,
+        'new_password': newPassword,
+        'revoke_other_sessions': revokeOtherSessions,
+      },
+    );
+    return (json['revoked_other_sessions'] as num?)?.toInt() ?? 0;
+  }
+
+  Future<List<DirectoryUser>> searchUsers(
+    String query, {
+    String? scopeId,
+    int limit = 10,
+  }) async {
+    final json = await _http.getJson(
+      '/api/v1/users/search',
+      queryParameters: <String, dynamic>{
+        'q': query,
+        if (scopeId != null && scopeId.isNotEmpty) 'scope_id': scopeId,
+        'limit': limit,
+      },
+    );
+    final items = json['items'] as List<dynamic>? ?? const [];
+    return items
+        .whereType<Map<String, dynamic>>()
+        .map(DirectoryUser.fromJson)
+        .toList();
+  }
+
   Future<void> logout() async {
     await _http.postJson('/api/v1/auth/logout');
   }
@@ -174,6 +232,100 @@ class OnCueApiClient {
     return Scope.fromJson(json['scope'] as Map<String, dynamic>);
   }
 
+  Future<Scope> updateScope(
+    String scopeId, {
+    String? name,
+    String? accentColor,
+    String? defaultWorkPreset,
+    String? governanceMode,
+    bool? allowSubordinateDirectDecline,
+    bool? allowMemberAssignOthers,
+    bool? allowSubordinateCancelSuperiorTask,
+  }) async {
+    final json = await _http.patchJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}',
+      data: <String, dynamic>{
+        'name': ?name,
+        'accent_color': ?accentColor,
+        'default_work_preset': ?defaultWorkPreset,
+        'governance_mode': ?governanceMode,
+        'allow_subordinate_direct_decline': ?allowSubordinateDirectDecline,
+        'allow_member_assign_others': ?allowMemberAssignOthers,
+        'allow_subordinate_cancel_superior_task':
+            ?allowSubordinateCancelSuperiorTask,
+      },
+      useIdempotency: true,
+    );
+    return Scope.fromJson(json['scope'] as Map<String, dynamic>);
+  }
+
+  Future<({ScopeMember member, int reclaimedTasks})> addRegisteredMember(
+    String scopeId, {
+    String? targetUsername,
+    String? targetUserId,
+    List<String> uniqueAliases = const [],
+    String? claimShadowUserId,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members/add-user',
+      data: <String, dynamic>{
+        if (targetUsername != null && targetUsername.trim().isNotEmpty)
+          'target_username': targetUsername.trim(),
+        if (targetUserId != null && targetUserId.trim().isNotEmpty)
+          'target_user_id': targetUserId.trim(),
+        if (uniqueAliases.isNotEmpty) 'unique_aliases': uniqueAliases,
+        if (claimShadowUserId != null && claimShadowUserId.trim().isNotEmpty)
+          'claim_shadow_user_id': claimShadowUserId.trim(),
+      },
+      useIdempotency: true,
+    );
+    return (
+      member: ScopeMember.fromJson(json['member'] as Map<String, dynamic>),
+      reclaimedTasks: (json['reclaimed_tasks'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Future<ScopeInviteResponse> createInvite(
+    String scopeId, {
+    String? shadowUserId,
+    int expiresDays = 7,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/invites',
+      data: <String, dynamic>{
+        if (shadowUserId != null && shadowUserId.trim().isNotEmpty)
+          'shadow_user_id': shadowUserId.trim(),
+        'expires_days': expiresDays,
+      },
+      useIdempotency: true,
+    );
+    return ScopeInviteResponse.fromJson(json);
+  }
+
+  Future<ScopeMember> updateMemberRole(
+    String scopeId,
+    String memberUserId,
+    ScopeRole role,
+  ) async {
+    final json = await _http.patchJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members/${Uri.encodeComponent(memberUserId)}/role',
+      data: <String, dynamic>{'role': role.apiValue},
+      useIdempotency: true,
+    );
+    return ScopeMember.fromJson(json['member'] as Map<String, dynamic>);
+  }
+
+  Future<RemoveMemberResponse> removeMember(
+    String scopeId,
+    String memberUserId,
+  ) async {
+    final json = await _http.deleteJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members/${Uri.encodeComponent(memberUserId)}',
+      useIdempotency: true,
+    );
+    return RemoveMemberResponse.fromJson(json);
+  }
+
   Future<List<ScopeMember>> listMembers(String scopeId) async {
     final json = await _http.getJson(
       '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members',
@@ -229,6 +381,22 @@ class OnCueApiClient {
   Future<MyInboxResponse> myInbox() async {
     final json = await _http.getJson('/api/v1/me/inbox');
     return MyInboxResponse.fromJson(json);
+  }
+
+  Future<GlobalSearchResponse> globalSearch(
+    String query, {
+    bool includeArchive = false,
+    int limit = 20,
+  }) async {
+    final json = await _http.getJson(
+      '/api/v1/me/search',
+      queryParameters: <String, dynamic>{
+        'q': query,
+        if (includeArchive) 'include_archive': true,
+        'limit': limit,
+      },
+    );
+    return GlobalSearchResponse.fromJson(json);
   }
 
   // ---- Tasks, Actions, Ripple, Negotiations & Attachments ----
@@ -308,6 +476,51 @@ class OnCueApiClient {
         .whereType<Map<String, dynamic>>()
         .map(TaskAuditItem.fromJson)
         .toList();
+  }
+
+  Future<({
+    List<NegotiationSuggestionItem> negotiationPresets,
+    List<String> declineReasons,
+  })>
+  getTaskNegotiationSuggestions(String taskId) async {
+    final json = await _http.getJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/negotiations/suggestions',
+    );
+    final rawPresets = json['negotiation_presets'] as List<dynamic>? ?? const [];
+    final rawReasons = json['decline_reasons'] as List<dynamic>? ?? const [];
+    return (
+      negotiationPresets: rawPresets
+          .whereType<Map<String, dynamic>>()
+          .map(NegotiationSuggestionItem.fromJson)
+          .toList(),
+      declineReasons: rawReasons.map((e) => e.toString()).toList(),
+    );
+  }
+
+  Future<TaskNegotiationItem> submitTaskNegotiation(
+    String taskId, {
+    required String rawMessage,
+    TaskNegotiationStance? stance,
+    String? summaryForRecipient,
+    Map<String, dynamic> proposedChanges = const <String, dynamic>{},
+    String parseSource = 'manual',
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/negotiations',
+      data: <String, dynamic>{
+        'raw_message': rawMessage,
+        if (stance != null) 'stance': stance.apiValue,
+        if (summaryForRecipient != null &&
+            summaryForRecipient.trim().isNotEmpty)
+          'summary_for_recipient': summaryForRecipient.trim(),
+        'proposed_changes': proposedChanges,
+        'parse_source': parseSource,
+      },
+      useIdempotency: true,
+    );
+    return TaskNegotiationItem.fromJson(
+      json['negotiation'] as Map<String, dynamic>,
+    );
   }
 
   Future<List<TaskNegotiationItem>> listTaskNegotiations(String taskId) async {

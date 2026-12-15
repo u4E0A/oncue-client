@@ -363,5 +363,39 @@ void main() {
       expect(caps.plugins['commercial_extensions'], <String>['billing']);
       expect(caps.plugins['channels'], <String>['web_sim']);
     });
+
+    test('Capabilities limits decodes ingest_chunk_size and BillingOrderItem decodes refunded_amount_cents', () {
+      final caps = Capabilities.fromJson(<String, dynamic>{
+        'api_version': 'v1',
+        'server_version': '0.2.0',
+        'initialized': true,
+        'limits': <String, dynamic>{
+          'max_ingest_chars': 24000,
+          'ingest_chunk_size': 6000,
+          'max_ingest_chunks': 4,
+          'max_upload_bytes': 10485760,
+          'max_attachments_per_task': 10,
+        },
+      });
+      expect(caps.limits?.maxIngestChars, 24000);
+      expect(caps.limits?.ingestChunkSize, 6000);
+      expect(caps.limits?.maxIngestChunks, 4);
+
+      final order = BillingOrderItem.fromJson(<String, dynamic>{
+        'order_id': 'ord_refund_1',
+        'user_id': 'u_1',
+        'plan_id': 'pro',
+        'plan_name_snapshot': 'Pro 团队版',
+        'billing_cycle': 'monthly',
+        'channel_id': 'stripe',
+        'amount_cents': 4900,
+        'refunded_amount_cents': 1500,
+        'currency': 'CNY',
+        'status': 'partially_refunded',
+      });
+      expect(order.amountCents, 4900);
+      expect(order.refundedAmountCents, 1500);
+      expect(order.status, 'partially_refunded');
+    });
   });
 }

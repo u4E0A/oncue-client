@@ -1197,4 +1197,562 @@ as bool,
 
 }
 
+
+/// @nodoc
+mixin _$ScopeInviteResponse {
+
+@JsonKey(name: 'invite_code') String get inviteCode;@JsonKey(name: 'scope_id') String get scopeId;@JsonKey(name: 'shadow_user_id') String? get shadowUserId;@JsonKey(name: 'expires_at') DateTime get expiresAt;
+/// Create a copy of ScopeInviteResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ScopeInviteResponseCopyWith<ScopeInviteResponse> get copyWith => _$ScopeInviteResponseCopyWithImpl<ScopeInviteResponse>(this as ScopeInviteResponse, _$identity);
+
+  /// Serializes this ScopeInviteResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ScopeInviteResponse;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScopeInviteResponse&&(identical(other.inviteCode, _this.inviteCode) || other.inviteCode == _this.inviteCode)&&(identical(other.scopeId, _this.scopeId) || other.scopeId == _this.scopeId)&&(identical(other.shadowUserId, _this.shadowUserId) || other.shadowUserId == _this.shadowUserId)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ScopeInviteResponse;
+  return Object.hash(runtimeType,_this.inviteCode,_this.scopeId,_this.shadowUserId,_this.expiresAt);
+}
+
+@override
+String toString() {
+  final _this = this as ScopeInviteResponse;
+  return 'ScopeInviteResponse(inviteCode: ${_this.inviteCode}, scopeId: ${_this.scopeId}, shadowUserId: ${_this.shadowUserId}, expiresAt: ${_this.expiresAt})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ScopeInviteResponseCopyWith<$Res>  {
+  factory $ScopeInviteResponseCopyWith(ScopeInviteResponse value, $Res Function(ScopeInviteResponse) _then) = _$ScopeInviteResponseCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'invite_code') String inviteCode,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'shadow_user_id') String? shadowUserId,@JsonKey(name: 'expires_at') DateTime expiresAt
+});
+
+
+
+
+}
+/// @nodoc
+class _$ScopeInviteResponseCopyWithImpl<$Res>
+    implements $ScopeInviteResponseCopyWith<$Res> {
+  _$ScopeInviteResponseCopyWithImpl(this._self, this._then);
+
+  final ScopeInviteResponse _self;
+  final $Res Function(ScopeInviteResponse) _then;
+
+/// Create a copy of ScopeInviteResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? inviteCode = null,Object? scopeId = null,Object? shadowUserId = freezed,Object? expiresAt = null,}) {
+  return _then(ScopeInviteResponse(
+inviteCode: null == inviteCode ? _self.inviteCode : inviteCode // ignore: cast_nullable_to_non_nullable
+as String,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
+as String,shadowUserId: freezed == shadowUserId ? _self.shadowUserId : shadowUserId // ignore: cast_nullable_to_non_nullable
+as String?,expiresAt: null == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ScopeInviteResponse].
+extension ScopeInviteResponsePatterns on ScopeInviteResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ScopeInviteResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ScopeInviteResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ScopeInviteResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _ScopeInviteResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ScopeInviteResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ScopeInviteResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'invite_code')  String inviteCode, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'shadow_user_id')  String? shadowUserId, @JsonKey(name: 'expires_at')  DateTime expiresAt)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ScopeInviteResponse() when $default != null:
+return $default(_that.inviteCode,_that.scopeId,_that.shadowUserId,_that.expiresAt);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'invite_code')  String inviteCode, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'shadow_user_id')  String? shadowUserId, @JsonKey(name: 'expires_at')  DateTime expiresAt)  $default,) {final _that = this;
+switch (_that) {
+case _ScopeInviteResponse():
+return $default(_that.inviteCode,_that.scopeId,_that.shadowUserId,_that.expiresAt);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'invite_code')  String inviteCode, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'shadow_user_id')  String? shadowUserId, @JsonKey(name: 'expires_at')  DateTime expiresAt)?  $default,) {final _that = this;
+switch (_that) {
+case _ScopeInviteResponse() when $default != null:
+return $default(_that.inviteCode,_that.scopeId,_that.shadowUserId,_that.expiresAt);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ScopeInviteResponse implements ScopeInviteResponse {
+  const _ScopeInviteResponse({@JsonKey(name: 'invite_code') required this.inviteCode, @JsonKey(name: 'scope_id') required this.scopeId, @JsonKey(name: 'shadow_user_id') this.shadowUserId, @JsonKey(name: 'expires_at') required this.expiresAt});
+  factory _ScopeInviteResponse.fromJson(Map<String, dynamic> json) => _$ScopeInviteResponseFromJson(json);
+
+@override@JsonKey(name: 'invite_code') final  String inviteCode;
+@override@JsonKey(name: 'scope_id') final  String scopeId;
+@override@JsonKey(name: 'shadow_user_id') final  String? shadowUserId;
+@override@JsonKey(name: 'expires_at') final  DateTime expiresAt;
+
+/// Create a copy of ScopeInviteResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ScopeInviteResponseCopyWith<_ScopeInviteResponse> get copyWith => __$ScopeInviteResponseCopyWithImpl<_ScopeInviteResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ScopeInviteResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScopeInviteResponse&&(identical(other.inviteCode, inviteCode) || other.inviteCode == inviteCode)&&(identical(other.scopeId, scopeId) || other.scopeId == scopeId)&&(identical(other.shadowUserId, shadowUserId) || other.shadowUserId == shadowUserId)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,inviteCode,scopeId,shadowUserId,expiresAt);
+}
+
+@override
+String toString() {
+    return 'ScopeInviteResponse(inviteCode: $inviteCode, scopeId: $scopeId, shadowUserId: $shadowUserId, expiresAt: $expiresAt)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ScopeInviteResponseCopyWith<$Res> implements $ScopeInviteResponseCopyWith<$Res> {
+  factory _$ScopeInviteResponseCopyWith(_ScopeInviteResponse value, $Res Function(_ScopeInviteResponse) _then) = __$ScopeInviteResponseCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'invite_code') String inviteCode,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'shadow_user_id') String? shadowUserId,@JsonKey(name: 'expires_at') DateTime expiresAt
+});
+
+
+
+
+}
+/// @nodoc
+class __$ScopeInviteResponseCopyWithImpl<$Res>
+    implements _$ScopeInviteResponseCopyWith<$Res> {
+  __$ScopeInviteResponseCopyWithImpl(this._self, this._then);
+
+  final _ScopeInviteResponse _self;
+  final $Res Function(_ScopeInviteResponse) _then;
+
+/// Create a copy of ScopeInviteResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? inviteCode = null,Object? scopeId = null,Object? shadowUserId = freezed,Object? expiresAt = null,}) {
+  return _then(_ScopeInviteResponse(
+inviteCode: null == inviteCode ? _self.inviteCode : inviteCode // ignore: cast_nullable_to_non_nullable
+as String,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
+as String,shadowUserId: freezed == shadowUserId ? _self.shadowUserId : shadowUserId // ignore: cast_nullable_to_non_nullable
+as String?,expiresAt: null == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
+as DateTime,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$RemoveMemberResponse {
+
+ bool get removed;@JsonKey(name: 'scope_id') String get scopeId;@JsonKey(name: 'user_id') String get userId;@JsonKey(name: 'unassigned_tasks') int get unassignedTasks;
+/// Create a copy of RemoveMemberResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$RemoveMemberResponseCopyWith<RemoveMemberResponse> get copyWith => _$RemoveMemberResponseCopyWithImpl<RemoveMemberResponse>(this as RemoveMemberResponse, _$identity);
+
+  /// Serializes this RemoveMemberResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as RemoveMemberResponse;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RemoveMemberResponse&&(identical(other.removed, _this.removed) || other.removed == _this.removed)&&(identical(other.scopeId, _this.scopeId) || other.scopeId == _this.scopeId)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.unassignedTasks, _this.unassignedTasks) || other.unassignedTasks == _this.unassignedTasks));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as RemoveMemberResponse;
+  return Object.hash(runtimeType,_this.removed,_this.scopeId,_this.userId,_this.unassignedTasks);
+}
+
+@override
+String toString() {
+  final _this = this as RemoveMemberResponse;
+  return 'RemoveMemberResponse(removed: ${_this.removed}, scopeId: ${_this.scopeId}, userId: ${_this.userId}, unassignedTasks: ${_this.unassignedTasks})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $RemoveMemberResponseCopyWith<$Res>  {
+  factory $RemoveMemberResponseCopyWith(RemoveMemberResponse value, $Res Function(RemoveMemberResponse) _then) = _$RemoveMemberResponseCopyWithImpl;
+@useResult
+$Res call({
+ bool removed,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'user_id') String userId,@JsonKey(name: 'unassigned_tasks') int unassignedTasks
+});
+
+
+
+
+}
+/// @nodoc
+class _$RemoveMemberResponseCopyWithImpl<$Res>
+    implements $RemoveMemberResponseCopyWith<$Res> {
+  _$RemoveMemberResponseCopyWithImpl(this._self, this._then);
+
+  final RemoveMemberResponse _self;
+  final $Res Function(RemoveMemberResponse) _then;
+
+/// Create a copy of RemoveMemberResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? removed = null,Object? scopeId = null,Object? userId = null,Object? unassignedTasks = null,}) {
+  return _then(RemoveMemberResponse(
+removed: null == removed ? _self.removed : removed // ignore: cast_nullable_to_non_nullable
+as bool,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
+as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
+as String,unassignedTasks: null == unassignedTasks ? _self.unassignedTasks : unassignedTasks // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [RemoveMemberResponse].
+extension RemoveMemberResponsePatterns on RemoveMemberResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _RemoveMemberResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _RemoveMemberResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _RemoveMemberResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _RemoveMemberResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _RemoveMemberResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _RemoveMemberResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool removed, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'unassigned_tasks')  int unassignedTasks)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _RemoveMemberResponse() when $default != null:
+return $default(_that.removed,_that.scopeId,_that.userId,_that.unassignedTasks);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool removed, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'unassigned_tasks')  int unassignedTasks)  $default,) {final _that = this;
+switch (_that) {
+case _RemoveMemberResponse():
+return $default(_that.removed,_that.scopeId,_that.userId,_that.unassignedTasks);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool removed, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'unassigned_tasks')  int unassignedTasks)?  $default,) {final _that = this;
+switch (_that) {
+case _RemoveMemberResponse() when $default != null:
+return $default(_that.removed,_that.scopeId,_that.userId,_that.unassignedTasks);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _RemoveMemberResponse implements RemoveMemberResponse {
+  const _RemoveMemberResponse({this.removed = true, @JsonKey(name: 'scope_id') required this.scopeId, @JsonKey(name: 'user_id') required this.userId, @JsonKey(name: 'unassigned_tasks') this.unassignedTasks = 0});
+  factory _RemoveMemberResponse.fromJson(Map<String, dynamic> json) => _$RemoveMemberResponseFromJson(json);
+
+@override@JsonKey() final  bool removed;
+@override@JsonKey(name: 'scope_id') final  String scopeId;
+@override@JsonKey(name: 'user_id') final  String userId;
+@override@JsonKey(name: 'unassigned_tasks') final  int unassignedTasks;
+
+/// Create a copy of RemoveMemberResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$RemoveMemberResponseCopyWith<_RemoveMemberResponse> get copyWith => __$RemoveMemberResponseCopyWithImpl<_RemoveMemberResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$RemoveMemberResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RemoveMemberResponse&&(identical(other.removed, removed) || other.removed == removed)&&(identical(other.scopeId, scopeId) || other.scopeId == scopeId)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.unassignedTasks, unassignedTasks) || other.unassignedTasks == unassignedTasks));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,removed,scopeId,userId,unassignedTasks);
+}
+
+@override
+String toString() {
+    return 'RemoveMemberResponse(removed: $removed, scopeId: $scopeId, userId: $userId, unassignedTasks: $unassignedTasks)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$RemoveMemberResponseCopyWith<$Res> implements $RemoveMemberResponseCopyWith<$Res> {
+  factory _$RemoveMemberResponseCopyWith(_RemoveMemberResponse value, $Res Function(_RemoveMemberResponse) _then) = __$RemoveMemberResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ bool removed,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'user_id') String userId,@JsonKey(name: 'unassigned_tasks') int unassignedTasks
+});
+
+
+
+
+}
+/// @nodoc
+class __$RemoveMemberResponseCopyWithImpl<$Res>
+    implements _$RemoveMemberResponseCopyWith<$Res> {
+  __$RemoveMemberResponseCopyWithImpl(this._self, this._then);
+
+  final _RemoveMemberResponse _self;
+  final $Res Function(_RemoveMemberResponse) _then;
+
+/// Create a copy of RemoveMemberResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? removed = null,Object? scopeId = null,Object? userId = null,Object? unassignedTasks = null,}) {
+  return _then(_RemoveMemberResponse(
+removed: null == removed ? _self.removed : removed // ignore: cast_nullable_to_non_nullable
+as bool,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
+as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
+as String,unassignedTasks: null == unassignedTasks ? _self.unassignedTasks : unassignedTasks // ignore: cast_nullable_to_non_nullable
+as int,
+  ));
+}
+
+
+}
+
 // dart format on

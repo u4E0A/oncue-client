@@ -148,3 +148,25 @@ abstract class AuthSessionInfo with _$AuthSessionInfo {
   factory AuthSessionInfo.fromJson(Map<String, dynamic> json) =>
       _$AuthSessionInfoFromJson(json);
 }
+
+@freezed
+abstract class ForgotPasswordResponse with _$ForgotPasswordResponse {
+  const factory ForgotPasswordResponse({
+    required bool sent,
+    required String message,
+  }) = _ForgotPasswordResponse;
+
+  factory ForgotPasswordResponse.fromJson(Map<String, dynamic> json) =>
+      _$ForgotPasswordResponseFromJson(json);
+}
+
+@freezed
+abstract class ResetPasswordResponse with _$ResetPasswordResponse {
+  const factory ResetPasswordResponse({
+    required bool reset,
+    required String username,
+  }) = _ResetPasswordResponse;
+
+  factory ResetPasswordResponse.fromJson(Map<String, dynamic> json) =>
+      _$ResetPasswordResponseFromJson(json);
+}

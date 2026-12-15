@@ -127,116 +127,133 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
               children: [
-                BillingSummaryCard(summary: summary),
-                if (activeCheckout != null && externalCheckoutEnabled) ...[
-                  const SizedBox(height: 14),
-                  ActiveCheckoutCard(
-                    checkout: activeCheckout,
-                    onRefresh: () => ref
-                        .read(activeCheckoutProvider.notifier)
-                        .checkOrderNow(manual: true),
-                    onClose: () =>
-                        ref.read(activeCheckoutProvider.notifier).clear(),
-                    onOpenUrl: (url) async {
-                      final uri = Uri.tryParse(url);
-                      if (uri != null) {
-                        await launchUrl(
-                          uri,
-                          mode: LaunchMode.externalApplication,
-                        );
-                      }
-                    },
-                  ),
-                ],
-                const SizedBox(height: 16),
-                if (!externalCheckoutEnabled)
-                  Container(
-                    key: const ValueKey('billing-ios-readonly-notice'),
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      color: c.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: c.hair),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.info_outline, size: 18, color: c.brand),
-                            const SizedBox(width: 8),
-                            Text(
-                              '套餐与配额说明',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: c.ink,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          '当前客户端仅展示账号现有套餐与实时配额。如需变更套餐、调整周期或获取账单，请用网页浏览器访问所连服务器的「设置 → 套餐与账单」'
-                          '${activeInstance != null ? '\n当前服务器：${activeInstance.baseUrl}' : ''}',
-                          style: TextStyle(fontSize: 12, color: c.inkSec),
+                OnCueContentContainer(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      BillingSummaryCard(summary: summary),
+                      if (activeCheckout != null &&
+                          externalCheckoutEnabled) ...[
+                        const SizedBox(height: 14),
+                        ActiveCheckoutCard(
+                          checkout: activeCheckout,
+                          onRefresh: () => ref
+                              .read(activeCheckoutProvider.notifier)
+                              .checkOrderNow(manual: true),
+                          onClose: () =>
+                              ref.read(activeCheckoutProvider.notifier).clear(),
+                          onOpenUrl: (url) async {
+                            final uri = Uri.tryParse(url);
+                            if (uri != null) {
+                              await launchUrl(
+                                uri,
+                                mode: LaunchMode.externalApplication,
+                              );
+                            }
+                          },
                         ),
                       ],
-                    ),
-                  )
-                else ...[
-                  if (pendingCount >= 3) ...[
-                    Container(
-                      key: const ValueKey('billing-pending-orders-notice'),
-                      margin: const EdgeInsets.only(bottom: 12),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.warnSoft,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: c.warn.withValues(alpha: 0.35),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            Icons.receipt_long_outlined,
-                            size: 16,
-                            color: c.warn,
+                      const SizedBox(height: 16),
+                      if (!externalCheckoutEnabled)
+                        Container(
+                          key: const ValueKey('billing-ios-readonly-notice'),
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: c.surfaceSubtle,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: c.hair),
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '当前有 $pendingCount 笔待支付订单，请先完成现有支付或等待超时后再新建（上限 5 笔）',
-                              style: TextStyle(fontSize: 12, color: c.warn),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    Icons.info_outline,
+                                    size: 18,
+                                    color: c.brand,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    '套餐与配额说明',
+                                    style: TextStyle(
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      color: c.ink,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '当前客户端仅展示账号现有套餐与实时配额。如需变更套餐、调整周期或获取账单，请用网页浏览器访问所连服务器的「设置 → 套餐与账单」'
+                                '${activeInstance != null ? '\n当前服务器：${activeInstance.baseUrl}' : ''}',
+                                style: TextStyle(fontSize: 12, color: c.inkSec),
+                              ),
+                            ],
+                          ),
+                        )
+                      else ...[
+                        if (pendingCount >= 3) ...[
+                          Container(
+                            key: const ValueKey(
+                              'billing-pending-orders-notice',
+                            ),
+                            margin: const EdgeInsets.only(bottom: 12),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 10,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.warnSoft,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(
+                                color: c.warn.withValues(alpha: 0.35),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.receipt_long_outlined,
+                                  size: 16,
+                                  color: c.warn,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    '当前有 $pendingCount 笔待支付订单，请先完成现有支付或等待超时后再新建（上限 5 笔）',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: c.warn,
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                         ],
-                      ),
-                    ),
-                  ],
-                  BillingPlanPicker(
-                    key: const ValueKey('billing-plan-picker'),
-                    catalog: catalogAsync,
-                    subscription: summary.subscription,
-                    currency: effectiveCurrency,
-                    currencies: currencies,
-                    onCurrencyChanged: (currency) =>
-                        setState(() => _selectedCurrency = currency),
-                  ),
-                ],
+                        BillingPlanPicker(
+                          key: const ValueKey('billing-plan-picker'),
+                          catalog: catalogAsync,
+                          subscription: summary.subscription,
+                          currency: effectiveCurrency,
+                          currencies: currencies,
+                          onCurrencyChanged: (currency) =>
+                              setState(() => _selectedCurrency = currency),
+                        ),
+                      ],
 
-                // 4. Order History
-                if (summary.orders.isNotEmpty) ...[
-                  const SizedBox(height: 18),
-                  BillingOrderHistory(
-                    orders: summary.orders,
-                    currencies: currencies,
+                      // 4. Order History
+                      if (summary.orders.isNotEmpty) ...[
+                        const SizedBox(height: 18),
+                        BillingOrderHistory(
+                          orders: summary.orders,
+                          currencies: currencies,
+                        ),
+                      ],
+                    ],
                   ),
-                ],
+                ),
               ],
             );
           },

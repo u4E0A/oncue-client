@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
+import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../workspace/workspace_providers.dart';
@@ -96,6 +97,9 @@ class ConflictCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
     final t = task;
+    final busy = ref.watch(
+      inFlightTaskActionsProvider.select((s) => s.contains(t.taskId)),
+    );
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -123,12 +127,15 @@ class ConflictCard extends ConsumerWidget {
               spacing: 8,
               children: [
                 FilledButton(
-                  onPressed: () => context.push('/tasks/${t.taskId}'),
+                  onPressed: () =>
+                      GoRouter.maybeOf(context)?.push('/tasks/${t.taskId}'),
                   child: const Text('查看并改期'),
                 ),
                 if (!isReadOnly && (t.permissions?.canDirectDecline ?? true))
                   OutlinedButton(
-                    onPressed: () => _showDeclineSheet(context, ref, t),
+                    onPressed: busy
+                        ? null
+                        : () => _showDeclineSheet(context, ref, t),
                     style: OutlinedButton.styleFrom(foregroundColor: c.danger),
                     child: const Text('拒绝'),
                   ),
@@ -159,6 +166,9 @@ class PendingTaskCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
     final t = task;
+    final busy = ref.watch(
+      inFlightTaskActionsProvider.select((s) => s.contains(t.taskId)),
+    );
     final canDecline = t.permissions?.canDirectDecline ?? true;
     final isIncomingHandoff = t.pendingHandoffTo == currentUserId;
     final acceptLabel = isIncomingHandoff
@@ -178,7 +188,8 @@ class PendingTaskCard extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             InkWell(
-              onTap: () => context.push('/tasks/${t.taskId}'),
+              onTap: () =>
+                  GoRouter.maybeOf(context)?.push('/tasks/${t.taskId}'),
               child: Text(
                 t.title,
                 style: TextStyle(
@@ -201,23 +212,28 @@ class PendingTaskCard extends ConsumerWidget {
               runSpacing: 8,
               children: [
                 OutlinedButton(
-                  onPressed: () => context.push('/tasks/${t.taskId}'),
+                  onPressed: () =>
+                      GoRouter.maybeOf(context)?.push('/tasks/${t.taskId}'),
                   child: const Text('详情'),
                 ),
                 if (!isReadOnly && canDecline)
                   OutlinedButton(
-                    onPressed: () => _showDeclineSheet(context, ref, t),
+                    onPressed: busy
+                        ? null
+                        : () => _showDeclineSheet(context, ref, t),
                     style: OutlinedButton.styleFrom(foregroundColor: c.danger),
                     child: const Text('拒绝'),
                   ),
                 if (!isReadOnly)
                   FilledButton(
-                    onPressed: () => performTaskActionWithFeedback(
-                      context: context,
-                      ref: ref,
-                      task: t,
-                      action: TaskAction.accept,
-                    ),
+                    onPressed: busy
+                        ? null
+                        : () => performTaskActionWithFeedback(
+                            context: context,
+                            ref: ref,
+                            task: t,
+                            action: TaskAction.accept,
+                          ),
                     child: Text(acceptLabel),
                   ),
               ],

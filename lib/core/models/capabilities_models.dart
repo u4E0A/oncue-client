@@ -68,6 +68,7 @@ abstract class InstanceLimits with _$InstanceLimits {
   const factory InstanceLimits({
     @JsonKey(name: 'max_ingest_chars') @Default(30000) int maxIngestChars,
     @JsonKey(name: 'max_plan_chars') @Default(4000) int maxPlanChars,
+    @JsonKey(name: 'ingest_chunk_size') @Default(1600) int ingestChunkSize,
     @JsonKey(name: 'max_ingest_chunks') @Default(10) int maxIngestChunks,
     @JsonKey(name: 'max_parser_upload_bytes')
     @Default(2097152)

@@ -20,6 +20,7 @@ String _auditActionLabel(String action) {
     'toggle_rigidity' => '切换锁定状态',
     'cancel' => '取消任务',
     'ack_cancel' => '知晓取消通知',
+    'unassign_member_removed' => '成员移除自动取消指派',
     'fill_slot' => '补充待定信息',
     'request_slot_fill' => '请求补充信息',
     'negotiation_submitted' => '发起协商',

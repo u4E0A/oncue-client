@@ -353,6 +353,13 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
 }) async {
   final api = ref.read(apiClientProvider);
   if (api == null) return null;
+  if (ref.read(inFlightTaskActionsProvider).contains(task.taskId)) {
+    return null;
+  }
+  ref.read(inFlightTaskActionsProvider.notifier).state = {
+    ...ref.read(inFlightTaskActionsProvider),
+    task.taskId,
+  };
   final messenger = ScaffoldMessenger.of(context);
   try {
     final res = await api.taskAction(
@@ -427,5 +434,13 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
       await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
     }
     return null;
+  } finally {
+    final cur = ref.read(inFlightTaskActionsProvider);
+    if (cur.contains(task.taskId)) {
+      ref.read(inFlightTaskActionsProvider.notifier).state = {
+        for (final id in cur)
+          if (id != task.taskId) id,
+      };
+    }
   }
 }

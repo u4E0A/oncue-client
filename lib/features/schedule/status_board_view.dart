@@ -16,6 +16,7 @@ class StatusBoardView extends StatelessWidget {
     required this.onToggleShowCompleted,
     required this.onOpenTask,
     required this.onAction,
+    this.inFlightTaskIds = const <String>{},
   });
 
   final List<TaskCard> tasks;
@@ -27,6 +28,7 @@ class StatusBoardView extends StatelessWidget {
   final VoidCallback onToggleShowCompleted;
   final void Function(String taskId) onOpenTask;
   final Future<void> Function(TaskCard task, TaskAction action) onAction;
+  final Set<String> inFlightTaskIds;
 
   @override
   Widget build(BuildContext context) {
@@ -72,6 +74,7 @@ class StatusBoardView extends StatelessWidget {
                             membersMap: membersMap,
                             currentUserId: currentUserId,
                             isReadOnly: isReadOnly,
+                            inFlightTaskIds: inFlightTaskIds,
                             onOpenTask: onOpenTask,
                             onAction: onAction,
                           ),
@@ -97,6 +100,7 @@ class StatusBoardView extends StatelessWidget {
                         membersMap: membersMap,
                         currentUserId: currentUserId,
                         isReadOnly: isReadOnly,
+                        inFlightTaskIds: inFlightTaskIds,
                         onOpenTask: onOpenTask,
                         onAction: onAction,
                       ),
@@ -122,6 +126,7 @@ class _BoardColumn extends StatelessWidget {
     required this.isReadOnly,
     required this.onOpenTask,
     required this.onAction,
+    this.inFlightTaskIds = const <String>{},
   });
 
   final String title;
@@ -133,6 +138,7 @@ class _BoardColumn extends StatelessWidget {
   final bool isReadOnly;
   final void Function(String taskId) onOpenTask;
   final Future<void> Function(TaskCard task, TaskAction action) onAction;
+  final Set<String> inFlightTaskIds;
 
   @override
   Widget build(BuildContext context) {
@@ -191,6 +197,7 @@ class _BoardColumn extends StatelessWidget {
               final accent = parseHexColor(sc?.accentColor, fallback: c.brand);
               final isPersonal = t.scopeId.startsWith('personal/');
               final acceptOk = canAcceptTask(t, currentUserId, membersMap);
+              final busy = inFlightTaskIds.contains(t.taskId);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
                 child: Material(
@@ -270,8 +277,12 @@ class _BoardColumn extends StatelessWidget {
                                                 TaskState.pendingConfirm &&
                                             acceptOk)
                                           FilledButton(
-                                            onPressed: () =>
-                                                onAction(t, TaskAction.accept),
+                                            onPressed: busy
+                                                ? null
+                                                : () => onAction(
+                                                    t,
+                                                    TaskAction.accept,
+                                                  ),
                                             style: FilledButton.styleFrom(
                                               padding:
                                                   const EdgeInsets.symmetric(
@@ -288,10 +299,12 @@ class _BoardColumn extends StatelessWidget {
                                         else if (!isReadOnly &&
                                             t.state == TaskState.ready)
                                           OutlinedButton(
-                                            onPressed: () => onAction(
-                                              t,
-                                              TaskAction.complete,
-                                            ),
+                                            onPressed: busy
+                                                ? null
+                                                : () => onAction(
+                                                    t,
+                                                    TaskAction.complete,
+                                                  ),
                                             style: OutlinedButton.styleFrom(
                                               padding:
                                                   const EdgeInsets.symmetric(

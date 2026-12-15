@@ -126,3 +126,38 @@ Map<String, dynamic> _$DirectoryUserToJson(_DirectoryUser instance) =>
       'email_masked': instance.emailMasked,
       'already_in_scope': instance.alreadyInScope,
     };
+
+_ScopeInviteResponse _$ScopeInviteResponseFromJson(Map<String, dynamic> json) =>
+    _ScopeInviteResponse(
+      inviteCode: json['invite_code'] as String,
+      scopeId: json['scope_id'] as String,
+      shadowUserId: json['shadow_user_id'] as String?,
+      expiresAt: DateTime.parse(json['expires_at'] as String),
+    );
+
+Map<String, dynamic> _$ScopeInviteResponseToJson(
+  _ScopeInviteResponse instance,
+) => <String, dynamic>{
+  'invite_code': instance.inviteCode,
+  'scope_id': instance.scopeId,
+  'shadow_user_id': instance.shadowUserId,
+  'expires_at': instance.expiresAt.toIso8601String(),
+};
+
+_RemoveMemberResponse _$RemoveMemberResponseFromJson(
+  Map<String, dynamic> json,
+) => _RemoveMemberResponse(
+  removed: json['removed'] as bool? ?? true,
+  scopeId: json['scope_id'] as String,
+  userId: json['user_id'] as String,
+  unassignedTasks: (json['unassigned_tasks'] as num?)?.toInt() ?? 0,
+);
+
+Map<String, dynamic> _$RemoveMemberResponseToJson(
+  _RemoveMemberResponse instance,
+) => <String, dynamic>{
+  'removed': instance.removed,
+  'scope_id': instance.scopeId,
+  'user_id': instance.userId,
+  'unassigned_tasks': instance.unassignedTasks,
+};

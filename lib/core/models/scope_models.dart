@@ -12,11 +12,14 @@ enum ScopeGovernanceMode {
 
 enum ScopeRole {
   @JsonValue('OWNER')
-  owner,
+  owner('OWNER'),
   @JsonValue('ADMIN')
-  admin,
+  admin('ADMIN'),
   @JsonValue('MEMBER')
-  member,
+  member('MEMBER');
+
+  const ScopeRole(this.apiValue);
+  final String apiValue;
 }
 
 enum MemberStatus {
@@ -101,4 +104,30 @@ abstract class DirectoryUser with _$DirectoryUser {
 
   factory DirectoryUser.fromJson(Map<String, dynamic> json) =>
       _$DirectoryUserFromJson(json);
+}
+
+@freezed
+abstract class ScopeInviteResponse with _$ScopeInviteResponse {
+  const factory ScopeInviteResponse({
+    @JsonKey(name: 'invite_code') required String inviteCode,
+    @JsonKey(name: 'scope_id') required String scopeId,
+    @JsonKey(name: 'shadow_user_id') String? shadowUserId,
+    @JsonKey(name: 'expires_at') required DateTime expiresAt,
+  }) = _ScopeInviteResponse;
+
+  factory ScopeInviteResponse.fromJson(Map<String, dynamic> json) =>
+      _$ScopeInviteResponseFromJson(json);
+}
+
+@freezed
+abstract class RemoveMemberResponse with _$RemoveMemberResponse {
+  const factory RemoveMemberResponse({
+    @Default(true) bool removed,
+    @JsonKey(name: 'scope_id') required String scopeId,
+    @JsonKey(name: 'user_id') required String userId,
+    @JsonKey(name: 'unassigned_tasks') @Default(0) int unassignedTasks,
+  }) = _RemoveMemberResponse;
+
+  factory RemoveMemberResponse.fromJson(Map<String, dynamic> json) =>
+      _$RemoveMemberResponseFromJson(json);
 }

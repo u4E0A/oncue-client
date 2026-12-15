@@ -1,5 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
+import 'fact_models.dart';
+
 part 'task_models.freezed.dart';
 part 'task_models.g.dart';
 
@@ -74,15 +76,18 @@ enum TaskNegotiationStatus {
 
 enum TaskNegotiationStance {
   @JsonValue('COUNTER_TERMS')
-  counterTerms,
+  counterTerms('COUNTER_TERMS'),
   @JsonValue('PROPOSE_CHANGES')
-  proposeChanges,
+  proposeChanges('PROPOSE_CHANGES'),
   @JsonValue('REQUEST_REASSIGN')
-  requestReassign,
+  requestReassign('REQUEST_REASSIGN'),
   @JsonValue('SUGGEST_CANCEL')
-  suggestCancel,
+  suggestCancel('SUGGEST_CANCEL'),
   @JsonValue('DIRECT_DECLINE')
-  directDecline,
+  directDecline('DIRECT_DECLINE');
+
+  const TaskNegotiationStance(this.apiValue);
+  final String apiValue;
 }
 
 enum TaskNegotiationLeaderDecision {
@@ -515,4 +520,53 @@ abstract class TaskActionResponse with _$TaskActionResponse {
 
   factory TaskActionResponse.fromJson(Map<String, dynamic> json) =>
       _$TaskActionResponseFromJson(json);
+}
+
+@freezed
+abstract class NegotiationSuggestionItem with _$NegotiationSuggestionItem {
+  const factory NegotiationSuggestionItem({
+    @JsonKey(name: 'suggestion_id') required String suggestionId,
+    @Default('deterministic') String source,
+    required String label,
+    @Default('') String description,
+    required TaskNegotiationStance stance,
+    @JsonKey(name: 'raw_message') @Default('') String rawMessage,
+    @JsonKey(name: 'summary_for_recipient')
+    @Default('')
+    String summaryForRecipient,
+    @JsonKey(name: 'proposed_changes')
+    @Default(TaskNegotiationProposedChanges())
+    TaskNegotiationProposedChanges proposedChanges,
+    @JsonKey(name: 'impact_summary')
+    TaskNegotiationImpactSummary? impactSummary,
+    @JsonKey(name: 'suggested_assignee_name') String? suggestedAssigneeName,
+  }) = _NegotiationSuggestionItem;
+
+  factory NegotiationSuggestionItem.fromJson(Map<String, dynamic> json) =>
+      _$NegotiationSuggestionItemFromJson(json);
+}
+
+@freezed
+abstract class GlobalSearchMember with _$GlobalSearchMember {
+  const factory GlobalSearchMember({
+    @JsonKey(name: 'user_id') required String userId,
+    String? username,
+    @JsonKey(name: 'display_name') required String displayName,
+    @JsonKey(name: 'scope_id') required String scopeId,
+  }) = _GlobalSearchMember;
+
+  factory GlobalSearchMember.fromJson(Map<String, dynamic> json) =>
+      _$GlobalSearchMemberFromJson(json);
+}
+
+@freezed
+abstract class GlobalSearchResponse with _$GlobalSearchResponse {
+  const factory GlobalSearchResponse({
+    @Default(<TaskCard>[]) List<TaskCard> tasks,
+    @Default(<CanonicalFact>[]) List<CanonicalFact> facts,
+    @Default(<GlobalSearchMember>[]) List<GlobalSearchMember> members,
+  }) = _GlobalSearchResponse;
+
+  factory GlobalSearchResponse.fromJson(Map<String, dynamic> json) =>
+      _$GlobalSearchResponseFromJson(json);
 }

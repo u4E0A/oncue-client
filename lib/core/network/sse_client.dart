@@ -146,6 +146,8 @@ class OnCueSseClient {
     String? initialLastEventId,
     this._onLastEventIdChanged,
     this._onNoticeChanged,
+    this._onUnauthorized,
+    this._onReconnected,
     this._backoffOverride,
     Dio? dioOverride,
   }) : _lastEventId = initialLastEventId,
@@ -166,6 +168,8 @@ class OnCueSseClient {
   final TokenProvider _tokenProvider;
   final void Function(String eventId)? _onLastEventIdChanged;
   final void Function(String? notice)? _onNoticeChanged;
+  final void Function()? _onUnauthorized;
+  final void Function()? _onReconnected;
   final Duration Function(Duration planned)? _backoffOverride;
   final Dio _dio;
 
@@ -191,6 +195,7 @@ class OnCueSseClient {
 
   bool _disposed = false;
   bool _running = false;
+  bool _hadDisconnect = false;
   int _connectEpoch = 0;
   CancelToken? _cancelToken;
   Timer? _reconnectTimer;
@@ -221,6 +226,7 @@ class OnCueSseClient {
   void start() {
     if (_disposed || _running) return;
     _running = true;
+    _hadDisconnect = false;
     _backoffMs = 800;
     _connectEpoch++;
     unawaited(_connect(_connectEpoch));
@@ -236,6 +242,7 @@ class OnCueSseClient {
     final oldToken = _cancelToken;
     _cancelToken = null;
     oldToken?.cancel('reconnectNow');
+    _hadDisconnect = true;
     _backoffMs = 800;
     _setNotice(null);
     _connectEpoch++;
@@ -244,6 +251,7 @@ class OnCueSseClient {
 
   void stop() {
     _running = false;
+    _hadDisconnect = false;
     _connectEpoch++;
     _reconnectTimer?.cancel();
     _reconnectTimer = null;
@@ -374,6 +382,10 @@ class OnCueSseClient {
       _backoffMs = 800;
       _setNotice(null);
       _setState(SseConnectionState.connected);
+      if (_hadDisconnect) {
+        _hadDisconnect = false;
+        _onReconnected?.call();
+      }
 
       final frameStream = body.stream
           .cast<List<int>>()
@@ -415,6 +427,7 @@ class OnCueSseClient {
       final status = e.response?.statusCode;
       if (status == 401) {
         stop();
+        _onUnauthorized?.call();
         return;
       }
       if (status == 429) {
@@ -453,6 +466,7 @@ class OnCueSseClient {
     bool advanceBackoff = true,
   }) {
     if (_disposed || !_running) return;
+    _hadDisconnect = true;
     _setState(targetState);
     final planned = plannedDelay ?? Duration(milliseconds: _backoffMs);
     if (advanceBackoff) {

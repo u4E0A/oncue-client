@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/models/models.dart';
@@ -17,6 +19,41 @@ final taskHistoryProvider = FutureProvider.autoDispose
       final api = ref.watch(apiClientProvider);
       if (api == null) return const [];
       return api.taskHistory(revision.taskId);
+    });
+
+final taskNegotiationsProvider = FutureProvider.autoDispose
+    .family<List<TaskNegotiationItem>, TaskRevision>((ref, revision) async {
+      final api = ref.watch(apiClientProvider);
+      if (api == null) return const [];
+      try {
+        return await api.listTaskNegotiations(revision.taskId);
+      } catch (_) {
+        return const [];
+      }
+    });
+
+final taskAttachmentThumbnailProvider = FutureProvider.autoDispose
+    .family<Uint8List?, TaskAttachmentItem>((ref, attachment) async {
+      final ct = attachment.contentType.toLowerCase();
+      final isSafeRaster =
+          ct == 'image/png' ||
+          ct == 'image/jpeg' ||
+          ct == 'image/webp' ||
+          ct == 'image/gif';
+      if (!isSafeRaster || attachment.sizeBytes > 4 * 1024 * 1024) {
+        return null;
+      }
+      final api = ref.watch(apiClientProvider);
+      if (api == null) return null;
+      try {
+        final downloaded = await api.downloadTaskAttachment(
+          attachment,
+          inline: true,
+        );
+        return downloaded.bytes;
+      } catch (_) {
+        return null;
+      }
     });
 
 final handoffRadarProvider = FutureProvider.autoDispose

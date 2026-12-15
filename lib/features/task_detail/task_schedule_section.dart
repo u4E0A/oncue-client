@@ -134,27 +134,43 @@ class TaskScheduleSection extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  DropdownButton<int>(
-                    value:
-                        const [30, 60, 90, 120, 180].contains(durationMinutes)
-                        ? durationMinutes
-                        : 60,
-                    items: const [30, 60, 90, 120, 180]
-                        .map(
-                          (m) =>
-                              DropdownMenuItem(value: m, child: Text('$m 分钟')),
-                        )
-                        .toList(),
-                    onChanged: isReadOnly
-                        ? null
-                        : (v) {
-                            if (v == null) return;
-                            onChanged((
-                              mode: mode,
-                              dueLocal: dueLocal,
-                              durationMinutes: v,
-                            ));
-                          },
+                  Builder(
+                    builder: (context) {
+                      final durations = <int>{
+                        15,
+                        30,
+                        45,
+                        60,
+                        90,
+                        120,
+                        180,
+                        if (durationMinutes > 0) durationMinutes,
+                      }.toList()..sort();
+                      final safeDuration = durationMinutes > 0
+                          ? durationMinutes
+                          : 60;
+                      return DropdownButton<int>(
+                        value: safeDuration,
+                        items: durations
+                            .map(
+                              (m) => DropdownMenuItem(
+                                value: m,
+                                child: Text('$m 分钟'),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: isReadOnly
+                            ? null
+                            : (v) {
+                                if (v == null) return;
+                                onChanged((
+                                  mode: mode,
+                                  dueLocal: dueLocal,
+                                  durationMinutes: v,
+                                ));
+                              },
+                      );
+                    },
                   ),
                 ],
               ),

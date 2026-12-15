@@ -20,6 +20,7 @@ class InstanceRegistryStore {
   static const _androidPeriodicCatchupKey = 'oncue_android_catchup_v1';
   static const _desktopMinimizeToTrayKey = 'oncue_desktop_min_to_tray_v1';
   static const _desktopAutostartKey = 'oncue_desktop_autostart_v1';
+  static const _suppressForegroundNotifKey = 'oncue_suppress_fg_notif_v1';
 
   static String _cachedUserKey(String instanceId) =>
       'oncue_cached_user_$instanceId';
@@ -145,4 +146,10 @@ class InstanceRegistryStore {
 
   Future<void> saveDesktopAutostartEnabled(bool enabled) =>
       _prefs.setBool(_desktopAutostartKey, enabled);
+
+  bool loadSuppressForegroundNotifications() =>
+      _prefs.getBool(_suppressForegroundNotifKey) ?? true;
+
+  Future<void> saveSuppressForegroundNotifications(bool enabled) =>
+      _prefs.setBool(_suppressForegroundNotifKey, enabled);
 }

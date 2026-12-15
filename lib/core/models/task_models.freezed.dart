@@ -6114,4 +6114,916 @@ $TaskCardCopyWith<$Res> get task {
 }
 }
 
+
+/// @nodoc
+mixin _$NegotiationSuggestionItem {
+
+@JsonKey(name: 'suggestion_id') String get suggestionId; String get source; String get label; String get description; TaskNegotiationStance get stance;@JsonKey(name: 'raw_message') String get rawMessage;@JsonKey(name: 'summary_for_recipient') String get summaryForRecipient;@JsonKey(name: 'proposed_changes') TaskNegotiationProposedChanges get proposedChanges;@JsonKey(name: 'impact_summary') TaskNegotiationImpactSummary? get impactSummary;@JsonKey(name: 'suggested_assignee_name') String? get suggestedAssigneeName;
+/// Create a copy of NegotiationSuggestionItem
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$NegotiationSuggestionItemCopyWith<NegotiationSuggestionItem> get copyWith => _$NegotiationSuggestionItemCopyWithImpl<NegotiationSuggestionItem>(this as NegotiationSuggestionItem, _$identity);
+
+  /// Serializes this NegotiationSuggestionItem to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as NegotiationSuggestionItem;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is NegotiationSuggestionItem&&(identical(other.suggestionId, _this.suggestionId) || other.suggestionId == _this.suggestionId)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.label, _this.label) || other.label == _this.label)&&(identical(other.description, _this.description) || other.description == _this.description)&&(identical(other.stance, _this.stance) || other.stance == _this.stance)&&(identical(other.rawMessage, _this.rawMessage) || other.rawMessage == _this.rawMessage)&&(identical(other.summaryForRecipient, _this.summaryForRecipient) || other.summaryForRecipient == _this.summaryForRecipient)&&(identical(other.proposedChanges, _this.proposedChanges) || other.proposedChanges == _this.proposedChanges)&&(identical(other.impactSummary, _this.impactSummary) || other.impactSummary == _this.impactSummary)&&(identical(other.suggestedAssigneeName, _this.suggestedAssigneeName) || other.suggestedAssigneeName == _this.suggestedAssigneeName));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as NegotiationSuggestionItem;
+  return Object.hash(runtimeType,_this.suggestionId,_this.source,_this.label,_this.description,_this.stance,_this.rawMessage,_this.summaryForRecipient,_this.proposedChanges,_this.impactSummary,_this.suggestedAssigneeName);
+}
+
+@override
+String toString() {
+  final _this = this as NegotiationSuggestionItem;
+  return 'NegotiationSuggestionItem(suggestionId: ${_this.suggestionId}, source: ${_this.source}, label: ${_this.label}, description: ${_this.description}, stance: ${_this.stance}, rawMessage: ${_this.rawMessage}, summaryForRecipient: ${_this.summaryForRecipient}, proposedChanges: ${_this.proposedChanges}, impactSummary: ${_this.impactSummary}, suggestedAssigneeName: ${_this.suggestedAssigneeName})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $NegotiationSuggestionItemCopyWith<$Res>  {
+  factory $NegotiationSuggestionItemCopyWith(NegotiationSuggestionItem value, $Res Function(NegotiationSuggestionItem) _then) = _$NegotiationSuggestionItemCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'suggestion_id') String suggestionId, String source, String label, String description, TaskNegotiationStance stance,@JsonKey(name: 'raw_message') String rawMessage,@JsonKey(name: 'summary_for_recipient') String summaryForRecipient,@JsonKey(name: 'proposed_changes') TaskNegotiationProposedChanges proposedChanges,@JsonKey(name: 'impact_summary') TaskNegotiationImpactSummary? impactSummary,@JsonKey(name: 'suggested_assignee_name') String? suggestedAssigneeName
+});
+
+
+$TaskNegotiationProposedChangesCopyWith<$Res> get proposedChanges;$TaskNegotiationImpactSummaryCopyWith<$Res>? get impactSummary;
+
+}
+/// @nodoc
+class _$NegotiationSuggestionItemCopyWithImpl<$Res>
+    implements $NegotiationSuggestionItemCopyWith<$Res> {
+  _$NegotiationSuggestionItemCopyWithImpl(this._self, this._then);
+
+  final NegotiationSuggestionItem _self;
+  final $Res Function(NegotiationSuggestionItem) _then;
+
+/// Create a copy of NegotiationSuggestionItem
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? suggestionId = null,Object? source = null,Object? label = null,Object? description = null,Object? stance = null,Object? rawMessage = null,Object? summaryForRecipient = null,Object? proposedChanges = null,Object? impactSummary = freezed,Object? suggestedAssigneeName = freezed,}) {
+  return _then(NegotiationSuggestionItem(
+suggestionId: null == suggestionId ? _self.suggestionId : suggestionId // ignore: cast_nullable_to_non_nullable
+as String,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String,stance: null == stance ? _self.stance : stance // ignore: cast_nullable_to_non_nullable
+as TaskNegotiationStance,rawMessage: null == rawMessage ? _self.rawMessage : rawMessage // ignore: cast_nullable_to_non_nullable
+as String,summaryForRecipient: null == summaryForRecipient ? _self.summaryForRecipient : summaryForRecipient // ignore: cast_nullable_to_non_nullable
+as String,proposedChanges: null == proposedChanges ? _self.proposedChanges : proposedChanges // ignore: cast_nullable_to_non_nullable
+as TaskNegotiationProposedChanges,impactSummary: freezed == impactSummary ? _self.impactSummary : impactSummary // ignore: cast_nullable_to_non_nullable
+as TaskNegotiationImpactSummary?,suggestedAssigneeName: freezed == suggestedAssigneeName ? _self.suggestedAssigneeName : suggestedAssigneeName // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+/// Create a copy of NegotiationSuggestionItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TaskNegotiationProposedChangesCopyWith<$Res> get proposedChanges {
+  
+  return $TaskNegotiationProposedChangesCopyWith<$Res>(_self.proposedChanges, (value) {
+    return _then(_self.copyWith(proposedChanges: value));
+  });
+}/// Create a copy of NegotiationSuggestionItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TaskNegotiationImpactSummaryCopyWith<$Res>? get impactSummary {
+    if (_self.impactSummary == null) {
+    return null;
+  }
+
+  return $TaskNegotiationImpactSummaryCopyWith<$Res>(_self.impactSummary!, (value) {
+    return _then(_self.copyWith(impactSummary: value));
+  });
+}
+}
+
+
+/// Adds pattern-matching-related methods to [NegotiationSuggestionItem].
+extension NegotiationSuggestionItemPatterns on NegotiationSuggestionItem {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _NegotiationSuggestionItem value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _NegotiationSuggestionItem() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _NegotiationSuggestionItem value)  $default,){
+final _that = this;
+switch (_that) {
+case _NegotiationSuggestionItem():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _NegotiationSuggestionItem value)?  $default,){
+final _that = this;
+switch (_that) {
+case _NegotiationSuggestionItem() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'suggestion_id')  String suggestionId,  String source,  String label,  String description,  TaskNegotiationStance stance, @JsonKey(name: 'raw_message')  String rawMessage, @JsonKey(name: 'summary_for_recipient')  String summaryForRecipient, @JsonKey(name: 'proposed_changes')  TaskNegotiationProposedChanges proposedChanges, @JsonKey(name: 'impact_summary')  TaskNegotiationImpactSummary? impactSummary, @JsonKey(name: 'suggested_assignee_name')  String? suggestedAssigneeName)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _NegotiationSuggestionItem() when $default != null:
+return $default(_that.suggestionId,_that.source,_that.label,_that.description,_that.stance,_that.rawMessage,_that.summaryForRecipient,_that.proposedChanges,_that.impactSummary,_that.suggestedAssigneeName);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'suggestion_id')  String suggestionId,  String source,  String label,  String description,  TaskNegotiationStance stance, @JsonKey(name: 'raw_message')  String rawMessage, @JsonKey(name: 'summary_for_recipient')  String summaryForRecipient, @JsonKey(name: 'proposed_changes')  TaskNegotiationProposedChanges proposedChanges, @JsonKey(name: 'impact_summary')  TaskNegotiationImpactSummary? impactSummary, @JsonKey(name: 'suggested_assignee_name')  String? suggestedAssigneeName)  $default,) {final _that = this;
+switch (_that) {
+case _NegotiationSuggestionItem():
+return $default(_that.suggestionId,_that.source,_that.label,_that.description,_that.stance,_that.rawMessage,_that.summaryForRecipient,_that.proposedChanges,_that.impactSummary,_that.suggestedAssigneeName);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'suggestion_id')  String suggestionId,  String source,  String label,  String description,  TaskNegotiationStance stance, @JsonKey(name: 'raw_message')  String rawMessage, @JsonKey(name: 'summary_for_recipient')  String summaryForRecipient, @JsonKey(name: 'proposed_changes')  TaskNegotiationProposedChanges proposedChanges, @JsonKey(name: 'impact_summary')  TaskNegotiationImpactSummary? impactSummary, @JsonKey(name: 'suggested_assignee_name')  String? suggestedAssigneeName)?  $default,) {final _that = this;
+switch (_that) {
+case _NegotiationSuggestionItem() when $default != null:
+return $default(_that.suggestionId,_that.source,_that.label,_that.description,_that.stance,_that.rawMessage,_that.summaryForRecipient,_that.proposedChanges,_that.impactSummary,_that.suggestedAssigneeName);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _NegotiationSuggestionItem implements NegotiationSuggestionItem {
+  const _NegotiationSuggestionItem({@JsonKey(name: 'suggestion_id') required this.suggestionId, this.source = 'deterministic', required this.label, this.description = '', required this.stance, @JsonKey(name: 'raw_message') this.rawMessage = '', @JsonKey(name: 'summary_for_recipient') this.summaryForRecipient = '', @JsonKey(name: 'proposed_changes') this.proposedChanges = const TaskNegotiationProposedChanges(), @JsonKey(name: 'impact_summary') this.impactSummary, @JsonKey(name: 'suggested_assignee_name') this.suggestedAssigneeName});
+  factory _NegotiationSuggestionItem.fromJson(Map<String, dynamic> json) => _$NegotiationSuggestionItemFromJson(json);
+
+@override@JsonKey(name: 'suggestion_id') final  String suggestionId;
+@override@JsonKey() final  String source;
+@override final  String label;
+@override@JsonKey() final  String description;
+@override final  TaskNegotiationStance stance;
+@override@JsonKey(name: 'raw_message') final  String rawMessage;
+@override@JsonKey(name: 'summary_for_recipient') final  String summaryForRecipient;
+@override@JsonKey(name: 'proposed_changes') final  TaskNegotiationProposedChanges proposedChanges;
+@override@JsonKey(name: 'impact_summary') final  TaskNegotiationImpactSummary? impactSummary;
+@override@JsonKey(name: 'suggested_assignee_name') final  String? suggestedAssigneeName;
+
+/// Create a copy of NegotiationSuggestionItem
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$NegotiationSuggestionItemCopyWith<_NegotiationSuggestionItem> get copyWith => __$NegotiationSuggestionItemCopyWithImpl<_NegotiationSuggestionItem>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$NegotiationSuggestionItemToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _NegotiationSuggestionItem&&(identical(other.suggestionId, suggestionId) || other.suggestionId == suggestionId)&&(identical(other.source, source) || other.source == source)&&(identical(other.label, label) || other.label == label)&&(identical(other.description, description) || other.description == description)&&(identical(other.stance, stance) || other.stance == stance)&&(identical(other.rawMessage, rawMessage) || other.rawMessage == rawMessage)&&(identical(other.summaryForRecipient, summaryForRecipient) || other.summaryForRecipient == summaryForRecipient)&&(identical(other.proposedChanges, proposedChanges) || other.proposedChanges == proposedChanges)&&(identical(other.impactSummary, impactSummary) || other.impactSummary == impactSummary)&&(identical(other.suggestedAssigneeName, suggestedAssigneeName) || other.suggestedAssigneeName == suggestedAssigneeName));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,suggestionId,source,label,description,stance,rawMessage,summaryForRecipient,proposedChanges,impactSummary,suggestedAssigneeName);
+}
+
+@override
+String toString() {
+    return 'NegotiationSuggestionItem(suggestionId: $suggestionId, source: $source, label: $label, description: $description, stance: $stance, rawMessage: $rawMessage, summaryForRecipient: $summaryForRecipient, proposedChanges: $proposedChanges, impactSummary: $impactSummary, suggestedAssigneeName: $suggestedAssigneeName)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$NegotiationSuggestionItemCopyWith<$Res> implements $NegotiationSuggestionItemCopyWith<$Res> {
+  factory _$NegotiationSuggestionItemCopyWith(_NegotiationSuggestionItem value, $Res Function(_NegotiationSuggestionItem) _then) = __$NegotiationSuggestionItemCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'suggestion_id') String suggestionId, String source, String label, String description, TaskNegotiationStance stance,@JsonKey(name: 'raw_message') String rawMessage,@JsonKey(name: 'summary_for_recipient') String summaryForRecipient,@JsonKey(name: 'proposed_changes') TaskNegotiationProposedChanges proposedChanges,@JsonKey(name: 'impact_summary') TaskNegotiationImpactSummary? impactSummary,@JsonKey(name: 'suggested_assignee_name') String? suggestedAssigneeName
+});
+
+
+@override $TaskNegotiationProposedChangesCopyWith<$Res> get proposedChanges;@override $TaskNegotiationImpactSummaryCopyWith<$Res>? get impactSummary;
+
+}
+/// @nodoc
+class __$NegotiationSuggestionItemCopyWithImpl<$Res>
+    implements _$NegotiationSuggestionItemCopyWith<$Res> {
+  __$NegotiationSuggestionItemCopyWithImpl(this._self, this._then);
+
+  final _NegotiationSuggestionItem _self;
+  final $Res Function(_NegotiationSuggestionItem) _then;
+
+/// Create a copy of NegotiationSuggestionItem
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? suggestionId = null,Object? source = null,Object? label = null,Object? description = null,Object? stance = null,Object? rawMessage = null,Object? summaryForRecipient = null,Object? proposedChanges = null,Object? impactSummary = freezed,Object? suggestedAssigneeName = freezed,}) {
+  return _then(_NegotiationSuggestionItem(
+suggestionId: null == suggestionId ? _self.suggestionId : suggestionId // ignore: cast_nullable_to_non_nullable
+as String,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
+as String,label: null == label ? _self.label : label // ignore: cast_nullable_to_non_nullable
+as String,description: null == description ? _self.description : description // ignore: cast_nullable_to_non_nullable
+as String,stance: null == stance ? _self.stance : stance // ignore: cast_nullable_to_non_nullable
+as TaskNegotiationStance,rawMessage: null == rawMessage ? _self.rawMessage : rawMessage // ignore: cast_nullable_to_non_nullable
+as String,summaryForRecipient: null == summaryForRecipient ? _self.summaryForRecipient : summaryForRecipient // ignore: cast_nullable_to_non_nullable
+as String,proposedChanges: null == proposedChanges ? _self.proposedChanges : proposedChanges // ignore: cast_nullable_to_non_nullable
+as TaskNegotiationProposedChanges,impactSummary: freezed == impactSummary ? _self.impactSummary : impactSummary // ignore: cast_nullable_to_non_nullable
+as TaskNegotiationImpactSummary?,suggestedAssigneeName: freezed == suggestedAssigneeName ? _self.suggestedAssigneeName : suggestedAssigneeName // ignore: cast_nullable_to_non_nullable
+as String?,
+  ));
+}
+
+/// Create a copy of NegotiationSuggestionItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TaskNegotiationProposedChangesCopyWith<$Res> get proposedChanges {
+  
+  return $TaskNegotiationProposedChangesCopyWith<$Res>(_self.proposedChanges, (value) {
+    return _then(_self.copyWith(proposedChanges: value));
+  });
+}/// Create a copy of NegotiationSuggestionItem
+/// with the given fields replaced by the non-null parameter values.
+@override
+@pragma('vm:prefer-inline')
+$TaskNegotiationImpactSummaryCopyWith<$Res>? get impactSummary {
+    if (_self.impactSummary == null) {
+    return null;
+  }
+
+  return $TaskNegotiationImpactSummaryCopyWith<$Res>(_self.impactSummary!, (value) {
+    return _then(_self.copyWith(impactSummary: value));
+  });
+}
+}
+
+
+/// @nodoc
+mixin _$GlobalSearchMember {
+
+@JsonKey(name: 'user_id') String get userId; String? get username;@JsonKey(name: 'display_name') String get displayName;@JsonKey(name: 'scope_id') String get scopeId;
+/// Create a copy of GlobalSearchMember
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$GlobalSearchMemberCopyWith<GlobalSearchMember> get copyWith => _$GlobalSearchMemberCopyWithImpl<GlobalSearchMember>(this as GlobalSearchMember, _$identity);
+
+  /// Serializes this GlobalSearchMember to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as GlobalSearchMember;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GlobalSearchMember&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.scopeId, _this.scopeId) || other.scopeId == _this.scopeId));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as GlobalSearchMember;
+  return Object.hash(runtimeType,_this.userId,_this.username,_this.displayName,_this.scopeId);
+}
+
+@override
+String toString() {
+  final _this = this as GlobalSearchMember;
+  return 'GlobalSearchMember(userId: ${_this.userId}, username: ${_this.username}, displayName: ${_this.displayName}, scopeId: ${_this.scopeId})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $GlobalSearchMemberCopyWith<$Res>  {
+  factory $GlobalSearchMemberCopyWith(GlobalSearchMember value, $Res Function(GlobalSearchMember) _then) = _$GlobalSearchMemberCopyWithImpl;
+@useResult
+$Res call({
+@JsonKey(name: 'user_id') String userId, String? username,@JsonKey(name: 'display_name') String displayName,@JsonKey(name: 'scope_id') String scopeId
+});
+
+
+
+
+}
+/// @nodoc
+class _$GlobalSearchMemberCopyWithImpl<$Res>
+    implements $GlobalSearchMemberCopyWith<$Res> {
+  _$GlobalSearchMemberCopyWithImpl(this._self, this._then);
+
+  final GlobalSearchMember _self;
+  final $Res Function(GlobalSearchMember) _then;
+
+/// Create a copy of GlobalSearchMember
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? userId = null,Object? username = freezed,Object? displayName = null,Object? scopeId = null,}) {
+  return _then(GlobalSearchMember(
+userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
+as String,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
+as String?,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [GlobalSearchMember].
+extension GlobalSearchMemberPatterns on GlobalSearchMember {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _GlobalSearchMember value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _GlobalSearchMember() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _GlobalSearchMember value)  $default,){
+final _that = this;
+switch (_that) {
+case _GlobalSearchMember():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _GlobalSearchMember value)?  $default,){
+final _that = this;
+switch (_that) {
+case _GlobalSearchMember() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'user_id')  String userId,  String? username, @JsonKey(name: 'display_name')  String displayName, @JsonKey(name: 'scope_id')  String scopeId)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _GlobalSearchMember() when $default != null:
+return $default(_that.userId,_that.username,_that.displayName,_that.scopeId);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'user_id')  String userId,  String? username, @JsonKey(name: 'display_name')  String displayName, @JsonKey(name: 'scope_id')  String scopeId)  $default,) {final _that = this;
+switch (_that) {
+case _GlobalSearchMember():
+return $default(_that.userId,_that.username,_that.displayName,_that.scopeId);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'user_id')  String userId,  String? username, @JsonKey(name: 'display_name')  String displayName, @JsonKey(name: 'scope_id')  String scopeId)?  $default,) {final _that = this;
+switch (_that) {
+case _GlobalSearchMember() when $default != null:
+return $default(_that.userId,_that.username,_that.displayName,_that.scopeId);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _GlobalSearchMember implements GlobalSearchMember {
+  const _GlobalSearchMember({@JsonKey(name: 'user_id') required this.userId, this.username, @JsonKey(name: 'display_name') required this.displayName, @JsonKey(name: 'scope_id') required this.scopeId});
+  factory _GlobalSearchMember.fromJson(Map<String, dynamic> json) => _$GlobalSearchMemberFromJson(json);
+
+@override@JsonKey(name: 'user_id') final  String userId;
+@override final  String? username;
+@override@JsonKey(name: 'display_name') final  String displayName;
+@override@JsonKey(name: 'scope_id') final  String scopeId;
+
+/// Create a copy of GlobalSearchMember
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$GlobalSearchMemberCopyWith<_GlobalSearchMember> get copyWith => __$GlobalSearchMemberCopyWithImpl<_GlobalSearchMember>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$GlobalSearchMemberToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GlobalSearchMember&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.username, username) || other.username == username)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.scopeId, scopeId) || other.scopeId == scopeId));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,userId,username,displayName,scopeId);
+}
+
+@override
+String toString() {
+    return 'GlobalSearchMember(userId: $userId, username: $username, displayName: $displayName, scopeId: $scopeId)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$GlobalSearchMemberCopyWith<$Res> implements $GlobalSearchMemberCopyWith<$Res> {
+  factory _$GlobalSearchMemberCopyWith(_GlobalSearchMember value, $Res Function(_GlobalSearchMember) _then) = __$GlobalSearchMemberCopyWithImpl;
+@override @useResult
+$Res call({
+@JsonKey(name: 'user_id') String userId, String? username,@JsonKey(name: 'display_name') String displayName,@JsonKey(name: 'scope_id') String scopeId
+});
+
+
+
+
+}
+/// @nodoc
+class __$GlobalSearchMemberCopyWithImpl<$Res>
+    implements _$GlobalSearchMemberCopyWith<$Res> {
+  __$GlobalSearchMemberCopyWithImpl(this._self, this._then);
+
+  final _GlobalSearchMember _self;
+  final $Res Function(_GlobalSearchMember) _then;
+
+/// Create a copy of GlobalSearchMember
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? userId = null,Object? username = freezed,Object? displayName = null,Object? scopeId = null,}) {
+  return _then(_GlobalSearchMember(
+userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
+as String,username: freezed == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
+as String?,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
+as String,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$GlobalSearchResponse {
+
+ List<TaskCard> get tasks; List<CanonicalFact> get facts; List<GlobalSearchMember> get members;
+/// Create a copy of GlobalSearchResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$GlobalSearchResponseCopyWith<GlobalSearchResponse> get copyWith => _$GlobalSearchResponseCopyWithImpl<GlobalSearchResponse>(this as GlobalSearchResponse, _$identity);
+
+  /// Serializes this GlobalSearchResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as GlobalSearchResponse;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is GlobalSearchResponse&&const DeepCollectionEquality().equals(other.tasks, _this.tasks)&&const DeepCollectionEquality().equals(other.facts, _this.facts)&&const DeepCollectionEquality().equals(other.members, _this.members));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as GlobalSearchResponse;
+  return Object.hash(runtimeType,const DeepCollectionEquality().hash(_this.tasks),const DeepCollectionEquality().hash(_this.facts),const DeepCollectionEquality().hash(_this.members));
+}
+
+@override
+String toString() {
+  final _this = this as GlobalSearchResponse;
+  return 'GlobalSearchResponse(tasks: ${_this.tasks}, facts: ${_this.facts}, members: ${_this.members})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $GlobalSearchResponseCopyWith<$Res>  {
+  factory $GlobalSearchResponseCopyWith(GlobalSearchResponse value, $Res Function(GlobalSearchResponse) _then) = _$GlobalSearchResponseCopyWithImpl;
+@useResult
+$Res call({
+ List<TaskCard> tasks, List<CanonicalFact> facts, List<GlobalSearchMember> members
+});
+
+
+
+
+}
+/// @nodoc
+class _$GlobalSearchResponseCopyWithImpl<$Res>
+    implements $GlobalSearchResponseCopyWith<$Res> {
+  _$GlobalSearchResponseCopyWithImpl(this._self, this._then);
+
+  final GlobalSearchResponse _self;
+  final $Res Function(GlobalSearchResponse) _then;
+
+/// Create a copy of GlobalSearchResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? tasks = null,Object? facts = null,Object? members = null,}) {
+  return _then(GlobalSearchResponse(
+tasks: null == tasks ? _self.tasks : tasks // ignore: cast_nullable_to_non_nullable
+as List<TaskCard>,facts: null == facts ? _self.facts : facts // ignore: cast_nullable_to_non_nullable
+as List<CanonicalFact>,members: null == members ? _self.members : members // ignore: cast_nullable_to_non_nullable
+as List<GlobalSearchMember>,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [GlobalSearchResponse].
+extension GlobalSearchResponsePatterns on GlobalSearchResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _GlobalSearchResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _GlobalSearchResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _GlobalSearchResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _GlobalSearchResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _GlobalSearchResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _GlobalSearchResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( List<TaskCard> tasks,  List<CanonicalFact> facts,  List<GlobalSearchMember> members)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _GlobalSearchResponse() when $default != null:
+return $default(_that.tasks,_that.facts,_that.members);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( List<TaskCard> tasks,  List<CanonicalFact> facts,  List<GlobalSearchMember> members)  $default,) {final _that = this;
+switch (_that) {
+case _GlobalSearchResponse():
+return $default(_that.tasks,_that.facts,_that.members);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( List<TaskCard> tasks,  List<CanonicalFact> facts,  List<GlobalSearchMember> members)?  $default,) {final _that = this;
+switch (_that) {
+case _GlobalSearchResponse() when $default != null:
+return $default(_that.tasks,_that.facts,_that.members);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _GlobalSearchResponse implements GlobalSearchResponse {
+  const _GlobalSearchResponse({ List<TaskCard> tasks = const <TaskCard>[],  List<CanonicalFact> facts = const <CanonicalFact>[],  List<GlobalSearchMember> members = const <GlobalSearchMember>[]}): _tasks = tasks,_facts = facts,_members = members;
+  factory _GlobalSearchResponse.fromJson(Map<String, dynamic> json) => _$GlobalSearchResponseFromJson(json);
+
+ final  List<TaskCard> _tasks;
+@override@JsonKey() List<TaskCard> get tasks {
+  if (_tasks is EqualUnmodifiableListView) return _tasks;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_tasks);
+}
+
+ final  List<CanonicalFact> _facts;
+@override@JsonKey() List<CanonicalFact> get facts {
+  if (_facts is EqualUnmodifiableListView) return _facts;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_facts);
+}
+
+ final  List<GlobalSearchMember> _members;
+@override@JsonKey() List<GlobalSearchMember> get members {
+  if (_members is EqualUnmodifiableListView) return _members;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_members);
+}
+
+
+/// Create a copy of GlobalSearchResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$GlobalSearchResponseCopyWith<_GlobalSearchResponse> get copyWith => __$GlobalSearchResponseCopyWithImpl<_GlobalSearchResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$GlobalSearchResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _GlobalSearchResponse&&const DeepCollectionEquality().equals(other.tasks, _tasks)&&const DeepCollectionEquality().equals(other.facts, _facts)&&const DeepCollectionEquality().equals(other.members, _members));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,const DeepCollectionEquality().hash(_tasks),const DeepCollectionEquality().hash(_facts),const DeepCollectionEquality().hash(_members));
+}
+
+@override
+String toString() {
+    return 'GlobalSearchResponse(tasks: $tasks, facts: $facts, members: $members)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$GlobalSearchResponseCopyWith<$Res> implements $GlobalSearchResponseCopyWith<$Res> {
+  factory _$GlobalSearchResponseCopyWith(_GlobalSearchResponse value, $Res Function(_GlobalSearchResponse) _then) = __$GlobalSearchResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ List<TaskCard> tasks, List<CanonicalFact> facts, List<GlobalSearchMember> members
+});
+
+
+
+
+}
+/// @nodoc
+class __$GlobalSearchResponseCopyWithImpl<$Res>
+    implements _$GlobalSearchResponseCopyWith<$Res> {
+  __$GlobalSearchResponseCopyWithImpl(this._self, this._then);
+
+  final _GlobalSearchResponse _self;
+  final $Res Function(_GlobalSearchResponse) _then;
+
+/// Create a copy of GlobalSearchResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? tasks = null,Object? facts = null,Object? members = null,}) {
+  return _then(_GlobalSearchResponse(
+tasks: null == tasks ? _self._tasks : tasks // ignore: cast_nullable_to_non_nullable
+as List<TaskCard>,facts: null == facts ? _self._facts : facts // ignore: cast_nullable_to_non_nullable
+as List<CanonicalFact>,members: null == members ? _self._members : members // ignore: cast_nullable_to_non_nullable
+as List<GlobalSearchMember>,
+  ));
+}
+
+
+}
+
 // dart format on

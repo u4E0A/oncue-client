@@ -1178,4 +1178,108 @@ void main() {
       expect(find.textContaining('已发送测试通知'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'BillingScreen order history displays partial refund amount when refundedAmountCents > 0',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        if (opts.path == '/api/v1/billing/me') {
+          return _jsonBody(<String, dynamic>{
+            'settings': {
+              'default_currency': 'CNY',
+              'enabled_currencies': [
+                {'code': 'CNY', 'symbol': '¥', 'name': '人民币', 'minor_unit': 2},
+              ],
+              'enforcement_enabled': true,
+            },
+            'subscription': {
+              'plan_id': 'pro',
+              'plan_name': 'Pro 团队版',
+              'plan_tier': 'pro',
+              'billing_cycle': 'monthly',
+              'status': 'active',
+              'channel_id': 'stripe',
+              'cancel_at_period_end': false,
+            },
+            'entitlement': {
+              'plan_id': 'pro',
+              'plan_name': 'Pro 团队版',
+              'plan_tier': 'pro',
+              'subscription_status': 'active',
+              'daily_ai_limit': 200,
+              'used_ai_today': 1,
+              'remaining_ai_today': 199,
+            },
+            'orders': [
+              {
+                'order_id': 'ord_partial_1',
+                'user_id': 'u_1',
+                'plan_id': 'pro',
+                'plan_name_snapshot': 'Pro 团队版',
+                'billing_cycle': 'monthly',
+                'channel_id': 'stripe',
+                'amount_cents': 4900,
+                'refunded_amount_cents': 1500,
+                'currency': 'CNY',
+                'status': 'paid',
+              },
+            ],
+          });
+        }
+        if (opts.path == '/api/v1/billing/plans') {
+          return _jsonBody(<String, dynamic>{
+            'default_currency': 'CNY',
+            'enabled_currencies': [
+              {'code': 'CNY', 'symbol': '¥', 'name': '人民币', 'minor_unit': 2},
+            ],
+            'enforcement_enabled': true,
+            'plans': <Object>[],
+            'channels': <Object>[],
+          });
+        }
+        return _jsonBody(<String, dynamic>{}, status: 404);
+      });
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://cloud.example.com',
+          tokenProvider: () async => 'tok',
+          dioOverride: dio,
+        ),
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+            reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+            apiClientProvider.overrideWithValue(api),
+            authControllerProvider.overrideWith(
+              () => _MutableAuthController(
+                AuthState(
+                  status: AuthStatus.authenticated,
+                  user: _sampleUser(),
+                  capabilities: _caps(billingEnabled: true),
+                ),
+              ),
+            ),
+          ],
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const BillingScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('已退 ¥15.00'), findsOneWidget);
+    },
+  );
 }

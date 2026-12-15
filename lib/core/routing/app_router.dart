@@ -12,6 +12,7 @@ import '../../features/instances/welcome_screen.dart';
 import '../../features/notifications/notifications_screen.dart';
 import '../../features/schedule/schedule_screen.dart';
 import '../../features/settings/settings_screen.dart';
+import '../../features/settings/workspaces_screen.dart';
 import '../../features/shell/app_shell.dart';
 import '../../features/task_detail/task_detail_screen.dart';
 import '../providers/core_providers.dart';
@@ -28,6 +29,9 @@ String? normalizeDeepLinkUriToRoute(Uri uri, {required bool billingEnabled}) {
               ? '/billing?order_id=${Uri.encodeQueryComponent(orderId)}'
               : '/billing'),
     RouteDeepLink(:final routePath) => routePath,
+    ResetPasswordDeepLink(:final token) => token.isNotEmpty
+        ? '/auth?reset_token=${Uri.encodeQueryComponent(token)}'
+        : '/auth',
   };
 }
 
@@ -76,8 +80,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         }
         return '/auth';
       }
+      final hasResetToken =
+          (state.uri.queryParameters['reset_token'] ?? '').isNotEmpty;
       if (loc == '/welcome' ||
-          loc == '/auth' ||
+          (loc == '/auth' && !hasResetToken) ||
           loc == '/loading' ||
           loc == '/') {
         return '/schedule';
@@ -121,7 +127,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/auth',
-        builder: (context, state) => const AuthScreen(),
+        builder: (context, state) => AuthScreen(
+          initialResetToken: state.uri.queryParameters['reset_token'],
+        ),
       ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
@@ -168,6 +176,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/settings/workspaces',
+        builder: (context, state) => WorkspacesSettingsScreen(
+          initialScopeId: state.uri.queryParameters['scope_id'],
+        ),
       ),
       GoRoute(
         path: '/tasks/:taskId',

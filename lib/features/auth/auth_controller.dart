@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
+import '../workspace/workspace_providers.dart';
 
 enum AuthStatus { unconfigured, checking, unauthenticated, authenticated }
 
@@ -265,8 +266,10 @@ class AuthController extends Notifier<AuthState> {
       await ref.read(tokenStoreProvider).deleteToken(active.id);
       await ref.read(instanceRegistryStoreProvider).clearCachedUser(active.id);
       await ref.read(instanceRegistryStoreProvider).clearLastEventId(active.id);
+      await ref.read(instanceRegistryStoreProvider).clearSeenNotifIds(active.id);
       await ref.read(appDatabaseProvider).clearInstance(active.id);
     }
+    ref.read(selectedScopeFilterProvider.notifier).state = 'ALL';
     state = AuthState.unauthenticated(capabilities: state.capabilities);
   }
 
@@ -277,7 +280,9 @@ class AuthController extends Notifier<AuthState> {
       await ref.read(tokenStoreProvider).deleteToken(active.id);
       await ref.read(instanceRegistryStoreProvider).clearCachedUser(active.id);
       await ref.read(instanceRegistryStoreProvider).clearLastEventId(active.id);
+      await ref.read(instanceRegistryStoreProvider).clearSeenNotifIds(active.id);
     }
+    ref.read(selectedScopeFilterProvider.notifier).state = 'ALL';
     await ref.read(reminderServiceProvider).cancelAll();
     await ref.read(androidKeepAliveServiceProvider).stopForegroundSync();
     await ref.read(androidKeepAliveServiceProvider).cancelPeriodicCatchup();

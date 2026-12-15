@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
+import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../workspace/workspace_providers.dart';
 
 import 'task_action_dialogs.dart';
+import 'task_negotiate_dialog.dart';
 
 class TaskActionsCard extends ConsumerWidget {
   const TaskActionsCard({
@@ -25,6 +27,16 @@ class TaskActionsCard extends ConsumerWidget {
     final isPersonal = task.scopeId.startsWith('personal/');
     final isAssignee = task.assigneeId == currentUserId;
     final canAccept = canAcceptTask(task, currentUserId, membersMap);
+    final isActionBusy = ref.watch(
+      inFlightTaskActionsProvider.select((s) => s.contains(task.taskId)),
+    );
+    final canNegotiate =
+        !isPersonal &&
+        (task.permissions?.canNegotiate ?? false) &&
+        (task.state == TaskState.pendingConfirm ||
+            task.state == TaskState.ready ||
+            task.state == TaskState.waiting ||
+            task.state == TaskState.conflict);
 
     return Card(
       child: Padding(
@@ -37,39 +49,59 @@ class TaskActionsCard extends ConsumerWidget {
             if (task.state == TaskState.ready)
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: c.ready),
-                onPressed: () => performTaskActionWithFeedback(
-                  context: context,
-                  ref: ref,
-                  task: task,
-                  action: TaskAction.complete,
-                ),
+                onPressed: isActionBusy
+                    ? null
+                    : () => performTaskActionWithFeedback(
+                        context: context,
+                        ref: ref,
+                        task: task,
+                        action: TaskAction.complete,
+                      ),
                 icon: const Icon(Icons.check, size: 16),
                 label: const Text('标记完成'),
               ),
             if (task.state == TaskState.done)
               OutlinedButton.icon(
-                onPressed: () => performTaskActionWithFeedback(
-                  context: context,
-                  ref: ref,
-                  task: task,
-                  action: TaskAction.undoComplete,
-                ),
+                onPressed: isActionBusy
+                    ? null
+                    : () => performTaskActionWithFeedback(
+                        context: context,
+                        ref: ref,
+                        task: task,
+                        action: TaskAction.undoComplete,
+                      ),
                 icon: const Icon(Icons.undo, size: 16),
                 label: const Text('撤销完成'),
               ),
             if (task.state == TaskState.pendingConfirm && canAccept)
               FilledButton(
-                onPressed: () => performTaskActionWithFeedback(
-                  context: context,
-                  ref: ref,
-                  task: task,
-                  action: TaskAction.accept,
-                ),
+                onPressed: isActionBusy
+                    ? null
+                    : () => performTaskActionWithFeedback(
+                        context: context,
+                        ref: ref,
+                        task: task,
+                        action: TaskAction.accept,
+                      ),
                 child: Text(
                   task.pendingHandoffTo == currentUserId
                       ? '接受转派'
                       : (task.pendingDiff.isNotEmpty ? '确认变更' : '接受'),
                 ),
+              ),
+            if (canNegotiate)
+              OutlinedButton.icon(
+                key: const ValueKey('task-negotiate-btn'),
+                onPressed: isActionBusy
+                    ? null
+                    : () => showTaskNegotiateDialog(
+                        context: context,
+                        task: task,
+                        scopeMembers: scopeMembers,
+                        currentUserId: currentUserId,
+                      ),
+                icon: const Icon(Icons.chat_bubble_outline, size: 15),
+                label: const Text('协商调整'),
               ),
             if (task.state == TaskState.pendingConfirm ||
                 task.state == TaskState.conflict)
@@ -79,7 +111,9 @@ class TaskActionsCard extends ConsumerWidget {
                       style: OutlinedButton.styleFrom(
                         foregroundColor: c.danger,
                       ),
-                      onPressed: () => showDeclineDialog(context, ref, task),
+                      onPressed: isActionBusy
+                          ? null
+                          : () => showDeclineDialog(context, ref, task),
                       icon: const Icon(Icons.block, size: 15),
                       label: const Text('拒绝'),
                     )
@@ -96,24 +130,28 @@ class TaskActionsCard extends ConsumerWidget {
             if (task.state == TaskState.cancelledNotice)
               FilledButton(
                 style: FilledButton.styleFrom(backgroundColor: c.warn),
-                onPressed: () => performTaskActionWithFeedback(
-                  context: context,
-                  ref: ref,
-                  task: task,
-                  action: TaskAction.ackCancel,
-                ),
+                onPressed: isActionBusy
+                    ? null
+                    : () => performTaskActionWithFeedback(
+                        context: context,
+                        ref: ref,
+                        task: task,
+                        action: TaskAction.ackCancel,
+                      ),
                 child: const Text('知晓并移出'),
               ),
             if ((isAssignee || isPersonal) &&
                 task.state != TaskState.done &&
                 task.state != TaskState.cancelledNotice)
               OutlinedButton.icon(
-                onPressed: () => performTaskActionWithFeedback(
-                  context: context,
-                  ref: ref,
-                  task: task,
-                  action: TaskAction.toggleRigidity,
-                ),
+                onPressed: isActionBusy
+                    ? null
+                    : () => performTaskActionWithFeedback(
+                        context: context,
+                        ref: ref,
+                        task: task,
+                        action: TaskAction.toggleRigidity,
+                      ),
                 icon: Icon(
                   task.rigidity == Rigidity.hardLock
                       ? Icons.lock
@@ -127,27 +165,31 @@ class TaskActionsCard extends ConsumerWidget {
                     task.state == TaskState.ready ||
                     task.state == TaskState.waiting))
               OutlinedButton(
-                onPressed: () => showTextInputActionDialog(
-                  context: context,
-                  ref: ref,
-                  task: task,
-                  action: TaskAction.requestReschedule,
-                  title: '申请改期',
-                  hint: '请说明冲突或延后原因…',
-                  fieldKey: 'reason',
-                ),
+                onPressed: isActionBusy
+                    ? null
+                    : () => showTextInputActionDialog(
+                        context: context,
+                        ref: ref,
+                        task: task,
+                        action: TaskAction.requestReschedule,
+                        title: '申请改期',
+                        hint: '请说明冲突或延后原因…',
+                        fieldKey: 'reason',
+                      ),
                 child: const Text('申请改期'),
               ),
             if (task.state == TaskState.ready &&
                 !isPersonal &&
                 scopeMembers.isNotEmpty)
               OutlinedButton(
-                onPressed: () => showCompleteAndRelayDialog(
-                  context,
-                  ref,
-                  task,
-                  scopeMembers,
-                ),
+                onPressed: isActionBusy
+                    ? null
+                    : () => showCompleteAndRelayDialog(
+                        context,
+                        ref,
+                        task,
+                        scopeMembers,
+                      ),
                 child: const Text('完成并交接'),
               ),
             if (task.state != TaskState.done &&
@@ -155,36 +197,38 @@ class TaskActionsCard extends ConsumerWidget {
                 (task.permissions?.canCancel ?? true))
               TextButton(
                 style: TextButton.styleFrom(foregroundColor: c.danger),
-                onPressed: () async {
-                  final ok = await showDialog<bool>(
-                    context: context,
-                    builder: (ctx) => AlertDialog(
-                      title: const Text('确认取消此任务？'),
-                      content: const Text('取消后将通知当前负责人并移出活跃排期'),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.of(ctx).pop(false),
-                          child: const Text('暂不取消'),
-                        ),
-                        FilledButton(
-                          style: FilledButton.styleFrom(
-                            backgroundColor: ctx.oncueColors.danger,
+                onPressed: isActionBusy
+                    ? null
+                    : () async {
+                        final ok = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('确认取消此任务？'),
+                            content: const Text('取消后将通知当前负责人并移出活跃排期'),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(false),
+                                child: const Text('暂不取消'),
+                              ),
+                              FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: ctx.oncueColors.danger,
+                                ),
+                                onPressed: () => Navigator.of(ctx).pop(true),
+                                child: const Text('确认取消'),
+                              ),
+                            ],
                           ),
-                          onPressed: () => Navigator.of(ctx).pop(true),
-                          child: const Text('确认取消'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (ok == true && context.mounted) {
-                    await performTaskActionWithFeedback(
-                      context: context,
-                      ref: ref,
-                      task: task,
-                      action: TaskAction.cancel,
-                    );
-                  }
-                },
+                        );
+                        if (ok == true && context.mounted) {
+                          await performTaskActionWithFeedback(
+                            context: context,
+                            ref: ref,
+                            task: task,
+                            action: TaskAction.cancel,
+                          );
+                        }
+                      },
                 child: const Text('取消任务'),
               ),
           ],

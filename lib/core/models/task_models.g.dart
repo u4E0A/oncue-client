@@ -705,3 +705,85 @@ _TaskActionResponse _$TaskActionResponseFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$TaskActionResponseToJson(_TaskActionResponse instance) =>
     <String, dynamic>{'task': instance.task.toJson(), 'meta': instance.meta};
+
+_NegotiationSuggestionItem _$NegotiationSuggestionItemFromJson(
+  Map<String, dynamic> json,
+) => _NegotiationSuggestionItem(
+  suggestionId: json['suggestion_id'] as String,
+  source: json['source'] as String? ?? 'deterministic',
+  label: json['label'] as String,
+  description: json['description'] as String? ?? '',
+  stance: $enumDecode(_$TaskNegotiationStanceEnumMap, json['stance']),
+  rawMessage: json['raw_message'] as String? ?? '',
+  summaryForRecipient: json['summary_for_recipient'] as String? ?? '',
+  proposedChanges: json['proposed_changes'] == null
+      ? const TaskNegotiationProposedChanges()
+      : TaskNegotiationProposedChanges.fromJson(
+          json['proposed_changes'] as Map<String, dynamic>,
+        ),
+  impactSummary: json['impact_summary'] == null
+      ? null
+      : TaskNegotiationImpactSummary.fromJson(
+          json['impact_summary'] as Map<String, dynamic>,
+        ),
+  suggestedAssigneeName: json['suggested_assignee_name'] as String?,
+);
+
+Map<String, dynamic> _$NegotiationSuggestionItemToJson(
+  _NegotiationSuggestionItem instance,
+) => <String, dynamic>{
+  'suggestion_id': instance.suggestionId,
+  'source': instance.source,
+  'label': instance.label,
+  'description': instance.description,
+  'stance': _$TaskNegotiationStanceEnumMap[instance.stance]!,
+  'raw_message': instance.rawMessage,
+  'summary_for_recipient': instance.summaryForRecipient,
+  'proposed_changes': instance.proposedChanges.toJson(),
+  'impact_summary': instance.impactSummary?.toJson(),
+  'suggested_assignee_name': instance.suggestedAssigneeName,
+};
+
+_GlobalSearchMember _$GlobalSearchMemberFromJson(Map<String, dynamic> json) =>
+    _GlobalSearchMember(
+      userId: json['user_id'] as String,
+      username: json['username'] as String?,
+      displayName: json['display_name'] as String,
+      scopeId: json['scope_id'] as String,
+    );
+
+Map<String, dynamic> _$GlobalSearchMemberToJson(_GlobalSearchMember instance) =>
+    <String, dynamic>{
+      'user_id': instance.userId,
+      'username': instance.username,
+      'display_name': instance.displayName,
+      'scope_id': instance.scopeId,
+    };
+
+_GlobalSearchResponse _$GlobalSearchResponseFromJson(
+  Map<String, dynamic> json,
+) => _GlobalSearchResponse(
+  tasks:
+      (json['tasks'] as List<dynamic>?)
+          ?.map((e) => TaskCard.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <TaskCard>[],
+  facts:
+      (json['facts'] as List<dynamic>?)
+          ?.map((e) => CanonicalFact.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <CanonicalFact>[],
+  members:
+      (json['members'] as List<dynamic>?)
+          ?.map((e) => GlobalSearchMember.fromJson(e as Map<String, dynamic>))
+          .toList() ??
+      const <GlobalSearchMember>[],
+);
+
+Map<String, dynamic> _$GlobalSearchResponseToJson(
+  _GlobalSearchResponse instance,
+) => <String, dynamic>{
+  'tasks': instance.tasks.map((e) => e.toJson()).toList(),
+  'facts': instance.facts.map((e) => e.toJson()).toList(),
+  'members': instance.members.map((e) => e.toJson()).toList(),
+};

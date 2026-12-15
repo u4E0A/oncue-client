@@ -2949,4 +2949,550 @@ as bool,
 
 }
 
+
+/// @nodoc
+mixin _$ForgotPasswordResponse {
+
+ bool get sent; String get message;
+/// Create a copy of ForgotPasswordResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ForgotPasswordResponseCopyWith<ForgotPasswordResponse> get copyWith => _$ForgotPasswordResponseCopyWithImpl<ForgotPasswordResponse>(this as ForgotPasswordResponse, _$identity);
+
+  /// Serializes this ForgotPasswordResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ForgotPasswordResponse;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ForgotPasswordResponse&&(identical(other.sent, _this.sent) || other.sent == _this.sent)&&(identical(other.message, _this.message) || other.message == _this.message));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ForgotPasswordResponse;
+  return Object.hash(runtimeType,_this.sent,_this.message);
+}
+
+@override
+String toString() {
+  final _this = this as ForgotPasswordResponse;
+  return 'ForgotPasswordResponse(sent: ${_this.sent}, message: ${_this.message})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ForgotPasswordResponseCopyWith<$Res>  {
+  factory $ForgotPasswordResponseCopyWith(ForgotPasswordResponse value, $Res Function(ForgotPasswordResponse) _then) = _$ForgotPasswordResponseCopyWithImpl;
+@useResult
+$Res call({
+ bool sent, String message
+});
+
+
+
+
+}
+/// @nodoc
+class _$ForgotPasswordResponseCopyWithImpl<$Res>
+    implements $ForgotPasswordResponseCopyWith<$Res> {
+  _$ForgotPasswordResponseCopyWithImpl(this._self, this._then);
+
+  final ForgotPasswordResponse _self;
+  final $Res Function(ForgotPasswordResponse) _then;
+
+/// Create a copy of ForgotPasswordResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? sent = null,Object? message = null,}) {
+  return _then(ForgotPasswordResponse(
+sent: null == sent ? _self.sent : sent // ignore: cast_nullable_to_non_nullable
+as bool,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ForgotPasswordResponse].
+extension ForgotPasswordResponsePatterns on ForgotPasswordResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ForgotPasswordResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ForgotPasswordResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ForgotPasswordResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _ForgotPasswordResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ForgotPasswordResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ForgotPasswordResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool sent,  String message)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ForgotPasswordResponse() when $default != null:
+return $default(_that.sent,_that.message);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool sent,  String message)  $default,) {final _that = this;
+switch (_that) {
+case _ForgotPasswordResponse():
+return $default(_that.sent,_that.message);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool sent,  String message)?  $default,) {final _that = this;
+switch (_that) {
+case _ForgotPasswordResponse() when $default != null:
+return $default(_that.sent,_that.message);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ForgotPasswordResponse implements ForgotPasswordResponse {
+  const _ForgotPasswordResponse({required this.sent, required this.message});
+  factory _ForgotPasswordResponse.fromJson(Map<String, dynamic> json) => _$ForgotPasswordResponseFromJson(json);
+
+@override final  bool sent;
+@override final  String message;
+
+/// Create a copy of ForgotPasswordResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ForgotPasswordResponseCopyWith<_ForgotPasswordResponse> get copyWith => __$ForgotPasswordResponseCopyWithImpl<_ForgotPasswordResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ForgotPasswordResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ForgotPasswordResponse&&(identical(other.sent, sent) || other.sent == sent)&&(identical(other.message, message) || other.message == message));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,sent,message);
+}
+
+@override
+String toString() {
+    return 'ForgotPasswordResponse(sent: $sent, message: $message)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ForgotPasswordResponseCopyWith<$Res> implements $ForgotPasswordResponseCopyWith<$Res> {
+  factory _$ForgotPasswordResponseCopyWith(_ForgotPasswordResponse value, $Res Function(_ForgotPasswordResponse) _then) = __$ForgotPasswordResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ bool sent, String message
+});
+
+
+
+
+}
+/// @nodoc
+class __$ForgotPasswordResponseCopyWithImpl<$Res>
+    implements _$ForgotPasswordResponseCopyWith<$Res> {
+  __$ForgotPasswordResponseCopyWithImpl(this._self, this._then);
+
+  final _ForgotPasswordResponse _self;
+  final $Res Function(_ForgotPasswordResponse) _then;
+
+/// Create a copy of ForgotPasswordResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? sent = null,Object? message = null,}) {
+  return _then(_ForgotPasswordResponse(
+sent: null == sent ? _self.sent : sent // ignore: cast_nullable_to_non_nullable
+as bool,message: null == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
+
+/// @nodoc
+mixin _$ResetPasswordResponse {
+
+ bool get reset; String get username;
+/// Create a copy of ResetPasswordResponse
+/// with the given fields replaced by the non-null parameter values.
+@JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+$ResetPasswordResponseCopyWith<ResetPasswordResponse> get copyWith => _$ResetPasswordResponseCopyWithImpl<ResetPasswordResponse>(this as ResetPasswordResponse, _$identity);
+
+  /// Serializes this ResetPasswordResponse to a JSON map.
+  Map<String, dynamic> toJson();
+
+
+@override
+bool operator ==(Object other) {
+  final _this = this as ResetPasswordResponse;
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ResetPasswordResponse&&(identical(other.reset, _this.reset) || other.reset == _this.reset)&&(identical(other.username, _this.username) || other.username == _this.username));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+  final _this = this as ResetPasswordResponse;
+  return Object.hash(runtimeType,_this.reset,_this.username);
+}
+
+@override
+String toString() {
+  final _this = this as ResetPasswordResponse;
+  return 'ResetPasswordResponse(reset: ${_this.reset}, username: ${_this.username})';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class $ResetPasswordResponseCopyWith<$Res>  {
+  factory $ResetPasswordResponseCopyWith(ResetPasswordResponse value, $Res Function(ResetPasswordResponse) _then) = _$ResetPasswordResponseCopyWithImpl;
+@useResult
+$Res call({
+ bool reset, String username
+});
+
+
+
+
+}
+/// @nodoc
+class _$ResetPasswordResponseCopyWithImpl<$Res>
+    implements $ResetPasswordResponseCopyWith<$Res> {
+  _$ResetPasswordResponseCopyWithImpl(this._self, this._then);
+
+  final ResetPasswordResponse _self;
+  final $Res Function(ResetPasswordResponse) _then;
+
+/// Create a copy of ResetPasswordResponse
+/// with the given fields replaced by the non-null parameter values.
+@pragma('vm:prefer-inline') @override $Res call({Object? reset = null,Object? username = null,}) {
+  return _then(ResetPasswordResponse(
+reset: null == reset ? _self.reset : reset // ignore: cast_nullable_to_non_nullable
+as bool,username: null == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+}
+
+
+/// Adds pattern-matching-related methods to [ResetPasswordResponse].
+extension ResetPasswordResponsePatterns on ResetPasswordResponse {
+/// A variant of `map` that fallback to returning `orElse`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeMap<TResult extends Object?>(TResult Function( _ResetPasswordResponse value)?  $default,{required TResult orElse(),}){
+final _that = this;
+switch (_that) {
+case _ResetPasswordResponse() when $default != null:
+return $default(_that);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// Callbacks receives the raw object, upcasted.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case final Subclass2 value:
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult map<TResult extends Object?>(TResult Function( _ResetPasswordResponse value)  $default,){
+final _that = this;
+switch (_that) {
+case _ResetPasswordResponse():
+return $default(_that);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `map` that fallback to returning `null`.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case final Subclass value:
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? mapOrNull<TResult extends Object?>(TResult? Function( _ResetPasswordResponse value)?  $default,){
+final _that = this;
+switch (_that) {
+case _ResetPasswordResponse() when $default != null:
+return $default(_that);case _:
+  return null;
+
+}
+}
+/// A variant of `when` that fallback to an `orElse` callback.
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return orElse();
+/// }
+/// ```
+
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool reset,  String username)?  $default,{required TResult orElse(),}) {final _that = this;
+switch (_that) {
+case _ResetPasswordResponse() when $default != null:
+return $default(_that.reset,_that.username);case _:
+  return orElse();
+
+}
+}
+/// A `switch`-like method, using callbacks.
+///
+/// As opposed to `map`, this offers destructuring.
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case Subclass2(:final field2):
+///     return ...;
+/// }
+/// ```
+
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool reset,  String username)  $default,) {final _that = this;
+switch (_that) {
+case _ResetPasswordResponse():
+return $default(_that.reset,_that.username);case _:
+  throw StateError('Unexpected subclass');
+
+}
+}
+/// A variant of `when` that fallback to returning `null`
+///
+/// It is equivalent to doing:
+/// ```dart
+/// switch (sealedClass) {
+///   case Subclass(:final field):
+///     return ...;
+///   case _:
+///     return null;
+/// }
+/// ```
+
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool reset,  String username)?  $default,) {final _that = this;
+switch (_that) {
+case _ResetPasswordResponse() when $default != null:
+return $default(_that.reset,_that.username);case _:
+  return null;
+
+}
+}
+
+}
+
+/// @nodoc
+@JsonSerializable()
+
+class _ResetPasswordResponse implements ResetPasswordResponse {
+  const _ResetPasswordResponse({required this.reset, required this.username});
+  factory _ResetPasswordResponse.fromJson(Map<String, dynamic> json) => _$ResetPasswordResponseFromJson(json);
+
+@override final  bool reset;
+@override final  String username;
+
+/// Create a copy of ResetPasswordResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @JsonKey(includeFromJson: false, includeToJson: false)
+@pragma('vm:prefer-inline')
+_$ResetPasswordResponseCopyWith<_ResetPasswordResponse> get copyWith => __$ResetPasswordResponseCopyWithImpl<_ResetPasswordResponse>(this, _$identity);
+
+@override
+Map<String, dynamic> toJson() {
+  return _$ResetPasswordResponseToJson(this, );
+}
+
+@override
+bool operator ==(Object other) {
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ResetPasswordResponse&&(identical(other.reset, reset) || other.reset == reset)&&(identical(other.username, username) || other.username == username));
+}
+
+@JsonKey(includeFromJson: false, includeToJson: false)
+@override
+int get hashCode {
+    return Object.hash(runtimeType,reset,username);
+}
+
+@override
+String toString() {
+    return 'ResetPasswordResponse(reset: $reset, username: $username)';
+}
+
+
+}
+
+/// @nodoc
+abstract mixin class _$ResetPasswordResponseCopyWith<$Res> implements $ResetPasswordResponseCopyWith<$Res> {
+  factory _$ResetPasswordResponseCopyWith(_ResetPasswordResponse value, $Res Function(_ResetPasswordResponse) _then) = __$ResetPasswordResponseCopyWithImpl;
+@override @useResult
+$Res call({
+ bool reset, String username
+});
+
+
+
+
+}
+/// @nodoc
+class __$ResetPasswordResponseCopyWithImpl<$Res>
+    implements _$ResetPasswordResponseCopyWith<$Res> {
+  __$ResetPasswordResponseCopyWithImpl(this._self, this._then);
+
+  final _ResetPasswordResponse _self;
+  final $Res Function(_ResetPasswordResponse) _then;
+
+/// Create a copy of ResetPasswordResponse
+/// with the given fields replaced by the non-null parameter values.
+@override @pragma('vm:prefer-inline') $Res call({Object? reset = null,Object? username = null,}) {
+  return _then(_ResetPasswordResponse(
+reset: null == reset ? _self.reset : reset // ignore: cast_nullable_to_non_nullable
+as bool,username: null == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
+as String,
+  ));
+}
+
+
+}
+
 // dart format on

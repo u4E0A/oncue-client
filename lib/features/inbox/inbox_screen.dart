@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
+import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/shared_widgets.dart';
@@ -32,6 +33,7 @@ class InboxScreen extends ConsumerWidget {
       for (final list in membersByScope.values)
         for (final m in list) m.userId: m,
     };
+    final inFlightIds = ref.watch(inFlightTaskActionsProvider);
 
     String memberName(String uid) =>
         uid == currentUserId ? '我' : (membersMap[uid]?.displayName ?? uid);
@@ -67,142 +69,152 @@ class InboxScreen extends ConsumerWidget {
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
             children: [
-              if (isReadOnly)
-                OfflineCacheBanner(
-                  cachedAt: cached.cachedAt,
-                  onRetry: () => invalidateWorkspaceData(ref),
-                ),
-              if (total == 0)
-                const EmptyStateCard(
-                  icon: Icons.inbox_outlined,
-                  title: '暂无待处理事项',
-                  subtitle: '所有待确认与协作请求均已处理',
-                )
-              else ...[
-                if (inbox.taskNegotiations.isNotEmpty) ...[
-                  _SectionHeader(
-                    icon: Icons.forum_outlined,
-                    title: '协商与拒绝（${inbox.taskNegotiations.length}）',
-                    color: c.brand,
-                  ),
-
-                  for (final neg in inbox.taskNegotiations)
-                    NegotiationCard(
-                      key: ValueKey(neg.negotiationId),
-                      negotiation: neg,
-                      scopeName: scopesById[neg.scopeId]?.name ?? neg.scopeId,
-                      members: membersByScope[neg.scopeId] ?? const [],
-                      isReadOnly: isReadOnly,
-                    ),
-                  const SizedBox(height: 12),
-                ],
-                if (inbox.cancelledNotices.isNotEmpty) ...[
-                  _SectionHeader(
-                    icon: Icons.cancel_outlined,
-                    title: '任务取消通知（${inbox.cancelledNotices.length}）',
-                    color: c.danger,
-                  ),
-                  ...inbox.cancelledNotices.map(
-                    (t) => Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        title: Text(t.title),
-                        subtitle: Text(
-                          t.upstreamCancelled
-                              ? '前置任务已取消，请知晓后移出或查看详情'
-                              : '该任务已取消，请知晓后移出',
-                        ),
-                        onTap: () => context.push('/tasks/${t.taskId}'),
-                        trailing: isReadOnly
-                            ? null
-                            : FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: c.danger,
-                                ),
-                                onPressed: () => performTaskActionWithFeedback(
-                                  context: context,
-                                  ref: ref,
-                                  task: t,
-                                  action: TaskAction.ackCancel,
-                                ),
-                                child: const Text('知晓并移出'),
-                              ),
+              OnCueContentContainer(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (isReadOnly)
+                      OfflineCacheBanner(
+                        cachedAt: cached.cachedAt,
+                        onRetry: () => invalidateWorkspaceData(ref),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                if (inbox.myRebalances.isNotEmpty ||
-                    inbox.conflicts.isNotEmpty) ...[
-                  _SectionHeader(
-                    icon: Icons.warning_amber_rounded,
-                    title:
-                        '冲突与协调（${inbox.myRebalances.length + inbox.conflicts.length}）',
-                    color: c.warn,
-                  ),
-
-                  for (final rb in inbox.myRebalances)
-                    RebalanceCard(
-                      key: ValueKey(('request', rb.rebalanceId)),
-                      request: rb,
-                      isApproval: false,
-                      members:
-                          (membersByScope[rb.teamAScopeId] ??
-                                  const <ScopeMember>[])
-                              .where((m) => m.userId != currentUserId)
-                              .toList(),
-                      isReadOnly: isReadOnly,
-                    ),
-                  for (final task in inbox.conflicts)
-                    ConflictCard(
-                      task: task,
-                      scopeName: scopesById[task.scopeId]?.name ?? task.scopeId,
-                      isReadOnly: isReadOnly,
-                    ),
-                  const SizedBox(height: 12),
-                ],
-                if (inbox.teamAApprovals.isNotEmpty ||
-                    inbox.pendingConfirm.isNotEmpty) ...[
-                  _SectionHeader(
-                    icon: Icons.how_to_reg_outlined,
-                    title:
-                        '待确认事项（${inbox.teamAApprovals.length + inbox.pendingConfirm.length}）',
-                    color: c.confirm,
-                  ),
-
-                  for (final rb in inbox.teamAApprovals)
-                    RebalanceCard(
-                      key: ValueKey(('approval', rb.rebalanceId)),
-                      request: rb,
-                      isApproval: true,
-                      members: const [],
-                      isReadOnly: isReadOnly,
-                    ),
-                  for (final task in inbox.pendingConfirm)
-                    PendingTaskCard(
-                      task: task,
-                      scopeName: scopesById[task.scopeId]?.name ?? task.scopeId,
-                      currentUserId: currentUserId,
-                      assigneeName: memberName(task.assigneeId),
-                      isReadOnly: isReadOnly,
-                    ),
-                  const SizedBox(height: 12),
-                ],
-                if (inbox.slotRequests.isNotEmpty) ...[
-                  _SectionHeader(
-                    icon: Icons.edit_note_outlined,
-                    title: '待补充信息（${inbox.slotRequests.length}）',
-                    color: c.inkSec,
-                  ),
-
-                  for (final task in inbox.slotRequests)
-                    SlotRequestCard(
-                      key: ValueKey(('slots', task.taskId)),
-                      task: task,
-                      isReadOnly: isReadOnly,
-                    ),
-                ],
-              ],
+                    if (total == 0)
+                      const EmptyStateCard(
+                        icon: Icons.inbox_outlined,
+                        title: '暂无待处理事项',
+                        subtitle: '所有待确认与协作请求均已处理',
+                      )
+                    else ...[
+                      if (inbox.taskNegotiations.isNotEmpty) ...[
+                        _SectionHeader(
+                          icon: Icons.forum_outlined,
+                          title: '协商与拒绝（${inbox.taskNegotiations.length}）',
+                          color: c.brand,
+                        ),
+                        for (final neg in inbox.taskNegotiations)
+                          NegotiationCard(
+                            key: ValueKey(neg.negotiationId),
+                            negotiation: neg,
+                            scopeName:
+                                scopesById[neg.scopeId]?.name ?? neg.scopeId,
+                            members: membersByScope[neg.scopeId] ?? const [],
+                            isReadOnly: isReadOnly,
+                          ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (inbox.cancelledNotices.isNotEmpty) ...[
+                        _SectionHeader(
+                          icon: Icons.cancel_outlined,
+                          title: '任务取消通知（${inbox.cancelledNotices.length}）',
+                          color: c.danger,
+                        ),
+                        ...inbox.cancelledNotices.map(
+                          (t) => Card(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              title: Text(t.title),
+                              subtitle: Text(
+                                t.upstreamCancelled
+                                    ? '前置任务已取消，请知晓后移出或查看详情'
+                                    : '该任务已取消，请知晓后移出',
+                              ),
+                              onTap: () => GoRouter.maybeOf(
+                                context,
+                              )?.push('/tasks/${t.taskId}'),
+                              trailing: isReadOnly
+                                  ? null
+                                  : FilledButton(
+                                      style: FilledButton.styleFrom(
+                                        backgroundColor: c.danger,
+                                      ),
+                                      onPressed: inFlightIds.contains(t.taskId)
+                                          ? null
+                                          : () => performTaskActionWithFeedback(
+                                              context: context,
+                                              ref: ref,
+                                              task: t,
+                                              action: TaskAction.ackCancel,
+                                            ),
+                                      child: const Text('知晓并移出'),
+                                    ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (inbox.myRebalances.isNotEmpty ||
+                          inbox.conflicts.isNotEmpty) ...[
+                        _SectionHeader(
+                          icon: Icons.warning_amber_rounded,
+                          title:
+                              '冲突与协调（${inbox.myRebalances.length + inbox.conflicts.length}）',
+                          color: c.warn,
+                        ),
+                        for (final rb in inbox.myRebalances)
+                          RebalanceCard(
+                            key: ValueKey(('request', rb.rebalanceId)),
+                            request: rb,
+                            isApproval: false,
+                            members:
+                                (membersByScope[rb.teamAScopeId] ??
+                                        const <ScopeMember>[])
+                                    .where((m) => m.userId != currentUserId)
+                                    .toList(),
+                            isReadOnly: isReadOnly,
+                          ),
+                        for (final task in inbox.conflicts)
+                          ConflictCard(
+                            task: task,
+                            scopeName:
+                                scopesById[task.scopeId]?.name ?? task.scopeId,
+                            isReadOnly: isReadOnly,
+                          ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (inbox.teamAApprovals.isNotEmpty ||
+                          inbox.pendingConfirm.isNotEmpty) ...[
+                        _SectionHeader(
+                          icon: Icons.how_to_reg_outlined,
+                          title:
+                              '待确认事项（${inbox.teamAApprovals.length + inbox.pendingConfirm.length}）',
+                          color: c.confirm,
+                        ),
+                        for (final rb in inbox.teamAApprovals)
+                          RebalanceCard(
+                            key: ValueKey(('approval', rb.rebalanceId)),
+                            request: rb,
+                            isApproval: true,
+                            members: const [],
+                            isReadOnly: isReadOnly,
+                          ),
+                        for (final task in inbox.pendingConfirm)
+                          PendingTaskCard(
+                            task: task,
+                            scopeName:
+                                scopesById[task.scopeId]?.name ?? task.scopeId,
+                            currentUserId: currentUserId,
+                            assigneeName: memberName(task.assigneeId),
+                            isReadOnly: isReadOnly,
+                          ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (inbox.slotRequests.isNotEmpty) ...[
+                        _SectionHeader(
+                          icon: Icons.edit_note_outlined,
+                          title: '待补充信息（${inbox.slotRequests.length}）',
+                          color: c.inkSec,
+                        ),
+                        for (final task in inbox.slotRequests)
+                          SlotRequestCard(
+                            key: ValueKey(('slots', task.taskId)),
+                            task: task,
+                            isReadOnly: isReadOnly,
+                          ),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
             ],
           );
         },

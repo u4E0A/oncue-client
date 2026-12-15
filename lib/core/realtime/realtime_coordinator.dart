@@ -8,6 +8,7 @@ import '../../features/auth/auth_controller.dart';
 import '../../features/billing/billing_providers.dart';
 import '../../features/workspace/workspace_providers.dart';
 import '../models/models.dart';
+import '../network/sse_client.dart';
 import '../notifications/local_reminder_service.dart';
 import '../providers/core_providers.dart';
 import 'background_catchup.dart';
@@ -26,6 +27,10 @@ class RealtimeCoordinator {
   final DateTime Function() _clock;
   bool _wasOffline = false;
   bool _catchingUp = false;
+  bool _hadSseDisconnect = false;
+  AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
+
+  AppLifecycleState get lifecycleState => _lifecycleState;
 
   Future<void> syncKeepAlivePreferences() async {
     final store = _ref.read(instanceRegistryStoreProvider);
@@ -73,7 +78,15 @@ class RealtimeCoordinator {
     }
   }
 
+  Future<void> handleSseReconnected() async {
+    final auth = _ref.read(authControllerProvider);
+    if (!auth.isAuthenticated) return;
+    await catchUpUnread();
+    invalidateWorkspaceFromRef(_ref);
+  }
+
   Future<void> onAppLifecycleChanged(AppLifecycleState state) async {
+    _lifecycleState = state;
     final auth = _ref.read(authControllerProvider);
     if (state == AppLifecycleState.resumed) {
       if (auth.isAuthenticated) {
@@ -130,6 +143,16 @@ class RealtimeCoordinator {
       _ref.invalidate(membersByScopeProvider);
     } else if (t == 'member.added' || t == 'member.shadow_promoted') {
       invalidateWorkspaceFromRef(_ref);
+    } else if (t == 'scope.member_removed') {
+      invalidateWorkspaceFromRef(_ref);
+      final removedScopeId = ev.payload['scope_id']?.toString();
+      final removedUserId = ev.payload['user_id']?.toString();
+      final currentUserId = _ref.read(authControllerProvider).user?.userId;
+      if (removedScopeId != null &&
+          removedScopeId == _ref.read(selectedScopeFilterProvider) &&
+          (removedUserId == null || removedUserId == currentUserId)) {
+        _ref.read(selectedScopeFilterProvider.notifier).state = 'ALL';
+      }
     } else if (t == 'notification.created' || t == 'notification.dispatched') {
       _ref.invalidate(notificationsProvider);
       await _dispatchRealtimeOsNotification(ev);
@@ -175,6 +198,14 @@ class RealtimeCoordinator {
       await store.saveSeenNotifIds(active.id, seen);
     }
 
+    final suppressForeground = store.loadSuppressForegroundNotifications();
+    final windowHidden = _ref.read(desktopTrayServiceProvider).isWindowHidden;
+    if (suppressForeground &&
+        _lifecycleState == AppLifecycleState.resumed &&
+        !windowHidden) {
+      return;
+    }
+
     final title = ev.payload['title']?.toString().trim().isNotEmpty == true
         ? ev.payload['title'].toString().trim()
         : 'OnCue 日程提醒';
@@ -213,6 +244,23 @@ final realtimeCoordinatorProvider = Provider<RealtimeCoordinator>((ref) {
       final unread = next.valueOrNull?.data.unreadCount;
       if (unread != null) {
         ref.read(desktopTrayServiceProvider).updateUnreadCount(unread);
+      }
+    },
+  );
+
+  ref.listen<AsyncValue<SseConnectionState>>(
+    sseConnectionStateProvider,
+    (prev, next) {
+      final conn = next.valueOrNull;
+      if (conn == null) return;
+      ref.read(desktopTrayServiceProvider).updateConnectionState(conn);
+      if (conn == SseConnectionState.reconnecting ||
+          conn == SseConnectionState.rateLimited) {
+        coordinator._hadSseDisconnect = true;
+      } else if (conn == SseConnectionState.connected &&
+          coordinator._hadSseDisconnect) {
+        coordinator._hadSseDisconnect = false;
+        unawaited(coordinator.handleSseReconnected());
       }
     },
   );

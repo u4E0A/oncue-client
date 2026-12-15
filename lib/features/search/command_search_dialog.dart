@@ -1,0 +1,463 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/models/models.dart';
+import '../../core/network/api_problem.dart';
+import '../../core/providers/core_providers.dart';
+import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/date_utils.dart';
+import '../workspace/workspace_providers.dart';
+
+enum CommandSearchIntent {
+  openTask,
+  openFacts,
+  openScope,
+  openQuickCreate,
+  switchScheduleMode,
+  openInbox,
+  openNotifications,
+  openSettings,
+  openWorkspaces,
+}
+
+Future<void> showCommandSearchDialog({
+  required BuildContext context,
+  required WidgetRef ref,
+  required void Function(String routePath) onNavigateRoute,
+  required VoidCallback onOpenQuickCreate,
+}) {
+  return showDialog<void>(
+    context: context,
+    builder: (_) => CommandSearchDialog(
+      onNavigateRoute: onNavigateRoute,
+      onOpenQuickCreate: onOpenQuickCreate,
+    ),
+  );
+}
+
+class CommandSearchDialog extends ConsumerStatefulWidget {
+  const CommandSearchDialog({
+    super.key,
+    required this.onNavigateRoute,
+    required this.onOpenQuickCreate,
+  });
+
+  final void Function(String routePath) onNavigateRoute;
+  final VoidCallback onOpenQuickCreate;
+
+  @override
+  ConsumerState<CommandSearchDialog> createState() =>
+      _CommandSearchDialogState();
+}
+
+class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
+  final _ctrl = TextEditingController();
+  Timer? _debounce;
+  bool _includeArchive = false;
+  bool _loading = false;
+  String? _error;
+  GlobalSearchResponse _results = const GlobalSearchResponse();
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _triggerSearch() {
+    _debounce?.cancel();
+    final q = _ctrl.text.trim();
+    if (q.isEmpty) {
+      setState(() {
+        _loading = false;
+        _error = null;
+        _results = const GlobalSearchResponse();
+      });
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 180), _runSearch);
+  }
+
+  Future<void> _runSearch() async {
+    final q = _ctrl.text.trim();
+    final api = ref.read(apiClientProvider);
+    if (q.isEmpty || api == null) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final res = await api.globalSearch(q, includeArchive: _includeArchive);
+      if (!mounted || _ctrl.text.trim() != q) return;
+      setState(() {
+        _results = res;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _results = const GlobalSearchResponse();
+        _loading = false;
+        _error = formatFriendlyError(e, fallback: '搜索失败，请稍后重试');
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
+    final scopesById = {for (final s in scopes) s.scopeId: s};
+    final q = _ctrl.text.trim().toLowerCase();
+
+    final quickCommands = <({String group, String title, String? sub, IconData icon, VoidCallback run})>[
+      (
+        group: '快速动作',
+        title: '快速创建日程任务',
+        sub: '新建日程卡片',
+        icon: Icons.add_circle_outline,
+        run: () {
+          Navigator.of(context).pop();
+          widget.onOpenQuickCreate();
+        },
+      ),
+      (
+        group: '视图切换',
+        title: '切换到时间轴',
+        sub: '每日日程与当前时刻线',
+        icon: Icons.view_agenda_outlined,
+        run: () {
+          ref.read(scheduleViewModeProvider.notifier).state =
+              ScheduleViewMode.timeline;
+          Navigator.of(context).pop();
+          widget.onNavigateRoute('/schedule');
+        },
+      ),
+      (
+        group: '视图切换',
+        title: '切换到 7 日周视图',
+        sub: '查看本周时间网格',
+        icon: Icons.calendar_view_week_outlined,
+        run: () {
+          ref.read(scheduleViewModeProvider.notifier).state =
+              ScheduleViewMode.week;
+          Navigator.of(context).pop();
+          widget.onNavigateRoute('/schedule');
+        },
+      ),
+      (
+        group: '视图切换',
+        title: '切换到状态看板',
+        sub: '按待确认、前置、可执行分列查看',
+        icon: Icons.view_kanban_outlined,
+        run: () {
+          ref.read(scheduleViewModeProvider.notifier).state =
+              ScheduleViewMode.board;
+          Navigator.of(context).pop();
+          widget.onNavigateRoute('/schedule');
+        },
+      ),
+      (
+        group: '导航',
+        title: '打开待处理',
+        sub: '协商、冲突与待确认事项',
+        icon: Icons.inbox_outlined,
+        run: () {
+          Navigator.of(context).pop();
+          widget.onNavigateRoute('/inbox');
+        },
+      ),
+      (
+        group: '导航',
+        title: '打开项目资料',
+        sub: '管理共享资料与口径同步',
+        icon: Icons.menu_book_outlined,
+        run: () {
+          Navigator.of(context).pop();
+          widget.onNavigateRoute('/facts');
+        },
+      ),
+      (
+        group: '导航',
+        title: '打开通知中心',
+        sub: '查看历史通知与系统消息',
+        icon: Icons.notifications_none_outlined,
+        run: () {
+          Navigator.of(context).pop();
+          widget.onNavigateRoute('/notifications');
+        },
+      ),
+      (
+        group: '导航',
+        title: '工作区与成员管理',
+        sub: '创建工作区、邀请或管理成员',
+        icon: Icons.group_outlined,
+        run: () {
+          Navigator.of(context).pop();
+          widget.onNavigateRoute('/settings/workspaces');
+        },
+      ),
+      (
+        group: '导航',
+        title: '打开设置',
+        sub: '账号资料、作息偏好、主题与同步设置',
+        icon: Icons.settings_outlined,
+        run: () {
+          Navigator.of(context).pop();
+          widget.onNavigateRoute('/settings');
+        },
+      ),
+      for (final s in scopes.where((s) => s.effectiveTier != 'PERSONAL'))
+        (
+          group: '工作区',
+          title: '进入工作区：${s.name}',
+          sub: '筛选并查看该工作区日程',
+          icon: Icons.workspaces_outline,
+          run: () {
+            ref.read(selectedScopeFilterProvider.notifier).state = s.scopeId;
+            Navigator.of(context).pop();
+            widget.onNavigateRoute('/schedule');
+          },
+        ),
+    ];
+
+    final matchingCmds = q.isEmpty
+        ? quickCommands
+        : quickCommands
+              .where(
+                (cmd) =>
+                    cmd.title.toLowerCase().contains(q) ||
+                    (cmd.sub?.toLowerCase().contains(q) ?? false) ||
+                    cmd.group.toLowerCase().contains(q),
+              )
+              .toList();
+
+    final hasRemoteResults =
+        _results.tasks.isNotEmpty ||
+        _results.facts.isNotEmpty ||
+        _results.members.isNotEmpty;
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 580, maxHeight: 560),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 10, 8),
+              child: Row(
+                children: [
+                  Icon(Icons.search, size: 18, color: c.inkMuted),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: TextField(
+                      key: const ValueKey('command-search-input'),
+                      controller: _ctrl,
+                      autofocus: true,
+                      onChanged: (_) => _triggerSearch(),
+                      decoration: const InputDecoration(
+                        hintText: '搜索任务、项目资料、成员或快速命令…',
+                        border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
+                        filled: false,
+                        isDense: true,
+                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                      ),
+                    ),
+                  ),
+                  FilterChip(
+                    label: const Text('含归档', style: TextStyle(fontSize: 11)),
+                    selected: _includeArchive,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (v) {
+                      setState(() => _includeArchive = v);
+                      if (_ctrl.text.trim().isNotEmpty) {
+                        unawaited(_runSearch());
+                      }
+                    },
+                  ),
+                  IconButton(
+                    tooltip: '关闭',
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: const Icon(Icons.close, size: 18),
+                  ),
+                ],
+              ),
+            ),
+            Divider(height: 1, color: c.hair),
+            if (_loading) const LinearProgressIndicator(minHeight: 2),
+            Flexible(
+              child: ListView(
+                shrinkWrap: true,
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                children: [
+                  if (_error != null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        _error!,
+                        style: TextStyle(fontSize: 12, color: c.danger),
+                      ),
+                    ),
+                  if (_results.tasks.isNotEmpty) ...[
+                    const _SectionTitle('任务'),
+                    ..._results.tasks.map((t) {
+                      final meta = TaskStateMeta.of(t.state, c);
+                      return ListTile(
+                        dense: true,
+                        leading: Icon(
+                          Icons.check_box_outlined,
+                          size: 18,
+                          color: c.brand,
+                        ),
+                        title: Text(
+                          t.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          '${formatTimeRange(t.dueAt, t.durationMinutes, t.timeMode)} · ${meta.label}',
+                          style: OnCueTextStyles.monoNum(
+                            TextStyle(fontSize: 11, color: c.inkMuted),
+                          ),
+                        ),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          widget.onNavigateRoute('/tasks/${t.taskId}');
+                        },
+                      );
+                    }),
+                  ],
+                  if (_results.facts.isNotEmpty) ...[
+                    const _SectionTitle('项目资料'),
+                    ..._results.facts.map((f) {
+                      return ListTile(
+                        dense: true,
+                        leading: Icon(
+                          Icons.menu_book_outlined,
+                          size: 18,
+                          color: c.brand,
+                        ),
+                        title: Text(
+                          '${f.label}：${f.value}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(
+                          f.definition,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: c.inkMuted),
+                        ),
+                        onTap: () {
+                          Navigator.of(context).pop();
+                          widget.onNavigateRoute('/facts');
+                        },
+                      );
+                    }),
+                  ],
+                  if (_results.members.isNotEmpty) ...[
+                    const _SectionTitle('工作区成员'),
+                    ..._results.members.map((m) {
+                      final scopeLabel = m.scopeId.startsWith('personal/')
+                          ? '个人空间'
+                          : (scopesById[m.scopeId]?.name ?? m.scopeId);
+                      return ListTile(
+                        dense: true,
+                        leading: Icon(
+                          Icons.person_outline,
+                          size: 18,
+                          color: c.inkSec,
+                        ),
+                        title: Text(
+                          m.username != null && m.username!.isNotEmpty
+                              ? '${m.displayName} (@${m.username})'
+                              : m.displayName,
+                        ),
+                        subtitle: Text(
+                          scopeLabel,
+                          style: TextStyle(fontSize: 11, color: c.inkMuted),
+                        ),
+                        onTap: () {
+                          ref.read(selectedScopeFilterProvider.notifier).state =
+                              m.scopeId;
+                          Navigator.of(context).pop();
+                          widget.onNavigateRoute('/schedule');
+                        },
+                      );
+                    }),
+                  ],
+                  if (matchingCmds.isNotEmpty) ...[
+                    const _SectionTitle('快捷操作'),
+                    ...matchingCmds.map(
+                      (cmd) => ListTile(
+                        dense: true,
+                        leading: Icon(cmd.icon, size: 18, color: c.inkMuted),
+                        title: Text(cmd.title),
+                        subtitle: cmd.sub != null
+                            ? Text(
+                                cmd.sub!,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: c.inkMuted,
+                                ),
+                              )
+                            : null,
+                        onTap: cmd.run,
+                      ),
+                    ),
+                  ],
+                  if (q.isNotEmpty &&
+                      !_loading &&
+                      !hasRemoteResults &&
+                      matchingCmds.isEmpty &&
+                      _error == null)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: Text(
+                          '未找到匹配的任务、资料或操作',
+                          style: TextStyle(fontSize: 12, color: c.inkMuted),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionTitle extends StatelessWidget {
+  const _SectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 2),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: c.inkMuted,
+        ),
+      ),
+    );
+  }
+}

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../network/sse_client.dart';
 import '../storage/portable_storage.dart';
 
 class AndroidKeepAliveStatus {
@@ -311,12 +312,47 @@ class DesktopTrayService {
   bool _initialized = false;
   bool _minimizeToTray = true;
   bool _startMinimized = false;
+  bool _isWindowHidden = false;
   bool _forceQuitting = false;
   bool _hasTrayIconImage = false;
   int _unreadCount = 0;
+  SseConnectionState _connectionState = SseConnectionState.disconnected;
 
   bool get minimizeToTray => _minimizeToTray;
+  bool get isWindowHidden => _isWindowHidden;
   int get unreadCount => _unreadCount;
+  SseConnectionState get connectionState => _connectionState;
+
+  @visibleForTesting
+  String formatTrayTooltip() {
+    if (_unreadCount > 0) {
+      return 'OnCue · $_unreadCount 条未读通知';
+    }
+    return switch (_connectionState) {
+      SseConnectionState.connected => 'OnCue · 实时同步',
+      SseConnectionState.connecting => 'OnCue · 连接中',
+      SseConnectionState.reconnecting => 'OnCue · 重连中',
+      SseConnectionState.rateLimited => 'OnCue · 连接达上限',
+      SseConnectionState.disconnected => 'OnCue · 离线',
+    };
+  }
+
+  void _refreshTooltip() {
+    if (!_initialized) return;
+    try {
+      _trayIcon?.setTooltip(formatTrayTooltip());
+    } catch (_) {}
+  }
+
+  void updateConnectionState(SseConnectionState state) {
+    _connectionState = state;
+    _refreshTooltip();
+  }
+
+  @visibleForTesting
+  void setWindowHiddenForTest(bool hidden) {
+    _isWindowHidden = hidden;
+  }
 
   Window? _resolveMainWindow() {
     if (_mainWindow != null) return _mainWindow;
@@ -336,6 +372,7 @@ class DesktopTrayService {
           _minimizeToTray &&
           !_forceQuitting) {
         event.request.cancel();
+        _isWindowHidden = true;
         win.hide();
       }
     });
@@ -371,6 +408,9 @@ class DesktopTrayService {
   }) async {
     _minimizeToTray = minimizeToTray;
     _startMinimized = startMinimized;
+    if (startMinimized) {
+      _isWindowHidden = true;
+    }
     _onNavigateRoute = onNavigateRoute;
     if (_initialized || !isSupportedPlatform) return;
     try {
@@ -401,9 +441,7 @@ class DesktopTrayService {
       } else {
         icon.setTitle('OnCue');
       }
-      icon.setTooltip(
-        _unreadCount > 0 ? 'OnCue · $_unreadCount 条未读通知' : 'OnCue 日程与协作客户端',
-      );
+      icon.setTooltip(formatTrayTooltip());
 
       final menu = Menu.create();
       if (menu != null) {
@@ -510,13 +548,12 @@ class DesktopTrayService {
           ),
         );
       }
-      _trayIcon?.setTooltip(
-        _unreadCount > 0 ? 'OnCue · $_unreadCount 条未读通知' : 'OnCue · 实时连接中',
-      );
+      _trayIcon?.setTooltip(formatTrayTooltip());
     } catch (_) {}
   }
 
   void showMainWindow() {
+    _isWindowHidden = false;
     if (!isSupportedPlatform) return;
     try {
       final win = _resolveMainWindow();

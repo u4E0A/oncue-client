@@ -21,6 +21,12 @@ final class RouteDeepLink extends ParsedDeepLink {
   final String routePath;
 }
 
+final class ResetPasswordDeepLink extends ParsedDeepLink {
+  const ResetPasswordDeepLink(this.token);
+
+  final String token;
+}
+
 ParsedDeepLink? parseOnCueDeepLink(Uri uri) {
   if (uri.scheme.toLowerCase() != AppBuildFlags.deepLinkScheme) {
     return null;
@@ -35,6 +41,11 @@ ParsedDeepLink? parseOnCueDeepLink(Uri uri) {
       orderId: orderId?.trim().isEmpty == true ? null : orderId?.trim(),
       result: result?.trim().isEmpty == true ? null : result?.trim(),
     );
+  }
+  if (host == 'reset-password' ||
+      (host.isEmpty && uri.path.toLowerCase() == '/reset-password')) {
+    final token = uri.queryParameters['token']?.trim() ?? '';
+    return ResetPasswordDeepLink(token);
   }
   if (host == 'tasks' && uri.pathSegments.isNotEmpty) {
     return RouteDeepLink('/tasks/${uri.pathSegments.first}');

@@ -65,7 +65,7 @@ class OnCueColors extends ThemeExtension<OnCueColors> {
     ink: Color(0xFF0F172A),
     inkSec: Color(0xFF475569),
     inkMuted: Color(0xFF64748B),
-    inkFaint: Color(0xFF94A3B8),
+    inkFaint: Color(0xFF64748B),
     brand: Color(0xFF0E7490),
     brandHover: Color(0xFF155E75),
     brandSoft: Color(0xFFECFEFF),
@@ -85,14 +85,14 @@ class OnCueColors extends ThemeExtension<OnCueColors> {
   static const dark = OnCueColors(
     sidebar: Color(0xFF0F172A),
     canvas: Color(0xFF0B1120),
-    surface: Color(0xFF162033),
+    surface: Color(0xFF111827),
     surfaceSubtle: Color(0xFF1E293B),
-    hair: Color(0xFF283548),
-    hairStrong: Color(0xFF3B4B64),
-    ink: Color(0xFFF8FAFC),
+    hair: Color(0xFF1E293B),
+    hairStrong: Color(0xFF334155),
+    ink: Color(0xFFF1F5F9),
     inkSec: Color(0xFFCBD5E1),
     inkMuted: Color(0xFF94A3B8),
-    inkFaint: Color(0xFF64748B),
+    inkFaint: Color(0xFF94A3B8),
     brand: Color(0xFF22D3EE),
     brandHover: Color(0xFF06B6D4),
     brandSoft: Color(0xFF083344),
@@ -259,9 +259,25 @@ class OnCueTheme {
           side: BorderSide(color: c.hair),
         ),
       ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: c.hair),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: c.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: c.hair),
+        ),
+      ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: c.surface,
+        fillColor: isDark ? c.sidebar : c.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 10,
@@ -282,8 +298,8 @@ class OnCueTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: c.brand,
-          foregroundColor: isDark ? const Color(0xFF06202B) : Colors.white,
+          backgroundColor: isDark ? const Color(0xFF0E7490) : c.brand,
+          foregroundColor: Colors.white,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(10),
           ),

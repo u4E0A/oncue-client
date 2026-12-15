@@ -60,6 +60,9 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
     final auth = ref.watch(authControllerProvider);
     final user = auth.user;
     final themeMode = ref.watch(themeModeProvider);
+    final suppressForeground = ref.watch(
+      suppressForegroundNotificationsProvider,
+    );
     final dueSoon = user?.preferences.dueSoonMinutes ?? 120;
 
     return Card(
@@ -106,6 +109,23 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
                   : (v) {
                       if (v != null) _updateDueSoon(v);
                     },
+            ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              key: const ValueKey('suppress-fg-notif-switch'),
+              contentPadding: EdgeInsets.zero,
+              title: const Text(
+                '应用在前台时静默系统弹窗',
+                style: TextStyle(fontSize: 13),
+              ),
+              subtitle: Text(
+                '窗口可见且处于前台时仅在应用内角标提醒，避免重复弹窗打断',
+                style: TextStyle(fontSize: 11, color: c.inkMuted),
+              ),
+              value: suppressForeground,
+              onChanged: (v) => ref
+                  .read(suppressForegroundNotificationsProvider.notifier)
+                  .setEnabled(v),
             ),
           ],
         ),

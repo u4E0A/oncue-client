@@ -6,11 +6,27 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-16
+
+### Added
+- **Password Recovery & Account Preferences**: Added self-service forgot-password, reset-password (`oncue://reset-password?token=...`), password change, profile editing, and schedule preferences (work hours, quiet hours, cooldown, and timezone) synced with `oncue-core` `v0.2.0`.
+- **Workspace & Member Management**: Added a dedicated **工作区与成员** screen in Settings to create workspaces, join via invite codes, rename teams, generate invite codes, search and add registered users, manage member roles, remove members, and leave workspaces cleanly.
+- **Global Search & Command Bar**: Added an interactive search and quick-command dialog (`Ctrl+K` / `Cmd+K` or header search button) powered by `/api/v1/me/search`, supporting archive inclusion toggles and direct jump navigation.
+- **Task Dependencies, Negotiations & Inline Attachment Previews**: Added dependency selection/removal, full task negotiation proposals with deterministic presets and impact previews, copyable task links, `Ctrl+S` / `Cmd+S` quick save, and safe raster image thumbnails with lightbox downloads in Task Details.
+
+### Changed
+- **Web v0.2.0 Visual & Layout Alignment**: Aligned light and dark surfaces, typography hierarchy, sidebar workspace switcher with team/role badges, dismissible site announcement banner, and `980px` / `1280px` centered content containers with the Web app.
+- **Adaptive Week Grid & Quick-Create Slots**: Expanded the Week Grid hour range dynamically to cover early/late tasks outside `08:00–22:00`, added a `1日 / 3日 / 7日` mobile span switcher with synchronized header/column scrolling, and enabled clicking empty hour slots to create tasks at that time.
+- **Notification Center & Foreground Alert Suppression**: Enabled in-session preservation of clicked unread items in the **未读** tab, paginated loading, foreground OS notification suppression while keeping app-hidden/background/tray popups active (configurable in Settings), and desktop tray tooltips reflecting sync status.
+- **Confirmation Safeguards & Order Partial Refunds**: Added confirmation dialogs before discarding unsaved task edits, removing attachments, removing saved server instances, revoking device sessions, logging out across all devices, or removing workspace members; surfaced partial refund amounts (`refunded_amount_cents`) in order history.
+
 ### Fixed
 - Task history refreshes after removing an attachment. If the attachment list fails to load, you can retry from the task details screen.
 - Joining a workspace refreshes the roster and any tasks transferred from a placeholder member.
 - Reconnecting after an interrupted event resumes from the last complete, decodable update.
 - Plan and order amounts retain all digits, including for large values and currencies with no decimal places.
+- Terminal billing order statuses (failed, expired, and refunded) reflect cleanly in the billing summary without resetting the active plan or payment channel selection.
+- Automatic session cleanup and missing-event recovery when the live event stream returns HTTP `401`, reconnects after transient drops, or removes the active user from a workspace (`scope.member_removed`), alongside `unassign_member_removed` audit labels and preservation of custom task durations.
 
 ## [0.1.4] - 2026-12-12
 

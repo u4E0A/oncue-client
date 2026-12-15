@@ -90,6 +90,13 @@ Future<void> main(List<String> args) async {
         }
       case RouteDeepLink(:final routePath):
         router.push(routePath);
+      case ResetPasswordDeepLink(:final token):
+        final active = container.read(instanceRegistryProvider).activeInstance;
+        if (active == null) return;
+        final qs = token.isNotEmpty
+            ? '?reset_token=${Uri.encodeQueryComponent(token)}'
+            : '';
+        router.go('/auth$qs');
     }
   }
 
@@ -98,7 +105,7 @@ Future<void> main(List<String> args) async {
     final pending = deferredLink;
     if (pending != null && next.status != AuthStatus.checking) {
       deferredLink = null;
-      if (next.isAuthenticated) {
+      if (next.isAuthenticated || pending is ResetPasswordDeepLink) {
         WidgetsBinding.instance.addPostFrameCallback(
           (_) => dispatchDeepLink(pending),
         );
@@ -113,7 +120,7 @@ Future<void> main(List<String> args) async {
         deferredLink = link;
         return;
       }
-      if (authState.isAuthenticated) {
+      if (authState.isAuthenticated || link is ResetPasswordDeepLink) {
         dispatchDeepLink(link);
       }
     }),

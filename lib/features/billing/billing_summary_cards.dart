@@ -186,10 +186,14 @@ class BillingOrderHistory extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      orderStatusLabel(o.status),
+                      o.refundedAmountCents > 0
+                          ? '${orderStatusLabel(o.status)} · 已退 ${formatBillingPrice(o.refundedAmountCents, o.currency, currencies)}'
+                          : orderStatusLabel(o.status),
                       style: TextStyle(
                         fontSize: 10,
-                        color: o.status == 'paid' ? c.ready : c.inkMuted,
+                        color: o.refundedAmountCents > 0
+                            ? c.warn
+                            : (o.status == 'paid' ? c.ready : c.inkMuted),
                       ),
                     ),
                   ],

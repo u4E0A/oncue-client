@@ -17,12 +17,14 @@ class QuickCreateTaskSheet extends ConsumerStatefulWidget {
     required this.membersByScope,
     required this.currentUserId,
     this.initialScopeId,
+    this.initialDueLocal,
   });
 
   final List<Scope> scopes;
   final Map<String, List<ScopeMember>> membersByScope;
   final String currentUserId;
   final String? initialScopeId;
+  final DateTime? initialDueLocal;
 
   @override
   ConsumerState<QuickCreateTaskSheet> createState() =>
@@ -52,13 +54,18 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             ? widget.scopes.first.scopeId
             : 'personal/${widget.currentUserId}');
     _assigneeId = widget.currentUserId;
-    _dueLocal = DateTime(
-      _dueLocal.year,
-      _dueLocal.month,
-      _dueLocal.day,
-      _dueLocal.hour,
-      0,
-    );
+    if (widget.initialDueLocal != null) {
+      _timeMode = TimeMode.exact;
+      _dueLocal = widget.initialDueLocal!.toLocal();
+    } else {
+      _dueLocal = DateTime(
+        _dueLocal.year,
+        _dueLocal.month,
+        _dueLocal.day,
+        _dueLocal.hour,
+        0,
+      );
+    }
   }
 
   @override
@@ -323,7 +330,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                   const SizedBox(width: 8),
                   DropdownButton<int>(
                     value: _durationMinutes,
-                    items: const [30, 60, 90, 120, 180]
+                    items: const [15, 30, 45, 60, 90, 120, 180]
                         .map(
                           (m) => DropdownMenuItem(
                             value: m,

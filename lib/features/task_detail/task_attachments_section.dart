@@ -10,6 +10,7 @@ import '../../core/utils/date_utils.dart';
 import '../auth/auth_controller.dart';
 import '../billing/billing_providers.dart';
 import '../billing/quota_limit_dialog.dart';
+import '../workspace/shared_widgets.dart';
 import 'task_detail_providers.dart';
 
 class TaskAttachmentsSection extends ConsumerStatefulWidget {
@@ -44,6 +45,14 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
   }
 
   Future<void> _deleteAttachment(TaskAttachmentItem attachment) async {
+    final confirmed = await showConfirmDialog(
+      context: context,
+      title: '确认删除附件？',
+      message: '删除后「${attachment.filename}」无法恢复。',
+      confirmLabel: '确认删除',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
     final api = ref.read(apiClientProvider);
     if (api == null) return;
     try {
@@ -247,6 +256,22 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                   automaticallyImplyLeading: false,
                   actions: [
                     IconButton(
+                      tooltip: '保存到本地',
+                      onPressed: () async {
+                        final savedUri = await FilePicker.saveFile(
+                          fileName: att.filename,
+                          bytes: downloaded.bytes,
+                          mimeType: att.contentType,
+                        );
+                        if (ctx.mounted && savedUri != null) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            SnackBar(content: Text('已保存「${att.filename}」')),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.download_outlined),
+                    ),
+                    IconButton(
                       onPressed: () => Navigator.of(ctx).pop(),
                       icon: const Icon(Icons.close),
                     ),
@@ -373,12 +398,9 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                 (att) => ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    _isSafePreviewRaster(att)
-                        ? Icons.image_outlined
-                        : Icons.attach_file,
-                    size: 18,
-                  ),
+                  leading: _isSafePreviewRaster(att)
+                      ? _RasterAttachmentThumb(attachment: att)
+                      : const Icon(Icons.attach_file, size: 18),
                   title: Text(
                     att.filename,
                     maxLines: 1,
@@ -390,6 +412,9 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                       TextStyle(fontSize: 11, color: c.inkMuted),
                     ),
                   ),
+                  onTap: _isSafePreviewRaster(att)
+                      ? () => _previewOrDownload(att, previewIfImage: true)
+                      : null,
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -423,6 +448,47 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RasterAttachmentThumb extends ConsumerWidget {
+  const _RasterAttachmentThumb({required this.attachment});
+
+  final TaskAttachmentItem attachment;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.oncueColors;
+    final bytes = ref
+        .watch(taskAttachmentThumbnailProvider(attachment))
+        .asData
+        ?.value;
+    if (bytes != null && bytes.isNotEmpty) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(6),
+        child: Image.memory(
+          bytes,
+          width: 36,
+          height: 36,
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => Container(
+            width: 36,
+            height: 36,
+            color: c.surfaceSubtle,
+            child: Icon(Icons.image_outlined, size: 18, color: c.inkMuted),
+          ),
+        ),
+      );
+    }
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: c.surfaceSubtle,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Icon(Icons.image_outlined, size: 18, color: c.inkMuted),
     );
   }
 }

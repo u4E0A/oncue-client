@@ -19,6 +19,7 @@ class TimelineView extends StatefulWidget {
     required this.onOpenTask,
     required this.onAction,
     required this.onQuickCreate,
+    this.inFlightTaskIds = const <String>{},
   });
 
   final List<TaskCard> tasks;
@@ -32,6 +33,7 @@ class TimelineView extends StatefulWidget {
   final void Function(String taskId) onOpenTask;
   final Future<void> Function(TaskCard task, TaskAction action) onAction;
   final VoidCallback onQuickCreate;
+  final Set<String> inFlightTaskIds;
 
   @override
   State<TimelineView> createState() => _TimelineViewState();
@@ -61,6 +63,7 @@ class _TimelineViewState extends State<TimelineView> {
                 setState(() => _flexExpanded = !_flexExpanded),
             onOpenTask: widget.onOpenTask,
             onAction: widget.onAction,
+            inFlightTaskIds: widget.inFlightTaskIds,
           ),
           const SizedBox(height: 16),
         ],
@@ -147,6 +150,7 @@ class _TimelineViewState extends State<TimelineView> {
                         isReadOnly: widget.isReadOnly,
                         dueSoonMinutes: widget.dueSoonMinutes,
                         now: now,
+                        busy: widget.inFlightTaskIds.contains(t.taskId),
                         onTap: () => widget.onOpenTask(t.taskId),
                         onAction: (action) => widget.onAction(t, action),
                       ),
@@ -229,6 +233,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
     required this.onToggleExpanded,
     required this.onOpenTask,
     required this.onAction,
+    this.inFlightTaskIds = const <String>{},
   });
 
   final List<TaskCard> tasks;
@@ -240,6 +245,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
   final VoidCallback onToggleExpanded;
   final void Function(String taskId) onOpenTask;
   final Future<void> Function(TaskCard task, TaskAction action) onAction;
+  final Set<String> inFlightTaskIds;
 
   @override
   Widget build(BuildContext context) {
@@ -315,6 +321,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
               final sc = scopesById[t.scopeId];
               final accent = parseHexColor(sc?.accentColor, fallback: c.brand);
               final acceptOk = canAcceptTask(t, currentUserId, membersMap);
+              final busy = inFlightTaskIds.contains(t.taskId);
               return InkWell(
                 onTap: () => onOpenTask(t.taskId),
                 child: Padding(
@@ -352,7 +359,8 @@ class _FlexibleBacklogDock extends StatelessWidget {
                       if (!isReadOnly && acceptOk) ...[
                         const SizedBox(width: 8),
                         FilledButton(
-                          onPressed: () => onAction(t, TaskAction.accept),
+                          onPressed:
+                              busy ? null : () => onAction(t, TaskAction.accept),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -365,7 +373,9 @@ class _FlexibleBacklogDock extends StatelessWidget {
                       ] else if (!isReadOnly && t.state == TaskState.ready) ...[
                         const SizedBox(width: 8),
                         OutlinedButton(
-                          onPressed: () => onAction(t, TaskAction.complete),
+                          onPressed: busy
+                              ? null
+                              : () => onAction(t, TaskAction.complete),
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -398,6 +408,7 @@ class _TaskCardTile extends StatelessWidget {
     required this.isReadOnly,
     required this.dueSoonMinutes,
     required this.now,
+    this.busy = false,
     required this.onTap,
     required this.onAction,
   });
@@ -410,6 +421,7 @@ class _TaskCardTile extends StatelessWidget {
   final bool isReadOnly;
   final int dueSoonMinutes;
   final DateTime now;
+  final bool busy;
   final VoidCallback onTap;
   final Future<void> Function(TaskAction action) onAction;
 
@@ -545,8 +557,10 @@ class _TaskCardTile extends StatelessWidget {
                                 tooltip: task.rigidity == Rigidity.hardLock
                                     ? '已锁定时间（点击解锁）'
                                     : '锁定时间',
-                                onPressed: () =>
-                                    onAction(TaskAction.toggleRigidity),
+                                onPressed: busy
+                                    ? null
+                                    : () =>
+                                        onAction(TaskAction.toggleRigidity),
                                 icon: Icon(
                                   task.rigidity == Rigidity.hardLock
                                       ? Icons.lock
@@ -581,7 +595,9 @@ class _TaskCardTile extends StatelessWidget {
                                 task.state == TaskState.pendingConfirm &&
                                 canAccept)
                               FilledButton(
-                                onPressed: () => onAction(TaskAction.accept),
+                                onPressed: busy
+                                    ? null
+                                    : () => onAction(TaskAction.accept),
                                 style: FilledButton.styleFrom(
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 12,
@@ -597,7 +613,9 @@ class _TaskCardTile extends StatelessWidget {
                             else if (!isReadOnly &&
                                 task.state == TaskState.ready)
                               OutlinedButton.icon(
-                                onPressed: () => onAction(TaskAction.complete),
+                                onPressed: busy
+                                    ? null
+                                    : () => onAction(TaskAction.complete),
                                 icon: Icon(
                                   Icons.check,
                                   size: 14,
@@ -618,8 +636,9 @@ class _TaskCardTile extends StatelessWidget {
                             else if (!isReadOnly &&
                                 task.state == TaskState.cancelledNotice)
                               FilledButton(
-                                onPressed: () =>
-                                    onAction(TaskAction.ackCancel),
+                                onPressed: busy
+                                    ? null
+                                    : () => onAction(TaskAction.ackCancel),
                                 style: FilledButton.styleFrom(
                                   backgroundColor: c.danger,
                                   padding: const EdgeInsets.symmetric(

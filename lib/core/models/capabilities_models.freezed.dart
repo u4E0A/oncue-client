@@ -1147,7 +1147,7 @@ as String,
 /// @nodoc
 mixin _$InstanceLimits {
 
-@JsonKey(name: 'max_ingest_chars') int get maxIngestChars;@JsonKey(name: 'max_plan_chars') int get maxPlanChars;@JsonKey(name: 'max_ingest_chunks') int get maxIngestChunks;@JsonKey(name: 'max_parser_upload_bytes') int get maxParserUploadBytes;@JsonKey(name: 'max_json_body_bytes') int get maxJsonBodyBytes;@JsonKey(name: 'batch_threshold_chars') int get batchThresholdChars;@JsonKey(name: 'max_task_title_chars') int get maxTaskTitleChars;@JsonKey(name: 'max_checklist_items') int get maxChecklistItems;@JsonKey(name: 'max_checklist_item_chars') int get maxChecklistItemChars;@JsonKey(name: 'max_missing_slots') int get maxMissingSlots;@JsonKey(name: 'max_extensions_bytes') int get maxExtensionsBytes;
+@JsonKey(name: 'max_ingest_chars') int get maxIngestChars;@JsonKey(name: 'max_plan_chars') int get maxPlanChars;@JsonKey(name: 'ingest_chunk_size') int get ingestChunkSize;@JsonKey(name: 'max_ingest_chunks') int get maxIngestChunks;@JsonKey(name: 'max_parser_upload_bytes') int get maxParserUploadBytes;@JsonKey(name: 'max_json_body_bytes') int get maxJsonBodyBytes;@JsonKey(name: 'batch_threshold_chars') int get batchThresholdChars;@JsonKey(name: 'max_task_title_chars') int get maxTaskTitleChars;@JsonKey(name: 'max_checklist_items') int get maxChecklistItems;@JsonKey(name: 'max_checklist_item_chars') int get maxChecklistItemChars;@JsonKey(name: 'max_missing_slots') int get maxMissingSlots;@JsonKey(name: 'max_extensions_bytes') int get maxExtensionsBytes;
 /// Create a copy of InstanceLimits
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1161,20 +1161,20 @@ $InstanceLimitsCopyWith<InstanceLimits> get copyWith => _$InstanceLimitsCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as InstanceLimits;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is InstanceLimits&&(identical(other.maxIngestChars, _this.maxIngestChars) || other.maxIngestChars == _this.maxIngestChars)&&(identical(other.maxPlanChars, _this.maxPlanChars) || other.maxPlanChars == _this.maxPlanChars)&&(identical(other.maxIngestChunks, _this.maxIngestChunks) || other.maxIngestChunks == _this.maxIngestChunks)&&(identical(other.maxParserUploadBytes, _this.maxParserUploadBytes) || other.maxParserUploadBytes == _this.maxParserUploadBytes)&&(identical(other.maxJsonBodyBytes, _this.maxJsonBodyBytes) || other.maxJsonBodyBytes == _this.maxJsonBodyBytes)&&(identical(other.batchThresholdChars, _this.batchThresholdChars) || other.batchThresholdChars == _this.batchThresholdChars)&&(identical(other.maxTaskTitleChars, _this.maxTaskTitleChars) || other.maxTaskTitleChars == _this.maxTaskTitleChars)&&(identical(other.maxChecklistItems, _this.maxChecklistItems) || other.maxChecklistItems == _this.maxChecklistItems)&&(identical(other.maxChecklistItemChars, _this.maxChecklistItemChars) || other.maxChecklistItemChars == _this.maxChecklistItemChars)&&(identical(other.maxMissingSlots, _this.maxMissingSlots) || other.maxMissingSlots == _this.maxMissingSlots)&&(identical(other.maxExtensionsBytes, _this.maxExtensionsBytes) || other.maxExtensionsBytes == _this.maxExtensionsBytes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is InstanceLimits&&(identical(other.maxIngestChars, _this.maxIngestChars) || other.maxIngestChars == _this.maxIngestChars)&&(identical(other.maxPlanChars, _this.maxPlanChars) || other.maxPlanChars == _this.maxPlanChars)&&(identical(other.ingestChunkSize, _this.ingestChunkSize) || other.ingestChunkSize == _this.ingestChunkSize)&&(identical(other.maxIngestChunks, _this.maxIngestChunks) || other.maxIngestChunks == _this.maxIngestChunks)&&(identical(other.maxParserUploadBytes, _this.maxParserUploadBytes) || other.maxParserUploadBytes == _this.maxParserUploadBytes)&&(identical(other.maxJsonBodyBytes, _this.maxJsonBodyBytes) || other.maxJsonBodyBytes == _this.maxJsonBodyBytes)&&(identical(other.batchThresholdChars, _this.batchThresholdChars) || other.batchThresholdChars == _this.batchThresholdChars)&&(identical(other.maxTaskTitleChars, _this.maxTaskTitleChars) || other.maxTaskTitleChars == _this.maxTaskTitleChars)&&(identical(other.maxChecklistItems, _this.maxChecklistItems) || other.maxChecklistItems == _this.maxChecklistItems)&&(identical(other.maxChecklistItemChars, _this.maxChecklistItemChars) || other.maxChecklistItemChars == _this.maxChecklistItemChars)&&(identical(other.maxMissingSlots, _this.maxMissingSlots) || other.maxMissingSlots == _this.maxMissingSlots)&&(identical(other.maxExtensionsBytes, _this.maxExtensionsBytes) || other.maxExtensionsBytes == _this.maxExtensionsBytes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as InstanceLimits;
-  return Object.hash(runtimeType,_this.maxIngestChars,_this.maxPlanChars,_this.maxIngestChunks,_this.maxParserUploadBytes,_this.maxJsonBodyBytes,_this.batchThresholdChars,_this.maxTaskTitleChars,_this.maxChecklistItems,_this.maxChecklistItemChars,_this.maxMissingSlots,_this.maxExtensionsBytes);
+  return Object.hash(runtimeType,_this.maxIngestChars,_this.maxPlanChars,_this.ingestChunkSize,_this.maxIngestChunks,_this.maxParserUploadBytes,_this.maxJsonBodyBytes,_this.batchThresholdChars,_this.maxTaskTitleChars,_this.maxChecklistItems,_this.maxChecklistItemChars,_this.maxMissingSlots,_this.maxExtensionsBytes);
 }
 
 @override
 String toString() {
   final _this = this as InstanceLimits;
-  return 'InstanceLimits(maxIngestChars: ${_this.maxIngestChars}, maxPlanChars: ${_this.maxPlanChars}, maxIngestChunks: ${_this.maxIngestChunks}, maxParserUploadBytes: ${_this.maxParserUploadBytes}, maxJsonBodyBytes: ${_this.maxJsonBodyBytes}, batchThresholdChars: ${_this.batchThresholdChars}, maxTaskTitleChars: ${_this.maxTaskTitleChars}, maxChecklistItems: ${_this.maxChecklistItems}, maxChecklistItemChars: ${_this.maxChecklistItemChars}, maxMissingSlots: ${_this.maxMissingSlots}, maxExtensionsBytes: ${_this.maxExtensionsBytes})';
+  return 'InstanceLimits(maxIngestChars: ${_this.maxIngestChars}, maxPlanChars: ${_this.maxPlanChars}, ingestChunkSize: ${_this.ingestChunkSize}, maxIngestChunks: ${_this.maxIngestChunks}, maxParserUploadBytes: ${_this.maxParserUploadBytes}, maxJsonBodyBytes: ${_this.maxJsonBodyBytes}, batchThresholdChars: ${_this.batchThresholdChars}, maxTaskTitleChars: ${_this.maxTaskTitleChars}, maxChecklistItems: ${_this.maxChecklistItems}, maxChecklistItemChars: ${_this.maxChecklistItemChars}, maxMissingSlots: ${_this.maxMissingSlots}, maxExtensionsBytes: ${_this.maxExtensionsBytes})';
 }
 
 
@@ -1185,7 +1185,7 @@ abstract mixin class $InstanceLimitsCopyWith<$Res>  {
   factory $InstanceLimitsCopyWith(InstanceLimits value, $Res Function(InstanceLimits) _then) = _$InstanceLimitsCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'max_ingest_chars') int maxIngestChars,@JsonKey(name: 'max_plan_chars') int maxPlanChars,@JsonKey(name: 'max_ingest_chunks') int maxIngestChunks,@JsonKey(name: 'max_parser_upload_bytes') int maxParserUploadBytes,@JsonKey(name: 'max_json_body_bytes') int maxJsonBodyBytes,@JsonKey(name: 'batch_threshold_chars') int batchThresholdChars,@JsonKey(name: 'max_task_title_chars') int maxTaskTitleChars,@JsonKey(name: 'max_checklist_items') int maxChecklistItems,@JsonKey(name: 'max_checklist_item_chars') int maxChecklistItemChars,@JsonKey(name: 'max_missing_slots') int maxMissingSlots,@JsonKey(name: 'max_extensions_bytes') int maxExtensionsBytes
+@JsonKey(name: 'max_ingest_chars') int maxIngestChars,@JsonKey(name: 'max_plan_chars') int maxPlanChars,@JsonKey(name: 'ingest_chunk_size') int ingestChunkSize,@JsonKey(name: 'max_ingest_chunks') int maxIngestChunks,@JsonKey(name: 'max_parser_upload_bytes') int maxParserUploadBytes,@JsonKey(name: 'max_json_body_bytes') int maxJsonBodyBytes,@JsonKey(name: 'batch_threshold_chars') int batchThresholdChars,@JsonKey(name: 'max_task_title_chars') int maxTaskTitleChars,@JsonKey(name: 'max_checklist_items') int maxChecklistItems,@JsonKey(name: 'max_checklist_item_chars') int maxChecklistItemChars,@JsonKey(name: 'max_missing_slots') int maxMissingSlots,@JsonKey(name: 'max_extensions_bytes') int maxExtensionsBytes
 });
 
 
@@ -1202,10 +1202,11 @@ class _$InstanceLimitsCopyWithImpl<$Res>
 
 /// Create a copy of InstanceLimits
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? maxIngestChars = null,Object? maxPlanChars = null,Object? maxIngestChunks = null,Object? maxParserUploadBytes = null,Object? maxJsonBodyBytes = null,Object? batchThresholdChars = null,Object? maxTaskTitleChars = null,Object? maxChecklistItems = null,Object? maxChecklistItemChars = null,Object? maxMissingSlots = null,Object? maxExtensionsBytes = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? maxIngestChars = null,Object? maxPlanChars = null,Object? ingestChunkSize = null,Object? maxIngestChunks = null,Object? maxParserUploadBytes = null,Object? maxJsonBodyBytes = null,Object? batchThresholdChars = null,Object? maxTaskTitleChars = null,Object? maxChecklistItems = null,Object? maxChecklistItemChars = null,Object? maxMissingSlots = null,Object? maxExtensionsBytes = null,}) {
   return _then(InstanceLimits(
 maxIngestChars: null == maxIngestChars ? _self.maxIngestChars : maxIngestChars // ignore: cast_nullable_to_non_nullable
 as int,maxPlanChars: null == maxPlanChars ? _self.maxPlanChars : maxPlanChars // ignore: cast_nullable_to_non_nullable
+as int,ingestChunkSize: null == ingestChunkSize ? _self.ingestChunkSize : ingestChunkSize // ignore: cast_nullable_to_non_nullable
 as int,maxIngestChunks: null == maxIngestChunks ? _self.maxIngestChunks : maxIngestChunks // ignore: cast_nullable_to_non_nullable
 as int,maxParserUploadBytes: null == maxParserUploadBytes ? _self.maxParserUploadBytes : maxParserUploadBytes // ignore: cast_nullable_to_non_nullable
 as int,maxJsonBodyBytes: null == maxJsonBodyBytes ? _self.maxJsonBodyBytes : maxJsonBodyBytes // ignore: cast_nullable_to_non_nullable
@@ -1300,10 +1301,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'max_ingest_chars')  int maxIngestChars, @JsonKey(name: 'max_plan_chars')  int maxPlanChars, @JsonKey(name: 'max_ingest_chunks')  int maxIngestChunks, @JsonKey(name: 'max_parser_upload_bytes')  int maxParserUploadBytes, @JsonKey(name: 'max_json_body_bytes')  int maxJsonBodyBytes, @JsonKey(name: 'batch_threshold_chars')  int batchThresholdChars, @JsonKey(name: 'max_task_title_chars')  int maxTaskTitleChars, @JsonKey(name: 'max_checklist_items')  int maxChecklistItems, @JsonKey(name: 'max_checklist_item_chars')  int maxChecklistItemChars, @JsonKey(name: 'max_missing_slots')  int maxMissingSlots, @JsonKey(name: 'max_extensions_bytes')  int maxExtensionsBytes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'max_ingest_chars')  int maxIngestChars, @JsonKey(name: 'max_plan_chars')  int maxPlanChars, @JsonKey(name: 'ingest_chunk_size')  int ingestChunkSize, @JsonKey(name: 'max_ingest_chunks')  int maxIngestChunks, @JsonKey(name: 'max_parser_upload_bytes')  int maxParserUploadBytes, @JsonKey(name: 'max_json_body_bytes')  int maxJsonBodyBytes, @JsonKey(name: 'batch_threshold_chars')  int batchThresholdChars, @JsonKey(name: 'max_task_title_chars')  int maxTaskTitleChars, @JsonKey(name: 'max_checklist_items')  int maxChecklistItems, @JsonKey(name: 'max_checklist_item_chars')  int maxChecklistItemChars, @JsonKey(name: 'max_missing_slots')  int maxMissingSlots, @JsonKey(name: 'max_extensions_bytes')  int maxExtensionsBytes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _InstanceLimits() when $default != null:
-return $default(_that.maxIngestChars,_that.maxPlanChars,_that.maxIngestChunks,_that.maxParserUploadBytes,_that.maxJsonBodyBytes,_that.batchThresholdChars,_that.maxTaskTitleChars,_that.maxChecklistItems,_that.maxChecklistItemChars,_that.maxMissingSlots,_that.maxExtensionsBytes);case _:
+return $default(_that.maxIngestChars,_that.maxPlanChars,_that.ingestChunkSize,_that.maxIngestChunks,_that.maxParserUploadBytes,_that.maxJsonBodyBytes,_that.batchThresholdChars,_that.maxTaskTitleChars,_that.maxChecklistItems,_that.maxChecklistItemChars,_that.maxMissingSlots,_that.maxExtensionsBytes);case _:
   return orElse();
 
 }
@@ -1321,10 +1322,10 @@ return $default(_that.maxIngestChars,_that.maxPlanChars,_that.maxIngestChunks,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'max_ingest_chars')  int maxIngestChars, @JsonKey(name: 'max_plan_chars')  int maxPlanChars, @JsonKey(name: 'max_ingest_chunks')  int maxIngestChunks, @JsonKey(name: 'max_parser_upload_bytes')  int maxParserUploadBytes, @JsonKey(name: 'max_json_body_bytes')  int maxJsonBodyBytes, @JsonKey(name: 'batch_threshold_chars')  int batchThresholdChars, @JsonKey(name: 'max_task_title_chars')  int maxTaskTitleChars, @JsonKey(name: 'max_checklist_items')  int maxChecklistItems, @JsonKey(name: 'max_checklist_item_chars')  int maxChecklistItemChars, @JsonKey(name: 'max_missing_slots')  int maxMissingSlots, @JsonKey(name: 'max_extensions_bytes')  int maxExtensionsBytes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'max_ingest_chars')  int maxIngestChars, @JsonKey(name: 'max_plan_chars')  int maxPlanChars, @JsonKey(name: 'ingest_chunk_size')  int ingestChunkSize, @JsonKey(name: 'max_ingest_chunks')  int maxIngestChunks, @JsonKey(name: 'max_parser_upload_bytes')  int maxParserUploadBytes, @JsonKey(name: 'max_json_body_bytes')  int maxJsonBodyBytes, @JsonKey(name: 'batch_threshold_chars')  int batchThresholdChars, @JsonKey(name: 'max_task_title_chars')  int maxTaskTitleChars, @JsonKey(name: 'max_checklist_items')  int maxChecklistItems, @JsonKey(name: 'max_checklist_item_chars')  int maxChecklistItemChars, @JsonKey(name: 'max_missing_slots')  int maxMissingSlots, @JsonKey(name: 'max_extensions_bytes')  int maxExtensionsBytes)  $default,) {final _that = this;
 switch (_that) {
 case _InstanceLimits():
-return $default(_that.maxIngestChars,_that.maxPlanChars,_that.maxIngestChunks,_that.maxParserUploadBytes,_that.maxJsonBodyBytes,_that.batchThresholdChars,_that.maxTaskTitleChars,_that.maxChecklistItems,_that.maxChecklistItemChars,_that.maxMissingSlots,_that.maxExtensionsBytes);case _:
+return $default(_that.maxIngestChars,_that.maxPlanChars,_that.ingestChunkSize,_that.maxIngestChunks,_that.maxParserUploadBytes,_that.maxJsonBodyBytes,_that.batchThresholdChars,_that.maxTaskTitleChars,_that.maxChecklistItems,_that.maxChecklistItemChars,_that.maxMissingSlots,_that.maxExtensionsBytes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1341,10 +1342,10 @@ return $default(_that.maxIngestChars,_that.maxPlanChars,_that.maxIngestChunks,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'max_ingest_chars')  int maxIngestChars, @JsonKey(name: 'max_plan_chars')  int maxPlanChars, @JsonKey(name: 'max_ingest_chunks')  int maxIngestChunks, @JsonKey(name: 'max_parser_upload_bytes')  int maxParserUploadBytes, @JsonKey(name: 'max_json_body_bytes')  int maxJsonBodyBytes, @JsonKey(name: 'batch_threshold_chars')  int batchThresholdChars, @JsonKey(name: 'max_task_title_chars')  int maxTaskTitleChars, @JsonKey(name: 'max_checklist_items')  int maxChecklistItems, @JsonKey(name: 'max_checklist_item_chars')  int maxChecklistItemChars, @JsonKey(name: 'max_missing_slots')  int maxMissingSlots, @JsonKey(name: 'max_extensions_bytes')  int maxExtensionsBytes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'max_ingest_chars')  int maxIngestChars, @JsonKey(name: 'max_plan_chars')  int maxPlanChars, @JsonKey(name: 'ingest_chunk_size')  int ingestChunkSize, @JsonKey(name: 'max_ingest_chunks')  int maxIngestChunks, @JsonKey(name: 'max_parser_upload_bytes')  int maxParserUploadBytes, @JsonKey(name: 'max_json_body_bytes')  int maxJsonBodyBytes, @JsonKey(name: 'batch_threshold_chars')  int batchThresholdChars, @JsonKey(name: 'max_task_title_chars')  int maxTaskTitleChars, @JsonKey(name: 'max_checklist_items')  int maxChecklistItems, @JsonKey(name: 'max_checklist_item_chars')  int maxChecklistItemChars, @JsonKey(name: 'max_missing_slots')  int maxMissingSlots, @JsonKey(name: 'max_extensions_bytes')  int maxExtensionsBytes)?  $default,) {final _that = this;
 switch (_that) {
 case _InstanceLimits() when $default != null:
-return $default(_that.maxIngestChars,_that.maxPlanChars,_that.maxIngestChunks,_that.maxParserUploadBytes,_that.maxJsonBodyBytes,_that.batchThresholdChars,_that.maxTaskTitleChars,_that.maxChecklistItems,_that.maxChecklistItemChars,_that.maxMissingSlots,_that.maxExtensionsBytes);case _:
+return $default(_that.maxIngestChars,_that.maxPlanChars,_that.ingestChunkSize,_that.maxIngestChunks,_that.maxParserUploadBytes,_that.maxJsonBodyBytes,_that.batchThresholdChars,_that.maxTaskTitleChars,_that.maxChecklistItems,_that.maxChecklistItemChars,_that.maxMissingSlots,_that.maxExtensionsBytes);case _:
   return null;
 
 }
@@ -1356,11 +1357,12 @@ return $default(_that.maxIngestChars,_that.maxPlanChars,_that.maxIngestChunks,_t
 @JsonSerializable()
 
 class _InstanceLimits implements InstanceLimits {
-  const _InstanceLimits({@JsonKey(name: 'max_ingest_chars') this.maxIngestChars = 30000, @JsonKey(name: 'max_plan_chars') this.maxPlanChars = 4000, @JsonKey(name: 'max_ingest_chunks') this.maxIngestChunks = 10, @JsonKey(name: 'max_parser_upload_bytes') this.maxParserUploadBytes = 2097152, @JsonKey(name: 'max_json_body_bytes') this.maxJsonBodyBytes = 1048576, @JsonKey(name: 'batch_threshold_chars') this.batchThresholdChars = 2000, @JsonKey(name: 'max_task_title_chars') this.maxTaskTitleChars = 15, @JsonKey(name: 'max_checklist_items') this.maxChecklistItems = 3, @JsonKey(name: 'max_checklist_item_chars') this.maxChecklistItemChars = 25, @JsonKey(name: 'max_missing_slots') this.maxMissingSlots = 2, @JsonKey(name: 'max_extensions_bytes') this.maxExtensionsBytes = 16384});
+  const _InstanceLimits({@JsonKey(name: 'max_ingest_chars') this.maxIngestChars = 30000, @JsonKey(name: 'max_plan_chars') this.maxPlanChars = 4000, @JsonKey(name: 'ingest_chunk_size') this.ingestChunkSize = 1600, @JsonKey(name: 'max_ingest_chunks') this.maxIngestChunks = 10, @JsonKey(name: 'max_parser_upload_bytes') this.maxParserUploadBytes = 2097152, @JsonKey(name: 'max_json_body_bytes') this.maxJsonBodyBytes = 1048576, @JsonKey(name: 'batch_threshold_chars') this.batchThresholdChars = 2000, @JsonKey(name: 'max_task_title_chars') this.maxTaskTitleChars = 15, @JsonKey(name: 'max_checklist_items') this.maxChecklistItems = 3, @JsonKey(name: 'max_checklist_item_chars') this.maxChecklistItemChars = 25, @JsonKey(name: 'max_missing_slots') this.maxMissingSlots = 2, @JsonKey(name: 'max_extensions_bytes') this.maxExtensionsBytes = 16384});
   factory _InstanceLimits.fromJson(Map<String, dynamic> json) => _$InstanceLimitsFromJson(json);
 
 @override@JsonKey(name: 'max_ingest_chars') final  int maxIngestChars;
 @override@JsonKey(name: 'max_plan_chars') final  int maxPlanChars;
+@override@JsonKey(name: 'ingest_chunk_size') final  int ingestChunkSize;
 @override@JsonKey(name: 'max_ingest_chunks') final  int maxIngestChunks;
 @override@JsonKey(name: 'max_parser_upload_bytes') final  int maxParserUploadBytes;
 @override@JsonKey(name: 'max_json_body_bytes') final  int maxJsonBodyBytes;
@@ -1384,18 +1386,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InstanceLimits&&(identical(other.maxIngestChars, maxIngestChars) || other.maxIngestChars == maxIngestChars)&&(identical(other.maxPlanChars, maxPlanChars) || other.maxPlanChars == maxPlanChars)&&(identical(other.maxIngestChunks, maxIngestChunks) || other.maxIngestChunks == maxIngestChunks)&&(identical(other.maxParserUploadBytes, maxParserUploadBytes) || other.maxParserUploadBytes == maxParserUploadBytes)&&(identical(other.maxJsonBodyBytes, maxJsonBodyBytes) || other.maxJsonBodyBytes == maxJsonBodyBytes)&&(identical(other.batchThresholdChars, batchThresholdChars) || other.batchThresholdChars == batchThresholdChars)&&(identical(other.maxTaskTitleChars, maxTaskTitleChars) || other.maxTaskTitleChars == maxTaskTitleChars)&&(identical(other.maxChecklistItems, maxChecklistItems) || other.maxChecklistItems == maxChecklistItems)&&(identical(other.maxChecklistItemChars, maxChecklistItemChars) || other.maxChecklistItemChars == maxChecklistItemChars)&&(identical(other.maxMissingSlots, maxMissingSlots) || other.maxMissingSlots == maxMissingSlots)&&(identical(other.maxExtensionsBytes, maxExtensionsBytes) || other.maxExtensionsBytes == maxExtensionsBytes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _InstanceLimits&&(identical(other.maxIngestChars, maxIngestChars) || other.maxIngestChars == maxIngestChars)&&(identical(other.maxPlanChars, maxPlanChars) || other.maxPlanChars == maxPlanChars)&&(identical(other.ingestChunkSize, ingestChunkSize) || other.ingestChunkSize == ingestChunkSize)&&(identical(other.maxIngestChunks, maxIngestChunks) || other.maxIngestChunks == maxIngestChunks)&&(identical(other.maxParserUploadBytes, maxParserUploadBytes) || other.maxParserUploadBytes == maxParserUploadBytes)&&(identical(other.maxJsonBodyBytes, maxJsonBodyBytes) || other.maxJsonBodyBytes == maxJsonBodyBytes)&&(identical(other.batchThresholdChars, batchThresholdChars) || other.batchThresholdChars == batchThresholdChars)&&(identical(other.maxTaskTitleChars, maxTaskTitleChars) || other.maxTaskTitleChars == maxTaskTitleChars)&&(identical(other.maxChecklistItems, maxChecklistItems) || other.maxChecklistItems == maxChecklistItems)&&(identical(other.maxChecklistItemChars, maxChecklistItemChars) || other.maxChecklistItemChars == maxChecklistItemChars)&&(identical(other.maxMissingSlots, maxMissingSlots) || other.maxMissingSlots == maxMissingSlots)&&(identical(other.maxExtensionsBytes, maxExtensionsBytes) || other.maxExtensionsBytes == maxExtensionsBytes));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,maxIngestChars,maxPlanChars,maxIngestChunks,maxParserUploadBytes,maxJsonBodyBytes,batchThresholdChars,maxTaskTitleChars,maxChecklistItems,maxChecklistItemChars,maxMissingSlots,maxExtensionsBytes);
+    return Object.hash(runtimeType,maxIngestChars,maxPlanChars,ingestChunkSize,maxIngestChunks,maxParserUploadBytes,maxJsonBodyBytes,batchThresholdChars,maxTaskTitleChars,maxChecklistItems,maxChecklistItemChars,maxMissingSlots,maxExtensionsBytes);
 }
 
 @override
 String toString() {
-    return 'InstanceLimits(maxIngestChars: $maxIngestChars, maxPlanChars: $maxPlanChars, maxIngestChunks: $maxIngestChunks, maxParserUploadBytes: $maxParserUploadBytes, maxJsonBodyBytes: $maxJsonBodyBytes, batchThresholdChars: $batchThresholdChars, maxTaskTitleChars: $maxTaskTitleChars, maxChecklistItems: $maxChecklistItems, maxChecklistItemChars: $maxChecklistItemChars, maxMissingSlots: $maxMissingSlots, maxExtensionsBytes: $maxExtensionsBytes)';
+    return 'InstanceLimits(maxIngestChars: $maxIngestChars, maxPlanChars: $maxPlanChars, ingestChunkSize: $ingestChunkSize, maxIngestChunks: $maxIngestChunks, maxParserUploadBytes: $maxParserUploadBytes, maxJsonBodyBytes: $maxJsonBodyBytes, batchThresholdChars: $batchThresholdChars, maxTaskTitleChars: $maxTaskTitleChars, maxChecklistItems: $maxChecklistItems, maxChecklistItemChars: $maxChecklistItemChars, maxMissingSlots: $maxMissingSlots, maxExtensionsBytes: $maxExtensionsBytes)';
 }
 
 
@@ -1406,7 +1408,7 @@ abstract mixin class _$InstanceLimitsCopyWith<$Res> implements $InstanceLimitsCo
   factory _$InstanceLimitsCopyWith(_InstanceLimits value, $Res Function(_InstanceLimits) _then) = __$InstanceLimitsCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'max_ingest_chars') int maxIngestChars,@JsonKey(name: 'max_plan_chars') int maxPlanChars,@JsonKey(name: 'max_ingest_chunks') int maxIngestChunks,@JsonKey(name: 'max_parser_upload_bytes') int maxParserUploadBytes,@JsonKey(name: 'max_json_body_bytes') int maxJsonBodyBytes,@JsonKey(name: 'batch_threshold_chars') int batchThresholdChars,@JsonKey(name: 'max_task_title_chars') int maxTaskTitleChars,@JsonKey(name: 'max_checklist_items') int maxChecklistItems,@JsonKey(name: 'max_checklist_item_chars') int maxChecklistItemChars,@JsonKey(name: 'max_missing_slots') int maxMissingSlots,@JsonKey(name: 'max_extensions_bytes') int maxExtensionsBytes
+@JsonKey(name: 'max_ingest_chars') int maxIngestChars,@JsonKey(name: 'max_plan_chars') int maxPlanChars,@JsonKey(name: 'ingest_chunk_size') int ingestChunkSize,@JsonKey(name: 'max_ingest_chunks') int maxIngestChunks,@JsonKey(name: 'max_parser_upload_bytes') int maxParserUploadBytes,@JsonKey(name: 'max_json_body_bytes') int maxJsonBodyBytes,@JsonKey(name: 'batch_threshold_chars') int batchThresholdChars,@JsonKey(name: 'max_task_title_chars') int maxTaskTitleChars,@JsonKey(name: 'max_checklist_items') int maxChecklistItems,@JsonKey(name: 'max_checklist_item_chars') int maxChecklistItemChars,@JsonKey(name: 'max_missing_slots') int maxMissingSlots,@JsonKey(name: 'max_extensions_bytes') int maxExtensionsBytes
 });
 
 
@@ -1423,10 +1425,11 @@ class __$InstanceLimitsCopyWithImpl<$Res>
 
 /// Create a copy of InstanceLimits
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? maxIngestChars = null,Object? maxPlanChars = null,Object? maxIngestChunks = null,Object? maxParserUploadBytes = null,Object? maxJsonBodyBytes = null,Object? batchThresholdChars = null,Object? maxTaskTitleChars = null,Object? maxChecklistItems = null,Object? maxChecklistItemChars = null,Object? maxMissingSlots = null,Object? maxExtensionsBytes = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? maxIngestChars = null,Object? maxPlanChars = null,Object? ingestChunkSize = null,Object? maxIngestChunks = null,Object? maxParserUploadBytes = null,Object? maxJsonBodyBytes = null,Object? batchThresholdChars = null,Object? maxTaskTitleChars = null,Object? maxChecklistItems = null,Object? maxChecklistItemChars = null,Object? maxMissingSlots = null,Object? maxExtensionsBytes = null,}) {
   return _then(_InstanceLimits(
 maxIngestChars: null == maxIngestChars ? _self.maxIngestChars : maxIngestChars // ignore: cast_nullable_to_non_nullable
 as int,maxPlanChars: null == maxPlanChars ? _self.maxPlanChars : maxPlanChars // ignore: cast_nullable_to_non_nullable
+as int,ingestChunkSize: null == ingestChunkSize ? _self.ingestChunkSize : ingestChunkSize // ignore: cast_nullable_to_non_nullable
 as int,maxIngestChunks: null == maxIngestChunks ? _self.maxIngestChunks : maxIngestChunks // ignore: cast_nullable_to_non_nullable
 as int,maxParserUploadBytes: null == maxParserUploadBytes ? _self.maxParserUploadBytes : maxParserUploadBytes // ignore: cast_nullable_to_non_nullable
 as int,maxJsonBodyBytes: null == maxJsonBodyBytes ? _self.maxJsonBodyBytes : maxJsonBodyBytes // ignore: cast_nullable_to_non_nullable

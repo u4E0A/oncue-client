@@ -8,6 +8,7 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../auth/auth_controller.dart';
 import '../billing/quota_limit_dialog.dart';
+import '../workspace/shared_widgets.dart';
 
 final sessionsProvider = FutureProvider<List<AuthSessionInfo>>((ref) async {
   final auth = ref.watch(authControllerProvider);
@@ -45,6 +46,14 @@ class SessionSettingsCard extends ConsumerWidget {
                   onPressed: auth.isOfflineSession
                       ? null
                       : () async {
+                          final ok = await showConfirmDialog(
+                            context: context,
+                            title: '踢出其他设备',
+                            message: '确定要注销除当前设备外的所有其他登录会话吗？其他设备需要重新登录。',
+                            confirmLabel: '确认踢出',
+                            destructive: true,
+                          );
+                          if (!ok || !context.mounted) return;
                           final api = ref.read(apiClientProvider);
                           if (api == null) return;
                           try {
@@ -95,9 +104,11 @@ class SessionSettingsCard extends ConsumerWidget {
                       title: Row(
                         children: [
                           Text(
-                            s.sessionId,
-                            style: OnCueTextStyles.monoNum(
-                              TextStyle(fontSize: 11, color: c.ink),
+                            s.isCurrent ? '当前设备会话' : '其他已登录设备',
+                            style: TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: c.ink,
                             ),
                           ),
                           if (s.isCurrent) ...[
@@ -123,14 +134,33 @@ class SessionSettingsCard extends ConsumerWidget {
                           ],
                         ],
                       ),
-                      subtitle: Text(
-                        '登录于 ${formatShortDateTime(s.createdAt)} · 过期 ${formatShortDateTime(s.expiresAt)}',
-                        style: TextStyle(fontSize: 11, color: c.inkMuted),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '登录于 ${formatShortDateTime(s.createdAt)} · 过期 ${formatShortDateTime(s.expiresAt)}',
+                            style: TextStyle(fontSize: 11, color: c.inkMuted),
+                          ),
+                          Text(
+                            '会话标识：${s.sessionId}',
+                            style: OnCueTextStyles.monoNum(
+                              TextStyle(fontSize: 10, color: c.inkFaint),
+                            ),
+                          ),
+                        ],
                       ),
                       trailing: s.isCurrent
                           ? null
                           : TextButton(
                               onPressed: () async {
+                                final ok = await showConfirmDialog(
+                                  context: context,
+                                  title: '注销该设备会话',
+                                  message: '确定要强制下线该设备的登录会话吗？',
+                                  confirmLabel: '确认注销',
+                                  destructive: true,
+                                );
+                                if (!ok || !context.mounted) return;
                                 final api = ref.read(apiClientProvider);
                                 if (api == null) return;
                                 try {

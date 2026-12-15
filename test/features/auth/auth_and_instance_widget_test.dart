@@ -510,4 +510,212 @@ void main() {
       expect(find.text('INSTANCES_ROUTE'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'AuthScreen supports forgot-password and reset-password flows cleanly',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final calls = <({String path, Object? data})>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _AuthTestHttpAdapter((opts) async {
+        calls.add((path: opts.path, data: opts.data));
+        if (opts.path == '/api/v1/auth/forgot-password') {
+          return ResponseBody.fromString(
+            jsonEncode(<String, dynamic>{
+              'sent': true,
+              'message': '若账号存在，已发送密码重置邮件。',
+            }),
+            200,
+            headers: const <String, List<String>>{
+              Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+            },
+          );
+        }
+        if (opts.path == '/api/v1/auth/reset-password') {
+          return ResponseBody.fromString(
+            jsonEncode(<String, dynamic>{
+              'reset': true,
+              'username': 'alice',
+            }),
+            200,
+            headers: const <String, List<String>>{
+              Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+            },
+          );
+        }
+        return ResponseBody.fromString('{}', 404);
+      });
+      final httpClient = OnCueHttpClient(
+        baseUrl: 'https://oncue.example.com',
+        tokenProvider: () async => null,
+        dioOverride: dio,
+      );
+      final api = OnCueApiClient(httpClient);
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+          httpClientProvider.overrideWithValue(httpClient),
+          apiClientProvider.overrideWithValue(api),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(
+            baseUrl: 'https://oncue.example.com',
+            name: 'OnCue',
+          );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const AuthScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final forgotLink = find.byKey(const ValueKey('auth-forgot-password-btn'));
+      await tester.ensureVisible(forgotLink);
+      await tester.tap(forgotLink);
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const ValueKey('forgot-ident-input')),
+        'alice@example.com',
+      );
+      final forgotBtn = find.byKey(const ValueKey('forgot-submit-btn'));
+      await tester.ensureVisible(forgotBtn);
+      await tester.tap(forgotBtn);
+      await tester.pumpAndSettle();
+
+      expect(
+        calls.any((c) => c.path == '/api/v1/auth/forgot-password'),
+        isTrue,
+      );
+      expect(find.textContaining('已发送密码重置邮件'), findsOneWidget);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const AuthScreen(initialResetToken: 'tok_reset_1'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final tokenField = tester.widget<TextField>(
+        find.byKey(const ValueKey('reset-token-input')),
+      );
+      expect(tokenField.controller?.text, 'tok_reset_1');
+
+      await tester.enterText(
+        find.byKey(const ValueKey('reset-password-input')),
+        'NewPass#2026',
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('reset-confirm-input')),
+        'NewPass#2026',
+      );
+      final resetBtn = find.byKey(const ValueKey('reset-submit-btn'));
+      await tester.ensureVisible(resetBtn);
+      await tester.tap(resetBtn);
+      await tester.pumpAndSettle();
+
+      final resetCall = calls.firstWhere(
+        (c) => c.path == '/api/v1/auth/reset-password',
+      );
+      expect((resetCall.data as Map<String, dynamic>)['token'], 'tok_reset_1');
+      expect(
+        (resetCall.data as Map<String, dynamic>)['new_password'],
+        'NewPass#2026',
+      );
+      expect(find.textContaining('密码已重置'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'InstanceSetupScreen requires confirmation before removing a saved server instance',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(
+            baseUrl: 'https://team.oncue.example',
+            name: 'Team Server',
+          );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const InstanceSetupScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final deleteBtn = find.byTooltip('移除服务器');
+      await tester.ensureVisible(deleteBtn);
+      await tester.tap(deleteBtn);
+      await tester.pumpAndSettle();
+      expect(find.text('确认移除服务器？'), findsOneWidget);
+
+      // Cancel preserves the instance.
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(container.read(instanceRegistryProvider).instances.length, 1);
+
+      // Confirm removes it cleanly.
+      await tester.ensureVisible(deleteBtn);
+      await tester.tap(deleteBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('确认移除'));
+      await tester.pumpAndSettle();
+      expect(container.read(instanceRegistryProvider).instances, isEmpty);
+    },
+  );
+}
+
+class _AuthTestHttpAdapter implements HttpClientAdapter {
+  _AuthTestHttpAdapter(this.handler);
+
+  final Future<ResponseBody> Function(RequestOptions options) handler;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) => handler(options);
+
+  @override
+  void close({bool force = false}) {}
 }

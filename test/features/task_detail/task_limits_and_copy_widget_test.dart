@@ -312,6 +312,18 @@ void main() {
       await tester.ensureVisible(remove);
       await tester.tap(remove);
       await tester.pumpAndSettle();
+      expect(find.text('确认删除附件？'), findsOneWidget);
+      expect(deleted, isFalse);
+
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(deleted, isFalse);
+
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('确认删除'));
+      await tester.pumpAndSettle();
       expect(deleted, isTrue);
       expect(find.text('任务附件 (0/1)'), findsOneWidget);
       expect(find.text('删除附件'), findsOneWidget);

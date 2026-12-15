@@ -245,6 +245,31 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
 
+class SuppressForegroundNotificationsNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    return ref
+        .watch(instanceRegistryStoreProvider)
+        .loadSuppressForegroundNotifications();
+  }
+
+  Future<void> setEnabled(bool enabled) async {
+    state = enabled;
+    await ref
+        .read(instanceRegistryStoreProvider)
+        .saveSuppressForegroundNotifications(enabled);
+  }
+}
+
+final suppressForegroundNotificationsProvider =
+    NotifierProvider<SuppressForegroundNotificationsNotifier, bool>(
+      SuppressForegroundNotificationsNotifier.new,
+    );
+
+final inFlightTaskActionsProvider = StateProvider<Set<String>>(
+  (ref) => const <String>{},
+);
+
 /// Hook invoked by [httpClientProvider] when an authenticated request returns 401.
 final unauthorizedHandlerProvider = Provider<VoidCallback?>((ref) {
   return () {
@@ -281,6 +306,7 @@ final sseClientProvider = Provider<OnCueSseClient?>((ref) {
   if (active == null) return null;
   final tokenStore = ref.watch(tokenStoreProvider);
   final registryStore = ref.watch(instanceRegistryStoreProvider);
+  final onUnauthorized = ref.watch(unauthorizedHandlerProvider);
   final client = OnCueSseClient(
     baseUrl: active.baseUrl,
     tokenProvider: () => tokenStore.readToken(active.id),
@@ -288,6 +314,7 @@ final sseClientProvider = Provider<OnCueSseClient?>((ref) {
     onLastEventIdChanged: (id) {
       unawaited(registryStore.saveLastEventId(active.id, id));
     },
+    onUnauthorized: onUnauthorized,
   );
   ref.onDispose(client.dispose);
   return client;

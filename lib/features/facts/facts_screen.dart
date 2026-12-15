@@ -417,150 +417,167 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
             return ListView(
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 88),
               children: [
-                if (isReadOnly)
-                  OfflineCacheBanner(
-                    cachedAt: cached.cachedAt,
-                    onRetry: () => invalidateWorkspaceData(ref),
-                  ),
-                TextField(
-                  controller: _searchCtrl,
-                  onChanged: (v) => setState(() => _query = v),
-                  decoration: const InputDecoration(
-                    hintText: '搜索名称、内容或说明…',
-                    prefixIcon: Icon(Icons.search, size: 18),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                if (filtered.isEmpty)
-                  EmptyStateCard(
-                    icon: Icons.menu_book_outlined,
-                    title: cached.data.isEmpty ? '暂无项目资料' : '未找到匹配资料',
-                    subtitle: cached.data.isEmpty
-                        ? '把易变的场地、名额或预算记在这里，引用该资料的任务将自动保持同步。'
-                        : '请更换关键词重试。',
-                  )
-                else
-                  ...filtered.map((fact) {
-                    final sc = scopesById[fact.scopeId];
-                    final scopeLabel = sc?.effectiveTier == 'PERSONAL'
-                        ? '个人空间'
-                        : (sc?.name ?? fact.scopeId);
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 10),
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
+                OnCueContentContainer(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (isReadOnly)
+                        OfflineCacheBanner(
+                          cachedAt: cached.cachedAt,
+                          onRetry: () => invalidateWorkspaceData(ref),
+                        ),
+                      TextField(
+                        controller: _searchCtrl,
+                        onChanged: (v) => setState(() => _query = v),
+                        decoration: const InputDecoration(
+                          hintText: '搜索名称、内容或说明…',
+                          prefixIcon: Icon(Icons.search, size: 18),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      if (filtered.isEmpty)
+                        EmptyStateCard(
+                          icon: Icons.menu_book_outlined,
+                          title: cached.data.isEmpty ? '暂无项目资料' : '未找到匹配资料',
+                          subtitle: cached.data.isEmpty
+                              ? '把易变的场地、名额或预算记在这里，引用该资料的任务将自动保持同步。'
+                              : '请更换关键词重试。',
+                        )
+                      else
+                        ...filtered.map((fact) {
+                          final sc = scopesById[fact.scopeId];
+                          final scopeLabel = sc?.effectiveTier == 'PERSONAL'
+                              ? '个人空间'
+                              : (sc?.name ?? fact.scopeId);
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            child: Padding(
+                              padding: const EdgeInsets.all(14),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
                                     children: [
-                                      Text(
-                                        scopeLabel,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: c.inkMuted,
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              scopeLabel,
+                                              style: TextStyle(
+                                                fontSize: 11,
+                                                color: c.inkMuted,
+                                              ),
+                                            ),
+                                            Text(
+                                              fact.label,
+                                              style: TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w700,
+                                                color: c.ink,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
-                                      Text(
-                                        fact.label,
-                                        style: TextStyle(
-                                          fontSize: 14,
-                                          fontWeight: FontWeight.w700,
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 7,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: c.surfaceSubtle,
+                                          borderRadius: BorderRadius.circular(
+                                            6,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          'v${fact.version} · sem v${fact.semanticVersion}',
+                                          style: OnCueTextStyles.monoNum(
+                                            TextStyle(
+                                              fontSize: 10,
+                                              color: c.inkSec,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                      if (fact.referenceCount != null) ...[
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: c.brandSoft,
+                                            borderRadius: BorderRadius.circular(
+                                              6,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            '${fact.referenceCount} 引用',
+                                            style: OnCueTextStyles.monoNum(
+                                              TextStyle(
+                                                fontSize: 10,
+                                                color: c.brand,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Container(
+                                    width: double.infinity,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: c.surfaceSubtle,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Text(
+                                      fact.value,
+                                      style: OnCueTextStyles.monoNum(
+                                        TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w600,
                                           color: c.ink,
                                         ),
                                       ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: c.surfaceSubtle,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  child: Text(
-                                    'v${fact.version} · sem v${fact.semanticVersion}',
-                                    style: OnCueTextStyles.monoNum(
-                                      TextStyle(fontSize: 10, color: c.inkSec),
                                     ),
                                   ),
-                                ),
-                                if (fact.referenceCount != null) ...[
-                                  const SizedBox(width: 6),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 7,
-                                      vertical: 2,
+                                  const SizedBox(height: 8),
+                                  Text(
+                                    fact.definition,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: c.inkMuted,
                                     ),
-                                    decoration: BoxDecoration(
-                                      color: c.brandSoft,
-                                      borderRadius: BorderRadius.circular(6),
-                                    ),
-                                    child: Text(
-                                      '${fact.referenceCount} 引用',
-                                      style: OnCueTextStyles.monoNum(
-                                        TextStyle(
-                                          fontSize: 10,
-                                          color: c.brand,
-                                          fontWeight: FontWeight.w600,
-                                        ),
+                                  ),
+                                  if (!isReadOnly) ...[
+                                    const SizedBox(height: 10),
+                                    Align(
+                                      alignment: Alignment.centerRight,
+                                      child: OutlinedButton.icon(
+                                        onPressed: () => _openEditDialog(fact),
+                                        icon: const Icon(Icons.sync, size: 14),
+                                        label: const Text('更新内容 / 修改说明'),
                                       ),
                                     ),
-                                  ),
+                                  ],
                                 ],
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Container(
-                              width: double.infinity,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: c.surfaceSubtle,
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: Text(
-                                fact.value,
-                                style: OnCueTextStyles.monoNum(
-                                  TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: c.ink,
-                                  ),
-                                ),
                               ),
                             ),
-                            const SizedBox(height: 8),
-                            Text(
-                              fact.definition,
-                              style: TextStyle(fontSize: 12, color: c.inkMuted),
-                            ),
-                            if (!isReadOnly) ...[
-                              const SizedBox(height: 10),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: OutlinedButton.icon(
-                                  onPressed: () => _openEditDialog(fact),
-                                  icon: const Icon(Icons.sync, size: 14),
-                                  label: const Text('更新内容 / 修改说明'),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
+                          );
+                        }),
+                    ],
+                  ),
+                ),
               ],
             );
           },

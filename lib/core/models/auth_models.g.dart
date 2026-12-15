@@ -198,3 +198,25 @@ Map<String, dynamic> _$AuthSessionInfoToJson(_AuthSessionInfo instance) =>
       'expires_at': instance.expiresAt.toIso8601String(),
       'is_current': instance.isCurrent,
     };
+
+_ForgotPasswordResponse _$ForgotPasswordResponseFromJson(
+  Map<String, dynamic> json,
+) => _ForgotPasswordResponse(
+  sent: json['sent'] as bool,
+  message: json['message'] as String,
+);
+
+Map<String, dynamic> _$ForgotPasswordResponseToJson(
+  _ForgotPasswordResponse instance,
+) => <String, dynamic>{'sent': instance.sent, 'message': instance.message};
+
+_ResetPasswordResponse _$ResetPasswordResponseFromJson(
+  Map<String, dynamic> json,
+) => _ResetPasswordResponse(
+  reset: json['reset'] as bool,
+  username: json['username'] as String,
+);
+
+Map<String, dynamic> _$ResetPasswordResponseToJson(
+  _ResetPasswordResponse instance,
+) => <String, dynamic>{'reset': instance.reset, 'username': instance.username};

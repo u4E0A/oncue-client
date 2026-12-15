@@ -1,0 +1,115 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/network/api_problem.dart';
+import '../../core/providers/core_providers.dart';
+import '../../core/theme/oncue_theme.dart';
+import '../auth/auth_controller.dart';
+import '../billing/quota_limit_dialog.dart';
+import '../workspace/workspace_providers.dart';
+
+class ReminderSettingsCard extends ConsumerStatefulWidget {
+  const ReminderSettingsCard({super.key});
+
+  @override
+  ConsumerState<ReminderSettingsCard> createState() =>
+      _ReminderSettingsCardState();
+}
+
+class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  bool _savingPrefs = false;
+
+  Future<void> _updateDueSoon(int minutes) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    setState(() => _savingPrefs = true);
+    try {
+      final updatedUser = await api.patchPreferences({
+        'due_soon_minutes': minutes,
+      });
+      if (!mounted || !identical(ref.read(apiClientProvider), api)) return;
+      ref.read(authControllerProvider.notifier).updateUser(updatedUser);
+      final sched = ref.read(myScheduleProvider).valueOrNull?.data;
+      if (sched != null) {
+        await ref.read(reminderServiceProvider).syncDueReminders([
+          ...sched.scheduledTasks,
+          ...sched.flexTasks,
+        ], dueSoonMinutes: updatedUser.preferences.dueSoonMinutes);
+      }
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('提醒提前量已保存并同步本地日程提醒')));
+      }
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    } finally {
+      if (mounted) setState(() => _savingPrefs = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final c = context.oncueColors;
+    final auth = ref.watch(authControllerProvider);
+    final user = auth.user;
+    final themeMode = ref.watch(themeModeProvider);
+    final dueSoon = user?.preferences.dueSoonMinutes ?? 120;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '外观主题与本地提醒',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: c.ink,
+              ),
+            ),
+            const SizedBox(height: 10),
+            SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, label: Text('跟随系统')),
+                ButtonSegment(value: ThemeMode.light, label: Text('浅色')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('深色')),
+              ],
+              selected: {themeMode},
+              onSelectionChanged: (sel) =>
+                  ref.read(themeModeProvider.notifier).setThemeMode(sel.first),
+            ),
+            const SizedBox(height: 14),
+            DropdownButtonFormField<int>(
+              initialValue: const [0, 15, 30, 60, 120, 240].contains(dueSoon)
+                  ? dueSoon
+                  : 120,
+              decoration: const InputDecoration(labelText: '开始前提醒时间'),
+              items: const [
+                DropdownMenuItem(value: 0, child: Text('关闭开始前提醒')),
+                DropdownMenuItem(value: 15, child: Text('开始前 15 分钟')),
+                DropdownMenuItem(value: 30, child: Text('开始前 30 分钟')),
+                DropdownMenuItem(value: 60, child: Text('开始前 1 小时')),
+                DropdownMenuItem(value: 120, child: Text('开始前 2 小时')),
+                DropdownMenuItem(value: 240, child: Text('开始前 4 小时')),
+              ],
+              onChanged: _savingPrefs || auth.isOfflineSession
+                  ? null
+                  : (v) {
+                      if (v != null) _updateDueSoon(v);
+                    },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

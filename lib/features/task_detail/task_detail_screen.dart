@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,10 +10,12 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/text_width.dart';
 import '../auth/auth_controller.dart';
-import '../billing/billing_providers.dart';
 import '../billing/quota_limit_dialog.dart';
 import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
+import 'task_action_dialogs.dart';
+import 'task_attachments_section.dart';
+import 'task_history_section.dart';
 
 String _diffFieldLabel(String fieldName) {
   return switch (fieldName) {
@@ -27,35 +28,6 @@ String _diffFieldLabel(String fieldName) {
     'depends_on' => '前置依赖',
     'rigidity' => '锁定状态',
     _ => fieldName,
-  };
-}
-
-String _auditActionLabel(String action) {
-  return switch (action) {
-    'create' => '创建任务',
-    'patch' => '编辑详情',
-    'accept' => '接受任务',
-    'decline' => '直接拒绝',
-    'request_reschedule' => '申请改期',
-    'complete' => '标记完成',
-    'undo_complete' => '撤销完成',
-    'handoff' => '转派他人',
-    'complete_and_relay' => '完成并交接',
-    'toggle_rigidity' => '切换锁定状态',
-    'cancel' => '取消任务',
-    'ack_cancel' => '知晓取消通知',
-    'fill_slot' => '补充待定信息',
-    'request_slot_fill' => '请求补充信息',
-    'negotiation_submitted' => '发起协商',
-    'negotiation_accept' => '采纳协商建议',
-    'negotiation_counter' => '提出替代方案',
-    'negotiation_reject' => '维持原安排',
-    'negotiation_reassign' => '协商转派',
-    'negotiation_release_unassigned' => '转为待指派',
-    'negotiation_cancel_task' => '同意取消任务',
-    'attachment_added' => '上传附件',
-    'attachment_removed' => '删除附件',
-    _ => action,
   };
 }
 
@@ -85,11 +57,6 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   RippleImpact? _ripple;
   Timer? _rippleDebounce;
   RadarSnapshot? _handoffRadar;
-  List<TaskAttachmentItem> _attachments = const [];
-  bool _loadingAttachments = false;
-  bool _uploadingAttachment = false;
-  List<TaskAuditItem> _audits = const [];
-  bool _showHistory = false;
 
   @override
   void dispose() {
@@ -126,29 +93,6 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     _dirty = false;
     _ripple = null;
     _handoffRadar = null;
-    final targetTaskId = task.taskId;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted && _hydratedTask?.taskId == targetTaskId) {
-        unawaited(_loadSideData(targetTaskId));
-      }
-    });
-  }
-
-  Future<void> _loadSideData(String taskId) async {
-    final api = ref.read(apiClientProvider);
-    if (api == null) return;
-    setState(() => _loadingAttachments = true);
-    try {
-      final atts = await api.listTaskAttachments(taskId);
-      if (mounted) setState(() => _attachments = atts);
-    } catch (_) {
-    } finally {
-      if (mounted) setState(() => _loadingAttachments = false);
-    }
-    try {
-      final hist = await api.taskHistory(taskId);
-      if (mounted) setState(() => _audits = hist);
-    } catch (_) {}
   }
 
   void _scheduleRippleCheck(TaskCard task) {
@@ -269,445 +213,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
   }
 
-  ({
-    int maxCount,
-    int serverMaxBytes,
-    int? planMaxBytes,
-    int effectiveMaxBytes,
-    int? planMaxStorage,
-    int usedStorage,
-  }) _resolveAttachmentLimits({
-    required Capabilities? caps,
-    required bool billingEnabled,
-    required BillingUserSummary? billingSummary,
-  }) {
-    final maxCount = caps?.maxAttachmentsPerTask ?? 20;
-    final serverMaxBytes = caps?.maxAttachmentBytes ?? 20971520;
-    final planMaxBytes = billingEnabled
-        ? billingSummary?.entitlement.maxAttachmentBytes
-        : null;
-    final effectiveMaxBytes =
-        planMaxBytes != null && planMaxBytes < serverMaxBytes
-        ? planMaxBytes
-        : serverMaxBytes;
-    final planMaxStorage = billingEnabled
-        ? billingSummary?.entitlement.maxStorageBytes
-        : null;
-    final usedStorage = billingEnabled
-        ? (billingSummary?.entitlement.usedStorageBytes ?? 0)
-        : 0;
-    return (
-      maxCount: maxCount,
-      serverMaxBytes: serverMaxBytes,
-      planMaxBytes: planMaxBytes,
-      effectiveMaxBytes: effectiveMaxBytes,
-      planMaxStorage: planMaxStorage,
-      usedStorage: usedStorage,
-    );
-  }
-
-  Future<void> _uploadAttachment(TaskCard task) async {
-    final api = ref.read(apiClientProvider);
-    if (api == null) return;
-    final caps = ref.read(authControllerProvider).capabilities;
-    final billingEnabled = ref.read(isBillingEnabledProvider);
-    final billingSummary = billingEnabled
-        ? ref.read(billingSummaryProvider).valueOrNull
-        : null;
-    final limits = _resolveAttachmentLimits(
-      caps: caps,
-      billingEnabled: billingEnabled,
-      billingSummary: billingSummary,
-    );
-
-    if (_attachments.length >= limits.maxCount) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            '单个任务最多上传 ${limits.maxCount} 个附件，请先删除旧附件后再试',
-          ),
-        ),
-      );
-      return;
-    }
-
-    final picked = await FilePicker.pickFile();
-    if (picked == null) return;
-
-    setState(() => _uploadingAttachment = true);
-    try {
-      final bytes = await picked.readAsBytes();
-      if (!mounted) return;
-      if (bytes.isEmpty) {
-        setState(() => _uploadingAttachment = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('所选文件为空，无法上传')),
-        );
-        return;
-      }
-      final planMaxBytes = limits.planMaxBytes;
-      if (planMaxBytes != null &&
-          bytes.length > planMaxBytes &&
-          bytes.length <= limits.serverMaxBytes) {
-        setState(() => _uploadingAttachment = false);
-        await showApiErrorOrQuotaDialog(
-          context: context,
-          ref: ref,
-          error: ApiProblemException(
-            status: 413,
-            code: 'PLAN_LIMIT_EXCEEDED',
-            title: 'Subscription plan limit exceeded',
-            detail:
-                '单个附件大小超出当前套餐上限（最大 ${formatBytes(planMaxBytes)}），请升级套餐或压缩文件。',
-            meta: <String, dynamic>{
-              'limit_kind': 'max_attachment_bytes',
-              'limit': planMaxBytes,
-              'actual_bytes': bytes.length,
-            },
-          ),
-        );
-        return;
-      }
-      if (bytes.length > limits.serverMaxBytes) {
-        setState(() => _uploadingAttachment = false);
-        await showApiErrorOrQuotaDialog(
-          context: context,
-          ref: ref,
-          error: ApiProblemException(
-            status: 413,
-            code: 'ATTACHMENT_TOO_LARGE',
-            title: 'Attachment exceeds maximum allowed size',
-            detail:
-                '单个附件大小超出服务器上限（最大 ${formatBytes(limits.serverMaxBytes)}），请压缩后重试。',
-            meta: <String, dynamic>{
-              'max_file_bytes': limits.serverMaxBytes,
-              'actual_bytes': bytes.length,
-            },
-          ),
-        );
-        return;
-      }
-      final planMaxStorage = limits.planMaxStorage;
-      if (planMaxStorage != null &&
-          limits.usedStorage + bytes.length > planMaxStorage) {
-        setState(() => _uploadingAttachment = false);
-        await showApiErrorOrQuotaDialog(
-          context: context,
-          ref: ref,
-          error: ApiProblemException(
-            status: 403,
-            code: 'PLAN_LIMIT_EXCEEDED',
-            title: 'Subscription plan limit exceeded',
-            detail:
-                '附件存储空间不足（总容量 ${formatBytes(planMaxStorage)}），请清理旧附件或升级套餐。',
-            meta: <String, dynamic>{
-              'limit_kind': 'max_storage_bytes',
-              'used_bytes': limits.usedStorage,
-              'incoming_bytes': bytes.length,
-              'limit': planMaxStorage,
-            },
-          ),
-        );
-        return;
-      }
-
-      final added = await api.uploadTaskAttachment(
-        task.taskId,
-        filename: picked.name,
-        bytes: bytes,
-      );
-      if (!mounted) return;
-      setState(() => _attachments = [..._attachments, added]);
-      if (billingEnabled) {
-        ref.invalidate(billingSummaryProvider);
-      }
-      unawaited(_loadSideData(task.taskId));
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('已上传「${picked.name}」')),
-      );
-    } on ApiProblemException catch (e) {
-      if (mounted) {
-        setState(() => _uploadingAttachment = false);
-        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
-      }
-    } finally {
-      if (mounted) setState(() => _uploadingAttachment = false);
-    }
-  }
-
-  bool _isSafePreviewRaster(TaskAttachmentItem att) {
-    final ct = att.contentType.toLowerCase();
-    return ct == 'image/png' ||
-        ct == 'image/jpeg' ||
-        ct == 'image/webp' ||
-        ct == 'image/gif';
-  }
-
-  Future<void> _previewOrDownload(
-    TaskAttachmentItem att, {
-    required bool previewIfImage,
-  }) async {
-    final api = ref.read(apiClientProvider);
-    if (api == null) return;
-    try {
-      final isRaster = previewIfImage && _isSafePreviewRaster(att);
-      final downloaded = await api.downloadTaskAttachment(att, inline: isRaster);
-      if (!mounted) return;
-      if (isRaster) {
-        await showDialog<void>(
-          context: context,
-          builder: (ctx) => Dialog(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AppBar(
-                  title: Text(att.filename, style: const TextStyle(fontSize: 14)),
-                  automaticallyImplyLeading: false,
-                  actions: [
-                    IconButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      icon: const Icon(Icons.close),
-                    ),
-                  ],
-                ),
-                Flexible(
-                  child: InteractiveViewer(
-                    child: Image.memory(downloaded.bytes, fit: BoxFit.contain),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        );
-        return;
-      }
-
-      final savedUri = await FilePicker.saveFile(
-        fileName: att.filename,
-        bytes: downloaded.bytes,
-        mimeType: att.contentType,
-      );
-      if (mounted && savedUri != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('已保存「${att.filename}」')),
-        );
-      }
-    } on ApiProblemException catch (e) {
-      if (mounted) {
-        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
-      }
-    }
-  }
-
-  Future<void> _showDeclineDialog(TaskCard task) async {
-    final ctrl = TextEditingController();
-    final reason = await showDialog<String?>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) => AlertDialog(
-          title: const Text('直接拒绝此任务'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: kQuickDeclineReasons
-                      .map(
-                        (r) => ActionChip(
-                          label: Text(r, style: const TextStyle(fontSize: 11)),
-                          onPressed: () => setStateDialog(() => ctrl.text = r),
-                        ),
-                      )
-                      .toList(),
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: ctrl,
-                  decoration: const InputDecoration(labelText: '拒绝原因（选填）'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: const Text('取消'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: ctx.oncueColors.danger,
-              ),
-              onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-              child: const Text('确认拒绝'),
-            ),
-          ],
-        ),
-      ),
-    );
-    ctrl.dispose();
-    if (reason == null || !mounted) return;
-    await performTaskActionWithFeedback(
-      context: context,
-      ref: ref,
-      task: task,
-      action: TaskAction.decline,
-      payload: {'reason': reason},
-    );
-  }
-
-  Future<void> _showTextInputActionDialog({
-    required TaskCard task,
-    required TaskAction action,
-    required String title,
-    required String hint,
-    required String fieldKey,
-  }) async {
-    final ctrl = TextEditingController();
-    final val = await showDialog<String?>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(title),
-        content: TextField(
-          controller: ctrl,
-          decoration: InputDecoration(hintText: hint),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-            child: const Text('提交'),
-          ),
-        ],
-      ),
-    );
-    ctrl.dispose();
-    if (val == null || !mounted) return;
-    await performTaskActionWithFeedback(
-      context: context,
-      ref: ref,
-      task: task,
-      action: action,
-      payload: {fieldKey: val.isEmpty ? hint : val},
-    );
-  }
-
-  Future<void> _showCompleteAndRelayDialog(
-    TaskCard task,
-    List<ScopeMember> members,
-  ) async {
-    if (members.isEmpty) return;
-    var nextAssignee = members.first.userId;
-    final titleCtrl = TextEditingController();
-    String? relayError;
-    final confirmed = await showDialog<({String assignee, String title})?>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) {
-          final units = visualWidth(titleCtrl.text.trim());
-          return AlertDialog(
-            title: const Text('完成并交接下一步'),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                DropdownButtonFormField<String>(
-                  initialValue: nextAssignee,
-                  decoration: const InputDecoration(labelText: '交接给成员'),
-                  items: members
-                      .map(
-                        (m) => DropdownMenuItem(
-                          value: m.userId,
-                          child: Text(m.displayName),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) setStateDialog(() => nextAssignee = v);
-                  },
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  controller: titleCtrl,
-                  maxLength: 30,
-                  onChanged: (_) => setStateDialog(() => relayError = null),
-                  decoration: InputDecoration(
-                    labelText: '后续任务标题',
-                    counterText: '$units/$kMaxTitleVisualUnits',
-                  ),
-                ),
-                if (relayError != null) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    relayError!,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: ctx.oncueColors.danger,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: () {
-                  final t = titleCtrl.text.trim();
-                  if (t.isEmpty) {
-                    setStateDialog(() => relayError = '请输入后续任务标题');
-                    return;
-                  }
-                  if (visualWidth(t) > kMaxTitleVisualUnits) {
-                    setStateDialog(
-                      () => relayError =
-                          '标题视觉长度不可超过 $kMaxTitleVisualUnits 单位（约 15 个汉字）',
-                    );
-                    return;
-                  }
-                  Navigator.of(ctx).pop((assignee: nextAssignee, title: t));
-                },
-                child: const Text('确认交接'),
-              ),
-            ],
-          );
-        },
-      ),
-    );
-    titleCtrl.dispose();
-    if (confirmed == null || !mounted) return;
-    await performTaskActionWithFeedback(
-      context: context,
-      ref: ref,
-      task: task,
-      action: TaskAction.completeAndRelay,
-      payload: {
-        'next_assignee_id': confirmed.assignee,
-        'next_title': confirmed.title,
-      },
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     final auth = ref.watch(authControllerProvider);
-    final billingEnabled = ref.watch(isBillingEnabledProvider);
-    final billingSummary = billingEnabled
-        ? ref.watch(billingSummaryProvider).valueOrNull
-        : null;
-    final attachmentLimits = _resolveAttachmentLimits(
-      caps: auth.capabilities,
-      billingEnabled: billingEnabled,
-      billingSummary: billingSummary,
-    );
     final currentUserId = auth.user?.userId ?? '';
     final detailAsync = ref.watch(taskDetailProvider(widget.taskId));
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
@@ -755,6 +264,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         ),
         data: (cached) {
           final task = cached.data;
+          final revision = (taskId: task.taskId, version: task.version);
           _hydrateFromTask(task);
 
           final isReadOnly = cached.isFromOfflineCache;
@@ -920,7 +430,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                       style: OutlinedButton.styleFrom(
                                         foregroundColor: c.danger,
                                       ),
-                                      onPressed: () => _showDeclineDialog(task),
+                                      onPressed: () =>
+                                          showDeclineDialog(context, ref, task),
                                       icon: const Icon(Icons.block, size: 15),
                                       label: const Text('拒绝'),
                                     )
@@ -974,7 +485,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                     task.state == TaskState.ready ||
                                     task.state == TaskState.waiting))
                               OutlinedButton(
-                                onPressed: () => _showTextInputActionDialog(
+                                onPressed: () => showTextInputActionDialog(
+                                  context: context,
+                                  ref: ref,
                                   task: task,
                                   action: TaskAction.requestReschedule,
                                   title: '申请改期',
@@ -987,7 +500,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                                 !isPersonal &&
                                 scopeMembers.isNotEmpty)
                               OutlinedButton(
-                                onPressed: () => _showCompleteAndRelayDialog(
+                                onPressed: () => showCompleteAndRelayDialog(
+                                  context,
+                                  ref,
                                   task,
                                   scopeMembers,
                                 ),
@@ -1618,234 +1133,16 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     const SizedBox(height: 12),
                   ],
 
-                  // Attachments
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      '任务附件 (${_attachments.length}/${attachmentLimits.maxCount})',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w700,
-                                        color: c.ink,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      attachmentLimits.planMaxStorage != null
-                                          ? '单文件上限 ${formatBytes(attachmentLimits.effectiveMaxBytes)} · 已用 ${formatBytes(attachmentLimits.usedStorage)} / ${formatBytes(attachmentLimits.planMaxStorage!)}'
-                                          : '单文件上限 ${formatBytes(attachmentLimits.effectiveMaxBytes)}',
-                                      key: const ValueKey(
-                                        'task-attachment-limit-hint',
-                                      ),
-                                      style: OnCueTextStyles.monoNum(
-                                        TextStyle(
-                                          fontSize: 11,
-                                          color: c.inkMuted,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (!isReadOnly)
-                                OutlinedButton.icon(
-                                  key: const ValueKey(
-                                    'task-upload-attachment-btn',
-                                  ),
-                                  onPressed:
-                                      (_uploadingAttachment ||
-                                          _attachments.length >=
-                                              attachmentLimits.maxCount)
-                                      ? null
-                                      : () => _uploadAttachment(task),
-                                  icon: _uploadingAttachment
-                                      ? const SizedBox(
-                                          width: 14,
-                                          height: 14,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(Icons.upload_file, size: 15),
-                                  label: Text(
-                                    _uploadingAttachment
-                                        ? '上传中…'
-                                        : (_attachments.length >=
-                                                  attachmentLimits.maxCount
-                                              ? '已达附件上限'
-                                              : '上传附件'),
-                                  ),
-                                ),
-                            ],
-                          ),
-                          const SizedBox(height: 8),
-                          if (_loadingAttachments)
-                            const LinearProgressIndicator()
-                          else if (_attachments.isEmpty)
-                            Text(
-                              '暂无附件',
-                              style: TextStyle(fontSize: 12, color: c.inkMuted),
-                            )
-                          else
-                            ..._attachments.map(
-                              (att) => ListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                leading: Icon(
-                                  _isSafePreviewRaster(att)
-                                      ? Icons.image_outlined
-                                      : Icons.attach_file,
-                                  size: 18,
-                                ),
-                                title: Text(
-                                  att.filename,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                subtitle: Text(
-                                  formatBytes(att.sizeBytes),
-                                  style: OnCueTextStyles.monoNum(
-                                    TextStyle(fontSize: 11, color: c.inkMuted),
-                                  ),
-                                ),
-                                trailing: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    if (_isSafePreviewRaster(att))
-                                      IconButton(
-                                        tooltip: '安全预览图片',
-                                        onPressed: () => _previewOrDownload(
-                                          att,
-                                          previewIfImage: true,
-                                        ),
-                                        icon: const Icon(
-                                          Icons.visibility_outlined,
-                                          size: 17,
-                                        ),
-                                      ),
-                                    IconButton(
-                                      tooltip: '下载',
-                                      onPressed: () => _previewOrDownload(
-                                        att,
-                                        previewIfImage: false,
-                                      ),
-                                      icon: const Icon(
-                                        Icons.download_outlined,
-                                        size: 17,
-                                      ),
-                                    ),
-                                    if (!isReadOnly)
-                                      IconButton(
-                                        tooltip: '删除',
-                                        onPressed: () async {
-                                          final api = ref.read(
-                                            apiClientProvider,
-                                          );
-                                          if (api == null) return;
-                                          try {
-                                            await api.deleteTaskAttachment(
-                                              att.attachmentId,
-                                            );
-                                            if (mounted) {
-                                              setState(() {
-                                                _attachments = _attachments
-                                                    .where(
-                                                      (x) =>
-                                                          x.attachmentId !=
-                                                          att.attachmentId,
-                                                    )
-                                                    .toList();
-                                              });
-                                              if (billingEnabled) {
-                                                ref.invalidate(
-                                                  billingSummaryProvider,
-                                                );
-                                              }
-                                            }
-                                          } on ApiProblemException catch (e) {
-                                            if (context.mounted) {
-                                              await showApiErrorOrQuotaDialog(
-                                                context: context,
-                                                ref: ref,
-                                                error: e,
-                                              );
-                                            }
-                                          }
-                                        },
-                                        icon: Icon(
-                                          Icons.delete_outline,
-                                          size: 17,
-                                          color: c.danger,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
+                  TaskAttachmentsSection(
+                    key: ValueKey(task.taskId),
+                    revision: revision,
+                    isReadOnly: isReadOnly,
                   ),
                   const SizedBox(height: 12),
-
-                  // Source text & Audit log
-                  Card(
-                    child: ExpansionTile(
-                      initiallyExpanded: _showHistory,
-                      onExpansionChanged: (v) =>
-                          setState(() => _showHistory = v),
-                      title: const Text(
-                        '原始记录与操作日志',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-                      children: [
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Text(
-                            task.sourceText ?? '手动创建',
-                            style: TextStyle(fontSize: 12, color: c.inkSec),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        ..._audits.take(10).map(
-                          (a) => Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Text(
-                                  _auditActionLabel(a.action),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: c.inkMuted,
-                                  ),
-                                ),
-                                Text(
-                                  formatShortDateTime(a.createdAt),
-                                  style: OnCueTextStyles.monoNum(
-                                    TextStyle(fontSize: 11, color: c.inkFaint),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  TaskHistorySection(
+                    key: ValueKey('history-${task.taskId}'),
+                    revision: revision,
+                    sourceText: task.sourceText,
                   ),
                 ],
               ),

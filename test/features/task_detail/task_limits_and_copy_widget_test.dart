@@ -144,9 +144,15 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
 
+      var deleted = false;
       final dio = Dio();
       dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        if (opts.path == '/api/v1/attachments/att_1' && opts.method == 'DELETE') {
+          deleted = true;
+          return _jsonBody({'deleted': true, 'attachment_id': 'att_1'});
+        }
         if (opts.path == '/api/v1/tasks/t_1/attachments') {
+          if (deleted) return _jsonBody({'items': <Object>[]});
           return _jsonBody(<String, dynamic>{
             'items': [
               {
@@ -166,7 +172,16 @@ void main() {
           });
         }
         if (opts.path == '/api/v1/tasks/t_1/history') {
-          return _jsonBody(<String, dynamic>{'items': <Object>[]});
+          return _jsonBody({
+            'items': [
+              if (deleted)
+                {
+                  'audit_id': 'audit_delete',
+                  'action': 'attachment_removed',
+                  'created_at': '2026-12-04T08:30:00Z',
+                },
+            ],
+          });
         }
         return _jsonBody(<String, dynamic>{}, status: 404);
       });
@@ -287,6 +302,23 @@ void main() {
       );
       expect(uploadBtn.onPressed, isNull);
       expect(find.text('已达附件上限'), findsOneWidget);
+
+      final history = find.text('原始记录与操作日志');
+      await tester.ensureVisible(history);
+      await tester.tap(history);
+      await tester.pumpAndSettle();
+      expect(find.text('删除附件'), findsNothing);
+      final remove = find.byTooltip('删除');
+      await tester.ensureVisible(remove);
+      await tester.tap(remove);
+      await tester.pumpAndSettle();
+      expect(deleted, isTrue);
+      expect(find.text('任务附件 (0/1)'), findsOneWidget);
+      expect(find.text('删除附件'), findsOneWidget);
+      final enabled = tester.widget<OutlinedButton>(
+        find.byKey(const ValueKey('task-upload-attachment-btn')),
+      );
+      expect(enabled.onPressed, isNotNull);
     },
   );
 

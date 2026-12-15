@@ -1,0 +1,428 @@
+import 'package:file_picker/file_picker.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/models/models.dart';
+import '../../core/network/api_problem.dart';
+import '../../core/providers/core_providers.dart';
+import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/date_utils.dart';
+import '../auth/auth_controller.dart';
+import '../billing/billing_providers.dart';
+import '../billing/quota_limit_dialog.dart';
+import 'task_detail_providers.dart';
+
+class TaskAttachmentsSection extends ConsumerStatefulWidget {
+  const TaskAttachmentsSection({
+    super.key,
+    required this.revision,
+    required this.isReadOnly,
+  });
+
+  final TaskRevision revision;
+  final bool isReadOnly;
+
+  @override
+  ConsumerState<TaskAttachmentsSection> createState() =>
+      _TaskAttachmentsSectionState();
+}
+
+class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
+    with AutomaticKeepAliveClientMixin {
+  bool _uploadingAttachment = false;
+
+  // The list may scroll offscreen while the platform file picker is open.
+  @override
+  bool get wantKeepAlive => true;
+
+  void _refreshAfterChange() {
+    ref.invalidate(taskAttachmentsProvider(widget.revision));
+    ref.invalidate(taskHistoryProvider(widget.revision));
+    if (ref.read(isBillingEnabledProvider)) {
+      ref.invalidate(billingSummaryProvider);
+    }
+  }
+
+  Future<void> _deleteAttachment(TaskAttachmentItem attachment) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    try {
+      await api.deleteTaskAttachment(attachment.attachmentId);
+      if (mounted) _refreshAfterChange();
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    }
+  }
+
+  ({
+    int maxCount,
+    int serverMaxBytes,
+    int? planMaxBytes,
+    int effectiveMaxBytes,
+    int? planMaxStorage,
+    int usedStorage,
+  })
+  _resolveAttachmentLimits({
+    required Capabilities? caps,
+    required bool billingEnabled,
+    required BillingUserSummary? billingSummary,
+  }) {
+    final maxCount = caps?.maxAttachmentsPerTask ?? 20;
+    final serverMaxBytes = caps?.maxAttachmentBytes ?? 20971520;
+    final planMaxBytes = billingEnabled
+        ? billingSummary?.entitlement.maxAttachmentBytes
+        : null;
+    final effectiveMaxBytes =
+        planMaxBytes != null && planMaxBytes < serverMaxBytes
+        ? planMaxBytes
+        : serverMaxBytes;
+    final planMaxStorage = billingEnabled
+        ? billingSummary?.entitlement.maxStorageBytes
+        : null;
+    final usedStorage = billingEnabled
+        ? (billingSummary?.entitlement.usedStorageBytes ?? 0)
+        : 0;
+    return (
+      maxCount: maxCount,
+      serverMaxBytes: serverMaxBytes,
+      planMaxBytes: planMaxBytes,
+      effectiveMaxBytes: effectiveMaxBytes,
+      planMaxStorage: planMaxStorage,
+      usedStorage: usedStorage,
+    );
+  }
+
+  Future<void> _uploadAttachment() async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    final caps = ref.read(authControllerProvider).capabilities;
+    final billingEnabled = ref.read(isBillingEnabledProvider);
+    final billingSummary = billingEnabled
+        ? ref.read(billingSummaryProvider).valueOrNull
+        : null;
+    final limits = _resolveAttachmentLimits(
+      caps: caps,
+      billingEnabled: billingEnabled,
+      billingSummary: billingSummary,
+    );
+
+    final attachments = ref
+        .read(taskAttachmentsProvider(widget.revision))
+        .asData
+        ?.value;
+    if (attachments == null) return;
+    if (attachments.length >= limits.maxCount) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('单个任务最多上传 ${limits.maxCount} 个附件，请先删除旧附件后再试')),
+      );
+      return;
+    }
+
+    setState(() => _uploadingAttachment = true);
+    try {
+      final picked = await FilePicker.pickFile();
+      if (!mounted || picked == null) return;
+      final bytes = await picked.readAsBytes();
+      if (!mounted) return;
+      if (bytes.isEmpty) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('所选文件为空，无法上传')));
+        return;
+      }
+      final planMaxBytes = limits.planMaxBytes;
+      if (planMaxBytes != null &&
+          bytes.length > planMaxBytes &&
+          bytes.length <= limits.serverMaxBytes) {
+        await showApiErrorOrQuotaDialog(
+          context: context,
+          ref: ref,
+          error: ApiProblemException(
+            status: 413,
+            code: 'PLAN_LIMIT_EXCEEDED',
+            title: 'Subscription plan limit exceeded',
+            detail:
+                '单个附件大小超出当前套餐上限（最大 ${formatBytes(planMaxBytes)}），请升级套餐或压缩文件。',
+            meta: <String, dynamic>{
+              'limit_kind': 'max_attachment_bytes',
+              'limit': planMaxBytes,
+              'actual_bytes': bytes.length,
+            },
+          ),
+        );
+        return;
+      }
+      if (bytes.length > limits.serverMaxBytes) {
+        await showApiErrorOrQuotaDialog(
+          context: context,
+          ref: ref,
+          error: ApiProblemException(
+            status: 413,
+            code: 'ATTACHMENT_TOO_LARGE',
+            title: 'Attachment exceeds maximum allowed size',
+            detail:
+                '单个附件大小超出服务器上限（最大 ${formatBytes(limits.serverMaxBytes)}），请压缩后重试。',
+            meta: <String, dynamic>{
+              'max_file_bytes': limits.serverMaxBytes,
+              'actual_bytes': bytes.length,
+            },
+          ),
+        );
+        return;
+      }
+      final planMaxStorage = limits.planMaxStorage;
+      if (planMaxStorage != null &&
+          limits.usedStorage + bytes.length > planMaxStorage) {
+        await showApiErrorOrQuotaDialog(
+          context: context,
+          ref: ref,
+          error: ApiProblemException(
+            status: 403,
+            code: 'PLAN_LIMIT_EXCEEDED',
+            title: 'Subscription plan limit exceeded',
+            detail: '附件存储空间不足（总容量 ${formatBytes(planMaxStorage)}），请清理旧附件或升级套餐。',
+            meta: <String, dynamic>{
+              'limit_kind': 'max_storage_bytes',
+              'used_bytes': limits.usedStorage,
+              'incoming_bytes': bytes.length,
+              'limit': planMaxStorage,
+            },
+          ),
+        );
+        return;
+      }
+
+      await api.uploadTaskAttachment(
+        widget.revision.taskId,
+        filename: picked.name,
+        bytes: bytes,
+      );
+      if (!mounted) return;
+      _refreshAfterChange();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('已上传「${picked.name}」')));
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingAttachment = false);
+    }
+  }
+
+  bool _isSafePreviewRaster(TaskAttachmentItem att) {
+    final ct = att.contentType.toLowerCase();
+    return ct == 'image/png' ||
+        ct == 'image/jpeg' ||
+        ct == 'image/webp' ||
+        ct == 'image/gif';
+  }
+
+  Future<void> _previewOrDownload(
+    TaskAttachmentItem att, {
+    required bool previewIfImage,
+  }) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    try {
+      final isRaster = previewIfImage && _isSafePreviewRaster(att);
+      final downloaded = await api.downloadTaskAttachment(
+        att,
+        inline: isRaster,
+      );
+      if (!mounted) return;
+      if (isRaster) {
+        await showDialog<void>(
+          context: context,
+          builder: (ctx) => Dialog(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppBar(
+                  title: Text(
+                    att.filename,
+                    style: const TextStyle(fontSize: 14),
+                  ),
+                  automaticallyImplyLeading: false,
+                  actions: [
+                    IconButton(
+                      onPressed: () => Navigator.of(ctx).pop(),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+                Flexible(
+                  child: InteractiveViewer(
+                    child: Image.memory(downloaded.bytes, fit: BoxFit.contain),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+        return;
+      }
+
+      final savedUri = await FilePicker.saveFile(
+        fileName: att.filename,
+        bytes: downloaded.bytes,
+        mimeType: att.contentType,
+      );
+      if (mounted && savedUri != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('已保存「${att.filename}」')));
+      }
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final c = context.oncueColors;
+    final auth = ref.watch(authControllerProvider);
+    final result = ref.watch(taskAttachmentsProvider(widget.revision));
+    final attachments = result.asData?.value ?? const <TaskAttachmentItem>[];
+    final billingEnabled = ref.watch(isBillingEnabledProvider);
+    final billingSummary = billingEnabled
+        ? ref.watch(billingSummaryProvider).valueOrNull
+        : null;
+    final attachmentLimits = _resolveAttachmentLimits(
+      caps: auth.capabilities,
+      billingEnabled: billingEnabled,
+      billingSummary: billingSummary,
+    );
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        '任务附件 (${attachments.length}/${attachmentLimits.maxCount})',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: c.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        attachmentLimits.planMaxStorage != null
+                            ? '单文件上限 ${formatBytes(attachmentLimits.effectiveMaxBytes)} · 已用 ${formatBytes(attachmentLimits.usedStorage)} / ${formatBytes(attachmentLimits.planMaxStorage!)}'
+                            : '单文件上限 ${formatBytes(attachmentLimits.effectiveMaxBytes)}',
+                        key: const ValueKey('task-attachment-limit-hint'),
+                        style: OnCueTextStyles.monoNum(
+                          TextStyle(fontSize: 11, color: c.inkMuted),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!widget.isReadOnly)
+                  OutlinedButton.icon(
+                    key: const ValueKey('task-upload-attachment-btn'),
+                    onPressed:
+                        (_uploadingAttachment ||
+                            result.isLoading ||
+                            result.hasError ||
+                            attachments.length >= attachmentLimits.maxCount)
+                        ? null
+                        : _uploadAttachment,
+                    icon: _uploadingAttachment
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.upload_file, size: 15),
+                    label: Text(
+                      _uploadingAttachment
+                          ? '上传中…'
+                          : (attachments.length >= attachmentLimits.maxCount
+                                ? '已达附件上限'
+                                : '上传附件'),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            if (result.isLoading)
+              const LinearProgressIndicator()
+            else if (result.hasError)
+              TextButton.icon(
+                icon: const Icon(Icons.refresh, size: 16),
+                label: const Text('附件加载失败，点击重试'),
+                onPressed: () =>
+                    ref.invalidate(taskAttachmentsProvider(widget.revision)),
+              )
+            else if (attachments.isEmpty)
+              Text('暂无附件', style: TextStyle(fontSize: 12, color: c.inkMuted))
+            else
+              ...attachments.map(
+                (att) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    _isSafePreviewRaster(att)
+                        ? Icons.image_outlined
+                        : Icons.attach_file,
+                    size: 18,
+                  ),
+                  title: Text(
+                    att.filename,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  subtitle: Text(
+                    formatBytes(att.sizeBytes),
+                    style: OnCueTextStyles.monoNum(
+                      TextStyle(fontSize: 11, color: c.inkMuted),
+                    ),
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_isSafePreviewRaster(att))
+                        IconButton(
+                          tooltip: '安全预览图片',
+                          onPressed: () =>
+                              _previewOrDownload(att, previewIfImage: true),
+                          icon: const Icon(Icons.visibility_outlined, size: 17),
+                        ),
+                      IconButton(
+                        tooltip: '下载',
+                        onPressed: () =>
+                            _previewOrDownload(att, previewIfImage: false),
+                        icon: const Icon(Icons.download_outlined, size: 17),
+                      ),
+                      if (!widget.isReadOnly)
+                        IconButton(
+                          tooltip: '删除',
+                          onPressed: () => _deleteAttachment(att),
+                          icon: Icon(
+                            Icons.delete_outline,
+                            size: 17,
+                            color: c.danger,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

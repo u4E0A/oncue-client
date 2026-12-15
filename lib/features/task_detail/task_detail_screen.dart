@@ -1,7 +1,5 @@
-import 'dart:async';
-
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
@@ -13,9 +11,13 @@ import '../auth/auth_controller.dart';
 import '../billing/quota_limit_dialog.dart';
 import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
-import 'task_action_dialogs.dart';
+
+import 'task_actions_card.dart';
 import 'task_attachments_section.dart';
+import 'task_handoff_section.dart';
 import 'task_history_section.dart';
+import 'task_information_sections.dart';
+import 'task_schedule_section.dart';
 
 String _diffFieldLabel(String fieldName) {
   return switch (fieldName) {
@@ -47,20 +49,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   final List<TextEditingController> _stepCtrls = [];
 
   TaskCard? _hydratedTask;
-  TimeMode _timeMode = TimeMode.tbd;
-  DateTime? _dueLocal;
-  int _durationMin = 60;
-  String _handoffTarget = '';
+  TaskScheduleDraft? _scheduleEdit;
   bool _dirty = false;
   bool _saving = false;
 
-  RippleImpact? _ripple;
-  Timer? _rippleDebounce;
-  RadarSnapshot? _handoffRadar;
-
   @override
   void dispose() {
-    _rippleDebounce?.cancel();
     _titleCtrl.dispose();
     _deliverableCtrl.dispose();
     _newStepCtrl.dispose();
@@ -86,69 +80,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     _stepCtrls
       ..clear()
       ..addAll(task.checklist.map((e) => TextEditingController(text: e)));
-    _timeMode = task.timeMode;
-    _dueLocal = task.dueAt?.toLocal();
-    _durationMin = task.durationMinutes;
-    _handoffTarget = task.assigneeId;
+    _scheduleEdit = null;
     _dirty = false;
-    _ripple = null;
-    _handoffRadar = null;
-  }
-
-  void _scheduleRippleCheck(TaskCard task) {
-    _rippleDebounce?.cancel();
-    if (_timeMode != TimeMode.exact || _dueLocal == null) {
-      setState(() => _ripple = null);
-      return;
-    }
-    final proposed = _dueLocal!;
-    _rippleDebounce = Timer(const Duration(milliseconds: 220), () async {
-      final api = ref.read(apiClientProvider);
-      if (api == null) return;
-      try {
-        final res = await api.ripplePreview(
-          task.taskId,
-          proposedDueAt: proposed,
-          proposedDurationMinutes: _durationMin,
-        );
-        if (mounted) setState(() => _ripple = res);
-      } catch (_) {}
-    });
-  }
-
-  Future<void> _pickDueDateTime(TaskCard task) async {
-    final initial = _dueLocal ?? DateTime.now().add(const Duration(hours: 1));
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime.now().subtract(const Duration(days: 60)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    if (time == null || !mounted) return;
-    setState(() {
-      _dueLocal = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
-      );
-      _dirty = true;
-    });
-    _scheduleRippleCheck(task);
   }
 
   Future<void> _saveEdits(TaskCard task) async {
     final title = _titleCtrl.text.trim();
     if (title.isEmpty || visualWidth(title) > kMaxTitleVisualUnits) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('标题不能为空且视觉长度不可超过 30 单位')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('标题不能为空且视觉长度不可超过 30 单位')));
       return;
     }
     final api = ref.read(apiClientProvider);
@@ -159,48 +99,45 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       if (_newStepCtrl.text.trim().isNotEmpty) _newStepCtrl.text.trim(),
     ].where((e) => e.isNotEmpty).toList();
     if (allSteps.length > 3 || allSteps.any((e) => e.length > 25)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('执行步骤最多 3 项，每项不超过 25 字')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('执行步骤最多 3 项，每项不超过 25 字')));
       return;
     }
     final checklist = allSteps;
 
     final deliverable = _deliverableCtrl.text.trim();
     if (deliverable.length > 500) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('交付物说明不可超过 500 字')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('交付物说明不可超过 500 字')));
       return;
     }
+    final schedule = _scheduleEdit ?? scheduleForTask(task);
     setState(() => _saving = true);
     try {
-      final updated = await api.patchTask(
-        task.taskId,
-        {
-          'title': title,
-          'checklist': checklist,
-          'deliverable': deliverable.isEmpty ? null : deliverable,
-          'clear_deliverable': deliverable.isEmpty,
-          'time_mode': _timeMode.name.toUpperCase(),
-          'due_at': _timeMode == TimeMode.exact && _dueLocal != null
-              ? _dueLocal!.toUtc().toIso8601String()
-              : null,
-          'clear_due_at': _timeMode != TimeMode.exact || _dueLocal == null,
-          'duration_minutes': _durationMin,
-        },
-        expectedVersion: task.version,
-      );
+      final updated = await api.patchTask(task.taskId, {
+        'title': title,
+        'checklist': checklist,
+        'deliverable': deliverable.isEmpty ? null : deliverable,
+        'clear_deliverable': deliverable.isEmpty,
+        'time_mode': schedule.mode.name.toUpperCase(),
+        'due_at': schedule.mode == TimeMode.exact && schedule.dueLocal != null
+            ? schedule.dueLocal!.toUtc().toIso8601String()
+            : null,
+        'clear_due_at':
+            schedule.mode != TimeMode.exact || schedule.dueLocal == null,
+        'duration_minutes': schedule.durationMinutes,
+      }, expectedVersion: task.version);
+      if (!mounted) return;
       invalidateWorkspaceData(ref);
       ref.invalidate(taskDetailProvider(task.taskId));
       _dirty = false;
       _hydrateFromTask(updated, force: true);
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('日程详情已保存')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('日程详情已保存')));
       }
     } on ApiProblemException catch (e) {
+      if (!mounted) return;
       if (e.status == 409) {
         invalidateWorkspaceData(ref);
         ref.invalidate(taskDetailProvider(task.taskId));
@@ -254,10 +191,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: ErrorRetryCard(
-              message: formatFriendlyError(
-                err,
-                fallback: '加载任务详情失败，请稍后重试',
-              ),
+              message: formatFriendlyError(err, fallback: '加载任务详情失败，请稍后重试'),
               onRetry: () => ref.invalidate(taskDetailProvider(widget.taskId)),
             ),
           ),
@@ -271,10 +205,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           final scope = scopesById[task.scopeId];
           final scopeMembers =
               membersByScope[task.scopeId] ?? const <ScopeMember>[];
-          final membersMap = {for (final m in scopeMembers) m.userId: m};
           final isPersonal = task.scopeId.startsWith('personal/');
-          final isAssignee = task.assigneeId == currentUserId;
-          final canAccept = canAcceptTask(task, currentUserId, membersMap);
           final stateMeta = TaskStateMeta.of(task.state, c);
           final accent = parseHexColor(scope?.accentColor, fallback: c.brand);
           final titleUnits = visualWidth(_titleCtrl.text.trim());
@@ -368,196 +299,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   ),
                   const SizedBox(height: 12),
 
-                  // Primary FSM Actions
-                  if (!isReadOnly)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (task.state == TaskState.ready)
-                              FilledButton.icon(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: c.ready,
-                                ),
-                                onPressed: () => performTaskActionWithFeedback(
-                                  context: context,
-                                  ref: ref,
-                                  task: task,
-                                  action: TaskAction.complete,
-                                ),
-                                icon: const Icon(Icons.check, size: 16),
-                                label: const Text('标记完成'),
-                              ),
-                            if (task.state == TaskState.done)
-                              OutlinedButton.icon(
-                                onPressed: () => performTaskActionWithFeedback(
-                                  context: context,
-                                  ref: ref,
-                                  task: task,
-                                  action: TaskAction.undoComplete,
-                                ),
-                                icon: const Icon(Icons.undo, size: 16),
-                                label: const Text('撤销完成'),
-                              ),
-                            if (task.state == TaskState.pendingConfirm &&
-                                canAccept)
-                              FilledButton(
-                                onPressed: () => performTaskActionWithFeedback(
-                                  context: context,
-                                  ref: ref,
-                                  task: task,
-                                  action: TaskAction.accept,
-                                ),
-                                child: Text(
-                                  task.pendingHandoffTo == currentUserId
-                                      ? '接受转派'
-                                      : (task.pendingDiff.isNotEmpty
-                                            ? '确认变更'
-                                            : '接受'),
-                                ),
-                              ),
-                            if (task.state == TaskState.pendingConfirm ||
-                                task.state == TaskState.conflict)
-                              (task.permissions?.canDirectDecline ??
-                                      (isAssignee ||
-                                          task.pendingHandoffTo ==
-                                              currentUserId))
-                                  ? OutlinedButton.icon(
-                                      style: OutlinedButton.styleFrom(
-                                        foregroundColor: c.danger,
-                                      ),
-                                      onPressed: () =>
-                                          showDeclineDialog(context, ref, task),
-                                      icon: const Icon(Icons.block, size: 15),
-                                      label: const Text('拒绝'),
-                                    )
-                                  : Tooltip(
-                                      message:
-                                          task.permissions?.declineBlockReason ??
-                                          '当前权限设置不允许直接拒绝',
-                                      child: OutlinedButton.icon(
-                                        onPressed: null,
-                                        icon: const Icon(Icons.block, size: 15),
-                                        label: const Text('不可拒绝'),
-                                      ),
-                                    ),
-                            if (task.state == TaskState.cancelledNotice)
-                              FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: c.warn,
-                                ),
-                                onPressed: () => performTaskActionWithFeedback(
-                                  context: context,
-                                  ref: ref,
-                                  task: task,
-                                  action: TaskAction.ackCancel,
-                                ),
-                                child: const Text('知晓并移出'),
-                              ),
-                            if ((isAssignee || isPersonal) &&
-                                task.state != TaskState.done &&
-                                task.state != TaskState.cancelledNotice)
-                              OutlinedButton.icon(
-                                onPressed: () => performTaskActionWithFeedback(
-                                  context: context,
-                                  ref: ref,
-                                  task: task,
-                                  action: TaskAction.toggleRigidity,
-                                ),
-                                icon: Icon(
-                                  task.rigidity == Rigidity.hardLock
-                                      ? Icons.lock
-                                      : Icons.lock_open_outlined,
-                                  size: 15,
-                                ),
-                                label: Text(
-                                  task.rigidity == Rigidity.hardLock
-                                      ? '已锁定'
-                                      : '可协商',
-                                ),
-                              ),
-                            if (!isPersonal &&
-                                (task.state == TaskState.pendingConfirm ||
-                                    task.state == TaskState.ready ||
-                                    task.state == TaskState.waiting))
-                              OutlinedButton(
-                                onPressed: () => showTextInputActionDialog(
-                                  context: context,
-                                  ref: ref,
-                                  task: task,
-                                  action: TaskAction.requestReschedule,
-                                  title: '申请改期',
-                                  hint: '请说明冲突或延后原因…',
-                                  fieldKey: 'reason',
-                                ),
-                                child: const Text('申请改期'),
-                              ),
-                            if (task.state == TaskState.ready &&
-                                !isPersonal &&
-                                scopeMembers.isNotEmpty)
-                              OutlinedButton(
-                                onPressed: () => showCompleteAndRelayDialog(
-                                  context,
-                                  ref,
-                                  task,
-                                  scopeMembers,
-                                ),
-                                child: const Text('完成并交接'),
-                              ),
-                            if (task.state != TaskState.done &&
-                                task.state != TaskState.cancelledNotice &&
-                                (task.permissions?.canCancel ?? true))
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: c.danger,
-                                ),
-                                onPressed: () async {
-                                  final ok = await showDialog<bool>(
-                                    context: context,
-                                    builder: (ctx) => AlertDialog(
-                                      title: const Text('确认取消此任务？'),
-                                      content: const Text(
-                                        '取消后将通知当前负责人并移出活跃排期',
-                                      ),
-                                      actions: [
-                                        TextButton(
-                                          onPressed: () =>
-                                              Navigator.of(ctx).pop(false),
-                                          child: const Text('暂不取消'),
-                                        ),
-                                        FilledButton(
-                                          style: FilledButton.styleFrom(
-                                            backgroundColor:
-                                                ctx.oncueColors.danger,
-                                          ),
-                                          onPressed: () =>
-                                              Navigator.of(ctx).pop(true),
-                                          child: const Text('确认取消'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                  if (ok == true && context.mounted) {
-                                    await performTaskActionWithFeedback(
-                                      context: context,
-                                      ref: ref,
-                                      task: task,
-                                      action: TaskAction.cancel,
-                                    );
-                                  }
-                                },
-                                child: const Text('取消任务'),
-                              ),
-                          ],
-                        ),
-                      ),
+                  if (!isReadOnly) ...[
+                    TaskActionsCard(
+                      task: task,
+                      currentUserId: currentUserId,
+                      scopeMembers: scopeMembers,
                     ),
-                  const SizedBox(height: 12),
-
+                    const SizedBox(height: 12),
+                  ],
                   // Pending Diff Alert
                   if (task.pendingDiff.isNotEmpty) ...[
                     Container(
@@ -679,231 +428,18 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
                   // Missing Slots
                   if (task.missingSlots.isNotEmpty) ...[
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '待补充信息',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: c.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            ...task.missingSlots.map(
-                              (slot) => ListTile(
-                                dense: true,
-                                contentPadding: EdgeInsets.zero,
-                                title: Text(slot.label),
-                                subtitle: Text(
-                                  slot.requested ? '已向发起人请求补充' : '尚缺该信息',
-                                ),
-                                trailing: isReadOnly
-                                    ? null
-                                    : Wrap(
-                                        spacing: 6,
-                                        children: [
-                                          if (!isPersonal)
-                                            TextButton(
-                                              onPressed: () =>
-                                                  performTaskActionWithFeedback(
-                                                    context: context,
-                                                    ref: ref,
-                                                    task: task,
-                                                    action: TaskAction
-                                                        .requestSlotFill,
-                                                    payload: {
-                                                      'slot_id': slot.slotId,
-                                                    },
-                                                  ),
-                                              child: const Text('请发起人补充'),
-                                            ),
-                                          FilledButton(
-                                            onPressed: () async {
-                                              final ctrl =
-                                                  TextEditingController();
-                                              final val = await showDialog<String?>(
-                                                context: context,
-                                                builder: (ctx) => AlertDialog(
-                                                  title: Text('补全：${slot.label}'),
-                                                  content: TextField(
-                                                    controller: ctrl,
-                                                  ),
-                                                  actions: [
-                                                    TextButton(
-                                                      onPressed: () =>
-                                                          Navigator.of(ctx)
-                                                              .pop(),
-                                                      child: const Text('取消'),
-                                                    ),
-                                                    FilledButton(
-                                                      onPressed: () =>
-                                                          Navigator.of(ctx).pop(
-                                                            ctrl.text.trim(),
-                                                          ),
-                                                      child: const Text('填入'),
-                                                    ),
-                                                  ],
-                                                ),
-                                              );
-                                              ctrl.dispose();
-                                              if (val != null &&
-                                                  val.isNotEmpty &&
-                                                  context.mounted) {
-                                                await performTaskActionWithFeedback(
-                                                  context: context,
-                                                  ref: ref,
-                                                  task: task,
-                                                  action: TaskAction.fillSlot,
-                                                  payload: {
-                                                    'slot_id': slot.slotId,
-                                                    'value': val,
-                                                    'save_as_fact': !isPersonal,
-                                                  },
-                                                );
-                                              }
-                                            },
-                                            child: const Text('补全'),
-                                          ),
-                                        ],
-                                      ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    MissingSlotsSection(task: task, isReadOnly: isReadOnly),
                     const SizedBox(height: 12),
                   ],
 
-                  // Schedule & Live Ripple Preview
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '时间与排期影响预览',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w700,
-                              color: c.ink,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          SegmentedButton<TimeMode>(
-                            segments: const [
-                              ButtonSegment(
-                                value: TimeMode.exact,
-                                label: Text('指定时间'),
-                              ),
-                              ButtonSegment(
-                                value: TimeMode.flexible,
-                                label: Text('本周弹性'),
-                              ),
-                              ButtonSegment(
-                                value: TimeMode.tbd,
-                                label: Text('待定'),
-                              ),
-                            ],
-                            selected: {_timeMode},
-                            onSelectionChanged: isReadOnly
-                                ? null
-                                : (sel) {
-                                    setState(() {
-                                      _timeMode = sel.first;
-                                      _dirty = true;
-                                    });
-                                    _scheduleRippleCheck(task);
-                                  },
-                          ),
-                          if (_timeMode == TimeMode.exact) ...[
-                            const SizedBox(height: 10),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: OutlinedButton.icon(
-                                    onPressed: isReadOnly
-                                        ? null
-                                        : () => _pickDueDateTime(task),
-                                    icon: const Icon(
-                                      Icons.calendar_today_outlined,
-                                      size: 16,
-                                    ),
-                                    label: Text(
-                                      formatShortDateTime(_dueLocal),
-                                      style: OnCueTextStyles.monoNum(
-                                        const TextStyle(fontSize: 12),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                DropdownButton<int>(
-                                  value: const [30, 60, 90, 120, 180].contains(
-                                    _durationMin,
-                                  )
-                                      ? _durationMin
-                                      : 60,
-                                  items: const [30, 60, 90, 120, 180]
-                                      .map(
-                                        (m) => DropdownMenuItem(
-                                          value: m,
-                                          child: Text('$m 分钟'),
-                                        ),
-                                      )
-                                      .toList(),
-                                  onChanged: isReadOnly
-                                      ? null
-                                      : (v) {
-                                          if (v == null) return;
-                                          setState(() {
-                                            _durationMin = v;
-                                            _dirty = true;
-                                          });
-                                          _scheduleRippleCheck(task);
-                                        },
-                                ),
-                              ],
-                            ),
-                          ],
-                          if (_ripple != null) ...[
-                            const SizedBox(height: 10),
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color:
-                                    (_ripple!.hasHardConflict ||
-                                        _ripple!.causesCascade)
-                                    ? c.warnSoft
-                                    : c.readySoft,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                _ripple!.hasHardConflict
-                                    ? '目标时段与已锁定日程冲突，无法保存'
-                                    : _ripple!.causesCascade
-                                    ? '将带动 ${_ripple!.downstreamImpacts.where((d) => d.requiresShift).length} 项后续任务顺延'
-                                    : '余量充足，无需顺延后续任务',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color:
-                                      (_ripple!.hasHardConflict ||
-                                          _ripple!.causesCascade)
-                                      ? c.warn
-                                      : c.ready,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
+                  TaskScheduleSection(
+                    task: task,
+                    draft: _scheduleEdit,
+                    isReadOnly: isReadOnly,
+                    onChanged: (schedule) => setState(() {
+                      _scheduleEdit = schedule;
+                      _dirty = true;
+                    }),
                   ),
                   const SizedBox(height: 12),
 
@@ -912,224 +448,17 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       !isReadOnly &&
                       scopeMembers.isNotEmpty &&
                       (task.permissions?.canAssignOthers ?? true)) ...[
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '负责人与转派',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: c.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            DropdownButtonFormField<String>(
-                              initialValue: scopeMembers.any(
-                                      (m) => m.userId == _handoffTarget,
-                                    )
-                                  ? _handoffTarget
-                                  : null,
-                              decoration: const InputDecoration(
-                                labelText: '选择目标成员',
-                              ),
-                              items: scopeMembers
-                                  .map(
-                                    (m) => DropdownMenuItem(
-                                      value: m.userId,
-                                      child: Text(m.displayName),
-                                    ),
-                                  )
-                                  .toList(),
-                              onChanged: (v) async {
-                                if (v == null) return;
-                                setState(() {
-                                  _handoffTarget = v;
-                                  _handoffRadar = null;
-                                });
-                                if (v != task.assigneeId) {
-                                  final api = ref.read(apiClientProvider);
-                                  if (api != null) {
-                                    try {
-                                      final snap = await api.radar(
-                                        task.scopeId,
-                                        v,
-                                      );
-                                      if (mounted) {
-                                        setState(() => _handoffRadar = snap);
-                                      }
-                                    } catch (_) {}
-                                  }
-                                }
-                              },
-                            ),
-                            if (_handoffTarget.isNotEmpty &&
-                                _handoffTarget != task.assigneeId) ...[
-                              const SizedBox(height: 10),
-                              Container(
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: c.brandSoft,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      _handoffRadar != null
-                                          ? '当前进行中 ${_handoffRadar!.activeTaskCount} 项'
-                                                '${_handoffRadar!.suggestedSlots.isNotEmpty ? ' · 最近空档 ${formatShortDateTime(_handoffRadar!.suggestedSlots.first.startAt)}' : ''}'
-                                          : '已选择转派目标成员',
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: c.brandHover,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Align(
-                                      alignment: Alignment.centerRight,
-                                      child: FilledButton(
-                                        onPressed: () =>
-                                            performTaskActionWithFeedback(
-                                              context: context,
-                                              ref: ref,
-                                              task: task,
-                                              action: TaskAction.handoff,
-                                              payload: {
-                                                'to_user_id': _handoffTarget,
-                                              },
-                                            ),
-                                        child: const Text('确认转派'),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
+                    TaskHandoffSection(
+                      key: ValueKey(revision),
+                      task: task,
+                      scopeMembers: scopeMembers,
                     ),
                     const SizedBox(height: 12),
                   ],
 
                   // Linked Facts & Semantic Ack
                   if (task.linkedFacts.isNotEmpty) ...[
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '关联项目资料',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: c.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            ...task.linkedFacts.map((f) {
-                              return Container(
-                                margin: const EdgeInsets.only(bottom: 8),
-                                padding: const EdgeInsets.all(10),
-                                decoration: BoxDecoration(
-                                  color: f.semanticChangePending
-                                      ? c.warnSoft
-                                      : c.surfaceSubtle,
-                                  borderRadius: BorderRadius.circular(10),
-                                  border: Border.all(
-                                    color: f.semanticChangePending
-                                        ? c.warn.withValues(alpha: 0.4)
-                                        : c.hair,
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            '${f.label} (v${f.version})',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: c.ink,
-                                            ),
-                                          ),
-                                        ),
-                                        if (f.semanticChangePending &&
-                                            !isReadOnly)
-                                          FilledButton(
-                                            style: FilledButton.styleFrom(
-                                              backgroundColor: c.warn,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 4,
-                                                  ),
-                                              minimumSize: Size.zero,
-                                            ),
-                                            onPressed: () async {
-                                              final api = ref.read(
-                                                apiClientProvider,
-                                              );
-                                              if (api == null) return;
-                                              try {
-                                                await api.ackFactSemantic(
-                                                  task.taskId,
-                                                  f.factId,
-                                                );
-                                                invalidateWorkspaceData(ref);
-                                                ref.invalidate(
-                                                  taskDetailProvider(
-                                                    task.taskId,
-                                                  ),
-                                                );
-                                              } on ApiProblemException catch (e) {
-                                                if (context.mounted) {
-                                                  await showApiErrorOrQuotaDialog(
-                                                    context: context,
-                                                    ref: ref,
-                                                    error: e,
-                                                  );
-                                                }
-                                              }
-                                            },
-                                            child: const Text(
-                                              '确认已核对',
-                                              style: TextStyle(fontSize: 11),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      f.value,
-                                      style: OnCueTextStyles.monoNum(
-                                        TextStyle(fontSize: 12, color: c.ink),
-                                      ),
-                                    ),
-                                    Text(
-                                      f.definition,
-                                      style: TextStyle(
-                                        fontSize: 11,
-                                        color: c.inkMuted,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              );
-                            }),
-                          ],
-                        ),
-                      ),
-                    ),
+                    LinkedFactsSection(task: task, isReadOnly: isReadOnly),
                     const SizedBox(height: 12),
                   ],
 

@@ -18,3 +18,37 @@ final taskHistoryProvider = FutureProvider.autoDispose
       if (api == null) return const [];
       return api.taskHistory(revision.taskId);
     });
+
+final handoffRadarProvider = FutureProvider.autoDispose
+    .family<RadarSnapshot?, ({String scopeId, String userId})>((
+      ref,
+      target,
+    ) async {
+      final api = ref.watch(apiClientProvider);
+      if (api == null) return null;
+      return api.radar(target.scopeId, target.userId);
+    });
+
+typedef ScheduleProposal = ({
+  String taskId,
+  DateTime dueAt,
+  int durationMinutes,
+});
+
+final taskPreviewProvider = FutureProvider.autoDispose
+    .family<RippleImpact?, ScheduleProposal>((ref, proposal) async {
+      final api = ref.watch(apiClientProvider);
+      if (api == null) return null;
+      // Only send the last edit in a burst. A late result belongs to its own proposal.
+      var listening = true;
+      ref.onCancel(() => listening = false);
+      ref.onResume(() => listening = true);
+      ref.onDispose(() => listening = false);
+      await Future<void>.delayed(const Duration(milliseconds: 220));
+      if (!listening) return null;
+      return api.ripplePreview(
+        proposal.taskId,
+        proposedDueAt: proposal.dueAt,
+        proposedDurationMinutes: proposal.durationMinutes,
+      );
+    });

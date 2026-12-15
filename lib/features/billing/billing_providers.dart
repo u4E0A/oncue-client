@@ -110,10 +110,16 @@ class ActiveCheckoutState {
 
 class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
   Timer? _pollTimer;
+  int _generation = 0;
 
   @override
   ActiveCheckoutState? build() {
+    // A checkout only belongs to the authenticated account on this instance.
+    ref.watch(isBillingEnabledProvider);
+    ref.watch(authControllerProvider.select((auth) => auth.user?.userId));
+    ref.watch(apiClientProvider);
     ref.onDispose(() {
+      _generation++;
       _pollTimer?.cancel();
       _pollTimer = null;
     });
@@ -125,6 +131,8 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
     required String amountLabel,
     required BillingCheckoutResponse response,
   }) {
+    if (!ref.read(isBillingEnabledProvider)) return;
+    _generation++;
     _pollTimer?.cancel();
     state = ActiveCheckoutState(
       orderId: response.orderId,
@@ -145,6 +153,8 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
     bool manual = false,
     String? orderIdOverride,
   }) async {
+    if (!ref.read(isBillingEnabledProvider)) return;
+    final generation = _generation;
     final targetOrderId = orderIdOverride ?? state?.orderId;
     if (targetOrderId == null || targetOrderId.isEmpty) return;
     final api = ref.read(apiClientProvider);
@@ -156,45 +166,37 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
 
     try {
       final order = await api.billingOrder(targetOrderId);
+      if (generation != _generation || order.orderId != targetOrderId) return;
       final current = state;
-      if (order.status == 'paid') {
-        _pollTimer?.cancel();
-        _pollTimer = null;
-        if (current != null && current.orderId == targetOrderId) {
-          state = current.copyWith(
-            orderStatus: 'paid',
-            paid: true,
-            checking: false,
-            statusMessage: '支付成功，套餐已生效',
-          );
-        }
-        await _refreshAfterBillingChange();
-        return;
-      }
-
       if (current != null && current.orderId == targetOrderId) {
-        final terminal =
-            order.status == 'expired' ||
-            order.status == 'failed' ||
-            order.status == 'canceled';
-        if (terminal) {
+        final paid = order.status == 'paid';
+        final next = current.copyWith(
+          orderStatus: order.status,
+          paid: paid,
+          checking: false,
+          statusMessage: paid
+              ? '支付成功，套餐已生效'
+              : '当前订单状态：${orderStatusLabel(order.status)}',
+          clearStatusMessage: !manual && order.status == 'pending',
+        );
+        if (next.isTerminal) {
+          _generation++;
           _pollTimer?.cancel();
           _pollTimer = null;
         }
-        state = current.copyWith(
-          orderStatus: order.status,
-          checking: false,
-          statusMessage: manual
-              ? '当前订单状态：${orderStatusLabel(order.status)}'
-              : null,
-        );
+        state = next;
+      }
+      if (order.status == 'paid' || order.status == 'refunded') {
+        await _refreshAfterBillingChange();
       }
     } on ApiProblemException catch (e) {
+      if (generation != _generation) return;
       final current = state;
       if (current != null && current.orderId == targetOrderId && manual) {
         state = current.copyWith(checking: false, statusMessage: e.userMessage);
       }
     } catch (_) {
+      if (generation != _generation) return;
       final current = state;
       if (current != null && current.orderId == targetOrderId && manual) {
         state = current.copyWith(
@@ -206,29 +208,29 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
   }
 
   Future<void> markUpdatedFromSse({String? orderId}) async {
+    if (!ref.read(isBillingEnabledProvider)) return;
+    // A subscription change can also be a refund or a manual adjustment.
     final current = state;
     if (current != null &&
         (orderId == null || orderId.isEmpty || orderId == current.orderId)) {
-      _pollTimer?.cancel();
-      _pollTimer = null;
-      state = current.copyWith(
-        orderStatus: 'paid',
-        paid: true,
-        checking: false,
-        statusMessage: '支付成功，套餐已生效',
-      );
+      final generation = _generation;
+      await checkOrderNow();
+      if (generation != _generation) return;
     }
     await _refreshAfterBillingChange();
   }
 
   Future<void> _refreshAfterBillingChange() async {
+    final generation = _generation;
     await ref.read(authControllerProvider.notifier).refresh();
+    if (generation != _generation) return;
     ref.invalidate(billingSummaryProvider);
     ref.invalidate(billingPlansProvider);
     ref.invalidate(billingOrdersProvider);
   }
 
   void clear() {
+    _generation++;
     _pollTimer?.cancel();
     _pollTimer = null;
     state = null;

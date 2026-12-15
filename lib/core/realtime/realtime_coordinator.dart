@@ -118,6 +118,7 @@ class RealtimeCoordinator {
       _ref.invalidate(billingSummaryProvider);
       _ref.invalidate(billingPlansProvider);
     } else if (t == 'billing.updated') {
+      if (!_ref.read(isBillingEnabledProvider)) return;
       final orderId = ev.payload['order_id']?.toString();
       await _ref
           .read(activeCheckoutProvider.notifier)

@@ -173,12 +173,13 @@ void main() {
       addTearDown(db.close);
 
       final dio = Dio();
-      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+      final adapter = _FakeHttpClientAdapter((opts) async {
         if (opts.path == '/api/v1/auth/sessions') {
           return _jsonBody(<String, dynamic>{'items': <Object>[]});
         }
         return _jsonBody(<String, dynamic>{}, status: 404);
       });
+      dio.httpClientAdapter = adapter;
       final api = OnCueApiClient(
         OnCueHttpClient(
           baseUrl: 'https://oss.example.com',
@@ -225,7 +226,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('settings-billing-entry')), findsNothing);
+      await capturedRef
+          .read(activeCheckoutProvider.notifier)
+          .checkOrderNow(manual: true, orderIdOverride: 'return-from-checkout');
+      expect(
+        adapter.requests.where((r) => r.path.contains('/billing/')),
+        isEmpty,
+      );
+      expect(
+        find.byKey(const ValueKey('settings-billing-entry')),
+        findsNothing,
+      );
       expect(find.text('套餐与账单'), findsNothing);
       expect(find.text('升级套餐'), findsNothing);
       expect(
@@ -250,7 +261,10 @@ void main() {
       expect(find.text('当前服务器额度已达上限'), findsOneWidget);
       expect(find.text('当前套餐额度已达上限'), findsNothing);
       expect(find.text('附件总空间已达上限'), findsOneWidget);
-      expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('quota-open-billing-btn')),
+        findsNothing,
+      );
     },
   );
 
@@ -352,7 +366,10 @@ void main() {
                 'monthly_price_cents': 4900,
                 'yearly_price_cents': 49000,
                 'pricing_overrides': {
-                  'USD': {'monthly_price_cents': 700, 'yearly_price_cents': 7000},
+                  'USD': {
+                    'monthly_price_cents': 700,
+                    'yearly_price_cents': 7000,
+                  },
                 },
                 'features': ['每日 200 次 AI 编排', '50 人工作区'],
               },
@@ -455,10 +472,7 @@ void main() {
             path: '/settings',
             builder: (_, _) => const Scaffold(body: SettingsScreen()),
           ),
-          GoRoute(
-            path: '/billing',
-            builder: (_, _) => const BillingScreen(),
-          ),
+          GoRoute(path: '/billing', builder: (_, _) => const BillingScreen()),
         ],
       );
       addTearDown(router.dispose);
@@ -515,8 +529,33 @@ void main() {
         (checkoutReq.headers['Idempotency-Key'] as String?)?.isNotEmpty,
         isTrue,
       );
-      expect(find.byKey(const ValueKey('billing-qr-svg-canvas')), findsOneWidget);
-      expect(find.byKey(const ValueKey('billing-qr-countdown')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('billing-qr-svg-canvas')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('billing-qr-countdown')),
+        findsOneWidget,
+      );
+
+      // A subscription notification cannot by itself settle a pending order.
+      final checkPending = container
+          .read(activeCheckoutProvider.notifier)
+          .markUpdatedFromSse(orderId: 'ord_live_1');
+      await tester.pumpAndSettle();
+      await checkPending;
+      expect(
+        adapter.requests.where(
+          (r) => r.path == '/api/v1/billing/orders/ord_live_1',
+        ),
+        isNotEmpty,
+      );
+      expect(container.read(activeCheckoutProvider)?.paid, isFalse);
+      expect(find.text('支付成功 · Pro 团队版'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('billing-qr-svg-canvas')),
+        findsOneWidget,
+      );
 
       // Polling transitions order from pending -> paid after 3s.
       orderPaid = true;
@@ -529,7 +568,7 @@ void main() {
 
       // Incoming SSE billing.updated triggers full billing refresh + banner.
       final meCountBeforeSse = meCalls;
-      await container
+      final refresh = container
           .read(realtimeCoordinatorProvider)
           .handleDomainEvent(
             OnCueDomainEvent(
@@ -548,6 +587,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       await tester.pumpAndSettle();
 
+      await refresh;
       expect(container.read(billingUpdateBannerProvider), isNotNull);
       expect(meCalls, greaterThan(meCountBeforeSse));
 
@@ -643,10 +683,7 @@ void main() {
         find.byKey(const ValueKey('billing-cycle-switcher')),
         findsNothing,
       );
-      expect(
-        find.byKey(const ValueKey('billing-checkout-pro')),
-        findsNothing,
-      );
+      expect(find.byKey(const ValueKey('billing-checkout-pro')), findsNothing);
     },
   );
 
@@ -845,7 +882,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('附件超出当前套餐上限'), findsOneWidget);
       expect(find.text('当前文件 8 MB · 上限 5 MB'), findsOneWidget);
-      expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('quota-open-billing-btn')),
+        findsOneWidget,
+      );
       await tester.tap(find.text('知道了'));
       await tester.pumpAndSettle();
 
@@ -855,17 +895,26 @@ void main() {
       expect(find.byKey(const ValueKey('rate-limit-dialog')), findsOneWidget);
       expect(find.text('待支付订单已达上限'), findsOneWidget);
       expect(find.textContaining('请约 1 分钟后再试'), findsOneWidget);
-      expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('quota-open-billing-btn')),
+        findsNothing,
+      );
       await tester.tap(find.text('知道了'));
       await tester.pumpAndSettle();
 
       // 413 ATTACHMENT_TOO_LARGE shows payload-limit dialog without billing CTA.
       await tester.tap(find.text('open-att-413'));
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('payload-limit-dialog')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('payload-limit-dialog')),
+        findsOneWidget,
+      );
       expect(find.text('附件超出大小上限'), findsOneWidget);
       expect(find.text('当前大小 25 MB · 上限 20 MB'), findsOneWidget);
-      expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('quota-open-billing-btn')),
+        findsNothing,
+      );
       await tester.tap(find.text('知道了'));
       await tester.pumpAndSettle();
     },
@@ -878,7 +927,10 @@ void main() {
       await tester.tap(find.text('open-plan-413'));
       await tester.pumpAndSettle();
       expect(find.text('附件超出服务器上限'), findsOneWidget);
-      expect(find.byKey(const ValueKey('quota-open-billing-btn')), findsNothing);
+      expect(
+        find.byKey(const ValueKey('quota-open-billing-btn')),
+        findsNothing,
+      );
     },
   );
 
@@ -1099,7 +1151,9 @@ void main() {
       );
       expect(find.text('立即重连'), findsOneWidget);
 
-      final testNotifBtn = find.byKey(const ValueKey('settings-test-notif-btn'));
+      final testNotifBtn = find.byKey(
+        const ValueKey('settings-test-notif-btn'),
+      );
       expect(testNotifBtn, findsOneWidget);
       await tester.ensureVisible(testNotifBtn);
       await tester.tap(testNotifBtn);

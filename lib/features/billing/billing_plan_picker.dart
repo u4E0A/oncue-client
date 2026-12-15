@@ -1,0 +1,242 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../core/models/models.dart';
+import '../../core/network/api_problem.dart';
+import '../../core/providers/core_providers.dart';
+
+import 'billing_plan_card.dart';
+import 'billing_providers.dart';
+import 'quota_limit_dialog.dart';
+
+class BillingPlanPicker extends ConsumerStatefulWidget {
+  const BillingPlanPicker({
+    super.key,
+    required this.catalog,
+    required this.subscription,
+    required this.currency,
+    required this.currencies,
+    required this.onCurrencyChanged,
+  });
+  final AsyncValue<BillingPlansResponse?> catalog;
+  final BillingSubscriptionSummary subscription;
+  final String currency;
+  final List<BillingCurrency> currencies;
+  final ValueChanged<String> onCurrencyChanged;
+
+  @override
+  ConsumerState<BillingPlanPicker> createState() => _BillingPlanPickerState();
+}
+
+class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+  static const _uuid = Uuid();
+
+  String _cycle = 'monthly';
+  String? _selectedChannel;
+  String? _submittingPlanId;
+
+  Future<void> _handleCheckout({
+    required BillingPlan plan,
+    required String currency,
+    required List<BillingCurrency> currencies,
+    required String channelId,
+  }) async {
+    final price = resolvePlanPriceCents(plan, _cycle, currency);
+    final cents = price.cents;
+    if (_submittingPlanId != null ||
+        !price.supported ||
+        cents == null ||
+        cents <= 0) {
+      return;
+    }
+    if (channelId.isEmpty) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('当前币种暂不支持在线支付，请联系管理员')));
+      return;
+    }
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+
+    final planName = plan.displayName;
+    final amountLabel = formatBillingPrice(cents, currency, currencies);
+    final idemKey =
+        'chk_${plan.planId}_${_cycle}_${currency}_${_uuid.v4().substring(0, 8)}';
+
+    setState(() => _submittingPlanId = plan.planId);
+    try {
+      final res = await api.billingCheckout(
+        planId: plan.planId,
+        billingCycle: _cycle,
+        paymentChannel: channelId,
+        currency: currency,
+        idempotencyKey: idemKey,
+      );
+
+      if (!mounted ||
+          !ref.read(isBillingEnabledProvider) ||
+          !ref.read(inAppExternalCheckoutEnabledProvider) ||
+          !identical(ref.read(apiClientProvider), api)) {
+        return;
+      }
+      ref
+          .read(activeCheckoutProvider.notifier)
+          .startCheckout(
+            planName: planName,
+            amountLabel: amountLabel,
+            response: res,
+          );
+
+      if (res.checkoutMode != 'qrcode' && res.checkoutUrl.isNotEmpty) {
+        final uri = Uri.tryParse(res.checkoutUrl);
+        if (uri != null) {
+          unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+        }
+      }
+
+      ref.invalidate(billingSummaryProvider);
+      ref.invalidate(billingOrdersProvider);
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    } finally {
+      if (mounted) setState(() => _submittingPlanId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final catalog = widget.catalog.valueOrNull;
+    final currencies = widget.currencies;
+    final validChannels = (catalog?.channels ?? const <BillingChannelPublic>[])
+        .where((ch) => ch.supportedCurrencies.contains(widget.currency))
+        .toList();
+    final effectiveChannel =
+        (_selectedChannel != null &&
+            validChannels.any((c) => c.channelId == _selectedChannel))
+        ? _selectedChannel!
+        : (validChannels.isNotEmpty ? validChannels.first.channelId : '');
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SegmentedButton<String>(
+              key: const ValueKey('billing-cycle-switcher'),
+              segments: const [
+                ButtonSegment(value: 'monthly', label: Text('按月')),
+                ButtonSegment(value: 'yearly', label: Text('按年')),
+              ],
+              selected: {_cycle},
+              onSelectionChanged: (sel) => setState(() => _cycle = sel.first),
+            ),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (currencies.length > 1)
+                  DropdownButton<String>(
+                    key: const ValueKey('billing-currency-dropdown'),
+                    value: widget.currency,
+                    underline: const SizedBox.shrink(),
+                    items: currencies
+                        .map(
+                          (cur) => DropdownMenuItem(
+                            value: cur.code,
+                            child: Text(
+                              '${cur.code} · ${cur.symbol}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (next) {
+                      if (next == null) return;
+                      setState(() => _selectedChannel = null);
+                      widget.onCurrencyChanged(next);
+                    },
+                  ),
+                if (validChannels.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  DropdownButton<String>(
+                    key: const ValueKey('billing-channel-dropdown'),
+                    value: effectiveChannel,
+                    underline: const SizedBox.shrink(),
+                    items: validChannels
+                        .map(
+                          (ch) => DropdownMenuItem(
+                            value: ch.channelId,
+                            child: Text(
+                              '${ch.displayName}${ch.environment == 'sandbox' ? ' (测试)' : ''}',
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (next) {
+                      if (next == null) return;
+                      setState(() => _selectedChannel = next);
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        if (widget.catalog.isLoading && catalog == null)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(),
+            ),
+          )
+        else if (catalog != null)
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final singleCol = constraints.maxWidth < 680;
+              final cardWidth = singleCol
+                  ? constraints.maxWidth
+                  : (constraints.maxWidth - 20) / 3;
+              return Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: catalog.plans.map((plan) {
+                  return SizedBox(
+                    width: cardWidth,
+                    child: BillingPlanCard(
+                      plan: plan,
+                      subscription: widget.subscription,
+                      cycle: _cycle,
+                      currency: widget.currency,
+                      currencies: currencies,
+                      hasChannel: effectiveChannel.isNotEmpty,
+                      isSubmitting: _submittingPlanId == plan.planId,
+                      onCheckout: () => _handleCheckout(
+                        plan: plan,
+                        currency: widget.currency,
+                        currencies: currencies,
+                        channelId: effectiveChannel,
+                      ),
+                    ),
+                  );
+                }).toList(),
+              );
+            },
+          ),
+      ],
+    );
+  }
+}

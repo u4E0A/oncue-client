@@ -353,7 +353,13 @@ void main() {
             w.constraints?.minHeight == 56.0 &&
             w.constraints?.maxHeight == 56.0,
       );
-      await tester.tap(slotCells.first);
+      // Reproduce UTC evening auto-scroll locally by scrolling down before tapping a visible slot.
+      final vertScroll = find.byWidgetPredicate(
+        (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+      );
+      await tester.drag(vertScroll.first, const Offset(0, -240));
+      await tester.pumpAndSettle();
+      await tester.tap(slotCells.hitTestable().first);
       await tester.pumpAndSettle();
       expect(tappedSlot, isNotNull);
 
@@ -373,7 +379,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(slotCells.first);
+      await tester.tap(slotCells.hitTestable().first);
       await tester.pumpAndSettle();
       expect(tappedSlot, isNull);
     },

@@ -224,12 +224,14 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
                       currencies: currencies,
                       hasChannel: effectiveChannel.isNotEmpty,
                       isSubmitting: _submittingPlanId == plan.planId,
-                      onCheckout: () => _handleCheckout(
-                        plan: plan,
-                        currency: widget.currency,
-                        currencies: currencies,
-                        channelId: effectiveChannel,
-                      ),
+                      onCheckout: _submittingPlanId != null
+                          ? null
+                          : () => _handleCheckout(
+                              plan: plan,
+                              currency: widget.currency,
+                              currencies: currencies,
+                              channelId: effectiveChannel,
+                            ),
                     ),
                   );
                 }).toList(),

@@ -219,6 +219,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                     ),
                   ],
                   BillingPlanPicker(
+                    key: const ValueKey('billing-plan-picker'),
                     catalog: catalogAsync,
                     subscription: summary.subscription,
                     currency: effectiveCurrency,

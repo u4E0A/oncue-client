@@ -22,7 +22,7 @@ class BillingPlanCard extends StatelessWidget {
   final List<BillingCurrency> currencies;
   final bool hasChannel;
   final bool isSubmitting;
-  final VoidCallback onCheckout;
+  final VoidCallback? onCheckout;
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;

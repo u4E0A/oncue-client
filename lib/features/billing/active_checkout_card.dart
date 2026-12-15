@@ -56,7 +56,7 @@ class ActiveCheckoutCard extends StatelessWidget {
                     Text(
                       checkout.paid
                           ? '支付成功 · ${checkout.planName}'
-                          : '待支付 · ${checkout.planName}（${checkout.amountLabel}）',
+                          : '${orderStatusLabel(checkout.orderStatus)} · ${checkout.planName}（${checkout.amountLabel}）',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,

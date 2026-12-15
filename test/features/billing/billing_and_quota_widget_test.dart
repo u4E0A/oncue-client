@@ -276,7 +276,7 @@ void main() {
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
 
-      var orderPaid = false;
+      var orderStatus = 'pending';
       var meCalls = 0;
 
       final dio = Dio();
@@ -285,6 +285,7 @@ void main() {
           return _jsonBody(<String, dynamic>{'items': <Object>[]});
         }
         if (opts.path == '/api/v1/billing/me') {
+          final orderPaid = orderStatus == 'paid';
           meCalls++;
           return _jsonBody(<String, dynamic>{
             'settings': {
@@ -417,7 +418,7 @@ void main() {
               'channel_id': 'wechat_pay',
               'amount_cents': 4900,
               'currency': 'CNY',
-              'status': orderPaid ? 'paid' : 'pending',
+              'status': orderStatus,
               'checkout_mode': 'qrcode',
               'checkout_url': 'weixin://wxpay/bizpayurl?pr=live1',
             },
@@ -558,7 +559,7 @@ void main() {
       );
 
       // Polling transitions order from pending -> paid after 3s.
-      orderPaid = true;
+      orderStatus = 'paid';
       await tester.pump(const Duration(seconds: 3));
       await tester.pumpAndSettle();
 
@@ -590,6 +591,22 @@ void main() {
       await refresh;
       expect(container.read(billingUpdateBannerProvider), isNotNull);
       expect(meCalls, greaterThan(meCountBeforeSse));
+
+      final beforeRefund = meCalls;
+      orderStatus = 'refunded';
+      final refund = container
+          .read(activeCheckoutProvider.notifier)
+          .markUpdatedFromSse(orderId: 'ord_live_1');
+      await tester.pumpAndSettle();
+      await refund;
+      // The order lookup invalidates both the account summary and the catalog.
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+      expect(meCalls, greaterThan(beforeRefund));
+      expect(find.textContaining('已退款 · Pro 团队版'), findsOneWidget);
+      expect(find.text('支付成功 · Pro 团队版'), findsNothing);
+      expect(find.byKey(const ValueKey('billing-qr-svg-canvas')), findsNothing);
+      expect(container.read(activeCheckoutProvider)?.paid, isFalse);
 
       // Close checkout banner cleanly so no dangling timers remain.
       container.read(activeCheckoutProvider.notifier).clear();

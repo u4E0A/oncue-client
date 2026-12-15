@@ -94,8 +94,7 @@ class RealtimeCoordinator {
     List<ConnectivityResult> results,
   ) async {
     final isOffline =
-        results.isEmpty ||
-        results.every((r) => r == ConnectivityResult.none);
+        results.isEmpty || results.every((r) => r == ConnectivityResult.none);
     if (isOffline) {
       _wasOffline = true;
       return;
@@ -114,7 +113,9 @@ class RealtimeCoordinator {
   Future<void> handleDomainEvent(OnCueDomainEvent ev) async {
     final t = ev.eventType;
     if (t == 'instance.settings_updated') {
-      await _ref.read(authControllerProvider.notifier).refreshCapabilitiesOnly();
+      await _ref
+          .read(authControllerProvider.notifier)
+          .refreshCapabilitiesOnly();
       _ref.invalidate(billingSummaryProvider);
       _ref.invalidate(billingPlansProvider);
     } else if (t == 'billing.updated') {
@@ -123,8 +124,7 @@ class RealtimeCoordinator {
       await _ref
           .read(activeCheckoutProvider.notifier)
           .markUpdatedFromSse(orderId: orderId);
-      _ref.read(billingUpdateBannerProvider.notifier).state =
-          '套餐或支付状态已更新';
+      _ref.read(billingUpdateBannerProvider.notifier).state = '套餐或支付状态已更新';
     } else if (t == 'scope.updated') {
       _ref.invalidate(scopesProvider);
       _ref.invalidate(membersByScopeProvider);
@@ -164,8 +164,7 @@ class RealtimeCoordinator {
     final diff = _clock().toUtc().difference(ev.occurredAt.toUtc()).abs();
     if (diff > const Duration(minutes: 5)) return;
 
-    final notifId =
-        ev.payload['notif_id']?.toString().trim().isNotEmpty == true
+    final notifId = ev.payload['notif_id']?.toString().trim().isNotEmpty == true
         ? ev.payload['notif_id'].toString().trim()
         : 'evt_${ev.eventId}';
 
@@ -176,8 +175,7 @@ class RealtimeCoordinator {
       await store.saveSeenNotifIds(active.id, seen);
     }
 
-    final title =
-        ev.payload['title']?.toString().trim().isNotEmpty == true
+    final title = ev.payload['title']?.toString().trim().isNotEmpty == true
         ? ev.payload['title'].toString().trim()
         : 'OnCue 日程提醒';
     final body = ev.payload['body']?.toString() ?? '';
@@ -200,14 +198,14 @@ class RealtimeCoordinator {
 final realtimeCoordinatorProvider = Provider<RealtimeCoordinator>((ref) {
   final coordinator = RealtimeCoordinator(ref);
 
-  ref.listen<AsyncValue<List<ConnectivityResult>>>(
-    connectivityStreamProvider,
-    (_, next) {
-      next.whenData((results) {
-        unawaited(coordinator.handleConnectivityChanged(results));
-      });
-    },
-  );
+  ref.listen<AsyncValue<List<ConnectivityResult>>>(connectivityStreamProvider, (
+    _,
+    next,
+  ) {
+    next.whenData((results) {
+      unawaited(coordinator.handleConnectivityChanged(results));
+    });
+  });
 
   ref.listen<AsyncValue<CachedData<NotificationsResponse>>>(
     notificationsProvider,

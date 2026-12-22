@@ -20,6 +20,7 @@ import 'package:oncue_client/features/task_detail/task_information_sections.dart
 import 'package:oncue_client/features/task_detail/task_negotiate_dialog.dart';
 import 'package:oncue_client/features/task_detail/task_negotiations_section.dart';
 import 'package:oncue_client/features/task_detail/task_pending_diff_card.dart';
+import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MemTokenStore implements TokenStore {
@@ -568,6 +569,133 @@ void main() {
       await tester.tap(find.text('取消'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'performTaskActionWithFeedback Undo SnackBar works safely after invoking widget is disposed',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final actionCalls = <String>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeHttpAdapter((opts) async {
+        if (opts.path == '/api/v1/tasks/t_undo/actions') {
+          final body = opts.data as Map<String, dynamic>;
+          final act = body['action']?.toString() ?? '';
+          actionCalls.add(act);
+          if (act == 'complete') {
+            return _json(<String, dynamic>{
+              'task': <String, dynamic>{
+                'task_id': 't_undo',
+                'scope_id': 'team_1',
+                'creator_id': 'u_1',
+                'assignee_id': 'u_1',
+                'state': 'DONE',
+                'title': '测试撤回任务',
+                'version': 2,
+              },
+            });
+          }
+          if (act == 'undo_complete') {
+            return _json(<String, dynamic>{
+              'task': <String, dynamic>{
+                'task_id': 't_undo',
+                'scope_id': 'team_1',
+                'creator_id': 'u_1',
+                'assignee_id': 'u_1',
+                'state': 'READY',
+                'title': '测试撤回任务',
+                'version': 3,
+              },
+            });
+          }
+        }
+        return _json(<String, dynamic>{}, status: 200);
+      });
+
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://example.com',
+          tokenProvider: () async => 'tok_undo',
+          dioOverride: dio,
+        ),
+      );
+      const task = TaskCard(
+        taskId: 't_undo',
+        scopeId: 'team_1',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        state: TaskState.ready,
+        title: '测试撤回任务',
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemTokenStore()),
+          reminderServiceProvider.overrideWithValue(_StubReminderService()),
+          apiClientProvider.overrideWithValue(api),
+          authControllerProvider.overrideWith(
+            () => _StaticAuth(
+              AuthState(status: AuthStatus.authenticated, user: _user()),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      var showChild = true;
+      late void Function(VoidCallback) outerSetState;
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: Scaffold(
+              body: StatefulBuilder(
+                builder: (_, setState) {
+                  outerSetState = setState;
+                  if (!showChild) return const Text('DISPOSED_VIEW');
+                  return Consumer(
+                    builder: (ctx, childRef, _) => ElevatedButton(
+                      onPressed: () => performTaskActionWithFeedback(
+                        context: ctx,
+                        ref: childRef,
+                        task: task,
+                        action: TaskAction.complete,
+                      ),
+                      child: const Text('COMPLETE_IT'),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('COMPLETE_IT'));
+      await tester.pumpAndSettle();
+      expect(find.text('已完成「测试撤回任务」'), findsOneWidget);
+      expect(find.text('撤销'), findsOneWidget);
+
+      // Unmount the invoking Consumer widget before tapping Undo.
+      outerSetState(() => showChild = false);
+      await tester.pump();
+      expect(find.text('DISPOSED_VIEW'), findsOneWidget);
+
+      await tester.tap(find.text('撤销'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(actionCalls, contains('complete'));
+      expect(actionCalls, contains('undo_complete'));
     },
   );
 }

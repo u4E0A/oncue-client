@@ -22,8 +22,9 @@ class InboxScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
-    final currentUserId = auth.user?.userId ?? '';
+    final currentUserId = ref.watch(
+      authControllerProvider.select((s) => s.user?.userId ?? ''),
+    );
     final inboxAsync = ref.watch(myInboxProvider);
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
     final scopesById = {for (final s in scopes) s.scopeId: s};

@@ -11,9 +11,11 @@ import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
 
 final sessionsProvider = FutureProvider<List<AuthSessionInfo>>((ref) async {
-  final auth = ref.watch(authControllerProvider);
+  final isAuthenticated = ref.watch(
+    authControllerProvider.select((s) => s.isAuthenticated),
+  );
   final api = ref.watch(apiClientProvider);
-  if (!auth.isAuthenticated || api == null) return const <AuthSessionInfo>[];
+  if (!isAuthenticated || api == null) return const <AuthSessionInfo>[];
   return api.listSessions();
 });
 
@@ -23,7 +25,9 @@ class SessionSettingsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
+    final isOfflineSession = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
     final sessionsAsync = ref.watch(sessionsProvider);
     return Card(
       child: Padding(
@@ -43,7 +47,7 @@ class SessionSettingsCard extends ConsumerWidget {
                 ),
                 const Spacer(),
                 TextButton(
-                  onPressed: auth.isOfflineSession
+                  onPressed: isOfflineSession
                       ? null
                       : () async {
                           final ok = await showConfirmDialog(
@@ -62,9 +66,7 @@ class SessionSettingsCard extends ConsumerWidget {
                             );
                             if (!context.mounted) return;
                             ref.invalidate(sessionsProvider);
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('已退出其他 $count 个设备会话')),
-                            );
+                            showOnCueSnackBar(context, '已退出其他 $count 个设备会话');
                           } on ApiProblemException catch (e) {
                             if (context.mounted) {
                               await showApiErrorOrQuotaDialog(

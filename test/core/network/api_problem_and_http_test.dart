@@ -333,5 +333,37 @@ void main() {
         );
       },
     );
+
+    test(
+      'rejects non-http(s) attachment redirect schemes with INVALID_REDIRECT and closes safely',
+      () async {
+        final mainDio = Dio();
+        mainDio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+          return ResponseBody.fromString(
+            '',
+            302,
+            headers: {
+              'location': ['file:///etc/passwd'],
+            },
+          );
+        });
+
+        final client = OnCueHttpClient(
+          baseUrl: 'https://oncue.example.com',
+          tokenProvider: () async => 'tok_secret_123',
+          dioOverride: mainDio,
+        );
+
+        await expectLater(
+          () => client.downloadAttachmentBytes('/api/v1/attachments/att_1/download'),
+          throwsA(
+            isA<ApiProblemException>()
+                .having((e) => e.status, 'status', 502)
+                .having((e) => e.code, 'code', 'INVALID_REDIRECT'),
+          ),
+        );
+        client.close();
+      },
+    );
   });
 }

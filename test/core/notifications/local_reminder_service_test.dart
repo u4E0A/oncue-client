@@ -9,6 +9,7 @@ class _FakeNotificationDriver implements NotificationDriver {
   final List<int> cancelled = [];
   bool clearedAll = false;
   bool exactAllowed = true;
+  int instantFailuresRemaining = 0;
 
   @override
   Future<void> initialize({void Function(String? payload)? onSelect}) async {}
@@ -25,6 +26,10 @@ class _FakeNotificationDriver implements NotificationDriver {
     required String body,
     String? payload,
   }) async {
+    if (instantFailuresRemaining > 0) {
+      instantFailuresRemaining--;
+      throw StateError('transient notification error');
+    }
     instant.add((id: id, title: title, body: body, payload: payload));
   }
 
@@ -167,6 +172,41 @@ void main() {
       expect(driver.instant, hasLength(1));
       expect(driver.instant.single.title, 'OnCue 通知测试');
       expect(driver.instant.single.payload, '/notifications');
+    });
+
+    test('showInstantNotification retries when initial driver send fails', () async {
+      final driver = _FakeNotificationDriver()..instantFailuresRemaining = 1;
+      final service = LocalReminderService(
+        driver: driver,
+        clock: () => DateTime(2026, 12, 12, 0, 30),
+      );
+      await service.initialize();
+
+      await service.showInstantNotification(
+        dedupeKey: 'evt_retry_1',
+        title: 'Retry Title',
+        body: 'Retry Body',
+        routePayload: '/notifications',
+      );
+      expect(driver.instant, isEmpty);
+
+      await service.showInstantNotification(
+        dedupeKey: 'evt_retry_1',
+        title: 'Retry Title',
+        body: 'Retry Body',
+        routePayload: '/notifications',
+      );
+      expect(driver.instant, hasLength(1));
+      expect(driver.instant.single.title, 'Retry Title');
+
+      // Duplicate calls after success remain deduplicated.
+      await service.showInstantNotification(
+        dedupeKey: 'evt_retry_1',
+        title: 'Retry Title',
+        body: 'Retry Body',
+        routePayload: '/notifications',
+      );
+      expect(driver.instant, hasLength(1));
     });
   });
 }

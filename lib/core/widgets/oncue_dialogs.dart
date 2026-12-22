@@ -66,3 +66,20 @@ Future<DateTime?> pickLocalDateTime(
     pickedTime.minute,
   );
 }
+
+void showOnCueSnackBar(
+  BuildContext context,
+  String message, {
+  bool clearExisting = false,
+  Duration? duration,
+}) {
+  if (!context.mounted) return;
+  final messenger = ScaffoldMessenger.of(context);
+  if (clearExisting) messenger.clearSnackBars();
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(message),
+      duration: duration ?? const Duration(milliseconds: 4000),
+    ),
+  );
+}

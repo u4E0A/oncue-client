@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
@@ -41,8 +42,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
         ], dueSoonMinutes: updatedUser.preferences.dueSoonMinutes);
       }
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('提醒提前量已保存并同步本地日程提醒')));
+        showOnCueSnackBar(context, '提醒提前量已保存并同步本地日程提醒');
       }
     } on ApiProblemException catch (e) {
       if (mounted) {
@@ -57,13 +57,18 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
   Widget build(BuildContext context) {
     super.build(context);
     final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
-    final user = auth.user;
+    final dueSoon = ref.watch(
+      authControllerProvider.select(
+        (s) => s.user?.preferences.dueSoonMinutes ?? 120,
+      ),
+    );
+    final isOfflineSession = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
     final themeMode = ref.watch(themeModeProvider);
     final suppressForeground = ref.watch(
       suppressForegroundNotificationsProvider,
     );
-    final dueSoon = user?.preferences.dueSoonMinutes ?? 120;
 
     return Card(
       child: Padding(
@@ -105,7 +110,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
                 DropdownMenuItem(value: 120, child: Text('开始前 2 小时')),
                 DropdownMenuItem(value: 240, child: Text('开始前 4 小时')),
               ],
-              onChanged: _savingPrefs || auth.isOfflineSession
+              onChanged: _savingPrefs || isOfflineSession
                   ? null
                   : (v) {
                       if (v != null) _updateDueSoon(v);

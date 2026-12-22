@@ -16,10 +16,12 @@ final isBillingEnabledProvider = Provider<bool>((ref) {
 });
 
 final billingSummaryProvider = FutureProvider<BillingUserSummary?>((ref) async {
-  final auth = ref.watch(authControllerProvider);
+  final isAuthenticated = ref.watch(
+    authControllerProvider.select((s) => s.isAuthenticated),
+  );
   final billingEnabled = ref.watch(isBillingEnabledProvider);
   final api = ref.watch(apiClientProvider);
-  if (!auth.isAuthenticated || !billingEnabled || api == null) {
+  if (!isAuthenticated || !billingEnabled || api == null) {
     return null;
   }
   return api.billingMe();
@@ -30,10 +32,12 @@ final billingPlansProvider =
       ref,
       currency,
     ) async {
-      final auth = ref.watch(authControllerProvider);
+      final isAuthenticated = ref.watch(
+        authControllerProvider.select((s) => s.isAuthenticated),
+      );
       final billingEnabled = ref.watch(isBillingEnabledProvider);
       final api = ref.watch(apiClientProvider);
-      if (!auth.isAuthenticated || !billingEnabled || api == null) {
+      if (!isAuthenticated || !billingEnabled || api == null) {
         return null;
       }
       return api.billingPlans(currency: currency);

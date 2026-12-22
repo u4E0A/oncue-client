@@ -204,7 +204,13 @@ class _AppShellState extends ConsumerState<AppShell> {
       );
     });
 
-    final auth = ref.watch(authControllerProvider);
+    final user = ref.watch(authControllerProvider.select((s) => s.user));
+    final isOfflineSession = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
+    final siteCaps = ref.watch(
+      authControllerProvider.select((s) => s.capabilities?.site),
+    );
     final activeInstance = ref.watch(
       instanceRegistryProvider.select((s) => s.activeInstance),
     );
@@ -228,11 +234,10 @@ class _AppShellState extends ConsumerState<AppShell> {
     final scopeFilter = ref.watch(selectedScopeFilterProvider);
     final hideWaiting = ref.watch(hideWaitingProvider);
 
-    final siteName = auth.capabilities?.site?.siteName.trim().isNotEmpty == true
-        ? auth.capabilities!.site!.siteName.trim()
+    final siteName = siteCaps?.siteName.trim().isNotEmpty == true
+        ? siteCaps!.siteName.trim()
         : (activeInstance?.displayLabel ?? 'OnCue');
-    final announcementBanner =
-        auth.capabilities?.site?.announcementBanner.trim() ?? '';
+    final announcementBanner = siteCaps?.announcementBanner.trim() ?? '';
     final showBanner =
         announcementBanner.isNotEmpty && _dismissedBanner != announcementBanner;
 
@@ -316,8 +321,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                     unreadNotifs: unreadNotifs,
                     scopes: scopes,
                     scopeFilter: scopeFilter,
-                    isOfflineSession: auth.isOfflineSession,
-                    user: auth.user,
+                    isOfflineSession: isOfflineSession,
+                    user: user,
                     billingEnabled: billingEnabled,
                     themeMode: themeMode,
                     onSelectBranch: widget.navigationShell.goBranch,

@@ -35,12 +35,9 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
           await (ref.read(manualCatchupRunnerProvider)?.call() ??
               Future<int>.value(0));
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              alerted > 0 ? '已补拉并同步 $alerted 条未读通知' : '未读消息已全部同步，暂无漏收提醒',
-            ),
-          ),
+        showOnCueSnackBar(
+          context,
+          alerted > 0 ? '已补拉并同步 $alerted 条未读通知' : '未读消息已全部同步，暂无漏收提醒',
         );
       }
     } finally {
@@ -53,12 +50,9 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
     try {
       final ok = await ref.read(reminderServiceProvider).sendTestNotification();
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              ok ? '已发送测试通知，若未弹窗请检查系统通知权限或勿扰/专注模式' : '无法发送系统通知，请检查系统通知权限设置',
-            ),
-          ),
+        showOnCueSnackBar(
+          context,
+          ok ? '已发送测试通知，若未弹窗请检查系统通知权限或勿扰/专注模式' : '无法发送系统通知，请检查系统通知权限设置',
         );
       }
     } finally {
@@ -70,7 +64,10 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
   Widget build(BuildContext context) {
     super.build(context);
     final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
+    final caps = ref.watch(authControllerProvider.select((s) => s.capabilities));
+    final isOfflineSession = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
     final sseState =
         ref.watch(sseConnectionStateProvider).valueOrNull ??
         SseConnectionState.disconnected;
@@ -78,9 +75,7 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
     final lastCatchup = ref.watch(lastCatchupSyncAtProvider);
     final androidKeepAlive = ref.watch(androidKeepAliveServiceProvider);
     final desktopTray = ref.watch(desktopTrayServiceProvider);
-    final pushSupported = PushTransport.serverSupportsPushDevices(
-      auth.capabilities,
-    );
+    final pushSupported = PushTransport.serverSupportsPushDevices(caps);
 
     return Card(
       key: const ValueKey('settings-push-keepalive-card'),
@@ -152,7 +147,7 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
               children: [
                 OutlinedButton.icon(
                   key: const ValueKey('settings-catchup-now-btn'),
-                  onPressed: (_syncingUnread || auth.isOfflineSession)
+                  onPressed: (_syncingUnread || isOfflineSession)
                       ? null
                       : _catchUpNow,
                   icon: const Icon(Icons.sync, size: 16),

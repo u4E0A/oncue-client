@@ -320,14 +320,16 @@ class _WorkspacesSettingsScreenState
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
-    final user = auth.user;
+    final user = ref.watch(authControllerProvider.select((s) => s.user));
+    final isOfflineSession = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
     final scopesAsync = ref.watch(scopesProvider);
     final membersAsync = ref.watch(membersByScopeProvider);
     final scopesData = scopesAsync.valueOrNull;
     final scopes = scopesData?.data ?? const <Scope>[];
     final isOffline =
-        auth.isOfflineSession || scopesData?.isFromOfflineCache == true;
+        isOfflineSession || scopesData?.isFromOfflineCache == true;
 
     final sortedScopes = [...scopes]
       ..sort((a, b) {

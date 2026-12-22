@@ -114,9 +114,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
   }
 
   void _showSnack(String message) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(message)));
+    showOnCueSnackBar(context, message);
   }
 
   Future<void> _saveProfile(User user) async {
@@ -250,11 +248,12 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
   Widget build(BuildContext context) {
     super.build(context);
     final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
-    final user = auth.user;
+    final user = ref.watch(authControllerProvider.select((s) => s.user));
     if (user == null) return const SizedBox.shrink();
     _syncFromUser(user);
-    final isOffline = auth.isOfflineSession;
+    final isOffline = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
 
     final cooldownOptions = <int>{60, 120, 240, 480, _cooldownMinutes}.toList()
       ..sort();

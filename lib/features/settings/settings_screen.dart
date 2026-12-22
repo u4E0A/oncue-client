@@ -23,8 +23,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
-    final user = auth.user;
+    final user = ref.watch(authControllerProvider.select((s) => s.user));
     final active = ref.watch(
       instanceRegistryProvider.select((s) => s.activeInstance),
     );

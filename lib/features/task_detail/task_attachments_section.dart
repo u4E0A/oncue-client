@@ -123,8 +123,9 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
         ?.value;
     if (attachments == null) return;
     if (attachments.length >= limits.maxCount) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('单个任务最多上传 ${limits.maxCount} 个附件，请先删除旧附件后再试')),
+      showOnCueSnackBar(
+        context,
+        '单个任务最多上传 ${limits.maxCount} 个附件，请先删除旧附件后再试',
       );
       return;
     }
@@ -136,8 +137,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
       final bytes = await picked.readAsBytes();
       if (!mounted) return;
       if (bytes.isEmpty) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('所选文件为空，无法上传')));
+        showOnCueSnackBar(context, '所选文件为空，无法上传');
         return;
       }
       final planMaxBytes = limits.planMaxBytes;
@@ -209,8 +209,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
       );
       if (!mounted) return;
       _refreshAfterChange();
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('已上传「${picked.name}」')));
+      showOnCueSnackBar(context, '已上传「${picked.name}」');
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -264,9 +263,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                           mimeType: att.contentType,
                         );
                         if (ctx.mounted && savedUri != null) {
-                          ScaffoldMessenger.of(ctx).showSnackBar(
-                            SnackBar(content: Text('已保存「${att.filename}」')),
-                          );
+                          showOnCueSnackBar(ctx, '已保存「${att.filename}」');
                         }
                       },
                       icon: const Icon(Icons.download_outlined),
@@ -295,8 +292,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
         mimeType: att.contentType,
       );
       if (mounted && savedUri != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('已保存「${att.filename}」')));
+        showOnCueSnackBar(context, '已保存「${att.filename}」');
       }
     } on ApiProblemException catch (e) {
       if (mounted) {
@@ -309,7 +305,9 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
   Widget build(BuildContext context) {
     super.build(context);
     final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
+    final capabilities = ref.watch(
+      authControllerProvider.select((s) => s.capabilities),
+    );
     final result = ref.watch(taskAttachmentsProvider(widget.revision));
     final attachments = result.asData?.value ?? const <TaskAttachmentItem>[];
     final billingEnabled = ref.watch(isBillingEnabledProvider);
@@ -317,7 +315,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
         ? ref.watch(billingSummaryProvider).valueOrNull
         : null;
     final attachmentLimits = _resolveAttachmentLimits(
-      caps: auth.capabilities,
+      caps: capabilities,
       billingEnabled: billingEnabled,
       billingSummary: billingSummary,
     );

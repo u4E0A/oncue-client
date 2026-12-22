@@ -143,8 +143,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final clean = _newStepCtrl.text.trim();
     if (clean.isEmpty || _stepCtrls.length >= 3) return;
     if (clean.length > 25) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('每项执行步骤不可超过 25 字')));
+      showOnCueSnackBar(context, '每项执行步骤不可超过 25 字');
       return;
     }
     setState(() {
@@ -176,8 +175,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         : 'oncue://tasks/${task.taskId}';
     await Clipboard.setData(ClipboardData(text: link));
     if (mounted) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('已复制任务链接')));
+      showOnCueSnackBar(context, '已复制任务链接');
     }
   }
 
@@ -254,8 +252,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   Future<void> _saveEdits(TaskCard task) async {
     final title = _titleCtrl.text.trim();
     if (title.isEmpty || visualWidth(title) > kMaxTitleVisualUnits) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('标题不能为空且视觉长度不可超过 30 单位')));
+      showOnCueSnackBar(context, '标题不能为空且视觉长度不可超过 30 单位');
       return;
     }
     final api = ref.read(apiClientProvider);
@@ -266,15 +263,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       if (_newStepCtrl.text.trim().isNotEmpty) _newStepCtrl.text.trim(),
     ].where((e) => e.isNotEmpty).toList();
     if (allSteps.length > 3 || allSteps.any((e) => e.length > 25)) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('执行步骤最多 3 项，每项不超过 25 字')));
+      showOnCueSnackBar(context, '执行步骤最多 3 项，每项不超过 25 字');
       return;
     }
 
     final deliverable = _deliverableCtrl.text.trim();
     if (deliverable.length > 500) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('交付物说明不可超过 500 字')));
+      showOnCueSnackBar(context, '交付物说明不可超过 500 字');
       return;
     }
     final schedule = _scheduleEdit ?? scheduleForTask(task);
@@ -303,8 +298,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         _applyTaskToFields(updated);
       });
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('日程详情已保存')));
+        showOnCueSnackBar(context, '日程详情已保存');
       }
     } on ApiProblemException catch (e) {
       if (!mounted) return;

@@ -43,9 +43,14 @@ class ScheduleScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
-    final currentUserId = auth.user?.userId ?? '';
-    final dueSoonMinutes = auth.user?.preferences.dueSoonMinutes ?? 120;
+    final currentUserId = ref.watch(
+      authControllerProvider.select((s) => s.user?.userId ?? ''),
+    );
+    final dueSoonMinutes = ref.watch(
+      authControllerProvider.select(
+        (s) => s.user?.preferences.dueSoonMinutes ?? 120,
+      ),
+    );
 
     final scheduleAsync = ref.watch(myScheduleProvider);
     final scopesAsync = ref.watch(scopesProvider);

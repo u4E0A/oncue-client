@@ -10,6 +10,7 @@ import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/core/widgets/widgets.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
+import 'package:oncue_client/features/schedule/quick_create_task_sheet.dart';
 import 'package:oncue_client/features/schedule/schedule_screen.dart';
 import 'package:oncue_client/features/schedule/timeline_task_card.dart';
 import 'package:oncue_client/features/schedule/week_grid_view.dart';
@@ -450,6 +451,49 @@ void main() {
       expect(find.text('等待 前置文档 (0/1)'), findsOneWidget);
       expect(find.text('发布日期 · 已更新'), findsOneWidget);
       expect(find.byType(HardLockStripeOverlay), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'QuickCreateTaskSheet switches cleanly between workspaces with disjoint members',
+    (tester) async {
+      const scopes = [
+        Scope(scopeId: 'team_a', name: '团队A', liaisonUserId: 'u_a1'),
+        Scope(scopeId: 'team_b', name: '团队B', liaisonUserId: 'u_b1'),
+      ];
+      const membersByScope = {
+        'team_a': [
+          ScopeMember(scopeId: 'team_a', userId: 'u_a1', displayName: '成员甲'),
+          ScopeMember(scopeId: 'team_a', userId: 'u_a2', displayName: '成员乙'),
+        ],
+        'team_b': [
+          ScopeMember(scopeId: 'team_b', userId: 'u_b1', displayName: '成员丙'),
+        ],
+      };
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const Scaffold(
+              body: QuickCreateTaskSheet(
+                scopes: scopes,
+                membersByScope: membersByScope,
+                currentUserId: 'u_a1',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('quick-scope-team_a')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('团队B').last);
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('成员丙'), findsOneWidget);
     },
   );
 }

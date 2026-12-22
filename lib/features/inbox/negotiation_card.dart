@@ -6,8 +6,9 @@ import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
-import '../../core/utils/date_utils.dart';
-import '../billing/quota_limit_dialog.dart';
+import '../../core/widgets/widgets.dart';
+import '../workspace/api_error_feedback.dart';
+import '../workspace/negotiation_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
 class NegotiationCard extends ConsumerStatefulWidget {
@@ -18,6 +19,7 @@ class NegotiationCard extends ConsumerStatefulWidget {
     required this.members,
     required this.isReadOnly,
   });
+
   final TaskNegotiationItem negotiation;
   final String scopeName;
   final List<ScopeMember> members;
@@ -31,6 +33,7 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
+
   final _reply = TextEditingController();
   String? _selected;
   bool _busy = false;
@@ -76,7 +79,6 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
     super.build(context);
     final c = context.oncueColors;
     final neg = widget.negotiation;
-    final isReadOnly = widget.isReadOnly;
     final candidates = widget.members
         .where((member) => member.userId != neg.initiatorId)
         .toList();
@@ -85,6 +87,7 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
         ? preferred!
         : (candidates.firstOrNull?.userId ?? '');
     final isDecline = neg.kind == TaskNegotiationKind.directDecline;
+
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       child: Padding(
@@ -97,22 +100,14 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Container(
+                OnCueBadge(
+                  label: isDecline ? '直接拒绝 · 待改派' : '协商提案',
+                  color: isDecline ? c.danger : c.brand,
+                  backgroundColor: isDecline ? c.dangerSoft : c.brandSoft,
+                  borderRadius: 5,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
                     vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isDecline ? c.dangerSoft : c.brandSoft,
-                    borderRadius: BorderRadius.circular(5),
-                  ),
-                  child: Text(
-                    isDecline ? '直接拒绝 · 待改派' : '协商提案',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: isDecline ? c.danger : c.brand,
-                    ),
                   ),
                 ),
                 Text(
@@ -138,129 +133,24 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
               neg.summaryForRecipient,
               style: TextStyle(fontSize: 12, color: c.inkSec),
             ),
-            if (neg.proposedChanges.dueAt != null ||
-                neg.proposedChanges.durationMinutes != null ||
-                neg.proposedChanges.deliverable != null) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  if (neg.proposedChanges.dueAt != null)
-                    _ProposalChip(
-                      label:
-                          '建议时间：${formatShortDateTime(neg.proposedChanges.dueAt)}',
-                    ),
-                  if (neg.proposedChanges.durationMinutes != null)
-                    _ProposalChip(
-                      label: '预计时长：${neg.proposedChanges.durationMinutes} 分钟',
-                    ),
-                  if (neg.proposedChanges.deliverable != null)
-                    _ProposalChip(
-                      label: '交付物：${neg.proposedChanges.deliverable}',
-                    ),
-                ],
+            NegotiationChangesSummary(
+              proposedChanges: neg.proposedChanges,
+              impactSummary: neg.impactSummary,
+              suggestedAssigneeName: neg.suggestedAssigneeName,
+            ),
+            if (!widget.isReadOnly)
+              NegotiationLeaderActions(
+                replyController: _reply,
+                isDecline: isDecline,
+                busy: _busy,
+                candidates: candidates,
+                selectedTarget: selectedTarget,
+                showReassignForProposals: true,
+                onTargetChanged: (v) => setState(() => _selected = v),
+                onDecide: _resolveNegotiation,
               ),
-            ],
-            if (!isReadOnly) ...[
-              const SizedBox(height: 10),
-              TextField(
-                controller: _reply,
-                decoration: const InputDecoration(hintText: '补充说明（选填）'),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (!isDecline) ...[
-                    FilledButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _resolveNegotiation(
-                              TaskNegotiationLeaderDecision.accept,
-                            ),
-                      child: const Text('采纳建议'),
-                    ),
-                    OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _resolveNegotiation(
-                              TaskNegotiationLeaderDecision.reject,
-                            ),
-                      child: const Text('维持原安排'),
-                    ),
-                  ],
-                  if (candidates.isNotEmpty) ...[
-                    DropdownButton<String>(
-                      value: selectedTarget,
-                      items: candidates
-                          .map(
-                            (m) => DropdownMenuItem(
-                              value: m.userId,
-                              child: Text(m.displayName),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: _busy
-                          ? null
-                          : (v) => setState(() => _selected = v),
-                    ),
-                    FilledButton.tonal(
-                      onPressed: _busy || selectedTarget.isEmpty
-                          ? null
-                          : () => _resolveNegotiation(
-                              TaskNegotiationLeaderDecision.reassign,
-                              assigneeId: selectedTarget,
-                            ),
-                      child: const Text('确认改派'),
-                    ),
-                  ],
-                  if (isDecline)
-                    OutlinedButton(
-                      onPressed: _busy
-                          ? null
-                          : () => _resolveNegotiation(
-                              TaskNegotiationLeaderDecision.releaseUnassigned,
-                            ),
-                      child: const Text('转为待指派'),
-                    ),
-                  TextButton(
-                    onPressed: _busy
-                        ? null
-                        : () => _resolveNegotiation(
-                            TaskNegotiationLeaderDecision.cancelTask,
-                          ),
-                    style: TextButton.styleFrom(foregroundColor: c.danger),
-                    child: const Text('取消任务'),
-                  ),
-                ],
-              ),
-            ],
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _ProposalChip extends StatelessWidget {
-  const _ProposalChip({required this.label});
-
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.oncueColors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: c.surfaceSubtle,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: OnCueTextStyles.monoNum(TextStyle(fontSize: 11, color: c.ink)),
       ),
     );
   }

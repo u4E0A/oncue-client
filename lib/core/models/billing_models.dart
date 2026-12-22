@@ -153,9 +153,7 @@ abstract class BillingOrderItem with _$BillingOrderItem {
     @JsonKey(name: 'channel_id') @Default('') String channelId,
     @JsonKey(name: 'amount_cents') @Default(0) int amountCents,
     @Default('CNY') String currency,
-    @JsonKey(name: 'refunded_amount_cents')
-    @Default(0)
-    int refundedAmountCents,
+    @JsonKey(name: 'refunded_amount_cents') @Default(0) int refundedAmountCents,
     @Default('pending') String status,
     @JsonKey(name: 'checkout_mode') @Default('redirect') String checkoutMode,
     @JsonKey(name: 'checkout_url') @Default('') String checkoutUrl,
@@ -235,7 +233,8 @@ String formatBillingPrice(
       }
     }
   }
-  final symbol = meta?.symbol ??
+  final symbol =
+      meta?.symbol ??
       switch (code) {
         'CNY' => '¥',
         'USD' => '\$',

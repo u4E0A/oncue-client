@@ -34,12 +34,10 @@ class WindowsPortableMode {
 Directory? resolvePortableDataDirectory({required String executablePath}) {
   final exeDir = p.dirname(executablePath);
   if (exeDir.isEmpty || exeDir == '.') return null;
-  final hasMarker = File(
-    p.join(exeDir, kWindowsPortableMarkerFile),
-  ).existsSync();
-  final hasDataDir = Directory(
-    p.join(exeDir, kWindowsPortableDataDirName),
-  ).existsSync();
+  final hasMarker = File(p.join(exeDir, kWindowsPortableMarkerFile))
+      .existsSync();
+  final hasDataDir = Directory(p.join(exeDir, kWindowsPortableDataDirName))
+      .existsSync();
   if (!hasMarker && !hasDataDir) {
     return null;
   }
@@ -68,10 +66,7 @@ bool ensureDirectoryWritable(Directory dir) {
 /// `getApplicationCacheDirectory()` to the executable-adjacent portable data
 /// folder while forwarding all other paths to [delegate].
 class PortablePathProvider extends PathProviderPlatform {
-  PortablePathProvider({
-    required this.dataDir,
-    required this.delegate,
-  });
+  PortablePathProvider({required this.dataDir, required this.delegate});
 
   final Directory dataDir;
   final PathProviderPlatform delegate;
@@ -104,8 +99,7 @@ class PortablePathProvider extends PathProviderPlatform {
   }
 
   @override
-  Future<String?> getExternalStoragePath() =>
-      delegate.getExternalStoragePath();
+  Future<String?> getExternalStoragePath() => delegate.getExternalStoragePath();
 
   @override
   Future<List<String>?> getExternalCachePaths() =>

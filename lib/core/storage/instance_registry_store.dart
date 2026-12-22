@@ -40,7 +40,10 @@ class InstanceRegistryStore {
   }
 
   Future<void> saveInstances(List<ServerInstance> instances) {
-    return _prefs.setString(_instancesKey, ServerInstance.encodeList(instances));
+    return _prefs.setString(
+      _instancesKey,
+      ServerInstance.encodeList(instances),
+    );
   }
 
   String? loadActiveInstanceId() => _prefs.getString(_activeIdKey);
@@ -113,9 +116,7 @@ class InstanceRegistryStore {
 
   Future<void> saveSeenNotifIds(String instanceId, Iterable<String> ids) {
     final list = ids.where((e) => e.isNotEmpty).toList();
-    final capped = list.length > 200
-        ? list.sublist(list.length - 200)
-        : list;
+    final capped = list.length > 200 ? list.sublist(list.length - 200) : list;
     return _prefs.setStringList(_seenNotifIdsKey(instanceId), capped);
   }
 

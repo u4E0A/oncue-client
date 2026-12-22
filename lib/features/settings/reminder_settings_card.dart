@@ -5,7 +5,7 @@ import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../auth/auth_controller.dart';
-import '../billing/quota_limit_dialog.dart';
+import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
 
 class ReminderSettingsCard extends ConsumerStatefulWidget {
@@ -114,10 +114,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
             SwitchListTile(
               key: const ValueKey('suppress-fg-notif-switch'),
               contentPadding: EdgeInsets.zero,
-              title: const Text(
-                '应用在前台时静默系统弹窗',
-                style: TextStyle(fontSize: 13),
-              ),
+              title: const Text('应用在前台时静默系统弹窗', style: TextStyle(fontSize: 13)),
               subtitle: Text(
                 '窗口可见且处于前台时仅在应用内角标提醒，避免重复弹窗打断',
                 style: TextStyle(fontSize: 11, color: c.inkMuted),

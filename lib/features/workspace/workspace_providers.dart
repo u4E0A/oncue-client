@@ -1,14 +1,16 @@
 import 'dart:async';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
+import '../../core/network/oncue_api_client.dart';
 import '../../core/providers/core_providers.dart';
-import '../../core/realtime/realtime_coordinator.dart';
+import '../../core/storage/app_database.dart';
+import '../../core/utils/task_rules.dart';
 import '../auth/auth_controller.dart';
-import '../billing/quota_limit_dialog.dart';
+import 'api_error_feedback.dart';
 
 enum ScheduleViewMode { timeline, week, board }
 
@@ -24,31 +26,92 @@ class CachedData<T> {
   final DateTime? cachedAt;
 }
 
-final scheduleViewModeProvider = StateProvider<ScheduleViewMode>(
-  (ref) => ScheduleViewMode.timeline,
+class ScheduleViewModeNotifier extends Notifier<ScheduleViewMode> {
+  @override
+  ScheduleViewMode build() => ScheduleViewMode.timeline;
+
+  void setMode(ScheduleViewMode mode) => state = mode;
+}
+
+final scheduleViewModeProvider =
+    NotifierProvider<ScheduleViewModeNotifier, ScheduleViewMode>(
+      ScheduleViewModeNotifier.new,
+    );
+
+class SelectedScopeFilterNotifier extends Notifier<String> {
+  @override
+  String build() => 'ALL';
+
+  void select(String scopeId) => state = scopeId;
+
+  void reset() => state = 'ALL';
+}
+
+final selectedScopeFilterProvider =
+    NotifierProvider<SelectedScopeFilterNotifier, String>(
+      SelectedScopeFilterNotifier.new,
+    );
+
+class ShowCompletedBoardNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setValue(bool value) => state = value;
+
+  void toggle() => state = !state;
+}
+
+final showCompletedBoardProvider =
+    NotifierProvider<ShowCompletedBoardNotifier, bool>(
+      ShowCompletedBoardNotifier.new,
+    );
+
+class HideWaitingNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setValue(bool value) => state = value;
+
+  void toggle() => state = !state;
+}
+
+final hideWaitingProvider = NotifierProvider<HideWaitingNotifier, bool>(
+  HideWaitingNotifier.new,
 );
 
-final selectedScopeFilterProvider = StateProvider<String>((ref) => 'ALL');
-final showCompletedBoardProvider = StateProvider<bool>((ref) => false);
-final hideWaitingProvider = StateProvider<bool>((ref) => false);
-
-final scopesProvider = FutureProvider<CachedData<List<Scope>>>((ref) async {
-  final auth = ref.watch(authControllerProvider);
+Future<CachedData<T>> _fetchWithOfflineCache<T>(
+  Ref ref, {
+  required T emptyValue,
+  required Future<T> Function(OnCueApiClient api, String instanceId)
+  fetchAndPersist,
+  required Future<CachedSnapshot<T>?> Function(String instanceId) readCache,
+  bool throwIfUnauthenticated = false,
+}) async {
+  final isAuthenticated = ref.watch(
+    authControllerProvider.select((a) => a.isAuthenticated),
+  );
   final active = ref.watch(
     instanceRegistryProvider.select((s) => s.activeInstance),
   );
   final api = ref.watch(apiClientProvider);
-  final db = ref.watch(appDatabaseProvider);
-  if (!auth.isAuthenticated || active == null || api == null) {
-    return const CachedData(data: <Scope>[], isFromOfflineCache: false);
+  if (!isAuthenticated || active == null || api == null) {
+    if (throwIfUnauthenticated) {
+      throw const ApiProblemException(
+        status: 401,
+        code: 'UNAUTHORIZED',
+        title: 'Unauthorized',
+        detail: '未登录',
+      );
+    }
+    return CachedData(data: emptyValue, isFromOfflineCache: false);
   }
+
   try {
-    final items = await api.listScopes();
-    await db.replaceScopes(active.id, items);
-    return CachedData(data: items, isFromOfflineCache: false);
+    final data = await fetchAndPersist(api, active.id);
+    return CachedData(data: data, isFromOfflineCache: false);
   } on ApiProblemException catch (e) {
     if (e.isNetworkError) {
-      final cached = await db.readScopes(active.id);
+      final cached = await readCache(active.id);
       if (cached != null) {
         return CachedData(
           data: cached.data,
@@ -59,18 +122,34 @@ final scopesProvider = FutureProvider<CachedData<List<Scope>>>((ref) async {
     }
     rethrow;
   }
+}
+
+final scopesProvider = FutureProvider<CachedData<List<Scope>>>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return _fetchWithOfflineCache<List<Scope>>(
+    ref,
+    emptyValue: const <Scope>[],
+    fetchAndPersist: (api, instanceId) async {
+      final items = await api.listScopes();
+      await db.replaceScopes(instanceId, items);
+      return items;
+    },
+    readCache: db.readScopes,
+  );
 });
 
 final membersByScopeProvider =
     FutureProvider<CachedData<Map<String, List<ScopeMember>>>>((ref) async {
-      final auth = ref.watch(authControllerProvider);
+      final isAuthenticated = ref.watch(
+        authControllerProvider.select((a) => a.isAuthenticated),
+      );
       final active = ref.watch(
         instanceRegistryProvider.select((s) => s.activeInstance),
       );
       final api = ref.watch(apiClientProvider);
       final db = ref.watch(appDatabaseProvider);
       final scopesAsync = ref.watch(scopesProvider);
-      if (!auth.isAuthenticated || active == null || api == null) {
+      if (!isAuthenticated || active == null || api == null) {
         return const CachedData(
           data: <String, List<ScopeMember>>{},
           isFromOfflineCache: false,
@@ -122,225 +201,144 @@ final membersByScopeProvider =
 
 final myScheduleProvider = FutureProvider<CachedData<MyScheduleResponse>>((
   ref,
-) async {
-  final auth = ref.watch(authControllerProvider);
-  final active = ref.watch(
-    instanceRegistryProvider.select((s) => s.activeInstance),
-  );
-  final api = ref.watch(apiClientProvider);
+) {
   final db = ref.watch(appDatabaseProvider);
   final reminders = ref.watch(reminderServiceProvider);
-  if (!auth.isAuthenticated || active == null || api == null) {
-    return const CachedData(
-      data: MyScheduleResponse(),
-      isFromOfflineCache: false,
-    );
-  }
-  try {
-    final res = await api.mySchedule(includeDone: true);
-    await db.replaceMySchedule(active.id, res);
-    final leadMin = auth.user?.preferences.dueSoonMinutes ?? 120;
-    await reminders.syncDueReminders(
-      [...res.scheduledTasks, ...res.flexTasks],
-      dueSoonMinutes: leadMin,
-    );
-    return CachedData(data: res, isFromOfflineCache: false);
-  } on ApiProblemException catch (e) {
-    if (e.isNetworkError) {
-      final cached = await db.readMySchedule(active.id);
-      if (cached != null) {
-        return CachedData(
-          data: cached.data,
-          isFromOfflineCache: true,
-          cachedAt: cached.updatedAt,
-        );
-      }
-    }
-    rethrow;
-  }
-});
-
-final myInboxProvider = FutureProvider<CachedData<MyInboxResponse>>((
-  ref,
-) async {
-  final auth = ref.watch(authControllerProvider);
-  final active = ref.watch(
-    instanceRegistryProvider.select((s) => s.activeInstance),
+  final leadMin = ref.watch(
+    authControllerProvider.select(
+      (a) => a.user?.preferences.dueSoonMinutes ?? 120,
+    ),
   );
-  final api = ref.watch(apiClientProvider);
-  final db = ref.watch(appDatabaseProvider);
-  if (!auth.isAuthenticated || active == null || api == null) {
-    return const CachedData(
-      data: MyInboxResponse(),
-      isFromOfflineCache: false,
-    );
-  }
-  try {
-    final res = await api.myInbox();
-    await db.saveInbox(active.id, res);
-    return CachedData(data: res, isFromOfflineCache: false);
-  } on ApiProblemException catch (e) {
-    if (e.isNetworkError) {
-      final cached = await db.readInbox(active.id);
-      if (cached != null) {
-        return CachedData(
-          data: cached.data,
-          isFromOfflineCache: true,
-          cachedAt: cached.updatedAt,
-        );
-      }
-    }
-    rethrow;
-  }
-});
-
-final myFactsProvider = FutureProvider<CachedData<List<CanonicalFact>>>((
-  ref,
-) async {
-  final auth = ref.watch(authControllerProvider);
-  final active = ref.watch(
-    instanceRegistryProvider.select((s) => s.activeInstance),
+  return _fetchWithOfflineCache<MyScheduleResponse>(
+    ref,
+    emptyValue: const MyScheduleResponse(),
+    fetchAndPersist: (api, instanceId) async {
+      final res = await api.mySchedule(includeDone: true);
+      await db.replaceMySchedule(instanceId, res);
+      await reminders.syncDueReminders([
+        ...res.scheduledTasks,
+        ...res.flexTasks,
+      ], dueSoonMinutes: leadMin);
+      return res;
+    },
+    readCache: db.readMySchedule,
   );
-  final api = ref.watch(apiClientProvider);
-  final db = ref.watch(appDatabaseProvider);
-  if (!auth.isAuthenticated || active == null || api == null) {
-    return const CachedData(
-      data: <CanonicalFact>[],
-      isFromOfflineCache: false,
-    );
-  }
-  try {
-    final items = await api.myFacts();
-    await db.replaceFacts(active.id, items);
-    return CachedData(data: items, isFromOfflineCache: false);
-  } on ApiProblemException catch (e) {
-    if (e.isNetworkError) {
-      final cached = await db.readFacts(active.id);
-      if (cached != null) {
-        return CachedData(
-          data: cached.data,
-          isFromOfflineCache: true,
-          cachedAt: cached.updatedAt,
-        );
-      }
-    }
-    rethrow;
-  }
 });
 
-final notificationsProvider =
-    FutureProvider<CachedData<NotificationsResponse>>((ref) async {
-      final auth = ref.watch(authControllerProvider);
-      final active = ref.watch(
-        instanceRegistryProvider.select((s) => s.activeInstance),
-      );
-      final api = ref.watch(apiClientProvider);
-      final db = ref.watch(appDatabaseProvider);
-      if (!auth.isAuthenticated || active == null || api == null) {
-        return const CachedData(
-          data: NotificationsResponse(),
-          isFromOfflineCache: false,
-        );
-      }
-      try {
+final myInboxProvider = FutureProvider<CachedData<MyInboxResponse>>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return _fetchWithOfflineCache<MyInboxResponse>(
+    ref,
+    emptyValue: const MyInboxResponse(),
+    fetchAndPersist: (api, instanceId) async {
+      final res = await api.myInbox();
+      await db.saveInbox(instanceId, res);
+      return res;
+    },
+    readCache: db.readInbox,
+  );
+});
+
+final myFactsProvider = FutureProvider<CachedData<List<CanonicalFact>>>((ref) {
+  final db = ref.watch(appDatabaseProvider);
+  return _fetchWithOfflineCache<List<CanonicalFact>>(
+    ref,
+    emptyValue: const <CanonicalFact>[],
+    fetchAndPersist: (api, instanceId) async {
+      final items = await api.myFacts();
+      await db.replaceFacts(instanceId, items);
+      return items;
+    },
+    readCache: db.readFacts,
+  );
+});
+
+final notificationsProvider = FutureProvider<CachedData<NotificationsResponse>>(
+  (ref) {
+    final db = ref.watch(appDatabaseProvider);
+    return _fetchWithOfflineCache<NotificationsResponse>(
+      ref,
+      emptyValue: const NotificationsResponse(),
+      fetchAndPersist: (api, instanceId) async {
         final res = await api.listNotifications(limit: 50);
-        await db.replaceNotifications(active.id, res.items);
-        return CachedData(data: res, isFromOfflineCache: false);
-      } on ApiProblemException catch (e) {
-        if (e.isNetworkError) {
-          final cached = await db.readNotifications(active.id);
-          if (cached != null) {
-            return CachedData(
-              data: cached.data,
-              isFromOfflineCache: true,
-              cachedAt: cached.updatedAt,
-            );
-          }
-        }
-        rethrow;
-      }
-    });
+        await db.replaceNotifications(instanceId, res.items);
+        return res;
+      },
+      readCache: db.readNotifications,
+    );
+  },
+);
 
-final taskDetailProvider =
-    FutureProvider.family<CachedData<TaskCard>, String>((ref, taskId) async {
-      final auth = ref.watch(authControllerProvider);
-      final active = ref.watch(
-        instanceRegistryProvider.select((s) => s.activeInstance),
-      );
-      final api = ref.watch(apiClientProvider);
-      final db = ref.watch(appDatabaseProvider);
-      if (!auth.isAuthenticated || active == null || api == null) {
-        throw const ApiProblemException(
-          status: 401,
-          code: 'UNAUTHORIZED',
-          title: 'Unauthorized',
-          detail: '未登录',
-        );
-      }
-      try {
-        final task = await api.getTask(taskId);
-        await db.saveTask(active.id, task);
-        return CachedData(data: task, isFromOfflineCache: false);
-      } on ApiProblemException catch (e) {
-        if (e.isNetworkError) {
-          final cached = await db.readTaskById(active.id, taskId);
-          if (cached != null) {
-            return CachedData(
-              data: cached.data,
-              isFromOfflineCache: true,
-              cachedAt: cached.updatedAt,
-            );
-          }
-        }
-        rethrow;
-      }
-    });
-
-void invalidateWorkspaceData(WidgetRef ref) {
-  ref.invalidate(myScheduleProvider);
-  ref.invalidate(myInboxProvider);
-  ref.invalidate(myFactsProvider);
-  ref.invalidate(notificationsProvider);
-  ref.invalidate(scopesProvider);
-  ref.invalidate(membersByScopeProvider);
-}
-
-void invalidateWorkspaceFromRef(Ref ref) {
-  ref.invalidate(myScheduleProvider);
-  ref.invalidate(myInboxProvider);
-  ref.invalidate(myFactsProvider);
-  ref.invalidate(notificationsProvider);
-  ref.invalidate(scopesProvider);
-  ref.invalidate(membersByScopeProvider);
-}
-
-/// Keeps the SSE stream lifecycle aligned with auth state and invalidates
-/// affected workspace caches on incoming domain events.
-final realtimeSyncProvider = Provider<void>((ref) {
-  final auth = ref.watch(authControllerProvider);
-  final sse = ref.watch(sseClientProvider);
-  final coordinator = ref.watch(realtimeCoordinatorProvider);
-  if (sse == null) return;
-
-  if (!auth.isAuthenticated) {
-    sse.stop();
-    unawaited(coordinator.syncKeepAlivePreferences());
-    return;
-  }
-
-  sse.start();
-  unawaited(coordinator.syncKeepAlivePreferences());
-  unawaited(coordinator.catchUpUnread());
-
-  final sub = sse.events.listen((ev) {
-    unawaited(coordinator.handleDomainEvent(ev));
-  });
-
-  ref.onDispose(() {
-    unawaited(sub.cancel());
-    sse.stop();
-  });
+final taskDetailProvider = FutureProvider.family<CachedData<TaskCard>, String>((
+  ref,
+  taskId,
+) {
+  final db = ref.watch(appDatabaseProvider);
+  return _fetchWithOfflineCache<TaskCard>(
+    ref,
+    emptyValue: TaskCard(
+      taskId: taskId,
+      scopeId: '',
+      creatorId: '',
+      assigneeId: '',
+      state: TaskState.ready,
+      title: '',
+    ),
+    throwIfUnauthenticated: true,
+    fetchAndPersist: (api, instanceId) async {
+      final task = await api.getTask(taskId);
+      await db.saveTask(instanceId, task);
+      return task;
+    },
+    readCache: (instanceId) => db.readTaskById(instanceId, taskId),
+  );
 });
+
+final scopesByIdProvider = Provider<Map<String, Scope>>((ref) {
+  final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const <Scope>[];
+  return <String, Scope>{for (final s in scopes) s.scopeId: s};
+});
+
+final membersByIdProvider = Provider<Map<String, ScopeMember>>((ref) {
+  final byScope =
+      ref.watch(membersByScopeProvider).valueOrNull?.data ??
+      const <String, List<ScopeMember>>{};
+  return <String, ScopeMember>{
+    for (final members in byScope.values)
+      for (final member in members) member.userId: member,
+  };
+});
+
+final activeScheduleCountProvider = Provider<int>((ref) {
+  final res = ref.watch(myScheduleProvider).valueOrNull?.data;
+  if (res == null) return 0;
+  return [...res.scheduledTasks, ...res.flexTasks]
+      .where(
+        (t) =>
+            t.state != TaskState.done && t.state != TaskState.cancelledNotice,
+      )
+      .length;
+});
+
+final inboxActionableCountProvider = Provider<int>((ref) {
+  final inbox = ref.watch(myInboxProvider).valueOrNull?.data;
+  return inbox?.actionableCount ?? 0;
+});
+
+void _invalidateWorkspace(void Function(ProviderOrFamily) invalidate) {
+  invalidate(myScheduleProvider);
+  invalidate(myInboxProvider);
+  invalidate(myFactsProvider);
+  invalidate(notificationsProvider);
+  invalidate(scopesProvider);
+  invalidate(membersByScopeProvider);
+}
+
+void invalidateWorkspaceData(WidgetRef ref) =>
+    _invalidateWorkspace(ref.invalidate);
+
+void invalidateWorkspaceFromRef(Ref ref) =>
+    _invalidateWorkspace(ref.invalidate);
 
 /// Executes a task FSM action and shows an actionable 5-second undo SnackBar
 /// when completing a task (`undo_complete`).
@@ -353,94 +351,83 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
 }) async {
   final api = ref.read(apiClientProvider);
   if (api == null) return null;
-  if (ref.read(inFlightTaskActionsProvider).contains(task.taskId)) {
-    return null;
-  }
-  ref.read(inFlightTaskActionsProvider.notifier).state = {
-    ...ref.read(inFlightTaskActionsProvider),
-    task.taskId,
-  };
   final messenger = ScaffoldMessenger.of(context);
-  try {
-    final res = await api.taskAction(
-      task.taskId,
-      action,
-      payload: payload,
-      expectedVersion: task.version,
-    );
-    if (action == TaskAction.complete || action == TaskAction.cancel) {
-      await ref.read(reminderServiceProvider).cancelForTask(task.taskId);
-    }
-    invalidateWorkspaceData(ref);
-    ref.invalidate(taskDetailProvider(task.taskId));
-    if (!context.mounted) return res;
-
-    if (action == TaskAction.complete) {
-      final updated = res.task;
-      messenger.clearSnackBars();
-      messenger.showSnackBar(
-        SnackBar(
-          duration: const Duration(seconds: 5),
-          content: Text('已完成「${task.title}」'),
-          action: SnackBarAction(
-            label: '撤销',
-            textColor: const Color(0xFF67E8F9),
-            onPressed: () {
-              unawaited(() async {
-                try {
-                  await api.taskAction(
-                    updated.taskId,
-                    TaskAction.undoComplete,
-                    expectedVersion: updated.version,
-                  );
-                  invalidateWorkspaceData(ref);
-                  ref.invalidate(taskDetailProvider(updated.taskId));
-                } on ApiProblemException catch (e) {
-                  messenger.showSnackBar(
-                    SnackBar(content: Text(e.userMessage)),
-                  );
-                }
-              }());
-            },
-          ),
-        ),
+  return ref.read(inFlightTaskActionsProvider.notifier).runGuarded<
+    TaskActionResponse?
+  >(task.taskId, () async {
+    try {
+      final res = await api.taskAction(
+        task.taskId,
+        action,
+        payload: payload,
+        expectedVersion: task.version,
       );
-    } else if (action == TaskAction.toggleRigidity) {
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            res.task.rigidity == Rigidity.hardLock
-                ? '已锁定「${task.title}」'
-                : '已解锁「${task.title}」为可协商',
-          ),
-        ),
-      );
-    } else if (action == TaskAction.accept) {
-      messenger.showSnackBar(SnackBar(content: Text('已确认「${task.title}」')));
-    } else if (action == TaskAction.decline) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('已直接拒绝「${task.title}」并通知发起人')),
-      );
-    } else if (action == TaskAction.ackCancel) {
-      messenger.showSnackBar(SnackBar(content: Text('已确认取消「${task.title}」')));
-    }
-    return res;
-  } on ApiProblemException catch (e) {
-    if (e.status == 409) {
+      if (action == TaskAction.complete || action == TaskAction.cancel) {
+        await ref.read(reminderServiceProvider).cancelForTask(task.taskId);
+      }
       invalidateWorkspaceData(ref);
       ref.invalidate(taskDetailProvider(task.taskId));
+      if (!context.mounted) return res;
+
+      if (action == TaskAction.complete) {
+        final updated = res.task;
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 5),
+            content: Text('已完成「${task.title}」'),
+            action: SnackBarAction(
+              label: '撤销',
+              textColor: const Color(0xFF67E8F9),
+              onPressed: () {
+                unawaited(() async {
+                  try {
+                    await api.taskAction(
+                      updated.taskId,
+                      TaskAction.undoComplete,
+                      expectedVersion: updated.version,
+                    );
+                    invalidateWorkspaceData(ref);
+                    ref.invalidate(taskDetailProvider(updated.taskId));
+                  } on ApiProblemException catch (e) {
+                    messenger.showSnackBar(
+                      SnackBar(content: Text(e.userMessage)),
+                    );
+                  }
+                }());
+              },
+            ),
+          ),
+        );
+      } else if (action == TaskAction.toggleRigidity) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              res.task.rigidity == Rigidity.hardLock
+                  ? '已锁定「${task.title}」'
+                  : '已解锁「${task.title}」为可协商',
+            ),
+          ),
+        );
+      } else if (action == TaskAction.accept) {
+        messenger.showSnackBar(SnackBar(content: Text('已确认「${task.title}」')));
+      } else if (action == TaskAction.decline) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('已直接拒绝「${task.title}」并通知发起人')),
+        );
+      } else if (action == TaskAction.ackCancel) {
+        messenger.showSnackBar(SnackBar(content: Text('已确认取消「${task.title}」')));
+      }
+      return res;
+    } on ApiProblemException catch (e) {
+      if (e.status == 409) {
+        invalidateWorkspaceData(ref);
+        ref.invalidate(taskDetailProvider(task.taskId));
+      }
+      if (context.mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+      return null;
     }
-    if (context.mounted) {
-      await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
-    }
-    return null;
-  } finally {
-    final cur = ref.read(inFlightTaskActionsProvider);
-    if (cur.contains(task.taskId)) {
-      ref.read(inFlightTaskActionsProvider.notifier).state = {
-        for (final id in cur)
-          if (id != task.taskId) id,
-      };
-    }
-  }
+  });
 }

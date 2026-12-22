@@ -1,13 +1,12 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
-import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
-import '../billing/quota_limit_dialog.dart';
-import '../workspace/shared_widgets.dart';
+import '../../core/widgets/widgets.dart';
 import '../workspace/workspace_providers.dart';
+import 'fact_dialogs.dart';
 
 class FactsScreen extends ConsumerStatefulWidget {
   const FactsScreen({super.key});
@@ -28,337 +27,21 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
 
   Future<void> _openCreateDialog(List<Scope> scopes) async {
     if (scopes.isEmpty) return;
-    var selectedScopeId = scopes.first.scopeId;
-    final labelCtrl = TextEditingController();
-    final valueCtrl = TextEditingController();
-    final defCtrl = TextEditingController();
-    String? dialogError;
-    var saving = false;
-
     final created = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) {
-          final c = ctx.oncueColors;
-          return AlertDialog(
-            title: const Text('新增项目资料'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedScopeId,
-                    decoration: const InputDecoration(labelText: '所属工作区'),
-                    items: scopes
-                        .map(
-                          (s) => DropdownMenuItem(
-                            value: s.scopeId,
-                            child: Text(
-                              s.effectiveTier == 'PERSONAL'
-                                  ? '个人空间（仅自己）'
-                                  : s.name,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: saving
-                        ? null
-                        : (v) {
-                            if (v != null) {
-                              setStateDialog(() => selectedScopeId = v);
-                            }
-                          },
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: labelCtrl,
-                    maxLength: 40,
-                    onChanged: (_) {
-                      if (dialogError != null) {
-                        setStateDialog(() => dialogError = null);
-                      }
-                    },
-                    decoration: const InputDecoration(
-                      labelText: '名称',
-                      hintText: '例如：沙龙场地 / 预算上限',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: valueCtrl,
-                    maxLength: 4000,
-                    maxLines: 3,
-                    minLines: 1,
-                    onChanged: (_) {
-                      if (dialogError != null) {
-                        setStateDialog(() => dialogError = null);
-                      }
-                    },
-                    decoration: const InputDecoration(
-                      labelText: '内容',
-                      hintText: '例如：漕河泾 3 楼路演厅',
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: defCtrl,
-                    maxLength: 240,
-                    onChanged: (_) {
-                      if (dialogError != null) {
-                        setStateDialog(() => dialogError = null);
-                      }
-                    },
-                    decoration: const InputDecoration(
-                      labelText: '说明',
-                      hintText: '例如：含投影与 60 人坐席',
-                    ),
-                  ),
-                  if (dialogError != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      dialogError!,
-                      style: TextStyle(fontSize: 12, color: c.danger),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: saving ? null : () => Navigator.of(ctx).pop(false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: saving
-                    ? null
-                    : () async {
-                        final label = labelCtrl.text.trim();
-                        final value = valueCtrl.text.trim();
-                        final definition = defCtrl.text.trim().isNotEmpty
-                            ? defCtrl.text.trim()
-                            : label;
-                        if (label.isEmpty || label.length > 40) {
-                          setStateDialog(
-                            () => dialogError = '名称不能为空且不超过 40 字',
-                          );
-                          return;
-                        }
-                        if (value.isEmpty || value.length > 4000) {
-                          setStateDialog(
-                            () => dialogError = '内容不能为空且不超过 4000 字',
-                          );
-                          return;
-                        }
-                        if (definition.length > 240) {
-                          setStateDialog(
-                            () => dialogError = '说明不可超过 240 字',
-                          );
-                          return;
-                        }
-                        final api = ref.read(apiClientProvider);
-                        if (api == null) return;
-                        setStateDialog(() {
-                          saving = true;
-                          dialogError = null;
-                        });
-                        try {
-                          await api.createFact(
-                            selectedScopeId,
-                            label: label,
-                            definition: definition,
-                            value: value,
-                          );
-                          if (ctx.mounted) Navigator.of(ctx).pop(true);
-                        } on ApiProblemException catch (e) {
-                          if (ctx.mounted) {
-                            setStateDialog(() {
-                              saving = false;
-                              dialogError = e.userMessage;
-                            });
-                            if (e.isStructuredLimitError) {
-                              await showApiErrorOrQuotaDialog(
-                                context: ctx,
-                                ref: ref,
-                                error: e,
-                              );
-                            }
-                          }
-                        } finally {
-                          if (ctx.mounted) {
-                            setStateDialog(() => saving = false);
-                          }
-                        }
-                      },
-                child: Text(saving ? '保存中…' : '保存条目'),
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => CreateFactDialog(scopes: scopes),
     );
-    labelCtrl.dispose();
-    valueCtrl.dispose();
-    defCtrl.dispose();
-    if (created == true) {
+    if (created == true && mounted) {
       invalidateWorkspaceData(ref);
     }
   }
 
   Future<void> _openEditDialog(CanonicalFact fact) async {
-    var mode = 'value_only';
-    final valCtrl = TextEditingController(text: fact.value);
-    final defCtrl = TextEditingController(text: fact.definition);
-    String? dialogError;
-    var saving = false;
-
     final saved = await showDialog<bool>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setStateDialog) {
-          final c = ctx.oncueColors;
-          return AlertDialog(
-            title: Text('更新「${fact.label}」'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'value_only', label: Text('仅更新内容')),
-                      ButtonSegment(
-                        value: 'semantic_definition',
-                        label: Text('修改说明（通知核对）'),
-                      ),
-                    ],
-                    selected: {mode},
-                    onSelectionChanged: saving
-                        ? null
-                        : (s) => setStateDialog(() => mode = s.first),
-                  ),
-                  if (mode == 'semantic_definition') ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: c.warnSoft,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        '修改说明后，关联任务将显示核对提示',
-                        style: TextStyle(fontSize: 11, color: c.warn),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: valCtrl,
-                    maxLength: 4000,
-                    maxLines: 3,
-                    minLines: 1,
-                    onChanged: (_) {
-                      if (dialogError != null) {
-                        setStateDialog(() => dialogError = null);
-                      }
-                    },
-                    decoration: const InputDecoration(labelText: '内容'),
-                  ),
-                  if (mode == 'semantic_definition') ...[
-                    const SizedBox(height: 10),
-                    TextField(
-                      controller: defCtrl,
-                      maxLength: 240,
-                      maxLines: 2,
-                      onChanged: (_) {
-                        if (dialogError != null) {
-                          setStateDialog(() => dialogError = null);
-                        }
-                      },
-                      decoration: const InputDecoration(labelText: '说明'),
-                    ),
-                  ],
-                  if (dialogError != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      dialogError!,
-                      style: TextStyle(fontSize: 12, color: c.danger),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: saving ? null : () => Navigator.of(ctx).pop(false),
-                child: const Text('取消'),
-              ),
-              FilledButton(
-                onPressed: saving
-                    ? null
-                    : () async {
-                        final nextValue = valCtrl.text.trim();
-                        final nextDef = defCtrl.text.trim();
-                        if (nextValue.isEmpty || nextValue.length > 4000) {
-                          setStateDialog(
-                            () => dialogError = '内容不能为空且不超过 4000 字',
-                          );
-                          return;
-                        }
-                        if (mode == 'semantic_definition' &&
-                            (nextDef.isEmpty || nextDef.length > 240)) {
-                          setStateDialog(
-                            () => dialogError = '说明不能为空且不超过 240 字',
-                          );
-                          return;
-                        }
-                        final api = ref.read(apiClientProvider);
-                        if (api == null) return;
-                        setStateDialog(() {
-                          saving = true;
-                          dialogError = null;
-                        });
-                        try {
-                          await api.updateFact(
-                            fact.factId,
-                            updateMode: mode,
-                            value: nextValue,
-                            definition: mode == 'semantic_definition'
-                                ? nextDef
-                                : null,
-                            expectedVersion: fact.version,
-                          );
-                          if (ctx.mounted) Navigator.of(ctx).pop(true);
-                        } on ApiProblemException catch (e) {
-                          if (ctx.mounted) {
-                            setStateDialog(() {
-                              saving = false;
-                              dialogError = e.userMessage;
-                            });
-                            if (e.isStructuredLimitError) {
-                              await showApiErrorOrQuotaDialog(
-                                context: ctx,
-                                ref: ref,
-                                error: e,
-                              );
-                            }
-                          }
-                        } finally {
-                          if (ctx.mounted) {
-                            setStateDialog(() => saving = false);
-                          }
-                        }
-                      },
-                child: Text(saving ? '保存中…' : '保存更新'),
-              ),
-            ],
-          );
-        },
-      ),
+      builder: (_) => EditFactDialog(fact: fact),
     );
-    valCtrl.dispose();
-    defCtrl.dispose();
-    if (saved == true) {
+    if (saved == true && mounted) {
       invalidateWorkspaceData(ref);
     }
   }
@@ -372,7 +55,8 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: factsAsync.hasValue &&
+      floatingActionButton:
+          factsAsync.hasValue &&
               !factsAsync.value!.isFromOfflineCache &&
               scopes.isNotEmpty
           ? FloatingActionButton.extended(
@@ -392,10 +76,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: ErrorRetryCard(
-                message: formatFriendlyError(
-                  err,
-                  fallback: '加载项目资料失败，请稍后重试',
-                ),
+                message: formatFriendlyError(err, fallback: '加载项目资料失败，请稍后重试'),
                 onRetry: () => ref.invalidate(myFactsProvider),
               ),
             ),

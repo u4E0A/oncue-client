@@ -62,9 +62,7 @@ abstract class Scope with _$Scope {
     @JsonKey(name: 'default_work_start_min')
     @Default(540)
     int defaultWorkStartMin,
-    @JsonKey(name: 'default_work_end_min')
-    @Default(1080)
-    int defaultWorkEndMin,
+    @JsonKey(name: 'default_work_end_min') @Default(1080) int defaultWorkEndMin,
     @JsonKey(name: 'effective_tier') String? effectiveTier,
     ScopeGovernancePolicy? governance,
     @Default(1) int version,

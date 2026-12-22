@@ -6,7 +6,7 @@ import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
-import '../billing/quota_limit_dialog.dart';
+import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
 
 class RebalanceCard extends ConsumerStatefulWidget {

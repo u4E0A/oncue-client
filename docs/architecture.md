@@ -25,8 +25,12 @@
 
 ```text
 lib/
-├── app.dart                         # ProviderScope + WidgetsBindingObserver lifecycle + MaterialApp.router
 ├── main.dart                        # Startup: Prefs, Reminders, DesktopTray, DeepLinks & BG entrypoint
+├── app/                             # Top-level composition root (`main.dart -> app -> features -> core`)
+│   ├── app.dart                     # OnCueApp (WidgetsBindingObserver lifecycle, MaterialApp.router, realtimeSync)
+│   ├── app_router.dart              # GoRouter with auth, instance & billing_enabled guards
+│   ├── bootstrap.dart               # App provider overrides, deep-link dispatcher & window navigation
+│   └── realtime_coordinator.dart    # Lifecycle/connectivity catch-up, SSE live sync & reconnect handling
 ├── core/
 │   ├── config/
 │   │   ├── app_build_flags.dart     # DEFAULT_SERVER_URL, ENABLE_IN_APP_EXTERNAL_CHECKOUT & `oncue://` constants
@@ -34,47 +38,50 @@ lib/
 │   │   └── server_instance.dart     # ServerInstance model + normalizeServerUrl()
 │   ├── models/                      # Freezed + json_serializable DTOs
 │   ├── network/
+│   │   ├── api/                     # Modular OnCueApiClient mixins (auth, scopes, tasks, notifications, billing)
 │   │   ├── api_problem.dart         # RFC 7807 parser, Retry-After hints, friendly Chinese error & limit codes
-│   │   ├── oncue_http_client.dart   # Dio wrapper: Bearer auth, If-Match, Idempotency-Key, S3-safe 302
-│   │   ├── oncue_api_client.dart    # Typed REST client covering /api/v1/* & /api/v1/billing/*
-│   │   └── sse_client.dart          # SseFrameParser, Last-Event-ID, reconnectNow() & 429 Retry-After backoff
+│   │   ├── oncue_http_client.dart   # Dio wrapper: `_requestJson`, Bearer auth, If-Match, Idempotency-Key, S3-safe 302
+│   │   ├── oncue_api_client.dart    # Typed REST facade combining domain API mixins
+│   │   └── sse_client.dart          # SseFrameParser, Last-Event-ID, `reconnected` stream & 429 Retry-After backoff
 │   ├── notifications/
 │   │   └── local_reminder_service.dart # Exact/inexact reminders, instant alerts & task cancellation
 │   ├── platform/
 │   │   └── background_keepalive_service.dart # Desktop Tray, Android Foreground/WorkManager & iOS BGAppRefresh
 │   ├── providers/
-│   │   └── core_providers.dart      # Riverpod DI for stores, DB, HTTP, SSE, tray, connectivity, deep links
+│   │   └── core_providers.dart      # Riverpod DI (`NotifierProvider`s) decoupled from `features/` & `app/`
 │   ├── push/
 │   │   └── push_transport.dart      # Pluggable PushTransport interface + LocalOnlyPushTransport default
 │   ├── realtime/
-│   │   ├── background_catchup.dart  # Shared unread catch-up & background isolate entrypoint
-│   │   └── realtime_coordinator.dart # Lifecycle/connectivity catch-up & SSE live sync
+│   │   └── background_catchup.dart  # Shared unread catch-up & background isolate entrypoint
 │   ├── routing/
-│   │   ├── app_router.dart          # GoRouter with auth, instance & billing_enabled guards
 │   │   └── deep_link_handler.dart   # `oncue://` URI listener via app_links
 │   ├── storage/
-│   │   ├── app_database.dart        # Drift SQLite instance-isolated offline read-only cache
+│   │   ├── app_database.dart        # Drift SQLite instance-isolated offline cache with corrupt-JSON resilience
 │   │   ├── instance_registry_store.dart # Multi-server list, Last-Event-ID, seen notifs & keep-alive prefs
 │   │   ├── portable_storage.dart    # Windows portable mode (`portable.mode` + `portable_data/`) resolver
 │   │   └── secure_token_store.dart  # Per-instance Bearer tokens via FlutterSecureStorage
 │   ├── theme/
 │   │   ├── cue_mark.dart            # CustomPainter brand glyph
-│   │   └── oncue_theme.dart         # Light/Dark Slate + #0E7490 palette & tabular numerals
-│   └── utils/
-│       ├── date_utils.dart          # Grouping, week grid, lane clustering & timing helpers
-│       └── text_width.dart          # 30-visual-unit CJK/ASCII title width validation
+│   │   ├── oncue_theme.dart         # OnCueTokens, Light/Dark Slate + #0E7490 palette & tabular numerals
+│   │   └── task_state_meta.dart     # TaskStateMeta & TaskTimingVisual UI status mappings
+│   ├── utils/                       # Pure-Dart utilities (zero Flutter dependency)
+│   │   ├── date_utils.dart          # Grouping, week grid, lane clustering & HH:mm formatters
+│   │   ├── formatters.dart          # Byte formatting, Web-aligned `pending_diff` formatting & string helpers
+│   │   ├── task_rules.dart          # Acceptance eligibility, timing status & domain extensions
+│   │   └── text_width.dart          # 30-visual-unit CJK/ASCII title width validation
+│   └── widgets/                     # Pure-UI reusable atoms & error dialogs (`OnCueBadge`, `OnCueBanner`, `OnCueSectionCard`, `HardLockStripeOverlay`, `showApiErrorDialog`)
 └── features/
-    ├── auth/                        # AuthController + Login/Register/Invite/Verify screen
-    ├── billing/                     # Capability-gated BillingScreen, SVG QR painter, polling & quota dialog
-    ├── facts/                       # CanonicalFact search, create & update screens
+    ├── auth/                        # AuthController (generation-guarded) + split Login/Register/Reset/Verify views
+    ├── billing/                     # Capability-gated BillingScreen, cached SVG QR painter, polling & plan cards
+    ├── facts/                       # CanonicalFact search, create & edit dialogs
     ├── inbox/                       # Confirmations, conflicts, declines/negotiations, rebalances, slots
     ├── instances/                   # Welcome onboarding, server URL probe (/api/v1/capabilities) & switcher
     ├── notifications/               # Notification Center filters, mark read & deep-link navigation
-    ├── schedule/                    # Timeline, 7-Day Week Grid, Status Board, Quick Create sheet
-    ├── settings/                    # Billing entry (gated), push & sync controls, sessions, prefs, theme
-    ├── shell/                       # Responsive AppShell (<720dp bottom nav / >=720dp rail sidebar)
-    ├── task_detail/                 # Inspector: inline edits, 12 actions, ripple, attachments, facts
-    └── workspace/                   # CachedData<T> state, SSE invalidation & friendly error handling
+    ├── schedule/                    # Timeline (`TimelineTaskCard` + live minute clock), 7-Day Week Grid (`WeekTaskBlock`), Status Board, Quick Create sheet
+    ├── settings/                    # Split Workspace management, Account/Security prefs, Billing entry, Sessions, Push & Sync controls
+    ├── shell/                       # Modular AppShell (`DesktopSidebar`, `DesktopShellHeader`, `AccountMenuButton`)
+    ├── task_detail/                 # Inspector: header, diff, checklist, dependencies, schedule, negotiations, attachments, history
+    └── workspace/                   # `CachedData<T>` state (`NotifierProvider`s), shared collaboration widgets & API error feedback
 ```
 
 ---
@@ -86,10 +93,10 @@ lib/
 | **Multi-Server Discovery** | Probes `GET /api/v1/capabilities`; reads `initialized`, `registration_mode`, `email_verification_required`, `site`, `blob_backend`, `max_attachment_bytes`, `max_attachments_per_task`, `limits`, `commercial`. | `lib/core/config/server_instance.dart`, `lib/features/instances/instance_setup_screen.dart` |
 | **Bearer Auth & Secure Storage** | Sends `Authorization: Bearer <token>`; isolates tokens per `instanceId` in `FlutterSecureStorage` (macOS login Keychain with `usesDataProtectionKeychain: false` for unsigned community builds, iOS Keychain `first_unlock_this_device` accessibility for background refresh, Android Keystore with `allowBackup="false"`, Windows Credential Manager); configures ATS `NSAllowsLocalNetworking` on macOS/iOS for self-hosted localhost/LAN HTTP servers. Supports session list & revocation. | `lib/core/storage/secure_token_store.dart`, `macos/Runner/Info.plist`, `ios/Runner/Info.plist`, `lib/features/settings/settings_screen.dart` |
 | **Slash-Preserving `{scope_id:path}`** | `encodeScopeIdPath("personal/u_123")` encodes path segments while keeping `/`. | `lib/core/config/scope_path.dart` |
-| **RFC 7807 Error Parsing & Limits** | Parses `application/problem+json` + `Retry-After` headers; handles `VERSION_CONFLICT`, `HARD_LOCK_CONFLICT`, `RATE_LIMITED` (`429`), `REQUEST_TOO_LARGE` / `PARSER_FILE_TOO_LARGE` / `ATTACHMENT_TOO_LARGE` (`413`), `PLAN_LIMIT_EXCEEDED` (`403`/`413`), `AI_QUOTA_EXCEEDED`, `EMAIL_NOT_VERIFIED`, `IDEMPOTENCY_CONFLICT`, and billing gateway codes; pre-checks attachment size/count and form lengths before upload/submit. | `lib/core/network/api_problem.dart`, `lib/features/billing/quota_limit_dialog.dart` |
+| **RFC 7807 Error Parsing & Limits** | Parses `application/problem+json` + `Retry-After` headers; handles `VERSION_CONFLICT`, `HARD_LOCK_CONFLICT`, `RATE_LIMITED` (`429`), `REQUEST_TOO_LARGE` / `PARSER_FILE_TOO_LARGE` / `ATTACHMENT_TOO_LARGE` (`413`), `PLAN_LIMIT_EXCEEDED` (`403`/`413`), `AI_QUOTA_EXCEEDED`, `EMAIL_NOT_VERIFIED`, `IDEMPOTENCY_CONFLICT`, and billing gateway codes; pre-checks attachment size/count and form lengths before upload/submit. | `lib/core/network/api_problem.dart`, `lib/core/widgets/api_error_dialog.dart`, `lib/features/workspace/api_error_feedback.dart` |
 | **Concurrency & Idempotency** | Sends `If-Match: "v{version}"` on task/fact mutations and generates UUID v4 `Idempotency-Key` headers. | `lib/core/network/oncue_http_client.dart` |
-| **Real-Time SSE Sync** | Subscribes to `GET /api/v1/me/events` with `Last-Event-ID` + `?after_event_id=`, skips 15s `: ping` keepalives, reconnects with exponential backoff (`800ms` -> `12s`), and backs off on `429` connection-cap responses via `Retry-After` + status notice. | `lib/core/network/sse_client.dart`, `lib/features/workspace/workspace_providers.dart` |
-| **S3-Redirect-Safe Downloads** | Follows 301/302/303/307/308 redirects with a bare Dio client **without** forwarding `Authorization`. Raster inline previews use `?inline=true`. | `lib/core/network/oncue_http_client.dart`, `lib/features/task_detail/task_detail_screen.dart` |
+| **Real-Time SSE Sync** | Subscribes to `GET /api/v1/me/events` with `Last-Event-ID` + `?after_event_id=`, skips 15s `: ping` keepalives, reconnects with exponential backoff (`800ms` -> `12s`), and backs off on `429` connection-cap responses via `Retry-After` + status notice. | `lib/core/network/sse_client.dart`, `lib/app/realtime_coordinator.dart` |
+| **S3-Redirect-Safe Downloads** | Follows 301/302/303/307/308 redirects with a bare Dio client **without** forwarding `Authorization`. Raster inline previews use `?inline=true`. | `lib/core/network/oncue_http_client.dart`, `lib/features/task_detail/task_attachments_section.dart` |
 | **Zero-Mock Production Policy** | `lib/` contains zero mock data or stubbed endpoints; all test doubles live under `test/`. | `lib/` vs `test/` |
 
 ---

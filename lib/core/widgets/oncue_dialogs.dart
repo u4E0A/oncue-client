@@ -1,0 +1,68 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/oncue_theme.dart';
+
+Future<bool> showConfirmDialog({
+  required BuildContext context,
+  required String title,
+  required String message,
+  String confirmLabel = '确认',
+  String cancelLabel = '取消',
+  bool destructive = false,
+}) async {
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) {
+      final c = ctx.oncueColors;
+      return AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(cancelLabel),
+          ),
+          FilledButton(
+            style: destructive
+                ? FilledButton.styleFrom(backgroundColor: c.danger)
+                : null,
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(confirmLabel),
+          ),
+        ],
+      );
+    },
+  );
+  return ok == true;
+}
+
+Future<DateTime?> pickLocalDateTime(
+  BuildContext context, {
+  DateTime? initial,
+  DateTime? firstDate,
+  DateTime? lastDate,
+}) async {
+  final seed = (initial ?? DateTime.now().add(const Duration(hours: 2)))
+      .toLocal();
+  final pickedDate = await showDatePicker(
+    context: context,
+    initialDate: seed,
+    firstDate: firstDate ?? DateTime(2020),
+    lastDate: lastDate ?? DateTime(2035),
+  );
+  if (pickedDate == null || !context.mounted) return null;
+
+  final pickedTime = await showTimePicker(
+    context: context,
+    initialTime: TimeOfDay.fromDateTime(seed),
+  );
+  if (pickedTime == null) return null;
+
+  return DateTime(
+    pickedDate.year,
+    pickedDate.month,
+    pickedDate.day,
+    pickedTime.hour,
+    pickedTime.minute,
+  );
+}

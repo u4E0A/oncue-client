@@ -1,6 +1,6 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/server_instance.dart';
 import '../../core/models/models.dart';
@@ -8,9 +8,9 @@ import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/cue_mark.dart';
 import '../../core/theme/oncue_theme.dart';
-import '../../core/utils/date_utils.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
-import '../workspace/shared_widgets.dart';
 
 class InstanceSetupScreen extends ConsumerStatefulWidget {
   const InstanceSetupScreen({super.key});
@@ -80,7 +80,10 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
       setState(() => _errorText = e.userMessage);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = formatFriendlyError(e, fallback: '连接服务器失败，请检查地址是否正确'));
+      setState(
+        () =>
+            _errorText = formatFriendlyError(e, fallback: '连接服务器失败，请检查地址是否正确'),
+      );
     } finally {
       if (mounted) setState(() => _probing = false);
     }
@@ -126,7 +129,9 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
       setState(() => _errorText = e.userMessage);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = formatFriendlyError(e, fallback: '保存或连接服务器失败，请稍后重试'));
+      setState(
+        () => _errorText = formatFriendlyError(e, fallback: '保存或连接服务器失败，请稍后重试'),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -238,8 +243,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                             keyboardType: TextInputType.url,
                             autocorrect: false,
                             decoration: const InputDecoration(
-                              hintText:
-                                  'https://oncue.example.com 或 http://127.0.0.1:8000',
+                              hintText: 'https://oncue.example.com 或 http://127.0.0.1:8000',
                               prefixIcon: Icon(Icons.dns_outlined, size: 18),
                             ),
                             onChanged: (_) {
@@ -307,7 +311,9 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                             children: [
                               OutlinedButton.icon(
                                 key: const ValueKey('probe-server-btn'),
-                                onPressed: (_probing || _saving) ? null : _probe,
+                                onPressed: (_probing || _saving)
+                                    ? null
+                                    : _probe,
                                 icon: _probing
                                     ? const SizedBox(
                                         width: 14,
@@ -329,9 +335,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                   onPressed: (_probing || _saving)
                                       ? null
                                       : _saveAndConnect,
-                                  child: Text(
-                                    _saving ? '正在连接…' : '连接并继续',
-                                  ),
+                                  child: Text(_saving ? '正在连接…' : '连接并继续'),
                                 ),
                               ),
                             ],
@@ -359,8 +363,9 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                           child: ListTile(
                             leading: CircleAvatar(
                               radius: 16,
-                              backgroundColor:
-                                  isActive ? c.brandSoft : c.surfaceSubtle,
+                              backgroundColor: isActive
+                                  ? c.brandSoft
+                                  : c.surfaceSubtle,
                               child: Icon(
                                 isActive
                                     ? Icons.check_circle
@@ -512,12 +517,8 @@ class _CapabilitiesPreviewCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               _MiniChip(label: regLabel),
-              _MiniChip(
-                label: '附件上限 ${formatBytes(caps.maxAttachmentBytes)}',
-              ),
-              _MiniChip(
-                label: caps.blobBackend == 's3' ? '对象存储' : '本地存储',
-              ),
+              _MiniChip(label: '附件上限 ${formatBytes(caps.maxAttachmentBytes)}'),
+              _MiniChip(label: caps.blobBackend == 's3' ? '对象存储' : '本地存储'),
               _MiniChip(
                 label: caps.llmConfigured ? 'AI 模型已配置' : '基础模式（未配置 AI）',
               ),

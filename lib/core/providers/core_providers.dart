@@ -1,8 +1,8 @@
 import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
@@ -19,7 +19,6 @@ import '../routing/deep_link_handler.dart';
 import '../storage/app_database.dart';
 import '../storage/instance_registry_store.dart';
 import '../storage/secure_token_store.dart';
-import '../../features/auth/auth_controller.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('sharedPreferencesProvider must be overridden');
@@ -180,8 +179,9 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
     final store = ref.read(instanceRegistryStoreProvider);
     final nextList = state.instances
         .map(
-          (e) =>
-              e.id == id ? e.copyWith(lastConnectedAt: DateTime.now().toUtc()) : e,
+          (e) => e.id == id
+              ? e.copyWith(lastConnectedAt: DateTime.now().toUtc())
+              : e,
         )
         .toList();
     state = InstanceRegistryState(instances: nextList, activeInstanceId: id);
@@ -266,18 +266,65 @@ final suppressForegroundNotificationsProvider =
       SuppressForegroundNotificationsNotifier.new,
     );
 
-final inFlightTaskActionsProvider = StateProvider<Set<String>>(
-  (ref) => const <String>{},
+class InFlightTaskActionsNotifier extends Notifier<Set<String>> {
+  @override
+  Set<String> build() => const <String>{};
+
+  bool tryAcquire(String taskId) {
+    if (state.contains(taskId)) return false;
+    state = {...state, taskId};
+    return true;
+  }
+
+  void release(String taskId) {
+    if (!state.contains(taskId)) return;
+    state = {
+      for (final id in state)
+        if (id != taskId) id,
+    };
+  }
+
+  Future<T?> runGuarded<T>(String taskId, Future<T> Function() action) async {
+    if (!tryAcquire(taskId)) return null;
+    try {
+      return await action();
+    } finally {
+      release(taskId);
+    }
+  }
+}
+
+final inFlightTaskActionsProvider =
+    NotifierProvider<InFlightTaskActionsNotifier, Set<String>>(
+      InFlightTaskActionsNotifier.new,
+    );
+
+class LastCatchupSyncAtNotifier extends Notifier<DateTime?> {
+  @override
+  DateTime? build() => null;
+
+  void record(DateTime timestamp) => state = timestamp;
+}
+
+final lastCatchupSyncAtProvider =
+    NotifierProvider<LastCatchupSyncAtNotifier, DateTime?>(
+      LastCatchupSyncAtNotifier.new,
+    );
+
+typedef ManualCatchupRunner = Future<int> Function();
+
+/// Hook invoked to manually run an unread notification catch-up sync.
+///
+/// Wired in `lib/app/bootstrap.dart` so `features/` stays decoupled from `app/`.
+final manualCatchupRunnerProvider = Provider<ManualCatchupRunner?>(
+  (ref) => null,
 );
 
 /// Hook invoked by [httpClientProvider] when an authenticated request returns 401.
-final unauthorizedHandlerProvider = Provider<VoidCallback?>((ref) {
-  return () {
-    Future.microtask(
-      () => ref.read(authControllerProvider.notifier).handleUnauthorized(),
-    );
-  };
-});
+///
+/// Wired to auth state inside `lib/app/bootstrap.dart` so `core/` stays
+/// decoupled from `features/`.
+final unauthorizedHandlerProvider = Provider<VoidCallback?>((ref) => null);
 
 final httpClientProvider = Provider<OnCueHttpClient?>((ref) {
   final active = ref.watch(
@@ -320,23 +367,31 @@ final sseClientProvider = Provider<OnCueSseClient?>((ref) {
   return client;
 });
 
-final sseConnectionStateProvider = StreamProvider<SseConnectionState>((ref) {
+final sseConnectionStateProvider = StreamProvider<SseConnectionState>((
+  ref,
+) async* {
   final client = ref.watch(sseClientProvider);
   if (client == null) {
-    return Stream<SseConnectionState>.value(SseConnectionState.disconnected);
+    yield SseConnectionState.disconnected;
+    return;
   }
-  return client.stateStream;
+  yield client.state;
+  yield* client.stateStream;
 });
 
-final sseStatusNoticeProvider = StreamProvider<String?>((ref) {
+final sseStatusNoticeProvider = StreamProvider<String?>((ref) async* {
   final client = ref.watch(sseClientProvider);
   if (client == null) {
-    return Stream<String?>.value(null);
+    yield null;
+    return;
   }
-  return client.noticeStream;
+  yield client.lastErrorMessage;
+  yield* client.noticeStream;
 });
 
-typedef CapabilitiesProber = Future<Capabilities> Function(String normalizedUrl);
+typedef CapabilitiesProber = Future<Capabilities> Function(
+  String normalizedUrl,
+);
 
 final capabilitiesProberProvider = Provider<CapabilitiesProber>((ref) {
   return (String normalizedUrl) async {

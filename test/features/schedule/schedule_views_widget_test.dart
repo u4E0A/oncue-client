@@ -8,8 +8,10 @@ import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
+import 'package:oncue_client/core/widgets/widgets.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
 import 'package:oncue_client/features/schedule/schedule_screen.dart';
+import 'package:oncue_client/features/schedule/timeline_task_card.dart';
 import 'package:oncue_client/features/schedule/week_grid_view.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -382,6 +384,72 @@ void main() {
       await tester.tap(slotCells.hitTestable().first);
       await tester.pumpAndSettle();
       expect(tappedSlot, isNull);
+    },
+  );
+
+  testWidgets(
+    'TimelineTaskCard renders waiting dependency badge, updated fact badge, and HardLockStripeOverlay',
+    (tester) async {
+      final now = DateTime.now();
+      const depTask = TaskCard(
+        taskId: 't_dep',
+        scopeId: 'core-team',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        state: TaskState.ready,
+        title: '前置文档',
+      );
+      final lockedWaitingTask = TaskCard(
+        taskId: 't_main',
+        scopeId: 'core-team',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        state: TaskState.waiting,
+        title: '发布线上版本',
+        rigidity: Rigidity.hardLock,
+        timeMode: TimeMode.exact,
+        dueAt: DateTime(now.year, now.month, now.day, 15, 0),
+        durationMinutes: 60,
+        dependsOn: const ['t_dep'],
+        linkedFacts: const [
+          LinkedFactSnapshot(
+            factId: 'f_1',
+            label: '发布日期',
+            definition: '正式对外发布日',
+            value: '2026-12-25',
+            recentlyUpdated: true,
+          ),
+        ],
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: OnCueTheme.light(),
+          home: Scaffold(
+            body: TimelineTaskCard(
+              task: lockedWaitingTask,
+              scope: const Scope(
+                scopeId: 'core-team',
+                name: '核心组',
+                liaisonUserId: 'u_1',
+              ),
+              allTasksById: const {'t_dep': depTask},
+              membersMap: const <String, ScopeMember>{},
+              currentUserId: 'u_1',
+              isReadOnly: false,
+              dueSoonMinutes: 60,
+              now: now,
+              onTap: () {},
+              onAction: (_) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('等待 前置文档 (0/1)'), findsOneWidget);
+      expect(find.text('发布日期 · 已更新'), findsOneWidget);
+      expect(find.byType(HardLockStripeOverlay), findsOneWidget);
     },
   );
 }

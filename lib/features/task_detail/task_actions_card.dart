@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
-import '../../core/utils/date_utils.dart';
+import '../../core/utils/task_rules.dart';
+import '../../core/widgets/widgets.dart';
 import '../workspace/workspace_providers.dart';
 
 import 'task_action_dialogs.dart';
@@ -200,27 +201,15 @@ class TaskActionsCard extends ConsumerWidget {
                 onPressed: isActionBusy
                     ? null
                     : () async {
-                        final ok = await showDialog<bool>(
+                        final ok = await showConfirmDialog(
                           context: context,
-                          builder: (ctx) => AlertDialog(
-                            title: const Text('确认取消此任务？'),
-                            content: const Text('取消后将通知当前负责人并移出活跃排期'),
-                            actions: [
-                              TextButton(
-                                onPressed: () => Navigator.of(ctx).pop(false),
-                                child: const Text('暂不取消'),
-                              ),
-                              FilledButton(
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: ctx.oncueColors.danger,
-                                ),
-                                onPressed: () => Navigator.of(ctx).pop(true),
-                                child: const Text('确认取消'),
-                              ),
-                            ],
-                          ),
+                          title: '确认取消此任务？',
+                          message: '取消后将通知当前负责人并移出活跃排期',
+                          confirmLabel: '确认取消',
+                          cancelLabel: '暂不取消',
+                          destructive: true,
                         );
-                        if (ok == true && context.mounted) {
+                        if (ok && context.mounted) {
                           await performTaskActionWithFeedback(
                             context: context,
                             ref: ref,

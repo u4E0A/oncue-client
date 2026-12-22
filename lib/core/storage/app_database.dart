@@ -121,6 +121,21 @@ class AppDatabase extends _$AppDatabase {
   @override
   int get schemaVersion => 1;
 
+  T? _tryDecodeJson<T>(String raw, T Function(Map<String, dynamic>) fromJson) {
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return fromJson(decoded);
+      }
+      if (decoded is Map) {
+        return fromJson(decoded.map((k, v) => MapEntry(k.toString(), v)));
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> saveCapabilities(String instanceId, Capabilities caps) async {
     final now = DateTime.now().toUtc();
     await into(cachedCapabilities).insertOnConflictUpdate(
@@ -139,11 +154,9 @@ class AppDatabase extends _$AppDatabase {
       cachedCapabilities,
     )..where((t) => t.instanceId.equals(instanceId))).getSingleOrNull();
     if (row == null) return null;
-    final map = jsonDecode(row.payloadJson) as Map<String, dynamic>;
-    return CachedSnapshot(
-      data: Capabilities.fromJson(map),
-      updatedAt: row.updatedAt,
-    );
+    final data = _tryDecodeJson(row.payloadJson, Capabilities.fromJson);
+    if (data == null) return null;
+    return CachedSnapshot(data: data, updatedAt: row.updatedAt);
   }
 
   Future<void> replaceScopes(String instanceId, List<Scope> scopes) async {
@@ -176,13 +189,12 @@ class AppDatabase extends _$AppDatabase {
       cachedScopes,
     )..where((t) => t.instanceId.equals(instanceId))).get();
     if (rows.isEmpty) return null;
-    final items = rows
-        .map(
-          (r) => Scope.fromJson(
-            jsonDecode(r.payloadJson) as Map<String, dynamic>,
-          ),
-        )
-        .toList();
+    final items = <Scope>[];
+    for (final r in rows) {
+      final item = _tryDecodeJson(r.payloadJson, Scope.fromJson);
+      if (item != null) items.add(item);
+    }
+    if (items.isEmpty) return null;
     return CachedSnapshot(data: items, updatedAt: rows.first.updatedAt);
   }
 
@@ -224,11 +236,12 @@ class AppDatabase extends _$AppDatabase {
     if (rows.isEmpty) return null;
     final out = <String, List<ScopeMember>>{};
     for (final r in rows) {
-      final member = ScopeMember.fromJson(
-        jsonDecode(r.payloadJson) as Map<String, dynamic>,
-      );
-      (out[r.scopeId] ??= <ScopeMember>[]).add(member);
+      final member = _tryDecodeJson(r.payloadJson, ScopeMember.fromJson);
+      if (member != null) {
+        (out[r.scopeId] ??= <ScopeMember>[]).add(member);
+      }
     }
+    if (out.isEmpty) return null;
     return CachedSnapshot(data: out, updatedAt: rows.first.updatedAt);
   }
 
@@ -279,17 +292,19 @@ class AppDatabase extends _$AppDatabase {
     final scheduled = <TaskCard>[];
     final flex = <TaskCard>[];
     var latest = rows.first.updatedAt;
+    var validCount = 0;
     for (final r in rows) {
       if (r.updatedAt.isAfter(latest)) latest = r.updatedAt;
-      final task = TaskCard.fromJson(
-        jsonDecode(r.payloadJson) as Map<String, dynamic>,
-      );
+      final task = _tryDecodeJson(r.payloadJson, TaskCard.fromJson);
+      if (task == null) continue;
+      validCount++;
       if (r.isFlex) {
         flex.add(task);
       } else {
         scheduled.add(task);
       }
     }
+    if (validCount == 0) return null;
     return CachedSnapshot(
       data: MyScheduleResponse(scheduledTasks: scheduled, flexTasks: flex),
       updatedAt: latest,
@@ -319,17 +334,13 @@ class AppDatabase extends _$AppDatabase {
   ) async {
     final row =
         await (select(cachedTasks)..where(
-              (t) =>
-                  t.instanceId.equals(instanceId) & t.taskId.equals(taskId),
+              (t) => t.instanceId.equals(instanceId) & t.taskId.equals(taskId),
             ))
             .getSingleOrNull();
     if (row == null) return null;
-    return CachedSnapshot(
-      data: TaskCard.fromJson(
-        jsonDecode(row.payloadJson) as Map<String, dynamic>,
-      ),
-      updatedAt: row.updatedAt,
-    );
+    final task = _tryDecodeJson(row.payloadJson, TaskCard.fromJson);
+    if (task == null) return null;
+    return CachedSnapshot(data: task, updatedAt: row.updatedAt);
   }
 
   Future<void> saveInbox(String instanceId, MyInboxResponse inbox) async {
@@ -348,15 +359,15 @@ class AppDatabase extends _$AppDatabase {
       cachedInbox,
     )..where((t) => t.instanceId.equals(instanceId))).getSingleOrNull();
     if (row == null) return null;
-    return CachedSnapshot(
-      data: MyInboxResponse.fromJson(
-        jsonDecode(row.payloadJson) as Map<String, dynamic>,
-      ),
-      updatedAt: row.updatedAt,
-    );
+    final inbox = _tryDecodeJson(row.payloadJson, MyInboxResponse.fromJson);
+    if (inbox == null) return null;
+    return CachedSnapshot(data: inbox, updatedAt: row.updatedAt);
   }
 
-  Future<void> replaceFacts(String instanceId, List<CanonicalFact> facts) async {
+  Future<void> replaceFacts(
+    String instanceId,
+    List<CanonicalFact> facts,
+  ) async {
     final now = DateTime.now().toUtc();
     await transaction(() async {
       await (delete(
@@ -389,13 +400,12 @@ class AppDatabase extends _$AppDatabase {
       cachedFacts,
     )..where((t) => t.instanceId.equals(instanceId))).get();
     if (rows.isEmpty) return null;
-    final items = rows
-        .map(
-          (r) => CanonicalFact.fromJson(
-            jsonDecode(r.payloadJson) as Map<String, dynamic>,
-          ),
-        )
-        .toList();
+    final items = <CanonicalFact>[];
+    for (final r in rows) {
+      final item = _tryDecodeJson(r.payloadJson, CanonicalFact.fromJson);
+      if (item != null) items.add(item);
+    }
+    if (items.isEmpty) return null;
     return CachedSnapshot(data: items, updatedAt: rows.first.updatedAt);
   }
 
@@ -439,13 +449,12 @@ class AppDatabase extends _$AppDatabase {
               ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
             .get();
     if (rows.isEmpty) return null;
-    final items = rows
-        .map(
-          (r) => UserNotificationItem.fromJson(
-            jsonDecode(r.payloadJson) as Map<String, dynamic>,
-          ),
-        )
-        .toList();
+    final items = <UserNotificationItem>[];
+    for (final r in rows) {
+      final item = _tryDecodeJson(r.payloadJson, UserNotificationItem.fromJson);
+      if (item != null) items.add(item);
+    }
+    if (items.isEmpty) return null;
     final unread = items.where((n) => !n.read).length;
     return CachedSnapshot(
       data: NotificationsResponse(

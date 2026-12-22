@@ -1,0 +1,180 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/models/models.dart';
+import '../../core/theme/oncue_theme.dart';
+import '../../core/widgets/widgets.dart';
+import 'workspace_governance_card.dart';
+
+class WorkspaceMembersCard extends StatelessWidget {
+  const WorkspaceMembersCard({
+    super.key,
+    required this.members,
+    required this.membersLoading,
+    required this.currentUserId,
+    required this.isOwner,
+    required this.canManage,
+    required this.isOffline,
+    required this.busyMutation,
+    required this.onChangeRole,
+    required this.onRemoveMember,
+  });
+
+  final List<ScopeMember> members;
+  final bool membersLoading;
+  final String? currentUserId;
+  final bool isOwner;
+  final bool canManage;
+  final bool isOffline;
+  final bool busyMutation;
+  final void Function(ScopeMember member, ScopeRole nextRole) onChangeRole;
+  final ValueChanged<ScopeMember> onRemoveMember;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(OnCueTokens.spaceLg),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('成员列表', style: OnCueTextStyles.sectionTitle(c)),
+            const SizedBox(height: 8),
+            if (membersLoading && members.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (members.isEmpty)
+              Text('暂无成员记录', style: OnCueTextStyles.bodyMuted(c))
+            else
+              ...members.map((m) {
+                final isSelf = m.userId == currentUserId;
+                final isShadow = m.status == MemberStatus.shadow;
+                final canChangeRole =
+                    isOwner &&
+                    !isOffline &&
+                    !isSelf &&
+                    !isShadow &&
+                    m.role != ScopeRole.owner;
+                final canRemove =
+                    canManage &&
+                    !isOffline &&
+                    !isSelf &&
+                    m.role != ScopeRole.owner &&
+                    (isOwner || isShadow || m.role == ScopeRole.member);
+
+                return ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          '${m.displayName}${isSelf ? '（我）' : ''}',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: c.ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      OnCueBadge(
+                        label: isShadow ? '占位成员' : workspaceRoleLabel(m.role),
+                        color: isShadow
+                            ? c.warn
+                            : (m.role == ScopeRole.owner ? c.brand : c.inkSec),
+                        backgroundColor: isShadow
+                            ? c.warnSoft
+                            : (m.role == ScopeRole.owner
+                                  ? c.brandSoft
+                                  : c.surfaceSubtle),
+                        fontSize: 10,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        borderRadius: 5,
+                      ),
+                    ],
+                  ),
+                  subtitle: m.username != null && m.username!.isNotEmpty
+                      ? Text(
+                          '@${m.username}',
+                          style: OnCueTextStyles.monoNum(
+                            TextStyle(fontSize: 11, color: c.inkMuted),
+                          ),
+                        )
+                      : null,
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (canChangeRole)
+                        PopupMenuButton<ScopeRole>(
+                          key: ValueKey('role-menu-${m.userId}'),
+                          tooltip: '调整角色',
+                          enabled: !busyMutation,
+                          onSelected: (nextRole) {
+                            if (nextRole != m.role) {
+                              onChangeRole(m, nextRole);
+                            }
+                          },
+                          itemBuilder: (_) => const [
+                            PopupMenuItem(
+                              value: ScopeRole.admin,
+                              child: Text('设为管理员'),
+                            ),
+                            PopupMenuItem(
+                              value: ScopeRole.member,
+                              child: Text('设为普通成员'),
+                            ),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  workspaceRoleLabel(m.role),
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: c.brand,
+                                  ),
+                                ),
+                                Icon(
+                                  Icons.arrow_drop_down,
+                                  size: 16,
+                                  color: c.brand,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      if (canRemove)
+                        IconButton(
+                          key: ValueKey('remove-member-${m.userId}'),
+                          tooltip: '移除成员',
+                          onPressed: busyMutation
+                              ? null
+                              : () => onRemoveMember(m),
+                          icon: Icon(
+                            Icons.person_remove_outlined,
+                            size: 18,
+                            color: c.danger,
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              }),
+          ],
+        ),
+      ),
+    );
+  }
+}

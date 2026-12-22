@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/theme/oncue_theme.dart';
+
 /// Parsed SVG QR payload from `/api/v1/billing/checkout`
 /// (`data:image/svg+xml;base64,...` containing `<path d="M...h...v...z">`).
 class ParsedSvgQrMatrix {
@@ -69,10 +71,13 @@ class QrCodeDisplay extends StatefulWidget {
 class _QrCodeDisplayState extends State<QrCodeDisplay> {
   Timer? _countdownTimer;
   Duration _remaining = Duration.zero;
+  ParsedSvgQrMatrix? _parsedSvg;
+  Uint8List? _pngBytes;
 
   @override
   void initState() {
     super.initState();
+    _decodeQrPayload();
     _syncRemaining();
     if (widget.expiresAt != null) {
       _countdownTimer = Timer.periodic(
@@ -85,6 +90,9 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
   @override
   void didUpdateWidget(covariant QrCodeDisplay oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (oldWidget.qrCodeUrl != widget.qrCodeUrl) {
+      _decodeQrPayload();
+    }
     if (oldWidget.expiresAt != widget.expiresAt) {
       _countdownTimer?.cancel();
       _syncRemaining();
@@ -95,6 +103,13 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
         );
       }
     }
+  }
+
+  void _decodeQrPayload() {
+    _parsedSvg = ParsedSvgQrMatrix.tryParseDataUri(widget.qrCodeUrl);
+    _pngBytes = _parsedSvg == null
+        ? _tryDecodePngDataUri(widget.qrCodeUrl)
+        : null;
   }
 
   @override
@@ -140,10 +155,9 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
 
   @override
   Widget build(BuildContext context) {
-    final parsedSvg = ParsedSvgQrMatrix.tryParseDataUri(widget.qrCodeUrl);
-    final pngBytes = parsedSvg == null
-        ? _tryDecodePngDataUri(widget.qrCodeUrl)
-        : null;
+    final c = context.oncueColors;
+    final parsedSvg = _parsedSvg;
+    final pngBytes = _pngBytes;
     final hasExpired = widget.expiresAt != null && _remaining == Duration.zero;
 
     return Column(
@@ -156,7 +170,7 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: const Color(0xFFE2E8F0)),
+            border: Border.all(color: c.hair),
           ),
           child: Stack(
             alignment: Alignment.center,
@@ -197,13 +211,13 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
                   color: Colors.white.withValues(alpha: 0.88),
                   alignment: Alignment.center,
                   padding: const EdgeInsets.all(12),
-                  child: const Text(
+                  child: Text(
                     '二维码已过期\n请重新发起下单',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: Color(0xFFBE123C),
+                      color: c.danger,
                     ),
                   ),
                 ),
@@ -213,16 +227,12 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
         if (widget.expiresAt != null) ...[
           const SizedBox(height: 6),
           Text(
-            hasExpired
-                ? '订单二维码已过期'
-                : '二维码有效剩余 ${_formatCountdown(_remaining)}',
+            hasExpired ? '订单二维码已过期' : '二维码有效剩余 ${_formatCountdown(_remaining)}',
             key: const ValueKey('billing-qr-countdown'),
             style: TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w600,
-              color: hasExpired
-                  ? const Color(0xFFBE123C)
-                  : const Color(0xFF64748B),
+              color: hasExpired ? c.danger : c.inkMuted,
             ),
           ),
         ],

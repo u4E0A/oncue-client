@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import 'week_grid_header.dart';
+import 'week_task_block.dart';
 
 class WeekGridView extends StatefulWidget {
   const WeekGridView({
@@ -151,166 +153,32 @@ class _WeekGridViewState extends State<WeekGridView> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton.outlined(
-                      tooltip: '上一周',
-                      onPressed: () => setState(() => _weekOffset -= 1),
-                      icon: const Icon(Icons.chevron_left, size: 18),
-                    ),
-                    const SizedBox(width: 6),
-                    OutlinedButton(
-                      onPressed: () => setState(() => _weekOffset = 0),
-                      child: const Text('本周'),
-                    ),
-                    const SizedBox(width: 6),
-                    IconButton.outlined(
-                      tooltip: '下一周',
-                      onPressed: () => setState(() => _weekOffset += 1),
-                      icon: const Icon(Icons.chevron_right, size: 18),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      rangeLabel,
-                      style: OnCueTextStyles.monoNum(
-                        TextStyle(fontSize: 12, color: c.inkMuted),
-                      ),
-                    ),
-                  ],
-                ),
-                if (isNarrow)
-                  SegmentedButton<int>(
-                    key: const ValueKey('week-mobile-span-switcher'),
-                    segments: const [
-                      ButtonSegment(value: 1, label: Text('1日')),
-                      ButtonSegment(value: 3, label: Text('3日')),
-                      ButtonSegment(value: 7, label: Text('7日')),
-                    ],
-                    selected: {_mobileSpan},
-                    onSelectionChanged: (sel) =>
-                        setState(() => _mobileSpan = sel.first),
-                  ),
-              ],
+            WeekGridNavBar(
+              rangeLabel: rangeLabel,
+              isNarrow: isNarrow,
+              mobileSpan: _mobileSpan,
+              onPrevWeek: () => setState(() => _weekOffset -= 1),
+              onResetWeek: () => setState(() => _weekOffset = 0),
+              onNextWeek: () => setState(() => _weekOffset += 1),
+              onMobileSpanChanged: (span) => setState(() => _mobileSpan = span),
             ),
             const SizedBox(height: 10),
             Container(
               decoration: BoxDecoration(
                 color: c.surface,
-                borderRadius: BorderRadius.circular(12),
+                borderRadius: BorderRadius.circular(OnCueTokens.radiusLg),
                 border: Border.all(color: c.hair),
               ),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 children: [
-                  // Header row with sticky top-left "时间" corner
-                  Container(
-                    decoration: BoxDecoration(
-                      color: c.sidebar,
-                      border: Border(bottom: BorderSide(color: c.hair)),
-                    ),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: _timeColWidth,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 8,
-                            ),
-                            child: Text(
-                              '时间',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: c.inkMuted,
-                              ),
-                            ),
-                          ),
-                        ),
-                        Expanded(
-                          child: SingleChildScrollView(
-                            controller: _headerHorizCtrl,
-                            scrollDirection: Axis.horizontal,
-                            child: SizedBox(
-                              width: columnsTotalWidth,
-                              child: Row(
-                                children: visibleDays.map((d) {
-                                  return Container(
-                                    width: dayColWidth,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 6,
-                                      vertical: 8,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: d.isToday
-                                          ? c.brandSoft.withValues(alpha: 0.7)
-                                          : null,
-                                      border: Border(
-                                        left: BorderSide(color: c.hair),
-                                      ),
-                                    ),
-                                    child: Row(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
-                                      children: [
-                                        Flexible(
-                                          child: Text(
-                                            d.shortLabel,
-                                            overflow: TextOverflow.ellipsis,
-                                            maxLines: 1,
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700,
-                                              color: d.isToday ? c.brand : c.ink,
-                                            ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 4),
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 5,
-                                            vertical: 1,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: d.isToday ? c.brand : null,
-                                            borderRadius: BorderRadius.circular(
-                                              4,
-                                            ),
-                                          ),
-                                          child: Text(
-                                            d.dateLabel,
-                                            style: OnCueTextStyles.monoNum(
-                                              TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: d.isToday
-                                                    ? FontWeight.w600
-                                                    : FontWeight.w400,
-                                                color: d.isToday
-                                                    ? Colors.white
-                                                    : c.inkMuted,
-                                              ),
-                                            ),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+                  WeekGridDayHeaderRow(
+                    timeColWidth: _timeColWidth,
+                    columnsTotalWidth: columnsTotalWidth,
+                    dayColWidth: dayColWidth,
+                    visibleDays: visibleDays,
+                    scrollController: _headerHorizCtrl,
                   ),
-                  // Body with sticky time column + synchronized horizontal day grid
                   SizedBox(
                     height: viewportHeight,
                     child: SingleChildScrollView(
@@ -319,27 +187,11 @@ class _WeekGridViewState extends State<WeekGridView> {
                         height: totalHeight,
                         child: Row(
                           children: [
-                            Container(
+                            _TimeAxisColumn(
                               width: _timeColWidth,
-                              color: c.canvas,
-                              child: Stack(
-                                children: List.generate(totalHours, (i) {
-                                  final h = startHour + i;
-                                  return Positioned(
-                                    top: max(2.0, i * _hourHeight - 7),
-                                    right: 6,
-                                    child: Text(
-                                      '${h.toString().padLeft(2, '0')}:00',
-                                      style: OnCueTextStyles.monoNum(
-                                        TextStyle(
-                                          fontSize: 10,
-                                          color: c.inkFaint,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                }),
-                              ),
+                              startHour: startHour,
+                              totalHours: totalHours,
+                              hourHeight: _hourHeight,
                             ),
                             Expanded(
                               child: SingleChildScrollView(
@@ -360,233 +212,20 @@ class _WeekGridViewState extends State<WeekGridView> {
                                           )
                                           .toList();
                                       final lanes = computeDayLanes(dayTasks);
-
-                                      return Container(
-                                        width: dayColWidth,
-                                        decoration: BoxDecoration(
-                                          color: d.isToday
-                                              ? c.brandSoft.withValues(
-                                                  alpha: 0.25,
-                                                )
-                                              : c.surface,
-                                          border: Border(
-                                            left: BorderSide(color: c.hair),
-                                          ),
-                                        ),
-                                        child: Stack(
-                                          children: [
-                                            Column(
-                                              children: List.generate(
-                                                totalHours,
-                                                (i) {
-                                                  final cellHour =
-                                                      startHour + i;
-                                                  final slotLocal = DateTime(
-                                                    d.dateObj.year,
-                                                    d.dateObj.month,
-                                                    d.dateObj.day,
-                                                    cellHour,
-                                                  );
-                                                  return InkWell(
-                                                    onTap:
-                                                        (!widget.isReadOnly &&
-                                                            widget.onCreateAtSlot !=
-                                                                null)
-                                                        ? () => widget
-                                                              .onCreateAtSlot!(
-                                                            slotLocal,
-                                                          )
-                                                        : null,
-                                                    child: Container(
-                                                      height: _hourHeight,
-                                                      decoration: BoxDecoration(
-                                                        border: Border(
-                                                          bottom: BorderSide(
-                                                            color: c.hair
-                                                                .withValues(
-                                                                  alpha: 0.65,
-                                                                ),
-                                                          ),
-                                                        ),
-                                                      ),
-                                                    ),
-                                                  );
-                                                },
-                                              ),
-                                            ),
-                                            if (d.isToday &&
-                                                nowTop >= 0 &&
-                                                nowTop <= totalHeight)
-                                              Positioned(
-                                                top: nowTop,
-                                                left: 0,
-                                                right: 0,
-                                                child: Container(
-                                                  height: 1.5,
-                                                  color: c.brand,
-                                                ),
-                                              ),
-                                            ...dayTasks.map((t) {
-                                              final dt = t.dueAt!.toLocal();
-                                              final startMin =
-                                                  dt.hour * 60 + dt.minute;
-                                              final top = max(
-                                                0.0,
-                                                ((startMin - startHour * 60) /
-                                                            60.0) *
-                                                        _hourHeight +
-                                                    2,
-                                              );
-                                              final height = max(
-                                                44.0,
-                                                (t.durationMinutes / 60.0) *
-                                                        _hourHeight -
-                                                    4,
-                                              );
-                                              final lane =
-                                                  lanes[t.taskId] ??
-                                                  const DayLaneInfo(
-                                                    lane: 0,
-                                                    laneCount: 1,
-                                                  );
-                                              final slotW =
-                                                  dayColWidth / lane.laneCount;
-                                              final left =
-                                                  lane.lane * slotW + 2;
-                                              final width = max(
-                                                24.0,
-                                                slotW - 4,
-                                              );
-                                              final sc =
-                                                  widget.scopesById[t.scopeId];
-                                              final accent = parseHexColor(
-                                                sc?.accentColor,
-                                                fallback: c.brand,
-                                              );
-                                              final meta = TaskStateMeta.of(
-                                                t.state,
-                                                c,
-                                              );
-
-                                              return Positioned(
-                                                top: top,
-                                                left: left,
-                                                width: width,
-                                                height: height,
-                                                child: Material(
-                                                  color:
-                                                      t.state ==
-                                                          TaskState.waiting
-                                                      ? c.surfaceSubtle
-                                                      : c.surface,
-                                                  borderRadius:
-                                                      BorderRadius.circular(8),
-                                                  child: InkWell(
-                                                    onTap: () =>
-                                                        widget.onOpenTask(
-                                                          t.taskId,
-                                                        ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          8,
-                                                        ),
-                                                    child: Container(
-                                                      decoration: BoxDecoration(
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              8,
-                                                            ),
-                                                        border: Border.all(
-                                                          color: c.hairStrong,
-                                                        ),
-                                                      ),
-                                                      clipBehavior:
-                                                          Clip.antiAlias,
-                                                      child: Row(
-                                                        children: [
-                                                          Container(
-                                                            width: 3,
-                                                            color: accent,
-                                                          ),
-                                                          Expanded(
-                                                            child: Padding(
-                                                              padding:
-                                                                  const EdgeInsets.symmetric(
-                                                                    horizontal:
-                                                                        5,
-                                                                    vertical: 3,
-                                                                  ),
-                                                              child: Column(
-                                                                crossAxisAlignment:
-                                                                    CrossAxisAlignment
-                                                                        .start,
-                                                                mainAxisAlignment:
-                                                                    MainAxisAlignment
-                                                                        .spaceBetween,
-                                                                children: [
-                                                                  Text(
-                                                                    t.title,
-                                                                    maxLines: 1,
-                                                                    overflow:
-                                                                        TextOverflow
-                                                                            .ellipsis,
-                                                                    style: TextStyle(
-                                                                      fontSize:
-                                                                          11,
-                                                                      fontWeight:
-                                                                          FontWeight
-                                                                              .w600,
-                                                                      color:
-                                                                          c.ink,
-                                                                    ),
-                                                                  ),
-                                                                  Row(
-                                                                    children: [
-                                                                      Expanded(
-                                                                        child: Text(
-                                                                          formatTimeRange(
-                                                                            t.dueAt,
-                                                                            t.durationMinutes,
-                                                                            t.timeMode,
-                                                                          ),
-                                                                          maxLines:
-                                                                              1,
-                                                                          overflow:
-                                                                              TextOverflow.ellipsis,
-                                                                          style: OnCueTextStyles.monoNum(
-                                                                            TextStyle(
-                                                                              fontSize: 9,
-                                                                              color: c.inkMuted,
-                                                                            ),
-                                                                          ),
-                                                                        ),
-                                                                      ),
-                                                                      if (t.rigidity ==
-                                                                          Rigidity
-                                                                              .hardLock)
-                                                                        Icon(
-                                                                          Icons
-                                                                              .lock,
-                                                                          size:
-                                                                              10,
-                                                                          color:
-                                                                              meta.color,
-                                                                        ),
-                                                                    ],
-                                                                  ),
-                                                                ],
-                                                              ),
-                                                            ),
-                                                          ),
-                                                        ],
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ),
-                                              );
-                                            }),
-                                          ],
-                                        ),
+                                      return _WeekDayColumn(
+                                        day: d,
+                                        dayTasks: dayTasks,
+                                        lanes: lanes,
+                                        dayColWidth: dayColWidth,
+                                        startHour: startHour,
+                                        totalHours: totalHours,
+                                        totalHeight: totalHeight,
+                                        hourHeight: _hourHeight,
+                                        nowTop: nowTop,
+                                        scopesById: widget.scopesById,
+                                        isReadOnly: widget.isReadOnly,
+                                        onCreateAtSlot: widget.onCreateAtSlot,
+                                        onOpenTask: widget.onOpenTask,
                                       );
                                     }).toList(),
                                   ),
@@ -604,6 +243,149 @@ class _WeekGridViewState extends State<WeekGridView> {
           ],
         );
       },
+    );
+  }
+}
+
+class _TimeAxisColumn extends StatelessWidget {
+  const _TimeAxisColumn({
+    required this.width,
+    required this.startHour,
+    required this.totalHours,
+    required this.hourHeight,
+  });
+
+  final double width;
+  final int startHour;
+  final int totalHours;
+  final double hourHeight;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    return Container(
+      width: width,
+      color: c.canvas,
+      child: Stack(
+        children: List.generate(totalHours, (i) {
+          final h = startHour + i;
+          return Positioned(
+            top: max(2.0, i * hourHeight - 7),
+            right: 6,
+            child: Text(
+              '${h.toString().padLeft(2, '0')}:00',
+              style: OnCueTextStyles.monoNum(
+                TextStyle(fontSize: 10, color: c.inkFaint),
+              ),
+            ),
+          );
+        }),
+      ),
+    );
+  }
+}
+
+class _WeekDayColumn extends StatelessWidget {
+  const _WeekDayColumn({
+    required this.day,
+    required this.dayTasks,
+    required this.lanes,
+    required this.dayColWidth,
+    required this.startHour,
+    required this.totalHours,
+    required this.totalHeight,
+    required this.hourHeight,
+    required this.nowTop,
+    required this.scopesById,
+    required this.isReadOnly,
+    required this.onCreateAtSlot,
+    required this.onOpenTask,
+  });
+
+  final WeekDayInfo day;
+  final List<TaskCard> dayTasks;
+  final Map<String, DayLaneInfo> lanes;
+  final double dayColWidth;
+  final int startHour;
+  final int totalHours;
+  final double totalHeight;
+  final double hourHeight;
+  final double nowTop;
+  final Map<String, Scope> scopesById;
+  final bool isReadOnly;
+  final void Function(DateTime slotLocal)? onCreateAtSlot;
+  final void Function(String taskId) onOpenTask;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    return Container(
+      width: dayColWidth,
+      decoration: BoxDecoration(
+        color: day.isToday ? c.brandSoft.withValues(alpha: 0.25) : c.surface,
+        border: Border(left: BorderSide(color: c.hair)),
+      ),
+      child: Stack(
+        children: [
+          Column(
+            children: List.generate(totalHours, (i) {
+              final cellHour = startHour + i;
+              final slotLocal = DateTime(
+                day.dateObj.year,
+                day.dateObj.month,
+                day.dateObj.day,
+                cellHour,
+              );
+              return InkWell(
+                onTap: (!isReadOnly && onCreateAtSlot != null)
+                    ? () => onCreateAtSlot!(slotLocal)
+                    : null,
+                child: Container(
+                  height: hourHeight,
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: c.hair.withValues(alpha: 0.65)),
+                    ),
+                  ),
+                ),
+              );
+            }),
+          ),
+          if (day.isToday && nowTop >= 0 && nowTop <= totalHeight)
+            Positioned(
+              top: nowTop,
+              left: 0,
+              right: 0,
+              child: Container(height: 1.5, color: c.brand),
+            ),
+          ...dayTasks.map((t) {
+            final dt = t.dueAt!.toLocal();
+            final startMin = dt.hour * 60 + dt.minute;
+            final top = max(
+              0.0,
+              ((startMin - startHour * 60) / 60.0) * hourHeight + 2,
+            );
+            final height = max(
+              44.0,
+              (t.durationMinutes / 60.0) * hourHeight - 4,
+            );
+            final lane =
+                lanes[t.taskId] ?? const DayLaneInfo(lane: 0, laneCount: 1);
+            final slotW = dayColWidth / lane.laneCount;
+            final left = lane.lane * slotW + 2;
+            final width = max(24.0, slotW - 4);
+            return WeekTaskBlock(
+              task: t,
+              scope: scopesById[t.scopeId],
+              top: top,
+              left: left,
+              width: width,
+              height: height,
+              onTap: () => onOpenTask(t.taskId),
+            );
+          }),
+        ],
+      ),
     );
   }
 }

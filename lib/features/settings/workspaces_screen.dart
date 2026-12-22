@@ -1,33 +1,20 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
-import '../../core/network/oncue_api_client.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
-import '../../core/utils/date_utils.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
-import '../billing/quota_limit_dialog.dart';
-import '../workspace/shared_widgets.dart';
+import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
-
-const List<String> _kScopeAccentPresets = <String>[
-  '#0E7490',
-  '#2563EB',
-  '#16A34A',
-  '#D97706',
-  '#DC2626',
-  '#7C3AED',
-];
-
-String _roleLabel(ScopeRole role) => switch (role) {
-  ScopeRole.owner => '负责人',
-  ScopeRole.admin => '管理员',
-  ScopeRole.member => '成员',
-};
+import 'workspace_dialogs.dart';
+import 'workspace_governance_card.dart';
+import 'workspace_invites_card.dart';
+import 'workspace_list_pane.dart';
+import 'workspace_members_card.dart';
 
 int _roleRank(ScopeMember member) {
   if (member.status == MemberStatus.shadow) return 3;
@@ -51,13 +38,10 @@ class WorkspacesSettingsScreen extends ConsumerStatefulWidget {
 class _WorkspacesSettingsScreenState
     extends ConsumerState<WorkspacesSettingsScreen> {
   String? _selectedScopeId;
-  bool _appliedInitialScope = false;
-
   final _searchCtrl = TextEditingController();
   bool _searchingUsers = false;
   String? _searchError;
   List<DirectoryUser> _searchResults = const <DirectoryUser>[];
-
   ScopeInviteResponse? _latestInvite;
   bool _creatingInvite = false;
   bool _busyMutation = false;
@@ -70,9 +54,8 @@ class _WorkspacesSettingsScreenState
 
   void _showSnack(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _selectScope(String scopeId) {
@@ -90,7 +73,7 @@ class _WorkspacesSettingsScreenState
     if (api == null) return;
     final result = await showDialog<(String, String)>(
       context: context,
-      builder: (_) => const _WorkspaceEditorDialog(
+      builder: (_) => const WorkspaceEditorDialog(
         title: '新建团队工作区',
         nameKey: ValueKey('create-workspace-name-input'),
         submitKey: ValueKey('confirm-create-workspace-btn'),
@@ -107,9 +90,7 @@ class _WorkspacesSettingsScreenState
         accentColor: result.$2,
       );
       invalidateWorkspaceData(ref);
-      if (mounted) {
-        _selectScope(created.scopeId);
-      }
+      if (mounted) _selectScope(created.scopeId);
       _showSnack('已创建工作区「${created.name}」');
     } on ApiProblemException catch (e) {
       if (mounted) {
@@ -125,7 +106,7 @@ class _WorkspacesSettingsScreenState
     if (api == null) return;
     final confirmedCode = await showDialog<String>(
       context: context,
-      builder: (_) => _JoinByInviteDialog(api: api),
+      builder: (_) => JoinByInviteDialog(api: api),
     );
     if (confirmedCode == null || !mounted) return;
 
@@ -133,9 +114,7 @@ class _WorkspacesSettingsScreenState
     try {
       final claim = await api.acceptInvite(confirmedCode);
       invalidateWorkspaceData(ref);
-      if (mounted) {
-        _selectScope(claim.scopeId);
-      }
+      if (mounted) _selectScope(claim.scopeId);
       _showSnack(
         claim.reclaimedTasks > 0
             ? '已加入工作区，并认领 ${claim.reclaimedTasks} 项待分配任务'
@@ -155,7 +134,7 @@ class _WorkspacesSettingsScreenState
     if (api == null) return;
     final saved = await showDialog<(String, String)>(
       context: context,
-      builder: (_) => _WorkspaceEditorDialog(
+      builder: (_) => WorkspaceEditorDialog(
         title: '编辑工作区',
         initialName: scope.name,
         initialColor: scope.accentColor,
@@ -190,9 +169,7 @@ class _WorkspacesSettingsScreenState
     setState(() => _creatingInvite = true);
     try {
       final inv = await api.createInvite(scope.scopeId);
-      if (mounted) {
-        setState(() => _latestInvite = inv);
-      }
+      if (mounted) setState(() => _latestInvite = inv);
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -219,13 +196,9 @@ class _WorkspacesSettingsScreenState
     });
     try {
       final items = await api.searchUsers(query, scopeId: scope.scopeId);
-      if (mounted) {
-        setState(() => _searchResults = items);
-      }
+      if (mounted) setState(() => _searchResults = items);
     } on ApiProblemException catch (e) {
-      if (mounted) {
-        setState(() => _searchError = e.userMessage);
-      }
+      if (mounted) setState(() => _searchError = e.userMessage);
     } finally {
       if (mounted) setState(() => _searchingUsers = false);
     }
@@ -267,7 +240,7 @@ class _WorkspacesSettingsScreenState
     try {
       await api.updateMemberRole(scope.scopeId, member.userId, nextRole);
       ref.invalidate(membersByScopeProvider);
-      _showSnack('已将「${member.displayName}」设为${_roleLabel(nextRole)}');
+      _showSnack('已将「${member.displayName}」设为${workspaceRoleLabel(nextRole)}');
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -324,7 +297,7 @@ class _WorkspacesSettingsScreenState
     try {
       await api.removeMember(scope.scopeId, user.userId);
       if (ref.read(selectedScopeFilterProvider) == scope.scopeId) {
-        ref.read(selectedScopeFilterProvider.notifier).state = 'ALL';
+        ref.read(selectedScopeFilterProvider.notifier).reset();
       }
       if (mounted) {
         setState(() {
@@ -356,17 +329,6 @@ class _WorkspacesSettingsScreenState
     final isOffline =
         auth.isOfflineSession || scopesData?.isFromOfflineCache == true;
 
-    if (!_appliedInitialScope && scopes.isNotEmpty) {
-      _appliedInitialScope = true;
-      final preferred = widget.initialScopeId;
-      if (preferred != null &&
-          scopes.any((s) => s.scopeId == preferred)) {
-        _selectedScopeId = preferred;
-      } else {
-        _selectedScopeId = scopes.first.scopeId;
-      }
-    }
-
     final sortedScopes = [...scopes]
       ..sort((a, b) {
         final aPersonal = a.scopeId == user?.personalScopeId ? 0 : 1;
@@ -374,10 +336,11 @@ class _WorkspacesSettingsScreenState
         return aPersonal.compareTo(bPersonal);
       });
 
+    final effectiveScopeId = _selectedScopeId ?? widget.initialScopeId;
     final selectedScope = sortedScopes.isEmpty
         ? null
         : sortedScopes.firstWhere(
-            (s) => s.scopeId == _selectedScopeId,
+            (s) => s.scopeId == effectiveScopeId,
             orElse: () => sortedScopes.first,
           );
 
@@ -402,7 +365,6 @@ class _WorkspacesSettingsScreenState
           children: [
             if (scopesData?.isFromOfflineCache == true)
               OnCueContentContainer(
-                maxWidth: 980,
                 child: OfflineCacheBanner(
                   cachedAt: scopesData?.cachedAt,
                   onRetry: () {
@@ -411,38 +373,14 @@ class _WorkspacesSettingsScreenState
                   },
                 ),
               ),
-            OnCueContentContainer(
-              maxWidth: 980,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      key: const ValueKey('workspace-create-btn'),
-                      onPressed: isOffline || _busyMutation
-                          ? null
-                          : _openCreateWorkspaceDialog,
-                      icon: const Icon(Icons.add, size: 17),
-                      label: const Text('新建工作区'),
-                    ),
-                    OutlinedButton.icon(
-                      key: const ValueKey('workspace-join-btn'),
-                      onPressed: isOffline || _busyMutation
-                          ? null
-                          : _openJoinByInviteDialog,
-                      icon: const Icon(Icons.vpn_key_outlined, size: 17),
-                      label: const Text('通过邀请码加入'),
-                    ),
-                  ],
-                ),
-              ),
+            WorkspaceActionBar(
+              disabled: isOffline || _busyMutation,
+              onCreateWorkspace: _openCreateWorkspaceDialog,
+              onJoinByInvite: _openJoinByInviteDialog,
             ),
             const SizedBox(height: 14),
             if (scopesAsync.isLoading && sortedScopes.isEmpty)
               const OnCueContentContainer(
-                maxWidth: 980,
                 child: Padding(
                   padding: EdgeInsets.all(32),
                   child: Center(child: CircularProgressIndicator()),
@@ -450,15 +388,16 @@ class _WorkspacesSettingsScreenState
               )
             else if (scopesAsync.hasError && sortedScopes.isEmpty)
               OnCueContentContainer(
-                maxWidth: 980,
                 child: ErrorRetryCard(
-                  message: '无法加载工作区：${scopesAsync.error}',
+                  message: formatFriendlyError(
+                    scopesAsync.error!,
+                    fallback: '无法加载工作区，请稍后重试',
+                  ),
                   onRetry: () => ref.invalidate(scopesProvider),
                 ),
               )
             else if (sortedScopes.isEmpty)
               const OnCueContentContainer(
-                maxWidth: 980,
                 child: EmptyStateCard(
                   icon: Icons.workspaces_outline,
                   title: '暂无工作区',
@@ -466,38 +405,15 @@ class _WorkspacesSettingsScreenState
                 ),
               )
             else ...[
-              OnCueContentContainer(
-                maxWidth: 980,
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: sortedScopes.map((s) {
-                      final isPersonal = s.scopeId == user?.personalScopeId;
-                      final label = isPersonal ? '个人空间' : s.name;
-                      final selected = selectedScope?.scopeId == s.scopeId;
-                      return ChoiceChip(
-                        avatar: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: BoxDecoration(
-                            color: parseHexColor(s.accentColor),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        label: Text(label),
-                        selected: selected,
-                        onSelected: (_) => _selectScope(s.scopeId),
-                      );
-                    }).toList(),
-                  ),
-                ),
+              WorkspaceListPane(
+                scopes: sortedScopes,
+                personalScopeId: user?.personalScopeId,
+                selectedScopeId: selectedScope?.scopeId,
+                onSelectScope: _selectScope,
               ),
               const SizedBox(height: 14),
               if (selectedScope != null)
                 ..._buildSelectedScopeSections(
-                  context: context,
                   c: c,
                   user: user,
                   scope: selectedScope,
@@ -506,12 +422,7 @@ class _WorkspacesSettingsScreenState
                       const <String, List<ScopeMember>>{},
                   membersLoading: membersAsync.isLoading,
                   isOffline: isOffline,
-                ).map(
-                  (section) => OnCueContentContainer(
-                    maxWidth: 980,
-                    child: section,
-                  ),
-                ),
+                ).map((section) => OnCueContentContainer(child: section)),
             ],
           ],
         ),
@@ -520,7 +431,6 @@ class _WorkspacesSettingsScreenState
   }
 
   List<Widget> _buildSelectedScopeSections({
-    required BuildContext context,
     required OnCueColors c,
     required User? user,
     required Scope scope,
@@ -528,69 +438,8 @@ class _WorkspacesSettingsScreenState
     required bool membersLoading,
     required bool isOffline,
   }) {
-    final isPersonal = scope.scopeId == user?.personalScopeId;
-    if (isPersonal) {
-      return [
-        Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: c.brandSoft,
-                child: Icon(Icons.person_outline, color: c.brand, size: 18),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          '个人空间',
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: c.ink,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 7,
-                            vertical: 2,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.brandSoft,
-                            borderRadius: BorderRadius.circular(99),
-                          ),
-                          child: Text(
-                            '仅自己可见',
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: c.brand,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '个人空间用于整理只属于你自己的日程与待办。需要与他人协作分配任务时，可新建团队工作区或通过邀请码加入团队。',
-                      style: TextStyle(fontSize: 13, color: c.inkSec),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-      ];
+    if (scope.scopeId == user?.personalScopeId) {
+      return const [PersonalWorkspaceCard()];
     }
 
     final rawMembers = membersMap[scope.scopeId] ?? const <ScopeMember>[];
@@ -608,660 +457,57 @@ class _WorkspacesSettingsScreenState
     final canManage = isOwner || myRole == ScopeRole.admin;
 
     return [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: parseHexColor(scope.accentColor),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        scope.name,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '你的身份：${_roleLabel(myRole)} · 共 ${members.length} 名成员',
-                        style: TextStyle(fontSize: 12, color: c.inkMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                if (canManage)
-                  OutlinedButton.icon(
-                    key: const ValueKey('workspace-edit-btn'),
-                    onPressed: isOffline || _busyMutation
-                        ? null
-                        : () => _openEditScopeDialog(scope),
-                    icon: const Icon(Icons.edit_outlined, size: 15),
-                    label: const Text('编辑'),
-                  ),
-              ],
-            ),
-          ),
-        ),
-        if (canManage) ...[
-          const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Text(
-                        '邀请与添加成员',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
-                        ),
-                      ),
-                      const Spacer(),
-                      FilledButton.tonalIcon(
-                        key: const ValueKey('workspace-create-invite-btn'),
-                        onPressed: isOffline || _creatingInvite || _busyMutation
-                            ? null
-                            : () => _generateInvite(scope),
-                        icon: const Icon(Icons.link, size: 16),
-                        label: Text(_creatingInvite ? '生成中…' : '生成邀请码'),
-                      ),
-                    ],
-                  ),
-                  if (_latestInvite != null) ...[
-                    const SizedBox(height: 10),
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: c.brandSoft,
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: c.brand.withValues(alpha: 0.25),
-                        ),
-                      ),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SelectableText(
-                                  _latestInvite!.inviteCode,
-                                  key: const ValueKey('generated-invite-code'),
-                                  style: OnCueTextStyles.monoNum(
-                                    TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: c.ink,
-                                    ),
-                                  ),
-                                ),
-                                Text(
-                                  '有效期至 ${formatShortDateTime(_latestInvite!.expiresAt)}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: c.inkSec,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () async {
-                              await Clipboard.setData(
-                                ClipboardData(text: _latestInvite!.inviteCode),
-                              );
-                              _showSnack('已复制邀请码');
-                            },
-                            icon: const Icon(Icons.copy, size: 15),
-                            label: const Text('复制'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          key: const ValueKey('workspace-user-search-input'),
-                          controller: _searchCtrl,
-                          enabled: !isOffline && !_busyMutation,
-                          decoration: const InputDecoration(
-                            labelText: '搜索已注册成员（用户名或昵称）',
-                            prefixIcon: Icon(Icons.search, size: 18),
-                          ),
-                          onSubmitted: (_) => _searchUsers(scope),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      OutlinedButton(
-                        key: const ValueKey('workspace-user-search-btn'),
-                        onPressed: isOffline || _searchingUsers || _busyMutation
-                            ? null
-                            : () => _searchUsers(scope),
-                        child: Text(_searchingUsers ? '搜索中' : '搜索'),
-                      ),
-                    ],
-                  ),
-                  if (_searchError != null) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      _searchError!,
-                      style: TextStyle(fontSize: 12, color: c.danger),
-                    ),
-                  ],
-                  if (_searchResults.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    ..._searchResults.map((u) {
-                      return ListTile(
-                        dense: true,
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          u.displayName,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: c.ink,
-                          ),
-                        ),
-                        subtitle: Text(
-                          '@${u.username}${u.emailMasked != null ? ' · ${u.emailMasked}' : ''}',
-                          style: TextStyle(fontSize: 11, color: c.inkMuted),
-                        ),
-                        trailing: u.alreadyInScope
-                            ? Text(
-                                '已在工作区',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: c.inkMuted,
-                                ),
-                              )
-                            : TextButton(
-                                key: ValueKey('add-user-${u.username}'),
-                                onPressed: isOffline || _busyMutation
-                                    ? null
-                                    : () => _addMember(scope, u),
-                                child: const Text('添加'),
-                              ),
-                      );
-                    }),
-                  ],
-                ],
-              ),
-            ),
-          ),
-        ],
+      WorkspaceGovernanceCard(
+        scope: scope,
+        myRole: myRole,
+        memberCount: members.length,
+        canManage: canManage,
+        disabled: isOffline || _busyMutation,
+        onEdit: () => _openEditScopeDialog(scope),
+      ),
+      if (canManage) ...[
         const SizedBox(height: 12),
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '成员列表',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: c.ink,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                if (membersLoading && members.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (members.isEmpty)
-                  Text(
-                    '暂无成员记录',
-                    style: TextStyle(fontSize: 12, color: c.inkMuted),
-                  )
-                else
-                  ...members.map((m) {
-                    final isSelf = m.userId == user?.userId;
-                    final isShadow = m.status == MemberStatus.shadow;
-                    final canChangeRole =
-                        isOwner &&
-                        !isOffline &&
-                        !isSelf &&
-                        !isShadow &&
-                        m.role != ScopeRole.owner;
-                    final canRemove =
-                        canManage &&
-                        !isOffline &&
-                        !isSelf &&
-                        m.role != ScopeRole.owner &&
-                        (isOwner ||
-                            isShadow ||
-                            m.role == ScopeRole.member);
-
-                    return ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              '${m.displayName}${isSelf ? '（我）' : ''}',
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w600,
-                                color: c.ink,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 2,
-                            ),
-                            decoration: BoxDecoration(
-                              color: isShadow
-                                  ? c.warnSoft
-                                  : (m.role == ScopeRole.owner
-                                        ? c.brandSoft
-                                        : c.surfaceSubtle),
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            child: Text(
-                              isShadow ? '占位成员' : _roleLabel(m.role),
-                              style: TextStyle(
-                                fontSize: 10,
-                                fontWeight: FontWeight.w600,
-                                color: isShadow
-                                    ? c.warn
-                                    : (m.role == ScopeRole.owner
-                                          ? c.brand
-                                          : c.inkSec),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      subtitle: m.username != null && m.username!.isNotEmpty
-                          ? Text(
-                              '@${m.username}',
-                              style: OnCueTextStyles.monoNum(
-                                TextStyle(fontSize: 11, color: c.inkMuted),
-                              ),
-                            )
-                          : null,
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (canChangeRole)
-                            PopupMenuButton<ScopeRole>(
-                              key: ValueKey('role-menu-${m.userId}'),
-                              tooltip: '调整角色',
-                              enabled: !_busyMutation,
-                              onSelected: (nextRole) {
-                                if (nextRole != m.role) {
-                                  _changeMemberRole(scope, m, nextRole);
-                                }
-                              },
-                              itemBuilder: (_) => const [
-                                PopupMenuItem(
-                                  value: ScopeRole.admin,
-                                  child: Text('设为管理员'),
-                                ),
-                                PopupMenuItem(
-                                  value: ScopeRole.member,
-                                  child: Text('设为普通成员'),
-                                ),
-                              ],
-                              child: Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 4,
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      _roleLabel(m.role),
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: c.brand,
-                                      ),
-                                    ),
-                                    Icon(
-                                      Icons.arrow_drop_down,
-                                      size: 16,
-                                      color: c.brand,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          if (canRemove)
-                            IconButton(
-                              key: ValueKey('remove-member-${m.userId}'),
-                              tooltip: '移除成员',
-                              onPressed: _busyMutation
-                                  ? null
-                                  : () => _removeMember(scope, m),
-                              icon: Icon(
-                                Icons.person_remove_outlined,
-                                size: 18,
-                                color: c.danger,
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-                  }),
-              ],
-            ),
+        WorkspaceInvitesCard(
+          latestInvite: _latestInvite,
+          creatingInvite: _creatingInvite,
+          searchingUsers: _searchingUsers,
+          disabled: isOffline || _busyMutation,
+          searchController: _searchCtrl,
+          searchError: _searchError,
+          searchResults: _searchResults,
+          onGenerateInvite: () => _generateInvite(scope),
+          onSearchUsers: () => _searchUsers(scope),
+          onAddMember: (u) => _addMember(scope, u),
+          onCopiedInvite: () => _showSnack('已复制邀请码'),
+        ),
+      ],
+      const SizedBox(height: 12),
+      WorkspaceMembersCard(
+        members: members,
+        membersLoading: membersLoading,
+        currentUserId: user?.userId,
+        isOwner: isOwner,
+        canManage: canManage,
+        isOffline: isOffline,
+        busyMutation: _busyMutation,
+        onChangeRole: (m, nextRole) => _changeMemberRole(scope, m, nextRole),
+        onRemoveMember: (m) => _removeMember(scope, m),
+      ),
+      if (!isOwner && user != null) ...[
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerRight,
+          child: OutlinedButton.icon(
+            key: const ValueKey('workspace-leave-btn'),
+            style: OutlinedButton.styleFrom(foregroundColor: c.danger),
+            onPressed: isOffline || _busyMutation
+                ? null
+                : () => _leaveWorkspace(scope, user),
+            icon: const Icon(Icons.exit_to_app, size: 16),
+            label: const Text('退出当前工作区'),
           ),
         ),
-        if (!isOwner && user != null) ...[
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerRight,
-            child: OutlinedButton.icon(
-              key: const ValueKey('workspace-leave-btn'),
-              style: OutlinedButton.styleFrom(foregroundColor: c.danger),
-              onPressed: isOffline || _busyMutation
-                  ? null
-                  : () => _leaveWorkspace(scope, user),
-              icon: const Icon(Icons.exit_to_app, size: 16),
-              label: const Text('退出当前工作区'),
-            ),
-          ),
-        ],
+      ],
     ];
-  }
-}
-
-class _WorkspaceEditorDialog extends StatefulWidget {
-  const _WorkspaceEditorDialog({
-    required this.title,
-    required this.nameKey,
-    required this.submitKey,
-    required this.submitLabel,
-    this.initialName = '',
-    this.initialColor,
-    this.hintText,
-  });
-
-  final String title;
-  final Key nameKey;
-  final Key submitKey;
-  final String submitLabel;
-  final String initialName;
-  final String? initialColor;
-  final String? hintText;
-
-  @override
-  State<_WorkspaceEditorDialog> createState() => _WorkspaceEditorDialogState();
-}
-
-class _WorkspaceEditorDialogState extends State<_WorkspaceEditorDialog> {
-  late final TextEditingController _nameCtrl;
-  late String _selectedColor;
-
-  @override
-  void initState() {
-    super.initState();
-    _nameCtrl = TextEditingController(text: widget.initialName);
-    _selectedColor = widget.initialColor ?? _kScopeAccentPresets.first;
-  }
-
-  @override
-  void dispose() {
-    _nameCtrl.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(widget.title),
-      content: SizedBox(
-        width: 360,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                key: widget.nameKey,
-                controller: _nameCtrl,
-                autofocus: true,
-                maxLength: 40,
-                decoration: InputDecoration(
-                  labelText: '工作区名称',
-                  hintText: widget.hintText,
-                  counterText: '',
-                ),
-              ),
-              const SizedBox(height: 12),
-              const Text(
-                '标识色',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-              ),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: _kScopeAccentPresets.map((hex) {
-                  final active =
-                      _selectedColor.toLowerCase() == hex.toLowerCase();
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(99),
-                    onTap: () => setState(() => _selectedColor = hex),
-                    child: Container(
-                      width: 28,
-                      height: 28,
-                      decoration: BoxDecoration(
-                        color: parseHexColor(hex),
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: active ? Colors.white : Colors.transparent,
-                          width: 2,
-                        ),
-                        boxShadow: active
-                            ? [
-                                BoxShadow(
-                                  color: parseHexColor(
-                                    hex,
-                                  ).withValues(alpha: 0.45),
-                                  blurRadius: 6,
-                                ),
-                              ]
-                            : null,
-                      ),
-                    ),
-                  );
-                }).toList(),
-              ),
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          key: widget.submitKey,
-          onPressed: () {
-            final name = _nameCtrl.text.trim();
-            if (name.isEmpty) return;
-            Navigator.of(context).pop((name, _selectedColor));
-          },
-          child: Text(widget.submitLabel),
-        ),
-      ],
-    );
-  }
-}
-
-class _JoinByInviteDialog extends StatefulWidget {
-  const _JoinByInviteDialog({required this.api});
-
-  final OnCueApiClient api;
-
-  @override
-  State<_JoinByInviteDialog> createState() => _JoinByInviteDialogState();
-}
-
-class _JoinByInviteDialogState extends State<_JoinByInviteDialog> {
-  final _codeCtrl = TextEditingController();
-  InvitePreview? _preview;
-  String? _errMsg;
-  bool _loadingPreview = false;
-
-  @override
-  void dispose() {
-    _codeCtrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _lookup() async {
-    final raw = _codeCtrl.text.trim();
-    if (raw.isEmpty) return;
-    setState(() {
-      _loadingPreview = true;
-      _errMsg = null;
-    });
-    try {
-      final res = await widget.api.previewInvite(raw);
-      if (mounted) {
-        setState(() => _preview = res);
-      }
-    } on ApiProblemException catch (e) {
-      if (mounted) {
-        setState(() {
-          _preview = null;
-          _errMsg = e.userMessage;
-        });
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _loadingPreview = false);
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.oncueColors;
-    return AlertDialog(
-      title: const Text('通过邀请码加入工作区'),
-      content: SizedBox(
-        width: 360,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      key: const ValueKey('join-invite-code-input'),
-                      controller: _codeCtrl,
-                      autofocus: true,
-                      decoration: const InputDecoration(
-                        labelText: '邀请码',
-                        hintText: '粘贴团队成员分享的邀请码',
-                      ),
-                      onSubmitted: (_) => _lookup(),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  OutlinedButton(
-                    key: const ValueKey('preview-invite-btn'),
-                    onPressed: _loadingPreview ? null : _lookup,
-                    child: Text(_loadingPreview ? '查询中' : '查看'),
-                  ),
-                ],
-              ),
-              if (_errMsg != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  _errMsg!,
-                  style: TextStyle(fontSize: 12, color: c.danger),
-                ),
-              ],
-              if (_preview != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: c.brandSoft,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(
-                      color: c.brand.withValues(alpha: 0.25),
-                    ),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _preview!.scopeName,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '邀请人：${_preview!.inviterName}',
-                        style: TextStyle(fontSize: 12, color: c.inkSec),
-                      ),
-                      if (_preview!.shadowDisplayName != null)
-                        Text(
-                          '将接管占位成员「${_preview!.shadowDisplayName}」'
-                          '（${_preview!.shadowTaskCount} 项任务）',
-                          style: TextStyle(fontSize: 12, color: c.brand),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
-        ),
-        FilledButton(
-          key: const ValueKey('confirm-join-invite-btn'),
-          onPressed: _preview == null
-              ? null
-              : () => Navigator.of(context).pop(_codeCtrl.text.trim()),
-          child: const Text('确认加入'),
-        ),
-      ],
-    );
   }
 }

@@ -5,7 +5,7 @@ import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
-import '../billing/quota_limit_dialog.dart';
+import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
 
 class MissingSlotsSection extends ConsumerWidget {
@@ -60,29 +60,18 @@ class MissingSlotsSection extends ConsumerWidget {
                             ),
                           FilledButton(
                             onPressed: () async {
-                              final ctrl = TextEditingController();
-                              final val = await showDialog<String?>(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: Text('补全：${slot.label}'),
-                                  content: TextField(controller: ctrl),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.of(ctx).pop(),
-                                      child: const Text('取消'),
+                              final result =
+                                  await showDialog<
+                                    ({String value, bool saveAsFact})
+                                  >(
+                                    context: context,
+                                    builder: (_) => _FillSlotDialog(
+                                      slotLabel: slot.label,
+                                      showSaveAsFact: !isPersonal,
                                     ),
-                                    FilledButton(
-                                      onPressed: () =>
-                                          Navigator.of(ctx)
-                                              .pop(ctrl.text.trim()),
-                                      child: const Text('填入'),
-                                    ),
-                                  ],
-                                ),
-                              );
-                              ctrl.dispose();
-                              if (val != null &&
-                                  val.isNotEmpty &&
+                                  );
+                              if (result != null &&
+                                  result.value.isNotEmpty &&
                                   context.mounted) {
                                 await performTaskActionWithFeedback(
                                   context: context,
@@ -91,8 +80,8 @@ class MissingSlotsSection extends ConsumerWidget {
                                   action: TaskAction.fillSlot,
                                   payload: {
                                     'slot_id': slot.slotId,
-                                    'value': val,
-                                    'save_as_fact': !isPersonal,
+                                    'value': result.value,
+                                    'save_as_fact': result.saveAsFact,
                                   },
                                 );
                               }
@@ -220,6 +209,81 @@ class LinkedFactsSection extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _FillSlotDialog extends StatefulWidget {
+  const _FillSlotDialog({
+    required this.slotLabel,
+    required this.showSaveAsFact,
+  });
+
+  final String slotLabel;
+  final bool showSaveAsFact;
+
+  @override
+  State<_FillSlotDialog> createState() => _FillSlotDialogState();
+}
+
+class _FillSlotDialogState extends State<_FillSlotDialog> {
+  final _ctrl = TextEditingController();
+  bool _saveAsFact = true;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final val = _ctrl.text.trim();
+    if (val.isEmpty) return;
+    Navigator.of(context)
+        .pop((value: val, saveAsFact: widget.showSaveAsFact && _saveAsFact));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('补全：${widget.slotLabel}'),
+      content: SizedBox(
+        width: 360,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _ctrl,
+                autofocus: true,
+                decoration: InputDecoration(hintText: '填入${widget.slotLabel}…'),
+                onSubmitted: (_) => _submit(),
+              ),
+              if (widget.showSaveAsFact) ...[
+                const SizedBox(height: 6),
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: _saveAsFact,
+                  onChanged: (v) => setState(() => _saveAsFact = v ?? true),
+                  title: const Text(
+                    '同时保存到项目资料',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('取消'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('填入')),
+      ],
     );
   }
 }

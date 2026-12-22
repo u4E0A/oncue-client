@@ -8,7 +8,9 @@ import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
-import '../billing/quota_limit_dialog.dart';
+import '../../core/widgets/widgets.dart';
+import '../workspace/api_error_feedback.dart';
+import '../workspace/ripple_impact_banner.dart';
 import '../workspace/workspace_providers.dart';
 import 'task_detail_providers.dart';
 
@@ -132,28 +134,15 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
   }
 
   Future<void> _pickDueDateTime() async {
-    final initial = _dueLocal ?? DateTime.now().add(const Duration(hours: 2));
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime.now().subtract(const Duration(days: 30)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+    final now = DateTime.now();
+    final picked = await pickLocalDateTime(
+      context,
+      initial: _dueLocal ?? now.add(const Duration(hours: 2)),
+      firstDate: now.subtract(const Duration(days: 30)),
+      lastDate: now.add(const Duration(days: 365)),
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    if (time == null || !mounted) return;
-    setState(() {
-      _dueLocal = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
-      );
-    });
+    if (picked == null || !mounted) return;
+    setState(() => _dueLocal = picked);
     _scheduleRippleCheck();
   }
 
@@ -175,8 +164,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
 
     final changes = <String, dynamic>{};
     if (_stance != TaskNegotiationStance.suggestCancel) {
-      if (_dueLocal != null &&
-          _dueLocal != widget.task.dueAt?.toLocal()) {
+      if (_dueLocal != null && _dueLocal != widget.task.dueAt?.toLocal()) {
         changes['due_at'] = _dueLocal!.toUtc().toIso8601String();
         changes['time_mode'] = 'EXACT';
       }
@@ -223,9 +211,8 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
           version: widget.task.version,
         )),
       );
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('协商提案已发送')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('协商提案已发送')));
       Navigator.of(context).pop(true);
     } on ApiProblemException catch (e) {
       if (!mounted) return;
@@ -289,8 +276,9 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                     ),
                   ),
                   IconButton(
-                    onPressed:
-                        _submitting ? null : () => Navigator.of(context).pop(),
+                    onPressed: _submitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close, size: 18),
                   ),
                 ],
@@ -464,32 +452,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                     ],
                     if (_ripple != null) ...[
                       const SizedBox(height: 10),
-                      Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color:
-                              (_ripple!.hasHardConflict ||
-                                  _ripple!.causesCascade)
-                              ? c.warnSoft
-                              : c.readySoft,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          _ripple!.hasHardConflict
-                              ? '建议时段存在已锁定冲突，对方审批前请留意'
-                              : _ripple!.causesCascade
-                              ? '建议时段将带动 ${_ripple!.downstreamImpacts.where((d) => d.requiresShift).length} 项后续任务顺延'
-                              : '建议时段余量充足，不会顺延后续任务',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color:
-                                (_ripple!.hasHardConflict ||
-                                    _ripple!.causesCascade)
-                                ? c.warn
-                                : c.ready,
-                          ),
-                        ),
-                      ),
+                      RippleImpactBanner(impact: _ripple!, isProposal: true),
                     ],
                     if (_errorText != null) ...[
                       const SizedBox(height: 10),
@@ -509,8 +472,9 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
                   TextButton(
-                    onPressed:
-                        _submitting ? null : () => Navigator.of(context).pop(),
+                    onPressed: _submitting
+                        ? null
+                        : () => Navigator.of(context).pop(),
                     child: const Text('取消'),
                   ),
                   const SizedBox(width: 8),

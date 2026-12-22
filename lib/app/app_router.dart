@@ -1,37 +1,39 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../../features/auth/auth_controller.dart';
-import '../../features/auth/auth_screen.dart';
-import '../../features/billing/billing_screen.dart';
-import '../../features/facts/facts_screen.dart';
-import '../../features/inbox/inbox_screen.dart';
-import '../../features/instances/instance_setup_screen.dart';
-import '../../features/instances/welcome_screen.dart';
-import '../../features/notifications/notifications_screen.dart';
-import '../../features/schedule/schedule_screen.dart';
-import '../../features/settings/settings_screen.dart';
-import '../../features/settings/workspaces_screen.dart';
-import '../../features/shell/app_shell.dart';
-import '../../features/task_detail/task_detail_screen.dart';
-import '../providers/core_providers.dart';
-import 'deep_link_handler.dart';
+import '../core/providers/core_providers.dart';
+import '../core/routing/deep_link_handler.dart';
+import '../features/auth/auth_controller.dart';
+import '../features/auth/auth_screen.dart';
+import '../features/billing/billing_screen.dart';
+import '../features/facts/facts_screen.dart';
+import '../features/inbox/inbox_screen.dart';
+import '../features/instances/instance_setup_screen.dart';
+import '../features/instances/welcome_screen.dart';
+import '../features/notifications/notifications_screen.dart';
+import '../features/schedule/schedule_screen.dart';
+import '../features/settings/settings_screen.dart';
+import '../features/settings/workspaces_screen.dart';
+import '../features/shell/app_shell.dart';
+import '../features/task_detail/task_detail_screen.dart';
 
 /// Normalizes custom-scheme `oncue://` URIs into internal GoRouter paths.
 String? normalizeDeepLinkUriToRoute(Uri uri, {required bool billingEnabled}) {
   final parsed = parseOnCueDeepLink(uri);
   if (parsed == null) return null;
   return switch (parsed) {
-    BillingResultDeepLink(:final orderId) => !billingEnabled
-        ? '/schedule'
-        : (orderId != null && orderId.isNotEmpty
-              ? '/billing?order_id=${Uri.encodeQueryComponent(orderId)}'
-              : '/billing'),
+    BillingResultDeepLink(:final orderId) =>
+      !billingEnabled
+          ? '/schedule'
+          : (orderId != null && orderId.isNotEmpty
+                ? '/billing?order_id=${Uri.encodeQueryComponent(orderId)}'
+                : '/billing'),
     RouteDeepLink(:final routePath) => routePath,
-    ResetPasswordDeepLink(:final token) => token.isNotEmpty
-        ? '/auth?reset_token=${Uri.encodeQueryComponent(token)}'
-        : '/auth',
+    ResetPasswordDeepLink(:final token) =>
+      token.isNotEmpty
+          ? '/auth?reset_token=${Uri.encodeQueryComponent(token)}'
+          : '/auth',
   };
 }
 
@@ -106,7 +108,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           normalizeDeepLinkUriToRoute(
             state.uri,
             billingEnabled:
-                ref.read(authControllerProvider).capabilities?.commercial?.billingEnabled ==
+                ref
+                    .read(authControllerProvider)
+                    .capabilities
+                    ?.commercial
+                    ?.billingEnabled ==
                 true,
           ) ??
           '/schedule';
@@ -185,9 +191,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/tasks/:taskId',
-        builder: (context, state) => TaskDetailScreen(
-          taskId: state.pathParameters['taskId'] ?? '',
-        ),
+        builder: (context, state) =>
+            TaskDetailScreen(taskId: state.pathParameters['taskId'] ?? ''),
       ),
       GoRoute(
         path: '/billing',

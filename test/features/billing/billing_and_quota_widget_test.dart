@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oncue_client/app/realtime_coordinator.dart';
 import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/network/api_problem.dart';
 import 'package:oncue_client/core/network/oncue_api_client.dart';
@@ -17,15 +18,14 @@ import 'package:oncue_client/core/network/sse_client.dart';
 import 'package:oncue_client/core/notifications/local_reminder_service.dart';
 import 'package:oncue_client/core/platform/background_keepalive_service.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
-import 'package:oncue_client/core/realtime/realtime_coordinator.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
 import 'package:oncue_client/features/billing/billing_providers.dart';
 import 'package:oncue_client/features/billing/billing_screen.dart';
-import 'package:oncue_client/features/billing/quota_limit_dialog.dart';
 import 'package:oncue_client/features/settings/settings_screen.dart';
+import 'package:oncue_client/features/workspace/api_error_feedback.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MemoryTokenStore implements TokenStore {

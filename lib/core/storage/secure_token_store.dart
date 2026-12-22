@@ -10,16 +10,14 @@ abstract class TokenStore {
 /// System-backed secure storage (Keychain / Keystore / Secret Service / Credential Manager).
 class SecureTokenStore implements TokenStore {
   SecureTokenStore([FlutterSecureStorage? storage])
-      : _storage = storage ?? defaultStorage;
+    : _storage = storage ?? defaultStorage;
 
   /// Default secure storage options tuned for Apple community builds and iOS background catch-up.
   static const FlutterSecureStorage defaultStorage = FlutterSecureStorage(
     iOptions: IOSOptions(
       accessibility: KeychainAccessibility.first_unlock_this_device,
     ),
-    mOptions: MacOsOptions(
-      usesDataProtectionKeychain: false,
-    ),
+    mOptions: MacOsOptions(usesDataProtectionKeychain: false),
   );
 
   final FlutterSecureStorage _storage;

@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 
+import '../utils/formatters.dart';
+
 /// Parses positive retry wait seconds from problem `meta` or HTTP `Retry-After`.
 int? parseRetryAfterSeconds({Object? metaValue, String? headerValue}) {
   if (metaValue is num && metaValue.toInt() > 0) {
@@ -26,14 +28,6 @@ String formatRetryAfterHint(int seconds) {
   final rem = seconds % 60;
   if (rem == 0) return '请约 $mins 分钟后再试';
   return '请约 $mins 分 $rem 秒后再试';
-}
-
-/// Formats byte sizes concisely for limit dialogs and error messages.
-String formatLimitBytes(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-  final mb = bytes / (1024 * 1024);
-  return '${mb.toStringAsFixed(bytes % (1024 * 1024) == 0 ? 0 : 1)} MB';
 }
 
 /// Structured RFC 7807 `application/problem+json` error from `oncue-core`,
@@ -132,7 +126,7 @@ class ApiProblemException implements Exception {
       case 'REQUEST_TOO_LARGE':
         final maxBytes = meta['max_bytes'];
         if (maxBytes is num && maxBytes.toInt() > 0) {
-          return '提交内容超出单次请求大小上限（最大 ${formatLimitBytes(maxBytes.toInt())}），请精简后重试';
+          return '提交内容超出单次请求大小上限（最大 ${formatBytes(maxBytes.toInt(), trimExactMb: true)}），请精简后重试';
         }
         return detail.isNotEmpty ? detail : '提交内容超出单次请求大小上限，请精简后重试';
       case 'PARSER_FILE_TOO_LARGE':
@@ -141,7 +135,7 @@ class ApiProblemException implements Exception {
         if (detail.isNotEmpty) return detail;
         final maxFileBytes = meta['max_file_bytes'];
         if (maxFileBytes is num && maxFileBytes.toInt() > 0) {
-          return '单个附件超出服务器上限（最大 ${formatLimitBytes(maxFileBytes.toInt())}），请压缩后重试';
+          return '单个附件超出服务器上限（最大 ${formatBytes(maxFileBytes.toInt(), trimExactMb: true)}），请压缩后重试';
         }
         return '附件体积超出服务器允许上限';
       case 'LLM_NOT_CONFIGURED':
@@ -293,7 +287,8 @@ class ApiProblemException implements Exception {
         );
       case DioExceptionType.badResponse:
       case DioExceptionType.unknown:
-        final isSocket = inner is SocketException || inner is HandshakeException;
+        final isSocket =
+            inner is SocketException || inner is HandshakeException;
         return ApiProblemException(
           status: 0,
           code: isSocket ? 'NETWORK_UNREACHABLE' : 'NETWORK_ERROR',
@@ -312,10 +307,7 @@ class ApiProblemException implements Exception {
 
 /// Converts any thrown error into a user-safe Chinese message without leaking
 /// raw Dart `Exception` / `DioException` internals into the UI.
-String formatFriendlyError(
-  Object error, {
-  String fallback = '操作失败，请稍后重试',
-}) {
+String formatFriendlyError(Object error, {String fallback = '操作失败，请稍后重试'}) {
   if (error is ApiProblemException) {
     return error.userMessage;
   }

@@ -7,20 +7,9 @@ import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/theme/task_state_meta.dart';
 import '../../core/utils/date_utils.dart';
 import '../workspace/workspace_providers.dart';
-
-enum CommandSearchIntent {
-  openTask,
-  openFacts,
-  openScope,
-  openQuickCreate,
-  switchScheduleMode,
-  openInbox,
-  openNotifications,
-  openSettings,
-  openWorkspaces,
-}
 
 Future<void> showCommandSearchDialog({
   required BuildContext context,
@@ -113,116 +102,130 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
     final scopesById = {for (final s in scopes) s.scopeId: s};
     final q = _ctrl.text.trim().toLowerCase();
 
-    final quickCommands = <({String group, String title, String? sub, IconData icon, VoidCallback run})>[
-      (
-        group: '快速动作',
-        title: '快速创建日程任务',
-        sub: '新建日程卡片',
-        icon: Icons.add_circle_outline,
-        run: () {
-          Navigator.of(context).pop();
-          widget.onOpenQuickCreate();
-        },
-      ),
-      (
-        group: '视图切换',
-        title: '切换到时间轴',
-        sub: '每日日程与当前时刻线',
-        icon: Icons.view_agenda_outlined,
-        run: () {
-          ref.read(scheduleViewModeProvider.notifier).state =
-              ScheduleViewMode.timeline;
-          Navigator.of(context).pop();
-          widget.onNavigateRoute('/schedule');
-        },
-      ),
-      (
-        group: '视图切换',
-        title: '切换到 7 日周视图',
-        sub: '查看本周时间网格',
-        icon: Icons.calendar_view_week_outlined,
-        run: () {
-          ref.read(scheduleViewModeProvider.notifier).state =
-              ScheduleViewMode.week;
-          Navigator.of(context).pop();
-          widget.onNavigateRoute('/schedule');
-        },
-      ),
-      (
-        group: '视图切换',
-        title: '切换到状态看板',
-        sub: '按待确认、前置、可执行分列查看',
-        icon: Icons.view_kanban_outlined,
-        run: () {
-          ref.read(scheduleViewModeProvider.notifier).state =
-              ScheduleViewMode.board;
-          Navigator.of(context).pop();
-          widget.onNavigateRoute('/schedule');
-        },
-      ),
-      (
-        group: '导航',
-        title: '打开待处理',
-        sub: '协商、冲突与待确认事项',
-        icon: Icons.inbox_outlined,
-        run: () {
-          Navigator.of(context).pop();
-          widget.onNavigateRoute('/inbox');
-        },
-      ),
-      (
-        group: '导航',
-        title: '打开项目资料',
-        sub: '管理共享资料与口径同步',
-        icon: Icons.menu_book_outlined,
-        run: () {
-          Navigator.of(context).pop();
-          widget.onNavigateRoute('/facts');
-        },
-      ),
-      (
-        group: '导航',
-        title: '打开通知中心',
-        sub: '查看历史通知与系统消息',
-        icon: Icons.notifications_none_outlined,
-        run: () {
-          Navigator.of(context).pop();
-          widget.onNavigateRoute('/notifications');
-        },
-      ),
-      (
-        group: '导航',
-        title: '工作区与成员管理',
-        sub: '创建工作区、邀请或管理成员',
-        icon: Icons.group_outlined,
-        run: () {
-          Navigator.of(context).pop();
-          widget.onNavigateRoute('/settings/workspaces');
-        },
-      ),
-      (
-        group: '导航',
-        title: '打开设置',
-        sub: '账号资料、作息偏好、主题与同步设置',
-        icon: Icons.settings_outlined,
-        run: () {
-          Navigator.of(context).pop();
-          widget.onNavigateRoute('/settings');
-        },
-      ),
-      for (final s in scopes.where((s) => s.effectiveTier != 'PERSONAL'))
-        (
-          group: '工作区',
-          title: '进入工作区：${s.name}',
-          sub: '筛选并查看该工作区日程',
-          icon: Icons.workspaces_outline,
-          run: () {
-            ref.read(selectedScopeFilterProvider.notifier).state = s.scopeId;
-            Navigator.of(context).pop();
-            widget.onNavigateRoute('/schedule');
-          },
-        ),
-    ];
+    final quickCommands =
+        <
+          ({
+            String group,
+            String title,
+            String? sub,
+            IconData icon,
+            VoidCallback run,
+          })
+        >[
+          (
+            group: '快速动作',
+            title: '快速创建日程任务',
+            sub: '新建日程卡片',
+            icon: Icons.add_circle_outline,
+            run: () {
+              Navigator.of(context).pop();
+              widget.onOpenQuickCreate();
+            },
+          ),
+          (
+            group: '视图切换',
+            title: '切换到时间轴',
+            sub: '每日日程与当前时刻线',
+            icon: Icons.view_agenda_outlined,
+            run: () {
+              ref
+                  .read(scheduleViewModeProvider.notifier)
+                  .setMode(ScheduleViewMode.timeline);
+              Navigator.of(context).pop();
+              widget.onNavigateRoute('/schedule');
+            },
+          ),
+          (
+            group: '视图切换',
+            title: '切换到 7 日周视图',
+            sub: '查看本周时间网格',
+            icon: Icons.calendar_view_week_outlined,
+            run: () {
+              ref
+                  .read(scheduleViewModeProvider.notifier)
+                  .setMode(ScheduleViewMode.week);
+              Navigator.of(context).pop();
+              widget.onNavigateRoute('/schedule');
+            },
+          ),
+          (
+            group: '视图切换',
+            title: '切换到状态看板',
+            sub: '按待确认、前置、可执行分列查看',
+            icon: Icons.view_kanban_outlined,
+            run: () {
+              ref
+                  .read(scheduleViewModeProvider.notifier)
+                  .setMode(ScheduleViewMode.board);
+              Navigator.of(context).pop();
+              widget.onNavigateRoute('/schedule');
+            },
+          ),
+          (
+            group: '导航',
+            title: '打开待处理',
+            sub: '协商、冲突与待确认事项',
+            icon: Icons.inbox_outlined,
+            run: () {
+              Navigator.of(context).pop();
+              widget.onNavigateRoute('/inbox');
+            },
+          ),
+          (
+            group: '导航',
+            title: '打开项目资料',
+            sub: '管理共享资料与口径同步',
+            icon: Icons.menu_book_outlined,
+            run: () {
+              Navigator.of(context).pop();
+              widget.onNavigateRoute('/facts');
+            },
+          ),
+          (
+            group: '导航',
+            title: '打开通知中心',
+            sub: '查看历史通知与系统消息',
+            icon: Icons.notifications_none_outlined,
+            run: () {
+              Navigator.of(context).pop();
+              widget.onNavigateRoute('/notifications');
+            },
+          ),
+          (
+            group: '导航',
+            title: '工作区与成员管理',
+            sub: '创建工作区、邀请或管理成员',
+            icon: Icons.group_outlined,
+            run: () {
+              Navigator.of(context).pop();
+              widget.onNavigateRoute('/settings/workspaces');
+            },
+          ),
+          (
+            group: '导航',
+            title: '打开设置',
+            sub: '账号资料、作息偏好、主题与同步设置',
+            icon: Icons.settings_outlined,
+            run: () {
+              Navigator.of(context).pop();
+              widget.onNavigateRoute('/settings');
+            },
+          ),
+          for (final s in scopes.where((s) => s.effectiveTier != 'PERSONAL'))
+            (
+              group: '工作区',
+              title: '进入工作区：${s.name}',
+              sub: '筛选并查看该工作区日程',
+              icon: Icons.workspaces_outline,
+              run: () {
+                ref
+                    .read(selectedScopeFilterProvider.notifier)
+                    .select(s.scopeId);
+                Navigator.of(context).pop();
+                widget.onNavigateRoute('/schedule');
+              },
+            ),
+        ];
 
     final matchingCmds = q.isEmpty
         ? quickCommands
@@ -388,8 +391,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                           style: TextStyle(fontSize: 11, color: c.inkMuted),
                         ),
                         onTap: () {
-                          ref.read(selectedScopeFilterProvider.notifier).state =
-                              m.scopeId;
+                          ref
+                              .read(selectedScopeFilterProvider.notifier)
+                              .select(m.scopeId);
                           Navigator.of(context).pop();
                           widget.onNavigateRoute('/schedule');
                         },

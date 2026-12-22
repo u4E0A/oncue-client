@@ -34,7 +34,8 @@ class AuthState {
   final String? errorMessage;
   final bool isOfflineSession;
 
-  bool get isAuthenticated => status == AuthStatus.authenticated && user != null;
+  bool get isAuthenticated =>
+      status == AuthStatus.authenticated && user != null;
 
   AuthState copyWith({
     AuthStatus? status,
@@ -54,8 +55,11 @@ class AuthState {
 }
 
 class AuthController extends Notifier<AuthState> {
+  int _refreshGeneration = 0;
+
   @override
   AuthState build() {
+    _refreshGeneration++;
     final active = ref.watch(
       instanceRegistryProvider.select((s) => s.activeInstance),
     );
@@ -67,6 +71,7 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> refresh() async {
+    final generation = ++_refreshGeneration;
     final active = ref.read(instanceRegistryProvider).activeInstance;
     final api = ref.read(apiClientProvider);
     if (active == null || api == null) {
@@ -81,7 +86,9 @@ class AuthController extends Notifier<AuthState> {
 
     try {
       caps = await api.capabilities();
+      if (generation != _refreshGeneration) return;
       await db.saveCapabilities(active.id, caps);
+      if (generation != _refreshGeneration) return;
       if (caps.site != null) {
         await ref
             .read(instanceRegistryProvider.notifier)
@@ -90,12 +97,16 @@ class AuthController extends Notifier<AuthState> {
               siteName: caps.site!.siteName,
               siteSubtitle: caps.site!.siteSubtitle,
             );
+        if (generation != _refreshGeneration) return;
       }
     } catch (_) {
+      if (generation != _refreshGeneration) return;
       caps = (await db.readCapabilities(active.id))?.data;
+      if (generation != _refreshGeneration) return;
     }
 
     final token = await tokenStore.readToken(active.id);
+    if (generation != _refreshGeneration) return;
     if (token == null || token.isEmpty) {
       state = AuthState.unauthenticated(capabilities: caps);
       return;
@@ -103,36 +114,39 @@ class AuthController extends Notifier<AuthState> {
 
     try {
       final meResp = await api.me();
+      if (generation != _refreshGeneration) return;
       final freshCaps = await api.capabilities().catchError(
         (_) => caps ?? const Capabilities(),
       );
+      if (generation != _refreshGeneration) return;
       await db.saveCapabilities(active.id, freshCaps);
       await registryStore.saveCachedUser(active.id, meResp.user);
+      if (generation != _refreshGeneration) return;
       state = AuthState(
         status: AuthStatus.authenticated,
         user: meResp.user,
         capabilities: freshCaps,
       );
     } on ApiProblemException catch (e) {
+      if (generation != _refreshGeneration) return;
       if (e.isUnauthorized) {
         await tokenStore.deleteToken(active.id);
         await registryStore.clearCachedUser(active.id);
+        if (generation != _refreshGeneration) return;
         state = AuthState.unauthenticated(capabilities: caps);
       } else if (e.isNetworkError) {
         final cachedUser = registryStore.loadCachedUser(active.id);
-        if (cachedUser != null) {
-          state = AuthState(
-            status: AuthStatus.authenticated,
-            user: cachedUser,
-            capabilities: caps,
-            isOfflineSession: true,
-          );
-        } else {
-          state = AuthState.unauthenticated(
-            capabilities: caps,
-            errorMessage: e.userMessage,
-          );
-        }
+        state = cachedUser != null
+            ? AuthState(
+                status: AuthStatus.authenticated,
+                user: cachedUser,
+                capabilities: caps,
+                isOfflineSession: true,
+              )
+            : AuthState.unauthenticated(
+                capabilities: caps,
+                errorMessage: e.userMessage,
+              );
       } else {
         state = AuthState.unauthenticated(
           capabilities: caps,
@@ -147,6 +161,7 @@ class AuthController extends Notifier<AuthState> {
     required String password,
     String? inviteCode,
   }) async {
+    final generation = ++_refreshGeneration;
     final active = ref.read(instanceRegistryProvider).activeInstance;
     final api = ref.read(apiClientProvider);
     if (active == null || api == null) {
@@ -162,6 +177,7 @@ class AuthController extends Notifier<AuthState> {
       password: password,
       inviteCode: inviteCode,
     );
+    if (generation != _refreshGeneration) return;
     await ref.read(tokenStoreProvider).writeToken(active.id, res.sessionToken);
     await ref
         .read(instanceRegistryStoreProvider)
@@ -170,6 +186,7 @@ class AuthController extends Notifier<AuthState> {
       (_) => state.capabilities ?? const Capabilities(),
     );
     await ref.read(appDatabaseProvider).saveCapabilities(active.id, caps);
+    if (generation != _refreshGeneration) return;
     state = AuthState(
       status: AuthStatus.authenticated,
       user: res.user,
@@ -185,6 +202,7 @@ class AuthController extends Notifier<AuthState> {
     String? email,
     String? inviteCode,
   }) async {
+    final generation = ++_refreshGeneration;
     final active = ref.read(instanceRegistryProvider).activeInstance;
     final api = ref.read(apiClientProvider);
     if (active == null || api == null) {
@@ -203,6 +221,7 @@ class AuthController extends Notifier<AuthState> {
       email: email,
       inviteCode: inviteCode,
     );
+    if (generation != _refreshGeneration) return res;
     if (!res.verificationRequired &&
         res.sessionToken != null &&
         res.sessionToken!.isNotEmpty) {
@@ -216,6 +235,7 @@ class AuthController extends Notifier<AuthState> {
         (_) => state.capabilities ?? const Capabilities(),
       );
       await ref.read(appDatabaseProvider).saveCapabilities(active.id, caps);
+      if (generation != _refreshGeneration) return res;
       state = AuthState(
         status: AuthStatus.authenticated,
         user: res.user,
@@ -236,17 +256,21 @@ class AuthController extends Notifier<AuthState> {
   }
 
   Future<void> refreshCapabilitiesOnly() async {
+    final generation = _refreshGeneration;
     final active = ref.read(instanceRegistryProvider).activeInstance;
     final api = ref.read(apiClientProvider);
     if (active == null || api == null) return;
     try {
       final caps = await api.capabilities();
+      if (generation != _refreshGeneration) return;
       await ref.read(appDatabaseProvider).saveCapabilities(active.id, caps);
+      if (generation != _refreshGeneration) return;
       state = state.copyWith(capabilities: caps);
     } catch (_) {}
   }
 
   Future<void> logout({bool revokeAll = false}) async {
+    _refreshGeneration++;
     final active = ref.read(instanceRegistryProvider).activeInstance;
     final api = ref.read(apiClientProvider);
     if (api != null) {
@@ -266,23 +290,28 @@ class AuthController extends Notifier<AuthState> {
       await ref.read(tokenStoreProvider).deleteToken(active.id);
       await ref.read(instanceRegistryStoreProvider).clearCachedUser(active.id);
       await ref.read(instanceRegistryStoreProvider).clearLastEventId(active.id);
-      await ref.read(instanceRegistryStoreProvider).clearSeenNotifIds(active.id);
+      await ref
+          .read(instanceRegistryStoreProvider)
+          .clearSeenNotifIds(active.id);
       await ref.read(appDatabaseProvider).clearInstance(active.id);
     }
-    ref.read(selectedScopeFilterProvider.notifier).state = 'ALL';
+    ref.read(selectedScopeFilterProvider.notifier).reset();
     state = AuthState.unauthenticated(capabilities: state.capabilities);
   }
 
   Future<void> handleUnauthorized() async {
+    _refreshGeneration++;
     if (state.status == AuthStatus.unauthenticated) return;
     final active = ref.read(instanceRegistryProvider).activeInstance;
     if (active != null) {
       await ref.read(tokenStoreProvider).deleteToken(active.id);
       await ref.read(instanceRegistryStoreProvider).clearCachedUser(active.id);
       await ref.read(instanceRegistryStoreProvider).clearLastEventId(active.id);
-      await ref.read(instanceRegistryStoreProvider).clearSeenNotifIds(active.id);
+      await ref
+          .read(instanceRegistryStoreProvider)
+          .clearSeenNotifIds(active.id);
     }
-    ref.read(selectedScopeFilterProvider.notifier).state = 'ALL';
+    ref.read(selectedScopeFilterProvider.notifier).reset();
     await ref.read(reminderServiceProvider).cancelAll();
     await ref.read(androidKeepAliveServiceProvider).stopForegroundSync();
     await ref.read(androidKeepAliveServiceProvider).cancelPeriodicCatchup();

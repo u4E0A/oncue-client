@@ -6,8 +6,9 @@ import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/task_rules.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
-import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
 import 'inbox_task_cards.dart';
@@ -57,14 +58,7 @@ class InboxScreen extends ConsumerWidget {
         data: (cached) {
           final inbox = cached.data;
           final isReadOnly = cached.isFromOfflineCache;
-          final total =
-              inbox.cancelledNotices.length +
-              inbox.conflicts.length +
-              inbox.pendingConfirm.length +
-              inbox.slotRequests.length +
-              inbox.myRebalances.length +
-              inbox.teamAApprovals.length +
-              inbox.taskNegotiations.length;
+          final total = inbox.totalCount;
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
@@ -118,9 +112,9 @@ class InboxScreen extends ConsumerWidget {
                                     ? '前置任务已取消，请知晓后移出或查看详情'
                                     : '该任务已取消，请知晓后移出',
                               ),
-                              onTap: () => GoRouter.maybeOf(
-                                context,
-                              )?.push('/tasks/${t.taskId}'),
+                              onTap: () =>
+                                  GoRouter.maybeOf(context)
+                                      ?.push('/tasks/${t.taskId}'),
                               trailing: isReadOnly
                                   ? null
                                   : FilledButton(

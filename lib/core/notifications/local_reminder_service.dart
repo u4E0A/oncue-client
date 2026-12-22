@@ -364,10 +364,7 @@ class LocalReminderService implements ReminderService {
   Future<void> _persistScheduledIds() async {
     final prefs = _prefs;
     if (prefs == null) return;
-    await prefs.setString(
-      _scheduledIdsKey,
-      jsonEncode(_scheduledIds.toList()),
-    );
+    await prefs.setString(_scheduledIdsKey, jsonEncode(_scheduledIds.toList()));
   }
 
   @override

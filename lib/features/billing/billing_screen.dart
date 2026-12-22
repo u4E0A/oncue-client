@@ -7,8 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
-import '../workspace/shared_widgets.dart';
 
 import 'active_checkout_card.dart';
 import 'billing_plan_picker.dart';
@@ -77,7 +77,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
               unawaited(ref.read(authControllerProvider.notifier).refresh());
               ref.invalidate(billingSummaryProvider);
               ref.invalidate(billingPlansProvider(_selectedCurrency));
-              ref.invalidate(billingOrdersProvider);
             },
             icon: const Icon(Icons.refresh, size: 20),
           ),
@@ -88,7 +87,6 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
           await ref.read(authControllerProvider.notifier).refresh();
           ref.invalidate(billingSummaryProvider);
           ref.invalidate(billingPlansProvider(_selectedCurrency));
-          ref.invalidate(billingOrdersProvider);
         },
         child: summaryAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),

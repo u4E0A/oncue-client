@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
-import '../workspace/shared_widgets.dart';
+import '../../core/utils/task_rules.dart';
+import '../../core/widgets/widgets.dart';
+import 'timeline_task_card.dart';
 
 class TimelineView extends StatefulWidget {
   const TimelineView({
@@ -41,6 +45,21 @@ class TimelineView extends StatefulWidget {
 
 class _TimelineViewState extends State<TimelineView> {
   bool _flexExpanded = true;
+  Timer? _minuteTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _minuteTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _minuteTimer?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -141,7 +160,7 @@ class _TimelineViewState extends State<TimelineView> {
                     final t = entry.task!;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 8),
-                      child: _TaskCardTile(
+                      child: TimelineTaskCard(
                         task: t,
                         scope: widget.scopesById[t.scopeId],
                         allTasksById: widget.allTasksById,
@@ -173,29 +192,20 @@ class _NowCueNeedle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
-    final stamp =
-        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    final stamp = formatMinutesOfDay(now.hour * 60 + now.minute);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
-          Container(
+          OnCueBadge(
+            label: '此刻 $stamp',
+            color: c.brand,
+            backgroundColor: c.brandSoft,
+            borderColor: c.brandBorder,
+            mono: true,
+            fontSize: 10,
+            borderRadius: OnCueTokens.radiusPill,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: c.brandSoft,
-              borderRadius: BorderRadius.circular(99),
-              border: Border.all(color: c.brandBorder),
-            ),
-            child: Text(
-              '此刻 $stamp',
-              style: OnCueTextStyles.monoNum(
-                TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: c.brand,
-                ),
-              ),
-            ),
           ),
           const SizedBox(width: 8),
           Container(
@@ -251,10 +261,10 @@ class _FlexibleBacklogDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(OnCueTokens.spaceMd),
       decoration: BoxDecoration(
         color: c.surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(OnCueTokens.radiusLg),
         border: Border.all(color: c.hairStrong),
       ),
       child: Column(
@@ -262,7 +272,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
         children: [
           InkWell(
             onTap: onToggleExpanded,
-            borderRadius: BorderRadius.circular(8),
+            borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
             child: Row(
               children: [
                 Container(
@@ -284,25 +294,17 @@ class _FlexibleBacklogDock extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Container(
+                OnCueBadge(
+                  label: '${tasks.length} 项',
+                  color: c.brand,
+                  backgroundColor: c.brandSoft,
+                  borderColor: c.brandBorder,
+                  mono: true,
+                  fontSize: 10,
+                  borderRadius: OnCueTokens.radiusPill,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 7,
                     vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.brandSoft,
-                    borderRadius: BorderRadius.circular(99),
-                    border: Border.all(color: c.brandBorder),
-                  ),
-                  child: Text(
-                    '${tasks.length} 项',
-                    style: OnCueTextStyles.monoNum(
-                      TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                        color: c.brand,
-                      ),
-                    ),
                   ),
                 ),
                 const Spacer(),
@@ -359,8 +361,9 @@ class _FlexibleBacklogDock extends StatelessWidget {
                       if (!isReadOnly && acceptOk) ...[
                         const SizedBox(width: 8),
                         FilledButton(
-                          onPressed:
-                              busy ? null : () => onAction(t, TaskAction.accept),
+                          onPressed: busy
+                              ? null
+                              : () => onAction(t, TaskAction.accept),
                           style: FilledButton.styleFrom(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 10,
@@ -368,7 +371,10 @@ class _FlexibleBacklogDock extends StatelessWidget {
                             ),
                             minimumSize: Size.zero,
                           ),
-                          child: const Text('接受', style: TextStyle(fontSize: 11)),
+                          child: const Text(
+                            '接受',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                       ] else if (!isReadOnly && t.state == TaskState.ready) ...[
                         const SizedBox(width: 8),
@@ -383,7 +389,10 @@ class _FlexibleBacklogDock extends StatelessWidget {
                             ),
                             minimumSize: Size.zero,
                           ),
-                          child: const Text('完成', style: TextStyle(fontSize: 11)),
+                          child: const Text(
+                            '完成',
+                            style: TextStyle(fontSize: 11),
+                          ),
                         ),
                       ],
                     ],
@@ -392,375 +401,6 @@ class _FlexibleBacklogDock extends StatelessWidget {
               );
             }),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-class _TaskCardTile extends StatelessWidget {
-  const _TaskCardTile({
-    required this.task,
-    required this.scope,
-    required this.allTasksById,
-    required this.membersMap,
-    required this.currentUserId,
-    required this.isReadOnly,
-    required this.dueSoonMinutes,
-    required this.now,
-    this.busy = false,
-    required this.onTap,
-    required this.onAction,
-  });
-
-  final TaskCard task;
-  final Scope? scope;
-  final Map<String, TaskCard> allTasksById;
-  final Map<String, ScopeMember> membersMap;
-  final String currentUserId;
-  final bool isReadOnly;
-  final int dueSoonMinutes;
-  final DateTime now;
-  final bool busy;
-  final VoidCallback onTap;
-  final Future<void> Function(TaskAction action) onAction;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.oncueColors;
-    final stateMeta = TaskStateMeta.of(task.state, c);
-    final accent = parseHexColor(scope?.accentColor, fallback: c.brand);
-    final isPersonal = task.scopeId.startsWith('personal/');
-    final scopeLabel = isPersonal ? '个人空间' : (scope?.name ?? task.scopeId);
-    final timing = getTaskTimingStatus(
-      task,
-      now,
-      dueSoonMinutes: dueSoonMinutes,
-    );
-    final canToggleLock =
-        !isReadOnly && (task.assigneeId == currentUserId || isPersonal);
-    final canAccept = canAcceptTask(task, currentUserId, membersMap);
-    final hasPendingFactAck = task.linkedFacts.any(
-      (f) => f.semanticChangePending,
-    );
-
-    return Material(
-      color: task.state == TaskState.waiting ? c.surfaceSubtle : c.surface,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: timing?.kind == TaskTimingKind.inProgress
-                  ? c.ready.withValues(alpha: 0.45)
-                  : c.hair,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Container(width: 4, color: accent),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 10,
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              formatTimeRange(
-                                task.dueAt,
-                                task.durationMinutes,
-                                task.timeMode,
-                              ),
-                              style: OnCueTextStyles.monoNum(
-                                TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.inkSec,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: stateMeta.badgeBackground,
-                                borderRadius: BorderRadius.circular(5),
-                              ),
-                              child: Text(
-                                stateMeta.label,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: stateMeta.color,
-                                ),
-                              ),
-                            ),
-                            if (timing != null) ...[
-                              const SizedBox(width: 6),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: timing.kind == TaskTimingKind.inProgress
-                                      ? c.readySoft
-                                      : timing.kind == TaskTimingKind.overdue
-                                      ? c.warnSoft
-                                      : c.dangerSoft,
-                                  borderRadius: BorderRadius.circular(5),
-                                ),
-                                child: Text(
-                                  timing.label,
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.w600,
-                                    color: timing.kind ==
-                                            TaskTimingKind.inProgress
-                                        ? c.ready
-                                        : timing.kind == TaskTimingKind.overdue
-                                        ? c.warn
-                                        : c.danger,
-                                  ),
-                                ),
-                              ),
-                            ],
-                            const Spacer(),
-                            Text(
-                              scopeLabel,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: accent,
-                              ),
-                            ),
-                            if (canToggleLock) ...[
-                              const SizedBox(width: 4),
-                              IconButton(
-                                visualDensity: VisualDensity.compact,
-                                constraints: const BoxConstraints(),
-                                padding: const EdgeInsets.all(4),
-                                tooltip: task.rigidity == Rigidity.hardLock
-                                    ? '已锁定时间（点击解锁）'
-                                    : '锁定时间',
-                                onPressed: busy
-                                    ? null
-                                    : () =>
-                                        onAction(TaskAction.toggleRigidity),
-                                icon: Icon(
-                                  task.rigidity == Rigidity.hardLock
-                                      ? Icons.lock
-                                      : Icons.lock_open_outlined,
-                                  size: 14,
-                                  color: task.rigidity == Rigidity.hardLock
-                                      ? c.ink
-                                      : c.inkFaint,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                        const SizedBox(height: 6),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.center,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                task.title,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: c.ink,
-                                  decoration: task.state == TaskState.done
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                ),
-                              ),
-                            ),
-                            if (!isReadOnly &&
-                                task.state == TaskState.pendingConfirm &&
-                                canAccept)
-                              FilledButton(
-                                onPressed: busy
-                                    ? null
-                                    : () => onAction(TaskAction.accept),
-                                style: FilledButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  minimumSize: Size.zero,
-                                ),
-                                child: const Text(
-                                  '接受',
-                                  style: TextStyle(fontSize: 12),
-                                ),
-                              )
-                            else if (!isReadOnly &&
-                                task.state == TaskState.ready)
-                              OutlinedButton.icon(
-                                onPressed: busy
-                                    ? null
-                                    : () => onAction(TaskAction.complete),
-                                icon: Icon(
-                                  Icons.check,
-                                  size: 14,
-                                  color: c.ready,
-                                ),
-                                label: const Text(
-                                  '完成',
-                                  style: TextStyle(fontSize: 12),
-                                ),
-                                style: OutlinedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  minimumSize: Size.zero,
-                                ),
-                              )
-                            else if (!isReadOnly &&
-                                task.state == TaskState.cancelledNotice)
-                              FilledButton(
-                                onPressed: busy
-                                    ? null
-                                    : () => onAction(TaskAction.ackCancel),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: c.danger,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  minimumSize: Size.zero,
-                                ),
-                                child: const Text(
-                                  '知晓并移出',
-                                  style: TextStyle(fontSize: 12),
-                                ),
-                              ),
-                          ],
-                        ),
-                        if (task.checklist.isNotEmpty) ...[
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 10,
-                            runSpacing: 4,
-                            children: task.checklist
-                                .map(
-                                  (step) => Text(
-                                    '• $step',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      color: c.inkSec,
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        ],
-                        if (task.deliverable != null ||
-                            hasPendingFactAck ||
-                            task.missingSlots.isNotEmpty ||
-                            task.upstreamCancelled) ...[
-                          const SizedBox(height: 6),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 4,
-                            children: [
-                              if (task.deliverable != null &&
-                                  task.deliverable!.isNotEmpty)
-                                _CardMetaChip(
-                                  icon: Icons.description_outlined,
-                                  label: '交付：${task.deliverable}',
-                                  color: c.inkSec,
-                                  background: c.surfaceSubtle,
-                                ),
-                              if (hasPendingFactAck)
-                                _CardMetaChip(
-                                  icon: Icons.warning_amber_rounded,
-                                  label: '资料说明已变更',
-                                  color: c.warn,
-                                  background: c.warnSoft,
-                                ),
-                              if (task.upstreamCancelled)
-                                _CardMetaChip(
-                                  icon: Icons.link_off,
-                                  label: '前置已取消',
-                                  color: c.danger,
-                                  background: c.dangerSoft,
-                                ),
-                              if (task.missingSlots.isNotEmpty)
-                                _CardMetaChip(
-                                  icon: Icons.help_outline,
-                                  label:
-                                      '待补 ${task.missingSlots.map((s) => s.label).join('、')}',
-                                  color: c.brand,
-                                  background: c.brandSoft,
-                                ),
-                            ],
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _CardMetaChip extends StatelessWidget {
-  const _CardMetaChip({
-    required this.icon,
-    required this.label,
-    required this.color,
-    required this.background,
-  });
-
-  final IconData icon;
-  final String label;
-  final Color color;
-  final Color background;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 12, color: color),
-          const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w500,
-              color: color,
-            ),
-          ),
         ],
       ),
     );

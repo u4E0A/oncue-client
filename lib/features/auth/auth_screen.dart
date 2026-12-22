@@ -9,29 +9,14 @@ import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/cue_mark.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/widgets/widgets.dart';
 import 'auth_controller.dart';
+import 'auth_login_form.dart';
+import 'auth_password_reset_views.dart';
+import 'auth_register_form.dart';
+import 'verify_email_dialog.dart';
 
 enum _AuthView { auth, forgot, reset }
-
-({String label, Color color, double pct}) _passwordStrength(
-  String pw,
-  OnCueColors c,
-) {
-  if (pw.isEmpty) {
-    return (label: '', color: c.hair, pct: 0);
-  }
-  var score = 0;
-  if (pw.length >= 6) score += 1;
-  if (pw.length >= 10) score += 1;
-  if (RegExp(r'[A-Z]').hasMatch(pw) && RegExp(r'[a-z]').hasMatch(pw)) {
-    score += 1;
-  }
-  if (RegExp(r'\d').hasMatch(pw)) score += 1;
-  if (RegExp(r'[^a-zA-Z0-9]').hasMatch(pw)) score += 1;
-  if (score <= 2) return (label: '弱', color: c.warn, pct: 0.33);
-  if (score <= 3) return (label: '中', color: c.brand, pct: 0.66);
-  return (label: '强', color: c.ready, pct: 1.0);
-}
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key, this.initialResetToken});
@@ -220,8 +205,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             res.sessionToken!.isEmpty) {
           setState(() {
             _pendingVerifyIdent = res.user.username;
-            _pendingVerifyMessage =
-                res.message ?? '账号已创建，请先完成邮箱验证后再登录。';
+            _pendingVerifyMessage = res.message ?? '账号已创建，请先完成邮箱验证后再登录。';
             _userToggledMode = true;
             _isRegister = false;
             _usernameCtrl.text = res.user.username;
@@ -272,9 +256,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     try {
       final res = await api.forgotPassword(ident);
       if (!mounted) return;
-      setState(() {
-        _forgotResult = res.message;
-      });
+      setState(() => _forgotResult = res.message);
     } on ApiProblemException catch (e) {
       if (!mounted) return;
       setState(() {
@@ -343,44 +325,30 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
+  Future<void> _resendVerification() async {
+    final api = ref.read(apiClientProvider);
+    if (api == null || _pendingVerifyIdent == null) return;
+    setState(() => _resendingVerify = true);
+    try {
+      final r = await api.resendVerification(_pendingVerifyIdent!);
+      if (!mounted) return;
+      setState(() => _pendingVerifyMessage = r.message);
+    } on ApiProblemException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isRateLimitError = e.isRateLimited;
+        _errorText = e.userMessage;
+      });
+    } finally {
+      if (mounted) setState(() => _resendingVerify = false);
+    }
+  }
+
   Future<void> _openVerifyTokenDialog() async {
-    final tokenCtrl = TextEditingController();
     final verified = await showDialog<VerifyEmailResponse>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('输入邮箱验证令牌'),
-        content: TextField(
-          controller: tokenCtrl,
-          decoration: const InputDecoration(hintText: '粘贴邮件中的验证码'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('取消'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final tok = tokenCtrl.text.trim();
-              if (tok.isEmpty) return;
-              final api = ref.read(apiClientProvider);
-              if (api == null) return;
-              try {
-                final res = await api.verifyEmail(tok);
-                if (ctx.mounted) Navigator.of(ctx).pop(res);
-              } on ApiProblemException catch (e) {
-                if (ctx.mounted) {
-                  ScaffoldMessenger.of(ctx).showSnackBar(
-                    SnackBar(content: Text(e.userMessage)),
-                  );
-                }
-              }
-            },
-            child: const Text('确认验证'),
-          ),
-        ],
-      ),
+      builder: (_) => const VerifyEmailTokenDialog(),
     );
-    tokenCtrl.dispose();
     if (verified != null && mounted) {
       setState(() {
         _pendingVerifyIdent = null;
@@ -393,23 +361,56 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     }
   }
 
-  Widget _buildErrorBox(OnCueColors c, String message) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: _isRateLimitError ? c.warnSoft : c.dangerSoft,
-        borderRadius: BorderRadius.circular(10),
-        border: _isRateLimitError
-            ? Border.all(color: c.warn.withValues(alpha: 0.35))
-            : null,
-      ),
-      child: Text(
-        message,
-        style: TextStyle(
-          fontSize: 12,
-          color: _isRateLimitError ? c.warn : c.danger,
+  Widget _buildAuthHeader(
+    BuildContext context, {
+    required String siteName,
+    required String siteSubtitle,
+    required String? customUrl,
+  }) {
+    final c = context.oncueColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            const CueMark(size: 28),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    siteName,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: c.ink,
+                    ),
+                  ),
+                  Text(
+                    siteSubtitle,
+                    style: TextStyle(fontSize: 11, color: c.inkMuted),
+                  ),
+                ],
+              ),
+            ),
+            TextButton.icon(
+              onPressed: () => GoRouter.maybeOf(context)?.go('/instances'),
+              icon: const Icon(Icons.swap_horiz, size: 16),
+              label: const Text('切换服务器'),
+            ),
+          ],
         ),
-      ),
+        if (customUrl != null) ...[
+          const SizedBox(height: 6),
+          Text(
+            customUrl,
+            style: OnCueTextStyles.monoNum(
+              TextStyle(fontSize: 11, color: c.inkFaint),
+            ),
+          ),
+        ],
+      ],
     );
   }
 
@@ -440,8 +441,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         ? caps!.site!.siteSubtitle.trim()
         : '团队协作与日程协调系统';
     final banner = caps?.site?.announcementBanner.trim() ?? '';
-    final strength = effectiveRegister
-        ? _passwordStrength(_passwordCtrl.text, c)
+    final customUrl =
+        (activeInstance != null && activeInstance.baseUrl != defaultServer?.url)
+        ? activeInstance.baseUrl
         : null;
 
     return Scaffold(
@@ -457,342 +459,84 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Row(
-                        children: [
-                          const CueMark(size: 28),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  siteName,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w700,
-                                    color: c.ink,
-                                  ),
-                                ),
-                                Text(
-                                  siteSubtitle,
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: c.inkMuted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          TextButton.icon(
-                            onPressed: () =>
-                                GoRouter.maybeOf(context)?.go('/instances'),
-                            icon: const Icon(Icons.swap_horiz, size: 16),
-                            label: const Text('切换服务器'),
-                          ),
-                        ],
+                      _buildAuthHeader(
+                        context,
+                        siteName: siteName,
+                        siteSubtitle: siteSubtitle,
+                        customUrl: customUrl,
                       ),
-                      if (activeInstance != null &&
-                          activeInstance.baseUrl != defaultServer?.url) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          activeInstance.baseUrl,
-                          style: OnCueTextStyles.monoNum(
-                            TextStyle(fontSize: 11, color: c.inkFaint),
-                          ),
-                        ),
-                      ],
                       if (banner.isNotEmpty) ...[
                         const SizedBox(height: 12),
-                        Container(
+                        OnCueBanner(
+                          icon: Icons.campaign_outlined,
+                          tone: OnCueBannerTone.brand,
                           padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: c.brandSoft,
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: c.brandBorder),
-                          ),
-                          child: Text(
-                            banner,
-                            style: TextStyle(fontSize: 12, color: c.brandHover),
-                          ),
+                          message: banner,
                         ),
                       ],
-                      if (_view == _AuthView.forgot) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          '找回密码',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: c.ink,
+                      if (_view == _AuthView.forgot)
+                        AuthForgotPasswordView(
+                          smtpConfigured: caps?.smtpConfigured ?? true,
+                          identController: _forgotIdentCtrl,
+                          submitting: _submitting,
+                          isRateLimitError: _isRateLimitError,
+                          forgotResult: _forgotResult,
+                          errorText: _errorText,
+                          onSubmit: _submitForgotPassword,
+                          onOpenResetView: () => setState(() {
+                            _view = _AuthView.reset;
+                            _errorText = null;
+                          }),
+                          onBackToAuth: () => setState(() {
+                            _view = _AuthView.auth;
+                            _errorText = null;
+                          }),
+                        )
+                      else if (_view == _AuthView.reset)
+                        AuthResetPasswordView(
+                          tokenController: _resetTokenCtrl,
+                          newPasswordController: _resetNewPasswordCtrl,
+                          confirmPasswordController: _resetConfirmCtrl,
+                          obscurePassword: _obscureResetPassword,
+                          submitting: _submitting,
+                          isRateLimitError: _isRateLimitError,
+                          errorText: _errorText,
+                          onToggleObscure: () => setState(
+                            () =>
+                                _obscureResetPassword = !_obscureResetPassword,
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          caps != null && !caps.smtpConfigured
-                              ? '若站点尚未配置邮件服务，请联系管理员协助重置密码。'
-                              : '输入你的账号 ID 或绑定邮箱，系统将发送一次性的重置令牌邮件（1 小时内有效）。',
-                          style: TextStyle(fontSize: 12, color: c.inkMuted),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          key: const ValueKey('forgot-ident-input'),
-                          controller: _forgotIdentCtrl,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            labelText: '账号 ID 或绑定邮箱',
-                            prefixIcon: Icon(Icons.person_outline, size: 18),
-                          ),
-                          onSubmitted: (_) {
-                            if (!_submitting) _submitForgotPassword();
-                          },
-                        ),
-                        if (_forgotResult != null) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: c.readySoft,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              _forgotResult!,
-                              style: TextStyle(fontSize: 12, color: c.ready),
-                            ),
-                          ),
-                        ],
-                        if (_errorText != null) ...[
-                          const SizedBox(height: 12),
-                          _buildErrorBox(c, _errorText!),
-                        ],
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          key: const ValueKey('forgot-submit-btn'),
-                          onPressed:
-                              _submitting ? null : _submitForgotPassword,
-                          child: Text(_submitting ? '发送中…' : '发送重置邮件'),
-                        ),
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            TextButton(
-                              key: const ValueKey('forgot-to-reset-btn'),
-                              onPressed: () => setState(() {
-                                _view = _AuthView.reset;
-                                _errorText = null;
-                              }),
-                              child: const Text('输入重置令牌'),
-                            ),
-                            TextButton(
-                              onPressed: () => setState(() {
-                                _view = _AuthView.auth;
-                                _errorText = null;
-                              }),
-                              child: const Text('返回登录'),
-                            ),
-                          ],
-                        ),
-                      ] else if (_view == _AuthView.reset) ...[
-                        const SizedBox(height: 16),
-                        Text(
-                          '重设密码',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: c.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '粘贴邮件中的重置令牌并设置新密码，重设后其他设备会话会自动失效。',
-                          style: TextStyle(fontSize: 12, color: c.inkMuted),
-                        ),
-                        const SizedBox(height: 14),
-                        TextField(
-                          key: const ValueKey('reset-token-input'),
-                          controller: _resetTokenCtrl,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            labelText: '重置令牌',
-                            prefixIcon: Icon(Icons.vpn_key_outlined, size: 18),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          key: const ValueKey('reset-password-input'),
-                          controller: _resetNewPasswordCtrl,
-                          obscureText: _obscureResetPassword,
-                          decoration: InputDecoration(
-                            labelText: '新密码（至少 6 位）',
-                            prefixIcon: const Icon(Icons.lock_outline, size: 18),
-                            suffixIcon: IconButton(
-                              onPressed: () => setState(
-                                () => _obscureResetPassword =
-                                    !_obscureResetPassword,
-                              ),
-                              icon: Icon(
-                                _obscureResetPassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                size: 18,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        TextField(
-                          key: const ValueKey('reset-confirm-input'),
-                          controller: _resetConfirmCtrl,
-                          obscureText: _obscureResetPassword,
-                          decoration: const InputDecoration(
-                            labelText: '确认新密码',
-                            prefixIcon: Icon(Icons.lock_outline, size: 18),
-                          ),
-                          onSubmitted: (_) {
-                            if (!_submitting) _submitResetPassword();
-                          },
-                        ),
-                        if (_errorText != null) ...[
-                          const SizedBox(height: 12),
-                          _buildErrorBox(c, _errorText!),
-                        ],
-                        const SizedBox(height: 16),
-                        FilledButton(
-                          key: const ValueKey('reset-submit-btn'),
-                          onPressed:
-                              _submitting ? null : _submitResetPassword,
-                          child: Text(_submitting ? '提交中…' : '确认重置密码'),
-                        ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: Alignment.centerRight,
-                          child: TextButton(
-                            onPressed: () => setState(() {
-                              _view = _AuthView.auth;
-                              _errorText = null;
-                            }),
-                            child: const Text('返回登录'),
-                          ),
-                        ),
-                      ] else ...[
+                          onSubmit: _submitResetPassword,
+                          onBackToAuth: () => setState(() {
+                            _view = _AuthView.auth;
+                            _errorText = null;
+                          }),
+                        )
+                      else ...[
                         if (!initialized) ...[
                           const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: c.brandSoft,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: c.brandBorder),
-                            ),
-                            child: Text(
-                              '首次使用：请注册首个系统管理员账号',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: c.brandHover,
-                              ),
-                            ),
+                          const OnCueBanner(
+                            icon: Icons.admin_panel_settings_outlined,
+                            tone: OnCueBannerTone.brand,
+                            padding: EdgeInsets.all(10),
+                            message: '首次使用：请注册首个系统管理员账号',
                           ),
                         ],
                         if (_infoBanner != null) ...[
                           const SizedBox(height: 12),
-                          Container(
+                          OnCueBanner(
+                            icon: Icons.check_circle_outline,
+                            tone: OnCueBannerTone.ready,
                             padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: c.readySoft,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              _infoBanner!,
-                              style: TextStyle(fontSize: 12, color: c.ready),
-                            ),
+                            message: _infoBanner!,
                           ),
                         ],
                         if (_pendingVerifyMessage != null) ...[
                           const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: c.warnSoft,
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: c.warn.withValues(alpha: 0.35),
-                              ),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '等待邮箱验证',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700,
-                                    color: c.warn,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _pendingVerifyMessage!,
-                                  style: TextStyle(fontSize: 12, color: c.warn),
-                                ),
-                                const SizedBox(height: 8),
-                                Wrap(
-                                  spacing: 8,
-                                  children: [
-                                    TextButton(
-                                      onPressed: _resendingVerify
-                                          ? null
-                                          : () async {
-                                              final api = ref.read(
-                                                apiClientProvider,
-                                              );
-                                              if (api == null ||
-                                                  _pendingVerifyIdent == null) {
-                                                return;
-                                              }
-                                              setState(
-                                                () => _resendingVerify = true,
-                                              );
-                                              try {
-                                                final r = await api
-                                                    .resendVerification(
-                                                      _pendingVerifyIdent!,
-                                                    );
-                                                if (!mounted) return;
-                                                setState(
-                                                  () => _pendingVerifyMessage =
-                                                      r.message,
-                                                );
-                                              } on ApiProblemException catch (
-                                                e
-                                              ) {
-                                                if (!mounted) return;
-                                                setState(() {
-                                                  _isRateLimitError =
-                                                      e.isRateLimited;
-                                                  _errorText = e.userMessage;
-                                                });
-                                              } finally {
-                                                if (mounted) {
-                                                  setState(
-                                                    () => _resendingVerify =
-                                                        false,
-                                                  );
-                                                }
-                                              }
-                                            },
-                                      child: Text(
-                                        _resendingVerify ? '重发中…' : '重发验证邮件',
-                                      ),
-                                    ),
-                                    TextButton(
-                                      onPressed: _openVerifyTokenDialog,
-                                      child: const Text('输入验证令牌'),
-                                    ),
-                                  ],
-                                ),
-                              ],
-                            ),
+                          _PendingVerificationBox(
+                            message: _pendingVerifyMessage!,
+                            resending: _resendingVerify,
+                            onResend: _resendVerification,
+                            onOpenVerifyDialog: _openVerifyTokenDialog,
                           ),
                         ],
                         const SizedBox(height: 16),
@@ -802,10 +546,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               value: false,
                               label: Text('登录'),
                             ),
-                            ButtonSegment<bool>(
-                              value: true,
-                              label: Text('注册'),
-                            ),
+                            ButtonSegment<bool>(value: true, label: Text('注册')),
                           ],
                           selected: {effectiveRegister},
                           onSelectionChanged: (sel) {
@@ -818,173 +559,45 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           },
                         ),
                         const SizedBox(height: 16),
-                        TextField(
-                          key: const ValueKey('auth-username-input'),
-                          controller: _usernameCtrl,
-                          autocorrect: false,
-                          decoration: InputDecoration(
-                            labelText: effectiveRegister
-                                ? '账号 ID（@handle，选填）'
-                                : '账号 ID 或绑定邮箱',
-                            prefixIcon: const Icon(
-                              Icons.person_outline,
-                              size: 18,
+                        if (effectiveRegister)
+                          AuthRegisterForm(
+                            usernameController: _usernameCtrl,
+                            displayNameController: _displayNameCtrl,
+                            emailController: _emailCtrl,
+                            passwordController: _passwordCtrl,
+                            confirmController: _confirmCtrl,
+                            inviteController: _inviteCtrl,
+                            obscurePassword: _obscurePassword,
+                            inviteOnly: regMode == 'invite_only',
+                            onToggleObscure: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
                             ),
-                          ),
-                        ),
-                        if (effectiveRegister) ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            key: const ValueKey('auth-displayname-input'),
-                            controller: _displayNameCtrl,
-                            decoration: const InputDecoration(
-                              labelText: '显示昵称',
-                              prefixIcon: Icon(Icons.badge_outlined, size: 18),
+                            onPasswordChanged: (_) => setState(() {}),
+                            onInviteChanged: _onInviteChanged,
+                            invitePreview: _invitePreview,
+                            inviteError: _inviteError,
+                          )
+                        else
+                          AuthLoginForm(
+                            usernameController: _usernameCtrl,
+                            passwordController: _passwordCtrl,
+                            inviteController: _inviteCtrl,
+                            obscurePassword: _obscurePassword,
+                            submitting: _submitting,
+                            onToggleObscure: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
                             ),
+                            onInviteChanged: _onInviteChanged,
+                            invitePreview: _invitePreview,
+                            inviteError: _inviteError,
+                            onForgotPassword: () => setState(() {
+                              _forgotIdentCtrl.text = _usernameCtrl.text.trim();
+                              _forgotResult = null;
+                              _errorText = null;
+                              _view = _AuthView.forgot;
+                            }),
+                            onSubmit: _submit,
                           ),
-                          const SizedBox(height: 12),
-                          TextField(
-                            key: const ValueKey('auth-email-input'),
-                            controller: _emailCtrl,
-                            keyboardType: TextInputType.emailAddress,
-                            autocorrect: false,
-                            decoration: const InputDecoration(
-                              labelText: '绑定邮箱',
-                              prefixIcon: Icon(Icons.email_outlined, size: 18),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        TextField(
-                          key: const ValueKey('auth-password-input'),
-                          controller: _passwordCtrl,
-                          obscureText: _obscurePassword,
-                          onChanged: effectiveRegister
-                              ? (_) => setState(() {})
-                              : null,
-                          decoration: InputDecoration(
-                            labelText: '密码',
-                            prefixIcon: const Icon(
-                              Icons.lock_outline,
-                              size: 18,
-                            ),
-                            suffixIcon: IconButton(
-                              onPressed: () => setState(
-                                () => _obscurePassword = !_obscurePassword,
-                              ),
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                                size: 18,
-                              ),
-                            ),
-                          ),
-                          onSubmitted: (_) {
-                            if (!effectiveRegister && !_submitting) {
-                              _submit();
-                            }
-                          },
-                        ),
-                        if (effectiveRegister &&
-                            strength != null &&
-                            strength.pct > 0) ...[
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(99),
-                                  child: LinearProgressIndicator(
-                                    value: strength.pct,
-                                    minHeight: 4,
-                                    color: strength.color,
-                                    backgroundColor: c.hair,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                '密码强度：${strength.label}',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w500,
-                                  color: strength.color,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                        if (effectiveRegister) ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            key: const ValueKey('auth-confirm-input'),
-                            controller: _confirmCtrl,
-                            obscureText: _obscurePassword,
-                            decoration: const InputDecoration(
-                              labelText: '确认密码',
-                              prefixIcon: Icon(Icons.lock_outline, size: 18),
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 12),
-                        TextField(
-                          key: const ValueKey('auth-invite-input'),
-                          controller: _inviteCtrl,
-                          autocorrect: false,
-                          onChanged: _onInviteChanged,
-                          decoration: InputDecoration(
-                            labelText:
-                                regMode == 'invite_only' && effectiveRegister
-                                ? '团队邀请码（必填）'
-                                : '团队邀请码（选填）',
-                            prefixIcon: const Icon(Icons.link, size: 18),
-                          ),
-                        ),
-                        if (_invitePreview != null) ...[
-                          const SizedBox(height: 8),
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: c.readySoft,
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            child: Text(
-                              '将加入团队「${_invitePreview!.scopeName}」（由 ${_invitePreview!.inviterName} 邀请'
-                              '${_invitePreview!.shadowTaskCount > 0 ? '，可认领 ${_invitePreview!.shadowTaskCount} 条任务' : ''}）',
-                              style: TextStyle(fontSize: 12, color: c.ready),
-                            ),
-                          ),
-                        ] else if (_inviteError != null) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            _inviteError!,
-                            style: TextStyle(fontSize: 11, color: c.danger),
-                          ),
-                        ],
-                        if (!effectiveRegister) ...[
-                          const SizedBox(height: 4),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: TextButton(
-                              key: const ValueKey('auth-forgot-password-btn'),
-                              onPressed: () => setState(() {
-                                _forgotIdentCtrl.text =
-                                    _usernameCtrl.text.trim();
-                                _forgotResult = null;
-                                _errorText = null;
-                                _view = _AuthView.forgot;
-                              }),
-                              style: TextButton.styleFrom(
-                                visualDensity: VisualDensity.compact,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 6,
-                                ),
-                              ),
-                              child: const Text('忘记密码？'),
-                            ),
-                          ),
-                        ],
                         if (authState.errorMessage != null &&
                             _errorText == null) ...[
                           const SizedBox(height: 12),
@@ -995,7 +608,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ],
                         if (_errorText != null) ...[
                           const SizedBox(height: 12),
-                          _buildErrorBox(c, _errorText!),
+                          AuthErrorBanner(
+                            message: _errorText!,
+                            isRateLimitError: _isRateLimitError,
+                          ),
                         ],
                         if (regBlocked) ...[
                           const SizedBox(height: 10),
@@ -1009,8 +625,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         const SizedBox(height: 16),
                         FilledButton(
                           key: const ValueKey('auth-submit-btn'),
-                          onPressed:
-                              (_submitting || regBlocked) ? null : _submit,
+                          onPressed: (_submitting || regBlocked)
+                              ? null
+                              : _submit,
                           child: Text(
                             _submitting
                                 ? '提交中…'
@@ -1025,6 +642,62 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PendingVerificationBox extends StatelessWidget {
+  const _PendingVerificationBox({
+    required this.message,
+    required this.resending,
+    required this.onResend,
+    required this.onOpenVerifyDialog,
+  });
+
+  final String message;
+  final bool resending;
+  final VoidCallback onResend;
+  final VoidCallback onOpenVerifyDialog;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: c.warnSoft,
+        borderRadius: BorderRadius.circular(OnCueTokens.radiusMd),
+        border: Border.all(color: c.warnBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '等待邮箱验证',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: c.warn,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(message, style: TextStyle(fontSize: 12, color: c.warn)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton(
+                onPressed: resending ? null : onResend,
+                child: Text(resending ? '重发中…' : '重发验证邮件'),
+              ),
+              TextButton(
+                onPressed: onOpenVerifyDialog,
+                child: const Text('输入验证令牌'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

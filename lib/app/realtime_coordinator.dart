@@ -4,17 +4,14 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../features/auth/auth_controller.dart';
-import '../../features/billing/billing_providers.dart';
-import '../../features/workspace/workspace_providers.dart';
-import '../models/models.dart';
-import '../network/sse_client.dart';
-import '../notifications/local_reminder_service.dart';
-import '../providers/core_providers.dart';
-import 'background_catchup.dart';
-
-final lastCatchupSyncAtProvider = StateProvider<DateTime?>((ref) => null);
-final syncStatusNoticeProvider = StateProvider<String?>((ref) => null);
+import '../core/models/models.dart';
+import '../core/network/sse_client.dart';
+import '../core/notifications/local_reminder_service.dart';
+import '../core/providers/core_providers.dart';
+import '../core/realtime/background_catchup.dart';
+import '../features/auth/auth_controller.dart';
+import '../features/billing/billing_providers.dart';
+import '../features/workspace/workspace_providers.dart';
 
 /// Coordinates SSE lifecycle, `AppLifecycleState` catch-up, connectivity
 /// recovery, SSE `billing.updated` / `notification.*` / `task.*` synchronization,
@@ -27,7 +24,6 @@ class RealtimeCoordinator {
   final DateTime Function() _clock;
   bool _wasOffline = false;
   bool _catchingUp = false;
-  bool _hadSseDisconnect = false;
   AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
 
   AppLifecycleState get lifecycleState => _lifecycleState;
@@ -68,7 +64,7 @@ class RealtimeCoordinator {
         instanceId: active.id,
         reminders: _ref.read(reminderServiceProvider),
       );
-      _ref.read(lastCatchupSyncAtProvider.notifier).state = _clock();
+      _ref.read(lastCatchupSyncAtProvider.notifier).record(_clock());
       _ref.invalidate(notificationsProvider);
       return count;
     } catch (_) {
@@ -137,7 +133,7 @@ class RealtimeCoordinator {
       await _ref
           .read(activeCheckoutProvider.notifier)
           .markUpdatedFromSse(orderId: orderId);
-      _ref.read(billingUpdateBannerProvider.notifier).state = '套餐或支付状态已更新';
+      _ref.read(billingUpdateBannerProvider.notifier).show('套餐或支付状态已更新');
     } else if (t == 'scope.updated') {
       _ref.invalidate(scopesProvider);
       _ref.invalidate(membersByScopeProvider);
@@ -151,7 +147,7 @@ class RealtimeCoordinator {
       if (removedScopeId != null &&
           removedScopeId == _ref.read(selectedScopeFilterProvider) &&
           (removedUserId == null || removedUserId == currentUserId)) {
-        _ref.read(selectedScopeFilterProvider.notifier).state = 'ALL';
+        _ref.read(selectedScopeFilterProvider.notifier).reset();
       }
     } else if (t == 'notification.created' || t == 'notification.dispatched') {
       _ref.invalidate(notificationsProvider);
@@ -248,22 +244,48 @@ final realtimeCoordinatorProvider = Provider<RealtimeCoordinator>((ref) {
     },
   );
 
-  ref.listen<AsyncValue<SseConnectionState>>(
-    sseConnectionStateProvider,
-    (prev, next) {
-      final conn = next.valueOrNull;
-      if (conn == null) return;
-      ref.read(desktopTrayServiceProvider).updateConnectionState(conn);
-      if (conn == SseConnectionState.reconnecting ||
-          conn == SseConnectionState.rateLimited) {
-        coordinator._hadSseDisconnect = true;
-      } else if (conn == SseConnectionState.connected &&
-          coordinator._hadSseDisconnect) {
-        coordinator._hadSseDisconnect = false;
-        unawaited(coordinator.handleSseReconnected());
-      }
-    },
-  );
+  ref.listen<AsyncValue<SseConnectionState>>(sseConnectionStateProvider, (
+    _,
+    next,
+  ) {
+    final conn = next.valueOrNull;
+    if (conn == null) return;
+    ref.read(desktopTrayServiceProvider).updateConnectionState(conn);
+  });
 
   return coordinator;
+});
+
+/// Keeps the SSE stream lifecycle aligned with auth state, handles reconnect
+/// catch-up, and invalidates affected workspace caches on incoming events.
+final realtimeSyncProvider = Provider<void>((ref) {
+  final auth = ref.watch(
+    authControllerProvider.select((s) => s.isAuthenticated),
+  );
+  final sse = ref.watch(sseClientProvider);
+  final coordinator = ref.watch(realtimeCoordinatorProvider);
+  if (sse == null) return;
+
+  if (!auth) {
+    sse.stop();
+    unawaited(coordinator.syncKeepAlivePreferences());
+    return;
+  }
+
+  sse.start();
+  unawaited(coordinator.syncKeepAlivePreferences());
+  unawaited(coordinator.catchUpUnread());
+
+  final eventSub = sse.events.listen((ev) {
+    unawaited(coordinator.handleDomainEvent(ev));
+  });
+  final reconnectSub = sse.reconnected.listen((_) {
+    unawaited(coordinator.handleSseReconnected());
+  });
+
+  ref.onDispose(() {
+    unawaited(eventSub.cancel());
+    unawaited(reconnectSub.cancel());
+    sse.stop();
+  });
 });

@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
-
+import '../../core/widgets/widgets.dart';
+import '../workspace/ripple_impact_banner.dart';
 import 'task_detail_providers.dart';
 
 typedef TaskScheduleDraft = ({
@@ -36,30 +37,18 @@ class TaskScheduleSection extends ConsumerWidget {
     BuildContext context,
     TaskScheduleDraft value,
   ) async {
-    final initial =
-        value.dueLocal ?? DateTime.now().add(const Duration(hours: 1));
-    final date = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: DateTime.now().subtract(const Duration(days: 60)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+    final now = DateTime.now();
+    final picked = await pickLocalDateTime(
+      context,
+      initial: value.dueLocal ?? now.add(const Duration(hours: 1)),
+      firstDate: now.subtract(const Duration(days: 60)),
+      lastDate: now.add(const Duration(days: 365)),
     );
-    if (date == null || !context.mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(initial),
-    );
-    if (time == null || !context.mounted) return;
+    if (picked == null || !context.mounted) return;
 
     onChanged((
       mode: value.mode,
-      dueLocal: DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
-      ),
+      dueLocal: picked,
       durationMinutes: value.durationMinutes,
     ));
   }
@@ -177,28 +166,7 @@ class TaskScheduleSection extends ConsumerWidget {
             ],
             if (preview != null) ...[
               const SizedBox(height: 10),
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: (preview.hasHardConflict || preview.causesCascade)
-                      ? c.warnSoft
-                      : c.readySoft,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Text(
-                  preview.hasHardConflict
-                      ? '目标时段与已锁定日程冲突，无法保存'
-                      : preview.causesCascade
-                      ? '将带动 ${preview.downstreamImpacts.where((d) => d.requiresShift).length} 项后续任务顺延'
-                      : '余量充足，无需顺延后续任务',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: (preview.hasHardConflict || preview.causesCascade)
-                        ? c.warn
-                        : c.ready,
-                  ),
-                ),
-              ),
+              RippleImpactBanner(impact: preview),
             ],
           ],
         ),

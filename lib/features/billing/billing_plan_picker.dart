@@ -8,10 +8,10 @@ import 'package:uuid/uuid.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
+import '../workspace/api_error_feedback.dart';
 
 import 'billing_plan_card.dart';
 import 'billing_providers.dart';
-import 'quota_limit_dialog.dart';
 
 class BillingPlanPicker extends ConsumerStatefulWidget {
   const BillingPlanPicker({
@@ -101,7 +101,6 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
       }
 
       ref.invalidate(billingSummaryProvider);
-      ref.invalidate(billingOrdersProvider);
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);

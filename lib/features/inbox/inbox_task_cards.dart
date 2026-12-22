@@ -6,82 +6,8 @@ import '../../core/models/models.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../task_detail/task_action_dialogs.dart';
 import '../workspace/workspace_providers.dart';
-
-Future<void> _showDeclineSheet(
-  BuildContext context,
-  WidgetRef ref,
-  TaskCard task,
-) async {
-  final ctrl = TextEditingController();
-  final confirmed = await showModalBottomSheet<String?>(
-    context: context,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (ctx) {
-      return StatefulBuilder(
-        builder: (ctx, setModalState) => Padding(
-          padding: EdgeInsets.only(
-            left: 18,
-            right: 18,
-            top: 16,
-            bottom: MediaQuery.of(ctx).viewInsets.bottom + 18,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                '拒绝「${task.title}」',
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: kQuickDeclineReasons
-                    .map(
-                      (r) => ActionChip(
-                        label: Text(r, style: const TextStyle(fontSize: 11)),
-                        onPressed: () => setModalState(() => ctrl.text = r),
-                      ),
-                    )
-                    .toList(),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: ctrl,
-                decoration: const InputDecoration(
-                  labelText: '拒绝原因（选填，任务将退回发起人）',
-                ),
-              ),
-              const SizedBox(height: 12),
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: ctx.oncueColors.danger,
-                ),
-                onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
-                child: const Text('确认直接拒绝'),
-              ),
-            ],
-          ),
-        ),
-      );
-    },
-  );
-  ctrl.dispose();
-  if (confirmed == null || !context.mounted) return;
-  await performTaskActionWithFeedback(
-    context: context,
-    ref: ref,
-    task: task,
-    action: TaskAction.decline,
-    payload: {'reason': confirmed},
-  );
-}
 
 class ConflictCard extends ConsumerWidget {
   const ConflictCard({
@@ -135,7 +61,7 @@ class ConflictCard extends ConsumerWidget {
                   OutlinedButton(
                     onPressed: busy
                         ? null
-                        : () => _showDeclineSheet(context, ref, t),
+                        : () => showDeclineDialog(context, ref, t),
                     style: OutlinedButton.styleFrom(foregroundColor: c.danger),
                     child: const Text('拒绝'),
                   ),
@@ -220,7 +146,7 @@ class PendingTaskCard extends ConsumerWidget {
                   OutlinedButton(
                     onPressed: busy
                         ? null
-                        : () => _showDeclineSheet(context, ref, t),
+                        : () => showDeclineDialog(context, ref, t),
                     style: OutlinedButton.styleFrom(foregroundColor: c.danger),
                     child: const Text('拒绝'),
                   ),

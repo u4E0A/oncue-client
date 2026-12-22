@@ -1,15 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/network/sse_client.dart';
-import '../../core/theme/oncue_theme.dart';
-import '../../core/utils/date_utils.dart';
+import '../network/sse_client.dart';
+import '../theme/oncue_theme.dart';
+import '../utils/date_utils.dart';
 
 class OfflineCacheBanner extends StatelessWidget {
-  const OfflineCacheBanner({
-    super.key,
-    required this.cachedAt,
-    this.onRetry,
-  });
+  const OfflineCacheBanner({super.key, required this.cachedAt, this.onRetry});
 
   final DateTime? cachedAt;
   final VoidCallback? onRetry;
@@ -24,7 +20,7 @@ class OfflineCacheBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.warnSoft,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: c.warn.withValues(alpha: 0.35)),
+        border: Border.all(color: c.warnBorder),
       ),
       child: Row(
         children: [
@@ -41,10 +37,7 @@ class OfflineCacheBanner extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(
-              onPressed: onRetry,
-              child: const Text('重试'),
-            ),
+            TextButton(onPressed: onRetry, child: const Text('重试')),
         ],
       ),
     );
@@ -98,10 +91,7 @@ class EmptyStateCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 12, color: c.inkMuted),
           ),
-          if (action != null) ...[
-            const SizedBox(height: 14),
-            action!,
-          ],
+          if (action != null) ...[const SizedBox(height: 14), action!],
         ],
       ),
     );
@@ -126,7 +116,7 @@ class ErrorRetryCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: c.dangerSoft,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: c.danger.withValues(alpha: 0.3)),
+        border: Border.all(color: c.dangerBorder),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -148,62 +138,6 @@ class ErrorRetryCard extends StatelessWidget {
       ),
     );
   }
-}
-
-class OnCueContentContainer extends StatelessWidget {
-  const OnCueContentContainer({
-    super.key,
-    required this.child,
-    this.maxWidth = 980,
-  });
-
-  final Widget child;
-  final double maxWidth;
-
-  @override
-  Widget build(BuildContext context) {
-    return Align(
-      alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
-        child: child,
-      ),
-    );
-  }
-}
-
-Future<bool> showConfirmDialog({
-  required BuildContext context,
-  required String title,
-  required String message,
-  String confirmLabel = '确认',
-  String cancelLabel = '取消',
-  bool destructive = false,
-}) async {
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (ctx) {
-      final c = ctx.oncueColors;
-      return AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(cancelLabel),
-          ),
-          FilledButton(
-            style: destructive
-                ? FilledButton.styleFrom(backgroundColor: c.danger)
-                : null,
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(confirmLabel),
-          ),
-        ],
-      );
-    },
-  );
-  return ok == true;
 }
 
 class SseStatusPill extends StatelessWidget {
@@ -246,9 +180,7 @@ class SseStatusPill extends StatelessWidget {
       ),
     };
     final bgColor = canTapReconnect ? c.warnSoft : c.surfaceSubtle;
-    final borderColor = canTapReconnect
-        ? c.warn.withValues(alpha: 0.35)
-        : c.hair;
+    final borderColor = canTapReconnect ? c.warnBorder : c.hair;
     final textColor = canTapReconnect ? c.warn : c.inkSec;
     final content = Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
@@ -264,7 +196,8 @@ class SseStatusPill extends StatelessWidget {
             width: 7,
             height: 7,
             decoration: BoxDecoration(
-              color: state == SseConnectionState.disconnected && !canTapReconnect
+              color:
+                  state == SseConnectionState.disconnected && !canTapReconnect
                   ? c.inkFaint
                   : dot,
               shape: BoxShape.circle,

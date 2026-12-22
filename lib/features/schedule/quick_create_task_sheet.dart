@@ -1,5 +1,5 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
@@ -7,7 +7,8 @@ import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/text_width.dart';
-import '../billing/quota_limit_dialog.dart';
+import '../../core/widgets/widgets.dart';
+import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
 
 class QuickCreateTaskSheet extends ConsumerStatefulWidget {
@@ -77,27 +78,15 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
   }
 
   Future<void> _pickDateTime() async {
-    final date = await showDatePicker(
-      context: context,
-      initialDate: _dueLocal,
-      firstDate: DateTime.now().subtract(const Duration(days: 30)),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
+    final now = DateTime.now();
+    final picked = await pickLocalDateTime(
+      context,
+      initial: _dueLocal,
+      firstDate: now.subtract(const Duration(days: 30)),
+      lastDate: now.add(const Duration(days: 365)),
     );
-    if (date == null || !mounted) return;
-    final time = await showTimePicker(
-      context: context,
-      initialTime: TimeOfDay.fromDateTime(_dueLocal),
-    );
-    if (time == null || !mounted) return;
-    setState(() {
-      _dueLocal = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        time.hour,
-        time.minute,
-      );
-    });
+    if (picked == null || !mounted) return;
+    setState(() => _dueLocal = picked);
   }
 
   Future<void> _submit() async {
@@ -208,7 +197,8 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
-                    initialValue: widget.scopes.any((s) => s.scopeId == _scopeId)
+                    initialValue:
+                        widget.scopes.any((s) => s.scopeId == _scopeId)
                         ? _scopeId
                         : (widget.scopes.isNotEmpty
                               ? widget.scopes.first.scopeId
@@ -219,9 +209,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                           (s) => DropdownMenuItem(
                             value: s.scopeId,
                             child: Text(
-                              s.effectiveTier == 'PERSONAL'
-                                  ? '个人空间'
-                                  : s.name,
+                              s.effectiveTier == 'PERSONAL' ? '个人空间' : s.name,
                             ),
                           ),
                         )
@@ -246,9 +234,8 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonFormField<String>(
-                      initialValue: scopeMembers.any(
-                              (m) => m.userId == _assigneeId,
-                            )
+                      initialValue:
+                          scopeMembers.any((m) => m.userId == _assigneeId)
                           ? _assigneeId
                           : scopeMembers.first.userId,
                       decoration: const InputDecoration(labelText: '负责人'),
@@ -270,10 +257,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  '任务标题',
-                  style: TextStyle(fontSize: 12, color: c.inkSec),
-                ),
+                Text('任务标题', style: TextStyle(fontSize: 12, color: c.inkSec)),
                 Text(
                   '$titleUnits/$kMaxTitleVisualUnits',
                   style: OnCueTextStyles.monoNum(
@@ -332,10 +316,8 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                     value: _durationMinutes,
                     items: const [15, 30, 45, 60, 90, 120, 180]
                         .map(
-                          (m) => DropdownMenuItem(
-                            value: m,
-                            child: Text('$m 分钟'),
-                          ),
+                          (m) =>
+                              DropdownMenuItem(value: m, child: Text('$m 分钟')),
                         )
                         .toList(),
                     onChanged: (v) {

@@ -14,6 +14,16 @@ analyzer:
 
 linter:
   rules:
-    prefer_const_constructors: true
+    always_declare_return_types: true
     avoid_print: true
+    cancel_subscriptions: true
+    close_sinks: true
+    directives_ordering: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    prefer_final_locals: true
+    prefer_single_quotes: true
+    sort_child_properties_last: true
     unawaited_futures: true
+    unnecessary_lambdas: true
+    use_super_parameters: true

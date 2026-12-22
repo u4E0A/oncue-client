@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/utils/date_utils.dart';
+import 'package:oncue_client/core/utils/formatters.dart';
+import 'package:oncue_client/core/utils/task_rules.dart';
 import 'package:oncue_client/core/utils/text_width.dart';
 
 void main() {
@@ -109,6 +111,74 @@ void main() {
         TaskTimingKind.inProgress,
       );
       expect(getTaskTimingStatus(dueSoon, now)?.kind, TaskTimingKind.dueSoon);
+    });
+
+    test('formats diff labels, values, bytes, minutes and today stamp consistently with Web', () {
+      expect(formatDiffFieldLabel('due_at'), '交付时间');
+      expect(formatDiffFieldLabel('duration_minutes'), '预计耗时');
+      expect(formatDiffFieldLabel('rigidity'), '日程锁定');
+      expect(formatDiffFieldLabel('assignee_id'), '负责人');
+      expect(formatDiffFieldLabel('custom_unknown'), 'custom_unknown');
+
+      expect(formatDiffValue('time_mode', 'EXACT'), '指定时间');
+      expect(formatDiffValue('time_mode', 'FLEXIBLE'), '本周弹性');
+      expect(formatDiffValue('rigidity', 'HARD_LOCK'), '已锁定');
+      expect(formatDiffValue('rigidity', 'NEGOTIABLE'), '可协商');
+      expect(formatDiffValue('duration_minutes', 45), '45 分钟');
+      expect(formatDiffValue('deliverable', ''), '无');
+      expect(formatDiffValue('deliverable', null), '无');
+      expect(
+        formatDiffValue(
+          'due_at',
+          DateTime(2026, 12, 3, 9, 5).toIso8601String(),
+        ),
+        formatShortDateTime(DateTime(2026, 12, 3, 9, 5)),
+      );
+      expect(formatDiffValue('assignee_id', 'UNASSIGNED'), '待指派');
+      expect(
+        formatDiffValue(
+          'assignee_id',
+          'u_1',
+          membersMap: const {
+            'u_1': ScopeMember(
+              scopeId: 'team',
+              userId: 'u_1',
+              displayName: 'Alice',
+            ),
+          },
+        ),
+        'Alice',
+      );
+      expect(formatDiffValue('assignee_id', 'u_missing'), '协作者');
+      expect(
+        formatDiffValue(
+          'depends_on',
+          ['t_1', 't_missing'],
+          tasksMap: const {
+            't_1': TaskCard(
+              taskId: 't_1',
+              scopeId: 'team',
+              creatorId: 'u_1',
+              assigneeId: 'u_1',
+              state: TaskState.ready,
+              title: '设计评审',
+            ),
+          },
+        ),
+        '设计评审、前置任务',
+      );
+      expect(formatDiffValue('checklist', [' A ', '', 'B']), 'A、B');
+      expect(formatDiffValue('depends_on', <String>[]), '无');
+
+      expect(formatBytes(512), '512 B');
+      expect(formatBytes(1536), '1.5 KB');
+      expect(formatBytes(2 * 1024 * 1024), '2.0 MB');
+      expect(formatBytes(2 * 1024 * 1024, trimExactMb: true), '2 MB');
+      expect(formatMinutesOfDay(545), '09:05');
+      expect(
+        formatTodayStamp(now: DateTime(2026, 12, 22, 10, 0)),
+        '今天 · 周二 · 12月22日',
+      );
     });
   });
 }

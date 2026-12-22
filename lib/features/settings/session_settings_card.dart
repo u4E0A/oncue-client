@@ -6,9 +6,9 @@ import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
-import '../billing/quota_limit_dialog.dart';
-import '../workspace/shared_widgets.dart';
+import '../workspace/api_error_feedback.dart';
 
 final sessionsProvider = FutureProvider<List<AuthSessionInfo>>((ref) async {
   final auth = ref.watch(authControllerProvider);

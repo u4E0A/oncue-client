@@ -97,13 +97,10 @@ class DeepLinkHandler {
     } catch (_) {}
 
     await _sub?.cancel();
-    _sub = _source.uriLinkStream.listen(
-      (uri) {
-        final parsed = parseOnCueDeepLink(uri);
-        if (parsed != null) onLink(parsed);
-      },
-      onError: (_) {},
-    );
+    _sub = _source.uriLinkStream.listen((uri) {
+      final parsed = parseOnCueDeepLink(uri);
+      if (parsed != null) onLink(parsed);
+    }, onError: (_) {});
   }
 
   Future<void> dispose() async {

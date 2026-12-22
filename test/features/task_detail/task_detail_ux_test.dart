@@ -16,8 +16,10 @@ import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
 import 'package:oncue_client/features/task_detail/task_detail_screen.dart';
+import 'package:oncue_client/features/task_detail/task_information_sections.dart';
 import 'package:oncue_client/features/task_detail/task_negotiate_dialog.dart';
 import 'package:oncue_client/features/task_detail/task_negotiations_section.dart';
+import 'package:oncue_client/features/task_detail/task_pending_diff_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _MemTokenStore implements TokenStore {
@@ -493,6 +495,79 @@ void main() {
 
       expect(submittedPayload?['stance'], 'COUNTER_TERMS');
       expect(submittedPayload?['raw_message'], '建议顺延一天执行');
+    },
+  );
+
+  testWidgets(
+    'TaskPendingDiffCard formats Web-aligned diff fields and MissingSlotsSection dialog disposes safely',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            theme: OnCueTheme.light(),
+            home: const Scaffold(
+              body: Column(
+                children: [
+                  TaskPendingDiffCard(
+                    pendingDiff: [
+                      SubstantiveDiff(
+                        fieldName: 'duration_minutes',
+                        before: 30,
+                        after: 45,
+                      ),
+                      SubstantiveDiff(
+                        fieldName: 'rigidity',
+                        before: 'NEGOTIABLE',
+                        after: 'HARD_LOCK',
+                      ),
+                      SubstantiveDiff(
+                        fieldName: 'assignee_id',
+                        before: 'UNASSIGNED',
+                        after: 'u_lead',
+                      ),
+                    ],
+                    membersById: {
+                      'u_lead': ScopeMember(
+                        scopeId: 'team_1',
+                        userId: 'u_lead',
+                        displayName: 'Lead',
+                      ),
+                    },
+                    tasksById: <String, TaskCard>{},
+                  ),
+                  MissingSlotsSection(
+                    task: TaskCard(
+                      taskId: 't_slot',
+                      scopeId: 'team_1',
+                      creatorId: 'u_lead',
+                      assigneeId: 'u_1',
+                      state: TaskState.pendingConfirm,
+                      title: '对齐测试环境',
+                      missingSlots: [
+                        MissingSlot(slotId: 'slot_1', label: '测试环境域名'),
+                      ],
+                    ),
+                    isReadOnly: false,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('预计耗时：30 分钟 → 45 分钟'), findsOneWidget);
+      expect(find.text('日程锁定：可协商 → 已锁定'), findsOneWidget);
+      expect(find.text('负责人：待指派 → Lead'), findsOneWidget);
+
+      await tester.tap(find.text('补全'));
+      await tester.pumpAndSettle();
+      expect(find.text('补全：测试环境域名'), findsOneWidget);
+
+      await tester.tap(find.text('取消'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
     },
   );
 }

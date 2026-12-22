@@ -242,7 +242,9 @@ void main() {
             },
           });
         }
-        return _jsonBody({'detail': 'unexpected route ${opts.path}'}, status: 404);
+        return _jsonBody({
+          'detail': 'unexpected route ${opts.path}',
+        }, status: 404);
       });
 
       final httpClient = OnCueHttpClient(
@@ -303,7 +305,10 @@ void main() {
       await tester.tap(find.text('注册'));
       await tester.pumpAndSettle();
 
-      expect(find.byKey(const ValueKey('auth-displayname-input')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('auth-displayname-input')),
+        findsOneWidget,
+      );
       expect(find.byKey(const ValueKey('auth-email-input')), findsOneWidget);
       expect(find.byKey(const ValueKey('auth-confirm-input')), findsOneWidget);
 
@@ -315,10 +320,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
 
-      expect(
-        find.text('将加入团队「核心研发组」（由 Alice 邀请，可认领 2 条任务）'),
-        findsOneWidget,
-      );
+      expect(find.text('将加入团队「核心研发组」（由 Alice 邀请，可认领 2 条任务）'), findsOneWidget);
       final displayField = tester.widget<TextField>(
         find.byKey(const ValueKey('auth-displayname-input')),
       );
@@ -432,9 +434,14 @@ void main() {
       expect(find.text('连接自部署 / 团队服务器'), findsOneWidget);
 
       // Failed default probe surfaces error + fallback button without saving broken instance.
-      await tester.tap(find.byKey(const ValueKey('welcome-connect-default-btn')));
+      await tester.tap(
+        find.byKey(const ValueKey('welcome-connect-default-btn')),
+      );
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('welcome-error-banner')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('welcome-error-banner')),
+        findsOneWidget,
+      );
       expect(find.text('暂时无法连接到默认服务（OnCue Cloud）'), findsOneWidget);
       expect(container.read(instanceRegistryProvider).instances, isEmpty);
 
@@ -456,7 +463,9 @@ void main() {
       // Render on wide desktop viewport (1280x720) and verify successful connection -> /auth.
       await pumpViewport(const Size(1280, 720));
       shouldFail = false;
-      await tester.tap(find.byKey(const ValueKey('welcome-connect-default-btn')));
+      await tester.tap(
+        find.byKey(const ValueKey('welcome-connect-default-btn')),
+      );
       await tester.pumpAndSettle();
       expect(
         container.read(instanceRegistryProvider).activeInstance?.baseUrl,
@@ -537,10 +546,7 @@ void main() {
         }
         if (opts.path == '/api/v1/auth/reset-password') {
           return ResponseBody.fromString(
-            jsonEncode(<String, dynamic>{
-              'reset': true,
-              'username': 'alice',
-            }),
+            jsonEncode(<String, dynamic>{'reset': true, 'username': 'alice'}),
             200,
             headers: const <String, List<String>>{
               Headers.contentTypeHeader: <String>[Headers.jsonContentType],

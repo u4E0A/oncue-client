@@ -8,34 +8,25 @@ import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/theme/task_state_meta.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/text_width.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
-import '../billing/quota_limit_dialog.dart';
-import '../workspace/shared_widgets.dart';
+import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
 
 import 'task_actions_card.dart';
 import 'task_attachments_section.dart';
+import 'task_checklist_section.dart';
+import 'task_dependencies_section.dart';
 import 'task_handoff_section.dart';
+import 'task_header_card.dart';
 import 'task_history_section.dart';
 import 'task_information_sections.dart';
 import 'task_negotiations_section.dart';
+import 'task_pending_diff_card.dart';
 import 'task_schedule_section.dart';
-
-String _diffFieldLabel(String fieldName) {
-  return switch (fieldName) {
-    'title' => '任务标题',
-    'checklist' => '执行步骤',
-    'deliverable' => '交付物',
-    'due_at' => '开始时间',
-    'duration_minutes' => '预计时长',
-    'time_mode' => '时间模式',
-    'depends_on' => '前置依赖',
-    'rigidity' => '锁定状态',
-    _ => fieldName,
-  };
-}
 
 class TaskDetailScreen extends ConsumerStatefulWidget {
   const TaskDetailScreen({super.key, required this.taskId});
@@ -59,9 +50,42 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   bool _saving = false;
   bool _allowNextPop = false;
   bool _externalUpdateAvailable = false;
+  bool _didInit = false;
+  ProviderSubscription<AsyncValue<CachedData<TaskCard>>>? _detailSub;
+
+  @override
+  void initState() {
+    super.initState();
+    _subscribeToTask(widget.taskId);
+    _didInit = true;
+  }
+
+  @override
+  void didUpdateWidget(covariant TaskDetailScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.taskId != widget.taskId) {
+      _hydratedTask = null;
+      _dirty = false;
+      _externalUpdateAvailable = false;
+      _subscribeToTask(widget.taskId);
+    }
+  }
+
+  void _subscribeToTask(String taskId) {
+    _detailSub?.close();
+    _detailSub = ref.listenManual<AsyncValue<CachedData<TaskCard>>>(
+      taskDetailProvider(taskId),
+      (_, next) {
+        final t = next.asData?.value.data;
+        if (t != null) _onTaskReceived(t);
+      },
+      fireImmediately: true,
+    );
+  }
 
   @override
   void dispose() {
+    _detailSub?.close();
     _titleCtrl.dispose();
     _deliverableCtrl.dispose();
     _newStepCtrl.dispose();
@@ -71,32 +95,43 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     super.dispose();
   }
 
-  void _hydrateFromTask(TaskCard task, {bool force = false}) {
-    if (!force && _hydratedTask?.taskId == task.taskId) {
-      if (_hydratedTask?.version == task.version) {
-        return;
-      }
+  void _onTaskReceived(TaskCard task) {
+    if (_hydratedTask?.taskId == task.taskId) {
+      if (_hydratedTask?.version == task.version) return;
       if (_dirty) {
-        if (!_externalUpdateAvailable) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            if (mounted && _dirty && !_externalUpdateAvailable) {
-              setState(() => _externalUpdateAvailable = true);
-            }
-          });
+        if (!_externalUpdateAvailable && mounted && _didInit) {
+          setState(() => _externalUpdateAvailable = true);
         }
         return;
       }
     }
+    if (!_didInit) {
+      _applyTaskToFields(task);
+    } else if (mounted) {
+      setState(() => _applyTaskToFields(task));
+    }
+  }
+
+  void _applyTaskToFields(TaskCard task) {
     _hydratedTask = task;
     _titleCtrl.text = task.title;
     _deliverableCtrl.text = task.deliverable ?? '';
     _newStepCtrl.clear();
-    for (final c in _stepCtrls) {
-      c.dispose();
-    }
+    final oldCtrls = List<TextEditingController>.from(_stepCtrls);
     _stepCtrls
       ..clear()
       ..addAll(task.checklist.map((e) => TextEditingController(text: e)));
+    if (_didInit) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        for (final c in oldCtrls) {
+          c.dispose();
+        }
+      });
+    } else {
+      for (final c in oldCtrls) {
+        c.dispose();
+      }
+    }
     _scheduleEdit = null;
     _dependsOnEdit = null;
     _dirty = false;
@@ -108,15 +143,22 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final clean = _newStepCtrl.text.trim();
     if (clean.isEmpty || _stepCtrls.length >= 3) return;
     if (clean.length > 25) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('每项执行步骤不可超过 25 字')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('每项执行步骤不可超过 25 字')));
       return;
     }
     setState(() {
       _stepCtrls.add(TextEditingController(text: clean));
       _newStepCtrl.clear();
       _dirty = true;
+    });
+  }
+
+  void _removeStepAt(int index) {
+    setState(() {
+      final removed = _stepCtrls.removeAt(index);
+      _dirty = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => removed.dispose());
     });
   }
 
@@ -134,9 +176,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         : 'oncue://tasks/${task.taskId}';
     await Clipboard.setData(ClipboardData(text: link));
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('已复制任务链接')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('已复制任务链接')));
     }
   }
 
@@ -229,7 +270,6 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           .showSnackBar(const SnackBar(content: Text('执行步骤最多 3 项，每项不超过 25 字')));
       return;
     }
-    final checklist = allSteps;
 
     final deliverable = _deliverableCtrl.text.trim();
     if (deliverable.length > 500) {
@@ -243,7 +283,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     try {
       final updated = await api.patchTask(task.taskId, {
         'title': title,
-        'checklist': checklist,
+        'checklist': allSteps,
         'deliverable': deliverable.isEmpty ? null : deliverable,
         'clear_deliverable': deliverable.isEmpty,
         'time_mode': schedule.mode.name.toUpperCase(),
@@ -258,8 +298,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       if (!mounted) return;
       invalidateWorkspaceData(ref);
       ref.invalidate(taskDetailProvider(task.taskId));
-      _dirty = false;
-      _hydrateFromTask(updated, force: true);
+      setState(() {
+        _dirty = false;
+        _applyTaskToFields(updated);
+      });
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(const SnackBar(content: Text('日程详情已保存')));
@@ -280,15 +322,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.oncueColors;
-    final auth = ref.watch(authControllerProvider);
-    final currentUserId = auth.user?.userId ?? '';
+    final currentUserId =
+        ref.watch(authControllerProvider.select((s) => s.user?.userId)) ?? '';
     final detailAsync = ref.watch(taskDetailProvider(widget.taskId));
-    final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
-    final scopesById = {for (final s in scopes) s.scopeId: s};
+    final scopesById = ref.watch(scopesByIdProvider);
     final membersByScope =
         ref.watch(membersByScopeProvider).valueOrNull?.data ??
         const <String, List<ScopeMember>>{};
+    final membersById = ref.watch(membersByIdProvider);
     final scheduleData = ref.watch(myScheduleProvider).valueOrNull?.data;
     final allTasksList = <TaskCard>[
       ...?scheduleData?.scheduledTasks,
@@ -331,7 +372,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               LogicalKeyboardKey.keyS,
               meta: isMac,
               control: !isMac,
-            ): () => _saveEdits(loadedTask.data),
+            ): () =>
+                _saveEdits(loadedTask.data),
         },
         child: Scaffold(
           appBar: AppBar(
@@ -363,10 +405,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: ErrorRetryCard(
-                  message: formatFriendlyError(
-                    err,
-                    fallback: '加载任务详情失败，请稍后重试',
-                  ),
+                  message: formatFriendlyError(err, fallback: '加载任务详情失败，请稍后重试'),
                   onRetry: () =>
                       ref.invalidate(taskDetailProvider(widget.taskId)),
                 ),
@@ -375,19 +414,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             data: (cached) {
               final task = cached.data;
               final revision = (taskId: task.taskId, version: task.version);
-              _hydrateFromTask(task);
-
               final isReadOnly = cached.isFromOfflineCache;
               final scope = scopesById[task.scopeId];
               final scopeMembers =
                   membersByScope[task.scopeId] ?? const <ScopeMember>[];
               final isPersonal = task.scopeId.startsWith('personal/');
-              final stateMeta = TaskStateMeta.of(task.state, c);
-              final accent = parseHexColor(
-                scope?.accentColor,
-                fallback: c.brand,
-              );
-              final titleUnits = visualWidth(_titleCtrl.text.trim());
               final effectiveDependsOn = _dependsOnEdit ?? task.dependsOn;
 
               return OnCueContentContainer(
@@ -401,119 +432,32 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                         onRetry: () =>
                             ref.invalidate(taskDetailProvider(widget.taskId)),
                       ),
-                    if (_externalUpdateAvailable) ...[
-                      Container(
+                    if (_externalUpdateAvailable)
+                      OnCueBanner(
                         key: const ValueKey('task-external-update-banner'),
+                        icon: Icons.sync_problem,
+                        tone: OnCueBannerTone.warn,
                         margin: const EdgeInsets.only(bottom: 12),
                         padding: const EdgeInsets.symmetric(
                           horizontal: 12,
                           vertical: 8,
                         ),
-                        decoration: BoxDecoration(
-                          color: c.warnSoft,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(
-                            color: c.warn.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.sync_problem, size: 16, color: c.warn),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '远端任务已更新（v${task.version}），点此重新加载最新内容',
-                                style: TextStyle(fontSize: 12, color: c.warn),
-                              ),
-                            ),
-                            TextButton(
-                              key: const ValueKey('task-reload-latest-btn'),
-                              onPressed: () => setState(
-                                () => _hydrateFromTask(task, force: true),
-                              ),
-                              child: const Text('重新加载'),
-                            ),
-                          ],
+                        message: '远端任务已更新（v${task.version}），点此重新加载最新内容',
+                        trailing: TextButton(
+                          key: const ValueKey('task-reload-latest-btn'),
+                          onPressed: () =>
+                              setState(() => _applyTaskToFields(task)),
+                          child: const Text('重新加载'),
                         ),
                       ),
-                    ],
-                    // Header card & Title
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  decoration: BoxDecoration(
-                                    color: accent,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                                const SizedBox(width: 6),
-                                Text(
-                                  isPersonal
-                                      ? '个人空间'
-                                      : (scope?.name ?? task.scopeId),
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                    color: accent,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 2,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: stateMeta.badgeBackground,
-                                    borderRadius: BorderRadius.circular(5),
-                                  ),
-                                  child: Text(
-                                    stateMeta.label,
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                      color: stateMeta.color,
-                                    ),
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  'v${task.version}',
-                                  style: OnCueTextStyles.monoNum(
-                                    TextStyle(fontSize: 11, color: c.inkFaint),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            TextField(
-                              controller: _titleCtrl,
-                              enabled: !isReadOnly,
-                              maxLength: 30,
-                              style: TextStyle(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                color: c.ink,
-                              ),
-                              decoration: InputDecoration(
-                                counterText: '$titleUnits/$kMaxTitleVisualUnits',
-                              ),
-                              onChanged: (_) => setState(() => _dirty = true),
-                            ),
-                          ],
-                        ),
-                      ),
+                    TaskHeaderCard(
+                      task: task,
+                      scope: scope,
+                      titleController: _titleCtrl,
+                      isReadOnly: isReadOnly,
+                      onTitleChanged: () => setState(() => _dirty = true),
                     ),
                     const SizedBox(height: 12),
-
                     if (!isReadOnly) ...[
                       TaskActionsCard(
                         task: task,
@@ -522,132 +466,28 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-
                     if (task.pendingDiff.isNotEmpty) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: c.confirmSoft,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: c.confirm.withValues(alpha: 0.35),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '任务内容有变更，请核对后确认',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: c.confirm,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            ...task.pendingDiff.map(
-                              (d) => Text(
-                                '${_diffFieldLabel(d.fieldName)}：${d.before} → ${d.after}',
-                                style: TextStyle(fontSize: 12, color: c.inkSec),
-                              ),
-                            ),
-                          ],
-                        ),
+                      TaskPendingDiffCard(
+                        pendingDiff: task.pendingDiff,
+                        membersById: membersById,
+                        tasksById: tasksById,
                       ),
                       const SizedBox(height: 12),
                     ],
-
-                    // Checklist & Deliverable
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '执行步骤（最多 3 项）',
-                              style: TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: c.ink,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            for (var i = 0; i < _stepCtrls.length; i++)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 8),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: TextField(
-                                        controller: _stepCtrls[i],
-                                        enabled: !isReadOnly,
-                                        maxLength: 25,
-                                        decoration: InputDecoration(
-                                          labelText: '步骤 ${i + 1}',
-                                          counterText: '',
-                                        ),
-                                        onChanged: (_) =>
-                                            setState(() => _dirty = true),
-                                      ),
-                                    ),
-                                    if (!isReadOnly)
-                                      IconButton(
-                                        onPressed: () {
-                                          setState(() {
-                                            _stepCtrls.removeAt(i).dispose();
-                                            _dirty = true;
-                                          });
-                                        },
-                                        icon: const Icon(Icons.close, size: 16),
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            if (!isReadOnly && _stepCtrls.length < 3)
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: TextField(
-                                      controller: _newStepCtrl,
-                                      maxLength: 25,
-                                      decoration: const InputDecoration(
-                                        hintText: '添加新执行步骤…',
-                                        counterText: '',
-                                      ),
-                                      onChanged: (_) =>
-                                          setState(() => _dirty = true),
-                                      onSubmitted: (_) => _addStepFromInput(),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  IconButton.filledTonal(
-                                    key: const ValueKey('task-add-step-btn'),
-                                    tooltip: '添加步骤',
-                                    onPressed: _addStepFromInput,
-                                    icon: const Icon(Icons.add, size: 18),
-                                  ),
-                                ],
-                              ),
-                            const SizedBox(height: 12),
-                            TextField(
-                              controller: _deliverableCtrl,
-                              enabled: !isReadOnly,
-                              maxLength: 500,
-                              decoration: const InputDecoration(labelText: '交付物'),
-                              onChanged: (_) => setState(() => _dirty = true),
-                            ),
-                          ],
-                        ),
-                      ),
+                    TaskChecklistSection(
+                      stepControllers: _stepCtrls,
+                      newStepController: _newStepCtrl,
+                      deliverableController: _deliverableCtrl,
+                      isReadOnly: isReadOnly,
+                      onChanged: () => setState(() => _dirty = true),
+                      onAddStep: _addStepFromInput,
+                      onRemoveStepAt: _removeStepAt,
                     ),
                     const SizedBox(height: 12),
-
                     if (task.missingSlots.isNotEmpty) ...[
                       MissingSlotsSection(task: task, isReadOnly: isReadOnly),
                       const SizedBox(height: 12),
                     ],
-
                     TaskScheduleSection(
                       task: task,
                       draft: _scheduleEdit,
@@ -658,9 +498,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       }),
                     ),
                     const SizedBox(height: 12),
-
-                    // Dependencies section
-                    _DependenciesSection(
+                    TaskDependenciesSection(
                       dependsOn: effectiveDependsOn,
                       tasksById: tasksById,
                       isReadOnly: isReadOnly,
@@ -679,8 +517,6 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       }),
                     ),
                     const SizedBox(height: 12),
-
-                    // Handoff + Radar
                     if (!isPersonal &&
                         !isReadOnly &&
                         scopeMembers.isNotEmpty &&
@@ -692,7 +528,6 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       ),
                       const SizedBox(height: 12),
                     ],
-
                     if (!isPersonal)
                       TaskNegotiationsSection(
                         key: ValueKey(('neg', revision)),
@@ -702,12 +537,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                         currentUserId: currentUserId,
                         isReadOnly: isReadOnly,
                       ),
-
                     if (task.linkedFacts.isNotEmpty) ...[
                       LinkedFactsSection(task: task, isReadOnly: isReadOnly),
                       const SizedBox(height: 12),
                     ],
-
                     TaskAttachmentsSection(
                       key: ValueKey(task.taskId),
                       revision: revision,
@@ -724,99 +557,6 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               );
             },
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _DependenciesSection extends StatelessWidget {
-  const _DependenciesSection({
-    required this.dependsOn,
-    required this.tasksById,
-    required this.isReadOnly,
-    required this.onOpenDependency,
-    required this.onAddPressed,
-    required this.onRemoveDependency,
-  });
-
-  final List<String> dependsOn;
-  final Map<String, TaskCard> tasksById;
-  final bool isReadOnly;
-  final void Function(String taskId) onOpenDependency;
-  final VoidCallback onAddPressed;
-  final void Function(String taskId) onRemoveDependency;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.oncueColors;
-    return Card(
-      key: const ValueKey('task-dependencies-card'),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Text(
-                  '前置依赖（${dependsOn.length}）',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: c.ink,
-                  ),
-                ),
-                const Spacer(),
-                if (!isReadOnly)
-                  TextButton.icon(
-                    key: const ValueKey('task-add-dep-btn'),
-                    onPressed: onAddPressed,
-                    icon: const Icon(Icons.add_link, size: 16),
-                    label: const Text('添加前置'),
-                  ),
-              ],
-            ),
-            if (dependsOn.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 4),
-                child: Text(
-                  '暂无前置任务限制',
-                  style: TextStyle(fontSize: 12, color: c.inkMuted),
-                ),
-              )
-            else ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: dependsOn.map((depId) {
-                  final dep = tasksById[depId];
-                  final stateMeta = dep != null
-                      ? TaskStateMeta.of(dep.state, c)
-                      : null;
-                  return InputChip(
-                    label: Text(
-                      dep != null
-                          ? '${dep.title} · ${stateMeta!.label}'
-                          : '前置任务 ($depId)',
-                      style: const TextStyle(fontSize: 12),
-                    ),
-                    avatar: stateMeta != null
-                        ? CircleAvatar(
-                            radius: 4,
-                            backgroundColor: stateMeta.color,
-                          )
-                        : null,
-                    onPressed: () => onOpenDependency(depId),
-                    onDeleted: isReadOnly
-                        ? null
-                        : () => onRemoveDependency(depId),
-                  );
-                }).toList(),
-              ),
-            ],
-          ],
         ),
       ),
     );

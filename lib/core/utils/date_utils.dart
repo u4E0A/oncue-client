@@ -1,9 +1,6 @@
 import 'dart:math';
 
-import 'package:material_ui/material_ui.dart';
-
 import '../models/models.dart';
-import '../theme/oncue_theme.dart';
 
 const List<String> kIanaTimezoneOptions = [
   'Asia/Shanghai',
@@ -136,6 +133,18 @@ String formatShortDateTime(DateTime? dt) {
   return '${d.month}/${d.day} $wd $hh:$mm';
 }
 
+String formatMinutesOfDay(int minutes) {
+  final clamped = minutes.clamp(0, 1439);
+  final hh = (clamped ~/ 60).toString().padLeft(2, '0');
+  final mm = (clamped % 60).toString().padLeft(2, '0');
+  return '$hh:$mm';
+}
+
+String formatTodayStamp({DateTime? now}) {
+  final d = (now ?? DateTime.now()).toLocal();
+  return '今天 · ${_weekdayLabel(d)} · ${d.month}月${d.day}日';
+}
+
 class DayTaskGroup {
   const DayTaskGroup({required this.dayKey, required this.items});
 
@@ -180,9 +189,8 @@ class _Interval {
 
 Map<String, DayLaneInfo> computeDayLanes(List<TaskCard> dayTasks) {
   final result = <String, DayLaneInfo>{};
-  final intervals = dayTasks
-      .where((t) => t.dueAt != null)
-      .map((t) {
+  final intervals =
+      dayTasks.where((t) => t.dueAt != null).map((t) {
         final dt = t.dueAt!.toLocal();
         final startMin = dt.hour * 60 + dt.minute;
         final endMin = max<int>(
@@ -190,15 +198,13 @@ Map<String, DayLaneInfo> computeDayLanes(List<TaskCard> dayTasks) {
           startMin + max<int>(15, t.durationMinutes),
         );
         return _Interval(t.taskId, startMin, endMin);
-      })
-      .toList()
-    ..sort((a, b) {
-      final c1 = a.startMin.compareTo(b.startMin);
-      if (c1 != 0) return c1;
-      final c2 = b.endMin.compareTo(a.endMin);
-      if (c2 != 0) return c2;
-      return a.taskId.compareTo(b.taskId);
-    });
+      }).toList()..sort((a, b) {
+        final c1 = a.startMin.compareTo(b.startMin);
+        if (c1 != 0) return c1;
+        final c2 = b.endMin.compareTo(a.endMin);
+        if (c2 != 0) return c2;
+        return a.taskId.compareTo(b.taskId);
+      });
 
   if (intervals.isEmpty) return result;
 
@@ -241,136 +247,4 @@ Map<String, DayLaneInfo> computeDayLanes(List<TaskCard> dayTasks) {
   }
 
   return result;
-}
-
-bool canAcceptTask(
-  TaskCard task,
-  String currentUserId,
-  Map<String, ScopeMember> membersMap,
-) {
-  if (task.state != TaskState.pendingConfirm) return false;
-  if (task.pendingHandoffTo != null) {
-    return task.pendingHandoffTo == currentUserId;
-  }
-  return task.assigneeId == currentUserId ||
-      task.assigneeId == 'UNASSIGNED' ||
-      task.scopeId.startsWith('personal/') ||
-      membersMap[task.assigneeId]?.status == MemberStatus.shadow;
-}
-
-bool canQuickRescheduleTask(
-  TaskCard task,
-  String currentUserId,
-  Map<String, ScopeMember> membersMap,
-) {
-  if (task.state == TaskState.done ||
-      task.state == TaskState.cancelledNotice) {
-    return false;
-  }
-  return task.assigneeId == currentUserId ||
-      task.scopeId.startsWith('personal/') ||
-      membersMap[task.assigneeId]?.status == MemberStatus.shadow;
-}
-
-enum TaskTimingKind { inProgress, overdue, dueSoon }
-
-class TaskTimingStatus {
-  const TaskTimingStatus({required this.kind, required this.label});
-
-  final TaskTimingKind kind;
-  final String label;
-}
-
-TaskTimingStatus? getTaskTimingStatus(
-  TaskCard task,
-  DateTime now, {
-  int dueSoonMinutes = 120,
-}) {
-  if (task.dueAt == null ||
-      task.timeMode != TimeMode.exact ||
-      task.state == TaskState.done ||
-      task.state == TaskState.cancelledNotice) {
-    return null;
-  }
-  final startMs = task.dueAt!.millisecondsSinceEpoch;
-  final endMs = startMs + max(15, task.durationMinutes) * 60000;
-  final nowMs = now.millisecondsSinceEpoch;
-  if (nowMs >= endMs) {
-    return const TaskTimingStatus(
-      kind: TaskTimingKind.overdue,
-      label: '已逾期',
-    );
-  }
-  if (nowMs >= startMs) {
-    return const TaskTimingStatus(
-      kind: TaskTimingKind.inProgress,
-      label: '进行中',
-    );
-  }
-  if (dueSoonMinutes > 0 && startMs - nowMs <= dueSoonMinutes * 60000) {
-    return const TaskTimingStatus(
-      kind: TaskTimingKind.dueSoon,
-      label: '即将开始',
-    );
-  }
-  return null;
-}
-
-class TaskStateMeta {
-  const TaskStateMeta({
-    required this.label,
-    required this.color,
-    required this.badgeBackground,
-  });
-
-  final String label;
-  final Color color;
-  final Color badgeBackground;
-
-  static TaskStateMeta of(TaskState state, OnCueColors c) {
-    switch (state) {
-      case TaskState.pendingConfirm:
-        return TaskStateMeta(
-          label: '待确认',
-          color: c.confirm,
-          badgeBackground: c.confirmSoft,
-        );
-      case TaskState.waiting:
-        return TaskStateMeta(
-          label: '等待前置',
-          color: c.inkMuted,
-          badgeBackground: c.surfaceSubtle,
-        );
-      case TaskState.ready:
-        return TaskStateMeta(
-          label: '可执行',
-          color: c.ready,
-          badgeBackground: c.readySoft,
-        );
-      case TaskState.conflict:
-        return TaskStateMeta(
-          label: '排期冲突',
-          color: c.warn,
-          badgeBackground: c.warnSoft,
-        );
-      case TaskState.done:
-        return TaskStateMeta(
-          label: '已完成',
-          color: c.inkFaint,
-          badgeBackground: c.surfaceSubtle,
-        );
-      case TaskState.cancelledNotice:
-        return TaskStateMeta(
-          label: '已取消',
-          color: c.danger,
-          badgeBackground: c.dangerSoft,
-        );
-    }
-  }
-}
-
-String formatBytes(int bytes) {
-  if (bytes < 1024) return '$bytes B';
-  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 }

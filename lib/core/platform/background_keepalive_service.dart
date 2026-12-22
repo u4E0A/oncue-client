@@ -26,7 +26,8 @@ class AndroidKeepAliveStatus {
 class AndroidKeepAliveService {
   AndroidKeepAliveService({MethodChannel? channel})
     : _channel =
-          channel ?? const MethodChannel('io.github.u4e0a.oncue/android_keepalive');
+          channel ??
+          const MethodChannel('io.github.u4e0a.oncue/android_keepalive');
 
   final MethodChannel _channel;
 
@@ -110,9 +111,7 @@ class AndroidKeepAliveService {
   Future<bool> openAppNotificationSettings() async {
     if (!isSupported) return false;
     try {
-      return await _channel.invokeMethod<bool>(
-            'openAppNotificationSettings',
-          ) ??
+      return await _channel.invokeMethod<bool>('openAppNotificationSettings') ??
           false;
     } catch (_) {
       return false;
@@ -145,7 +144,8 @@ class AndroidKeepAliveService {
 class IosBackgroundService {
   IosBackgroundService({MethodChannel? channel})
     : _channel =
-          channel ?? const MethodChannel('io.github.u4e0a.oncue/ios_background');
+          channel ??
+          const MethodChannel('io.github.u4e0a.oncue/ios_background');
 
   final MethodChannel _channel;
 
@@ -155,10 +155,9 @@ class IosBackgroundService {
   Future<void> scheduleRefresh({int intervalMinutes = 15}) async {
     if (!isSupported) return;
     try {
-      await _channel.invokeMethod<void>(
-        'scheduleRefresh',
-        <String, dynamic>{'intervalMinutes': intervalMinutes},
-      );
+      await _channel.invokeMethod<void>('scheduleRefresh', <String, dynamic>{
+        'intervalMinutes': intervalMinutes,
+      });
     } catch (_) {}
   }
 
@@ -243,13 +242,7 @@ class ProcessDesktopAutostartDriver implements DesktopAutostartDriver {
             '/f',
           ]);
         } else {
-          await io.Process.run('reg', [
-            'delete',
-            keyPath,
-            '/v',
-            'OnCue',
-            '/f',
-          ]);
+          await io.Process.run('reg', ['delete', keyPath, '/v', 'OnCue', '/f']);
         }
       } else if (io.Platform.isMacOS) {
         final home = io.Platform.environment['HOME'];

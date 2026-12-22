@@ -6,9 +6,7 @@ part 'auth_models.g.dart';
 @freezed
 abstract class UserPreferences with _$UserPreferences {
   const factory UserPreferences({
-    @JsonKey(name: 'work_preset')
-    @Default('STANDARD_9_18')
-    String workPreset,
+    @JsonKey(name: 'work_preset') @Default('STANDARD_9_18') String workPreset,
     @JsonKey(name: 'work_start_min') @Default(540) int workStartMin,
     @JsonKey(name: 'work_end_min') @Default(1080) int workEndMin,
     @Default('Asia/Shanghai') String timezone,
@@ -29,9 +27,7 @@ abstract class User with _$User {
     required String username,
     String? email,
     @JsonKey(name: 'display_name') required String displayName,
-    @JsonKey(name: 'is_instance_admin')
-    @Default(false)
-    bool isInstanceAdmin,
+    @JsonKey(name: 'is_instance_admin') @Default(false) bool isInstanceAdmin,
     @JsonKey(name: 'plan_tier') @Default('free') String planTier,
     @JsonKey(name: 'email_verified') @Default(false) bool emailVerified,
     @JsonKey(name: 'email_verified_at') DateTime? emailVerifiedAt,

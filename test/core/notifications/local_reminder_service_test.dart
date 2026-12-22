@@ -118,7 +118,10 @@ void main() {
           dueAt: DateTime(2026, 12, 3, 14, 0),
         ),
       ];
-      expect(computeReminderSchedule(tasks, now: now, dueSoonMinutes: 0), isEmpty);
+      expect(
+        computeReminderSchedule(tasks, now: now, dueSoonMinutes: 0),
+        isEmpty,
+      );
     });
   });
 

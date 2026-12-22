@@ -39,20 +39,19 @@ final billingPlansProvider =
       return api.billingPlans(currency: currency);
     });
 
-final billingOrdersProvider = FutureProvider<List<BillingOrderItem>>((
-  ref,
-) async {
-  final auth = ref.watch(authControllerProvider);
-  final billingEnabled = ref.watch(isBillingEnabledProvider);
-  final api = ref.watch(apiClientProvider);
-  if (!auth.isAuthenticated || !billingEnabled || api == null) {
-    return const <BillingOrderItem>[];
-  }
-  final res = await api.billingOrders(limit: 30);
-  return res.items;
-});
+class BillingUpdateBannerNotifier extends Notifier<String?> {
+  @override
+  String? build() => null;
 
-final billingUpdateBannerProvider = StateProvider<String?>((ref) => null);
+  void show(String message) => state = message;
+
+  void clear() => state = null;
+}
+
+final billingUpdateBannerProvider =
+    NotifierProvider<BillingUpdateBannerNotifier, String?>(
+      BillingUpdateBannerNotifier.new,
+    );
 
 class ActiveCheckoutState {
   const ActiveCheckoutState({
@@ -226,7 +225,6 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
     if (generation != _generation) return;
     ref.invalidate(billingSummaryProvider);
     ref.invalidate(billingPlansProvider);
-    ref.invalidate(billingOrdersProvider);
   }
 
   void clear() {

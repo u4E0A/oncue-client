@@ -1,0 +1,200 @@
+part of '../oncue_api_client.dart';
+
+mixin _ScopesApiMixin on _OnCueApiBase {
+  Future<InvitePreview> previewInvite(String code) async {
+    final json = await _http.getJson(
+      '/api/v1/invites/${Uri.encodeComponent(code)}',
+    );
+    return InvitePreview.fromJson(json);
+  }
+
+  Future<InviteClaimInfo> acceptInvite(String code) async {
+    final json = await _http.postJson(
+      '/api/v1/invites/${Uri.encodeComponent(code)}/accept',
+      useIdempotency: true,
+    );
+    return InviteClaimInfo.fromJson(json);
+  }
+
+  Future<List<Scope>> listScopes() async {
+    final json = await _http.getJson('/api/v1/scopes');
+    return _decodeItems(json, Scope.fromJson);
+  }
+
+  Future<Scope> createScope({required String name, String? accentColor}) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes',
+      data: <String, dynamic>{'name': name, 'accent_color': ?accentColor},
+      useIdempotency: true,
+    );
+    return Scope.fromJson(json['scope'] as Map<String, dynamic>);
+  }
+
+  Future<Scope> updateScope(
+    String scopeId, {
+    String? name,
+    String? accentColor,
+    String? defaultWorkPreset,
+    String? governanceMode,
+    bool? allowSubordinateDirectDecline,
+    bool? allowMemberAssignOthers,
+    bool? allowSubordinateCancelSuperiorTask,
+  }) async {
+    final json = await _http.patchJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}',
+      data: <String, dynamic>{
+        'name': ?name,
+        'accent_color': ?accentColor,
+        'default_work_preset': ?defaultWorkPreset,
+        'governance_mode': ?governanceMode,
+        'allow_subordinate_direct_decline': ?allowSubordinateDirectDecline,
+        'allow_member_assign_others': ?allowMemberAssignOthers,
+        'allow_subordinate_cancel_superior_task':
+            ?allowSubordinateCancelSuperiorTask,
+      },
+      useIdempotency: true,
+    );
+    return Scope.fromJson(json['scope'] as Map<String, dynamic>);
+  }
+
+  Future<({ScopeMember member, int reclaimedTasks})> addRegisteredMember(
+    String scopeId, {
+    String? targetUsername,
+    String? targetUserId,
+    List<String> uniqueAliases = const [],
+    String? claimShadowUserId,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members/add-user',
+      data: <String, dynamic>{
+        if (targetUsername != null && targetUsername.trim().isNotEmpty)
+          'target_username': targetUsername.trim(),
+        if (targetUserId != null && targetUserId.trim().isNotEmpty)
+          'target_user_id': targetUserId.trim(),
+        if (uniqueAliases.isNotEmpty) 'unique_aliases': uniqueAliases,
+        if (claimShadowUserId != null && claimShadowUserId.trim().isNotEmpty)
+          'claim_shadow_user_id': claimShadowUserId.trim(),
+      },
+      useIdempotency: true,
+    );
+    return (
+      member: ScopeMember.fromJson(json['member'] as Map<String, dynamic>),
+      reclaimedTasks: (json['reclaimed_tasks'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  Future<ScopeInviteResponse> createInvite(
+    String scopeId, {
+    String? shadowUserId,
+    int expiresDays = 7,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/invites',
+      data: <String, dynamic>{
+        if (shadowUserId != null && shadowUserId.trim().isNotEmpty)
+          'shadow_user_id': shadowUserId.trim(),
+        'expires_days': expiresDays,
+      },
+      useIdempotency: true,
+    );
+    return ScopeInviteResponse.fromJson(json);
+  }
+
+  Future<ScopeMember> updateMemberRole(
+    String scopeId,
+    String memberUserId,
+    ScopeRole role,
+  ) async {
+    final json = await _http.patchJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members/${Uri.encodeComponent(memberUserId)}/role',
+      data: <String, dynamic>{'role': role.apiValue},
+      useIdempotency: true,
+    );
+    return ScopeMember.fromJson(json['member'] as Map<String, dynamic>);
+  }
+
+  Future<RemoveMemberResponse> removeMember(
+    String scopeId,
+    String memberUserId,
+  ) async {
+    final json = await _http.deleteJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members/${Uri.encodeComponent(memberUserId)}',
+      useIdempotency: true,
+    );
+    return RemoveMemberResponse.fromJson(json);
+  }
+
+  Future<List<ScopeMember>> listMembers(String scopeId) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members',
+    );
+    return _decodeItems(json, ScopeMember.fromJson);
+  }
+
+  Future<RadarSnapshot> radar(
+    String scopeId,
+    String userId, {
+    DateTime? from,
+    int durationMinutes = 60,
+  }) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members/${Uri.encodeComponent(userId)}/radar',
+      queryParameters: <String, dynamic>{
+        'duration_minutes': durationMinutes,
+        if (from != null) 'from': from.toUtc().toIso8601String(),
+      },
+    );
+    return RadarSnapshot.fromJson(json);
+  }
+
+  Future<List<CanonicalFact>> myFacts() async {
+    final json = await _http.getJson('/api/v1/me/facts');
+    return _decodeItems(json, CanonicalFact.fromJson);
+  }
+
+  Future<CanonicalFact> createFact(
+    String scopeId, {
+    required String label,
+    required String definition,
+    required String value,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/facts',
+      data: <String, dynamic>{
+        'label': label,
+        'definition': definition,
+        'value': value,
+      },
+      useIdempotency: true,
+    );
+    return CanonicalFact.fromJson(json['fact'] as Map<String, dynamic>);
+  }
+
+  Future<UpdateFactResponse> updateFact(
+    String factId, {
+    required String updateMode,
+    String? value,
+    String? definition,
+    int? expectedVersion,
+  }) async {
+    final json = await _http.patchJson(
+      '/api/v1/facts/${Uri.encodeComponent(factId)}',
+      data: <String, dynamic>{
+        'update_mode': updateMode,
+        'value': ?value,
+        'definition': ?definition,
+      },
+      expectedVersion: expectedVersion,
+      useIdempotency: true,
+    );
+    return UpdateFactResponse.fromJson(json);
+  }
+
+  Future<TaskCard> ackFactSemantic(String taskId, String factId) async {
+    final json = await _http.postJson(
+      '/api/v1/tasks/${Uri.encodeComponent(taskId)}/facts/${Uri.encodeComponent(factId)}/ack-semantic-change',
+      useIdempotency: true,
+    );
+    return TaskCard.fromJson(json['task'] as Map<String, dynamic>);
+  }
+}

@@ -1,13 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
-import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 import 'quick_create_task_sheet.dart';
 import 'status_board_view.dart';
@@ -67,8 +67,8 @@ class ScheduleScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton: scheduleAsync.hasValue &&
-              !scheduleAsync.value!.isFromOfflineCache
+      floatingActionButton:
+          scheduleAsync.hasValue && !scheduleAsync.value!.isFromOfflineCache
           ? FloatingActionButton.extended(
               key: const ValueKey('quick-create-fab'),
               onPressed: () => _openQuickCreate(
@@ -93,10 +93,7 @@ class ScheduleScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: ErrorRetryCard(
-                message: formatFriendlyError(
-                  err,
-                  fallback: '加载排期失败，请稍后重试',
-                ),
+                message: formatFriendlyError(err, fallback: '加载排期失败，请稍后重试'),
                 onRetry: () => ref.invalidate(myScheduleProvider),
               ),
             ),
@@ -155,7 +152,10 @@ class ScheduleScreen extends ConsumerWidget {
                               ButtonSegment(
                                 value: ScheduleViewMode.timeline,
                                 label: Text('时间轴'),
-                                icon: Icon(Icons.view_agenda_outlined, size: 16),
+                                icon: Icon(
+                                  Icons.view_agenda_outlined,
+                                  size: 16,
+                                ),
                               ),
                               ButtonSegment(
                                 value: ScheduleViewMode.week,
@@ -168,22 +168,23 @@ class ScheduleScreen extends ConsumerWidget {
                               ButtonSegment(
                                 value: ScheduleViewMode.board,
                                 label: Text('状态看板'),
-                                icon: Icon(Icons.view_kanban_outlined, size: 16),
+                                icon: Icon(
+                                  Icons.view_kanban_outlined,
+                                  size: 16,
+                                ),
                               ),
                             ],
                             selected: {mode},
-                            onSelectionChanged: (sel) =>
-                                ref
-                                        .read(scheduleViewModeProvider.notifier)
-                                        .state =
-                                    sel.first,
+                            onSelectionChanged: (sel) => ref
+                                .read(scheduleViewModeProvider.notifier)
+                                .setMode(sel.first),
                           ),
                           FilterChip(
                             label: const Text('隐藏等待前置'),
                             selected: hideWaiting,
-                            onSelected: (v) =>
-                                ref.read(hideWaitingProvider.notifier).state =
-                                    v,
+                            onSelected: (v) => ref
+                                .read(hideWaitingProvider.notifier)
+                                .setValue(v),
                           ),
                         ],
                       ),
@@ -198,14 +199,11 @@ class ScheduleScreen extends ConsumerWidget {
                                 child: ChoiceChip(
                                   label: const Text('全部工作区'),
                                   selected: scopeFilter == 'ALL',
-                                  onSelected: (_) =>
-                                      ref
-                                              .read(
-                                                selectedScopeFilterProvider
-                                                    .notifier,
-                                              )
-                                              .state =
-                                          'ALL',
+                                  onSelected: (_) => ref
+                                      .read(
+                                        selectedScopeFilterProvider.notifier,
+                                      )
+                                      .reset(),
                                 ),
                               ),
                               ...scopes.map((s) {
@@ -225,14 +223,11 @@ class ScheduleScreen extends ConsumerWidget {
                                     ),
                                     label: Text(label),
                                     selected: scopeFilter == s.scopeId,
-                                    onSelected: (_) =>
-                                        ref
-                                                .read(
-                                                  selectedScopeFilterProvider
-                                                      .notifier,
-                                                )
-                                                .state =
-                                            s.scopeId,
+                                    onSelected: (_) => ref
+                                        .read(
+                                          selectedScopeFilterProvider.notifier,
+                                        )
+                                        .select(s.scopeId),
                                   ),
                                 );
                               }),
@@ -292,11 +287,9 @@ class ScheduleScreen extends ConsumerWidget {
                           showCompleted: showCompleted,
                           isReadOnly: isReadOnly,
                           inFlightTaskIds: inFlightIds,
-                          onToggleShowCompleted: () =>
-                              ref
-                                      .read(showCompletedBoardProvider.notifier)
-                                      .state =
-                                  !showCompleted,
+                          onToggleShowCompleted: () => ref
+                              .read(showCompletedBoardProvider.notifier)
+                              .toggle(),
                           onOpenTask: (tid) =>
                               GoRouter.maybeOf(context)?.push('/tasks/$tid'),
                           onAction: (task, action) =>

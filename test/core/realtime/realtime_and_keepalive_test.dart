@@ -8,6 +8,8 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oncue_client/app/app_router.dart';
+import 'package:oncue_client/app/realtime_coordinator.dart';
 import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/network/oncue_api_client.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
@@ -16,8 +18,6 @@ import 'package:oncue_client/core/notifications/local_reminder_service.dart';
 import 'package:oncue_client/core/platform/background_keepalive_service.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/push/push_transport.dart';
-import 'package:oncue_client/core/realtime/realtime_coordinator.dart';
-import 'package:oncue_client/core/routing/app_router.dart';
 import 'package:oncue_client/core/routing/deep_link_handler.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
@@ -27,7 +27,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingReminderService implements ReminderService {
   final List<String> cancelledTaskIds = <String>[];
-  final List<({String dedupeKey, String title, String body, String routePayload})>
+  final List<
+    ({String dedupeKey, String title, String body, String routePayload})
+  >
   instantNotifications =
       <({String dedupeKey, String title, String body, String routePayload})>[];
   final Set<String> _shownKeys = <String>{};
@@ -129,6 +131,8 @@ class _FakeDeepLinkSource implements DeepLinkSource {
 
   @override
   Stream<Uri> get uriLinkStream => controller.stream;
+
+  Future<void> dispose() => controller.close();
 }
 
 class _StubNotificationDriver implements NotificationDriver {
@@ -168,54 +172,59 @@ class _StubNotificationDriver implements NotificationDriver {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('joining a workspace refreshes the roster and reclaimed tasks', () async {
-    var scopeReads = 0;
-    var rosterReads = 0;
-    var scheduleReads = 0;
-    final container = ProviderContainer(
-      overrides: [
-        scopesProvider.overrideWith((ref) async {
-          scopeReads++;
-          return const CachedData(data: <Scope>[], isFromOfflineCache: false);
-        }),
-        membersByScopeProvider.overrideWith((ref) async {
-          rosterReads++;
-          return const CachedData(
-            data: <String, List<ScopeMember>>{},
-            isFromOfflineCache: false,
-          );
-        }),
-        myScheduleProvider.overrideWith((ref) async {
-          scheduleReads++;
-          return const CachedData(
-            data: MyScheduleResponse(),
-            isFromOfflineCache: false,
-          );
-        }),
-      ],
-    );
-    addTearDown(container.dispose);
-    final coordinator = Provider((ref) => RealtimeCoordinator(ref));
-    await container.read(scopesProvider.future);
-    await container.read(membersByScopeProvider.future);
-    await container.read(myScheduleProvider.future);
-    for (final type in ['member.added', 'member.shadow_promoted']) {
-      await container.read(coordinator).handleDomainEvent(
-        OnCueDomainEvent(
-          eventId: scopeReads,
-          eventUid: 'evt_$scopeReads',
-          eventType: type,
-          occurredAt: DateTime.utc(2026, 12, 14),
-        ),
+  test(
+    'joining a workspace refreshes the roster and reclaimed tasks',
+    () async {
+      var scopeReads = 0;
+      var rosterReads = 0;
+      var scheduleReads = 0;
+      final container = ProviderContainer(
+        overrides: [
+          scopesProvider.overrideWith((ref) async {
+            scopeReads++;
+            return const CachedData(data: <Scope>[], isFromOfflineCache: false);
+          }),
+          membersByScopeProvider.overrideWith((ref) async {
+            rosterReads++;
+            return const CachedData(
+              data: <String, List<ScopeMember>>{},
+              isFromOfflineCache: false,
+            );
+          }),
+          myScheduleProvider.overrideWith((ref) async {
+            scheduleReads++;
+            return const CachedData(
+              data: MyScheduleResponse(),
+              isFromOfflineCache: false,
+            );
+          }),
+        ],
       );
+      addTearDown(container.dispose);
+      final coordinator = Provider(RealtimeCoordinator.new);
       await container.read(scopesProvider.future);
       await container.read(membersByScopeProvider.future);
       await container.read(myScheduleProvider.future);
-    }
-    expect(scopeReads, 3);
-    expect(rosterReads, 3);
-    expect(scheduleReads, 3);
-  });
+      for (final type in ['member.added', 'member.shadow_promoted']) {
+        await container
+            .read(coordinator)
+            .handleDomainEvent(
+              OnCueDomainEvent(
+                eventId: scopeReads,
+                eventUid: 'evt_$scopeReads',
+                eventType: type,
+                occurredAt: DateTime.utc(2026, 12, 14),
+              ),
+            );
+        await container.read(scopesProvider.future);
+        await container.read(membersByScopeProvider.future);
+        await container.read(myScheduleProvider.future);
+      }
+      expect(scopeReads, 3);
+      expect(rosterReads, 3);
+      expect(scheduleReads, 3);
+    },
+  );
 
   test('OnCueSseClient reconnectNow sends Last-Event-ID immediately and triggers callback', () async {
     var connectCount = 0;
@@ -241,22 +250,32 @@ void main() {
     });
 
     final savedIds = <String>[];
+    final firstEventSaved = Completer<void>();
+    final secondConnectStarted = Completer<void>();
     final sse = OnCueSseClient(
       baseUrl: 'https://oncue.example.com',
       tokenProvider: () async => 'tok_sse',
       initialLastEventId: 'evt_5',
-      onLastEventIdChanged: savedIds.add,
+      onLastEventIdChanged: (id) {
+        savedIds.add(id);
+        if (id == 'evt_10' && !firstEventSaved.isCompleted) {
+          firstEventSaved.complete();
+        }
+        if (id == 'evt_20' && !secondConnectStarted.isCompleted) {
+          secondConnectStarted.complete();
+        }
+      },
       dioOverride: dio,
     );
 
     sse.start();
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await firstEventSaved.future.timeout(const Duration(seconds: 5));
     expect(capturedHeaders.first['Last-Event-ID'], 'evt_5');
     expect(capturedParams.first['after_event_id'], 'evt_5');
     expect(savedIds, contains('evt_10'));
 
     sse.reconnectNow();
-    await Future<void>.delayed(const Duration(milliseconds: 80));
+    await secondConnectStarted.future.timeout(const Duration(seconds: 5));
     expect(capturedHeaders.last['Last-Event-ID'], 'evt_10');
     expect(capturedParams.last['after_event_id'], 'evt_10');
     sse.dispose();
@@ -421,14 +440,17 @@ void main() {
     expect(reminders.instantNotifications.last.routePayload, '/billing');
   });
 
-  test('LocalReminderService.cancelForTask cancels exact reminder ID immediately', () async {
-    final driver = _StubNotificationDriver();
-    final service = LocalReminderService(driver: driver);
-    await service.initialize();
+  test(
+    'LocalReminderService.cancelForTask cancels exact reminder ID immediately',
+    () async {
+      final driver = _StubNotificationDriver();
+      final service = LocalReminderService(driver: driver);
+      await service.initialize();
 
-    await service.cancelForTask('task_ghost_1');
-    expect(driver.cancelled, [stableReminderId('task_ghost_1')]);
-  });
+      await service.cancelForTask('task_ghost_1');
+      expect(driver.cancelled, [stableReminderId('task_ghost_1')]);
+    },
+  );
 
   test('resolveNotificationRoute and DeepLinkHandler route billing and tasks cleanly', () async {
     expect(
@@ -439,18 +461,14 @@ void main() {
       resolveNotificationRoute(actionType: 'OPEN_TASK', actionTargetId: 't_5'),
       '/tasks/t_5',
     );
-    expect(
-      resolveNotificationRoute(kind: 'REBALANCE_PROPOSED'),
-      '/inbox',
-    );
-    expect(
-      resolveNotificationRoute(kind: 'FACT_SEMANTIC_CHANGED'),
-      '/facts',
-    );
+    expect(resolveNotificationRoute(kind: 'REBALANCE_PROPOSED'), '/inbox');
+    expect(resolveNotificationRoute(kind: 'FACT_SEMANTIC_CHANGED'), '/facts');
     expect(resolveNotificationRoute(kind: 'OTHER'), '/notifications');
 
     final source = _FakeDeepLinkSource(
-      initial: Uri.parse('oncue://billing/result?order_id=ord_77&result=success'),
+      initial: Uri.parse(
+        'oncue://billing/result?order_id=ord_77&result=success',
+      ),
     );
     final handler = DeepLinkHandler(source: source);
     final received = <ParsedDeepLink>[];
@@ -466,6 +484,7 @@ void main() {
     expect(received.length, 2);
     expect((received[1] as RouteDeepLink).routePath, '/tasks/t_42');
     await handler.dispose();
+    await source.dispose();
   });
 
   test('LocalOnlyPushTransport respects server capability gate', () async {
@@ -514,10 +533,7 @@ void main() {
       '/tasks/t_42',
     );
     expect(
-      normalizeDeepLinkUriToRoute(
-        Uri.parse('/schedule'),
-        billingEnabled: true,
-      ),
+      normalizeDeepLinkUriToRoute(Uri.parse('/schedule'), billingEnabled: true),
       isNull,
     );
   });
@@ -542,312 +558,308 @@ void main() {
     expect(plist, contains('<key>RunAtLoad</key><true/>'));
   });
 
-  test('formatMacOsTrayTitle adapts to tray icon availability and unread count', () {
-    expect(formatMacOsTrayTitle(unreadCount: 0, hasIconImage: true), '');
-    expect(formatMacOsTrayTitle(unreadCount: 4, hasIconImage: true), ' 4');
-    expect(
-      formatMacOsTrayTitle(unreadCount: 0, hasIconImage: false),
-      'OnCue',
-    );
-    expect(
-      formatMacOsTrayTitle(unreadCount: 3, hasIconImage: false),
-      'OnCue (3)',
-    );
-  });
-
-  test('DesktopTrayService.quitApp invokes exit handler only on macOS', () async {
-    final macExitCodes = <int>[];
-    final macTray = DesktopTrayService(
-      platformOverride: TargetPlatform.macOS,
-      exitProcess: macExitCodes.add,
-    );
-    await macTray.quitApp();
-    expect(macExitCodes, [0]);
-
-    final winExitCodes = <int>[];
-    final winTray = DesktopTrayService(
-      platformOverride: TargetPlatform.windows,
-      exitProcess: winExitCodes.add,
-    );
-    await winTray.quitApp();
-    expect(winExitCodes, isEmpty);
-  });
+  test(
+    'formatMacOsTrayTitle adapts to tray icon availability and unread count',
+    () {
+      expect(formatMacOsTrayTitle(unreadCount: 0, hasIconImage: true), '');
+      expect(formatMacOsTrayTitle(unreadCount: 4, hasIconImage: true), ' 4');
+      expect(
+        formatMacOsTrayTitle(unreadCount: 0, hasIconImage: false),
+        'OnCue',
+      );
+      expect(
+        formatMacOsTrayTitle(unreadCount: 3, hasIconImage: false),
+        'OnCue (3)',
+      );
+    },
+  );
 
   test(
-    'RealtimeCoordinator suppresses foreground OS popups by default while saving seen IDs, and alerts when paused or tray-hidden',
+    'DesktopTrayService.quitApp invokes exit handler only on macOS',
     () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      final prefs = await SharedPreferences.getInstance();
-      final db = AppDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
+      final macExitCodes = <int>[];
+      final macTray = DesktopTrayService(
+        platformOverride: TargetPlatform.macOS,
+        exitProcess: macExitCodes.add,
+      );
+      await macTray.quitApp();
+      expect(macExitCodes, [0]);
 
-      final reminders = _RecordingReminderService();
-      final dio = Dio();
-      final unreadIds = <Map<String, dynamic>>[];
-      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
-        if (opts.path == '/api/v1/notifications') {
-          return ResponseBody.fromString(
-            jsonEncode(<String, dynamic>{
-              'items': unreadIds,
-              'unread_count': unreadIds.length,
-            }),
-            200,
-            headers: const <String, List<String>>{
-              Headers.contentTypeHeader: <String>[Headers.jsonContentType],
-            },
-          );
-        }
+      final winExitCodes = <int>[];
+      final winTray = DesktopTrayService(
+        platformOverride: TargetPlatform.windows,
+        exitProcess: winExitCodes.add,
+      );
+      await winTray.quitApp();
+      expect(winExitCodes, isEmpty);
+    },
+  );
+
+  test('RealtimeCoordinator suppresses foreground OS popups by default while saving seen IDs, and alerts when paused or tray-hidden', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final reminders = _RecordingReminderService();
+    final dio = Dio();
+    final unreadIds = <Map<String, dynamic>>[];
+    dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+      if (opts.path == '/api/v1/notifications') {
         return ResponseBody.fromString(
-          '{}',
+          jsonEncode(<String, dynamic>{
+            'items': unreadIds,
+            'unread_count': unreadIds.length,
+          }),
           200,
           headers: const <String, List<String>>{
             Headers.contentTypeHeader: <String>[Headers.jsonContentType],
           },
         );
-      });
-      final api = OnCueApiClient(
-        OnCueHttpClient(
-          baseUrl: 'https://example.com',
-          tokenProvider: () async => 'tok_fg',
-          dioOverride: dio,
-        ),
+      }
+      return ResponseBody.fromString(
+        '{}',
+        200,
+        headers: const <String, List<String>>{
+          Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+        },
       );
-      final tray = DesktopTrayService(
-        platformOverride: TargetPlatform.windows,
-      );
-      final container = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          appDatabaseProvider.overrideWithValue(db),
-          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
-          reminderServiceProvider.overrideWithValue(reminders),
-          apiClientProvider.overrideWithValue(api),
-          desktopTrayServiceProvider.overrideWithValue(tray),
-          authControllerProvider.overrideWith(
-            () => _StaticAuthController(
-              const AuthState(
-                status: AuthStatus.authenticated,
-                user: User(
-                  userId: 'u_1',
-                  username: 'alice',
-                  displayName: 'Alice',
-                  personalScopeId: 'personal_u1',
-                  preferences: UserPreferences(),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      await container
-          .read(instanceRegistryProvider.notifier)
-          .upsertAndActivate(
-            baseUrl: 'https://example.com',
-            name: 'Test',
-          );
-      final coord = container.read(realtimeCoordinatorProvider);
-      final nowUtc = DateTime.now().toUtc();
-
-      // Default: resumed + visible window => suppresses instant popup, but marks seen.
-      await coord.onAppLifecycleChanged(AppLifecycleState.resumed);
-      tray.setWindowHiddenForTest(false);
-      await coord.handleDomainEvent(
-        OnCueDomainEvent(
-          eventId: 101,
-          eventUid: 'evt_fg_1',
-          eventType: 'notification.created',
-          occurredAt: nowUtc,
-          payload: <String, dynamic>{
-            'notif_id': 'n_fg_1',
-            'title': '前台新通知',
-            'body': '应仅静默更新角标',
-          },
-        ),
-      );
-      expect(reminders.instantNotifications, isEmpty);
-
-      // Even if later caught up while server still lists unread, seen ID prevents delayed duplicate popup.
-      unreadIds.add(<String, dynamic>{
-        'notif_id': 'n_fg_1',
-        'kind': 'task_assigned',
-        'title': '前台新通知',
-        'body': '应仅静默更新角标',
-        'is_read': false,
-        'created_at': nowUtc.toIso8601String(),
-      });
-      await coord.catchUpUnread();
-      expect(reminders.instantNotifications, isEmpty);
-
-      // Paused => fires instant OS notification.
-      await coord.onAppLifecycleChanged(AppLifecycleState.paused);
-      await coord.handleDomainEvent(
-        OnCueDomainEvent(
-          eventId: 102,
-          eventUid: 'evt_bg_1',
-          eventType: 'notification.dispatched',
-          occurredAt: nowUtc,
-          payload: <String, dynamic>{
-            'notif_id': 'n_bg_1',
-            'title': '后台新通知',
-            'body': '应弹出系统提醒',
-          },
-        ),
-      );
-      expect(reminders.instantNotifications.length, 1);
-      expect(reminders.instantNotifications.last.dedupeKey, 'n_bg_1');
-
-      // Resumed but window hidden to desktop tray => still fires OS notification.
-      await coord.onAppLifecycleChanged(AppLifecycleState.resumed);
-      tray.setWindowHiddenForTest(true);
-      await coord.handleDomainEvent(
-        OnCueDomainEvent(
-          eventId: 103,
-          eventUid: 'evt_tray_1',
-          eventType: 'notification.dispatched',
-          occurredAt: nowUtc,
-          payload: <String, dynamic>{
-            'notif_id': 'n_tray_1',
-            'title': '托盘隐藏期间通知',
-            'body': '窗口在托盘时仍应弹窗',
-          },
-        ),
-      );
-      expect(reminders.instantNotifications.length, 2);
-      expect(reminders.instantNotifications.last.dedupeKey, 'n_tray_1');
-    },
-  );
-
-  test(
-    'RealtimeCoordinator resets selectedScopeFilterProvider when current user is removed from active scope',
-    () async {
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      final prefs = await SharedPreferences.getInstance();
-      final db = AppDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
-
-      final container = ProviderContainer(
-        overrides: [
-          sharedPreferencesProvider.overrideWithValue(prefs),
-          appDatabaseProvider.overrideWithValue(db),
-          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
-          reminderServiceProvider.overrideWithValue(_RecordingReminderService()),
-          authControllerProvider.overrideWith(
-            () => _StaticAuthController(
-              const AuthState(
-                status: AuthStatus.authenticated,
-                user: User(
-                  userId: 'u_self',
-                  username: 'self',
-                  displayName: 'Self',
-                  personalScopeId: 'personal_self',
-                  preferences: UserPreferences(),
-                ),
-              ),
-            ),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
-
-      container.read(selectedScopeFilterProvider.notifier).state = 'team_a';
-      final coord = container.read(realtimeCoordinatorProvider);
-      final nowUtc = DateTime.now().toUtc();
-
-      // Another teammate removed => keep current user's workspace filter.
-      await coord.handleDomainEvent(
-        OnCueDomainEvent(
-          eventId: 104,
-          eventUid: 'evt_rm_other',
-          eventType: 'scope.member_removed',
-          occurredAt: nowUtc,
-          payload: <String, dynamic>{'scope_id': 'team_a', 'user_id': 'u_other'},
-        ),
-      );
-      expect(container.read(selectedScopeFilterProvider), 'team_a');
-
-      // Current user removed => reset filter to ALL.
-      await coord.handleDomainEvent(
-        OnCueDomainEvent(
-          eventId: 105,
-          eventUid: 'evt_rm_self',
-          eventType: 'scope.member_removed',
-          occurredAt: nowUtc,
-          payload: <String, dynamic>{'scope_id': 'team_a', 'user_id': 'u_self'},
-        ),
-      );
-      expect(container.read(selectedScopeFilterProvider), 'ALL');
-    },
-  );
-
-  test(
-    'OnCueSseClient stops and calls onUnauthorized on 401, and calls onReconnected after transient disconnect',
-    () async {
-      var unauthorizedCalls = 0;
-      var attempt = 0;
-      final dio401 = Dio();
-      dio401.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
-        attempt++;
-        return ResponseBody.fromString('{"code":"UNAUTHORIZED"}', 401);
-      });
-      final sse401 = OnCueSseClient(
+    });
+    final api = OnCueApiClient(
+      OnCueHttpClient(
         baseUrl: 'https://example.com',
-        tokenProvider: () async => 'expired_tok',
-        onUnauthorized: () => unauthorizedCalls++,
-        backoffOverride: (_) => const Duration(milliseconds: 5),
-        dioOverride: dio401,
-      );
-      sse401.start();
-      await Future<void>.delayed(const Duration(milliseconds: 60));
-      expect(unauthorizedCalls, 1);
-      expect(attempt, 1);
-      expect(sse401.state, SseConnectionState.disconnected);
-      sse401.dispose();
-
-      var reconnectedCalls = 0;
-      var reqCount = 0;
-      final dioReconnect = Dio();
-      dioReconnect.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
-        reqCount++;
-        if (reqCount == 1) {
-          throw DioException.connectionError(
-            requestOptions: opts,
-            reason: 'transient',
-          );
-        }
-        final controller = StreamController<Uint8List>();
-        controller.add(Uint8List.fromList(utf8.encode(': ping\n\n')));
-        return ResponseBody(controller.stream, 200);
-      });
-      final sseReconnect = OnCueSseClient(
-        baseUrl: 'https://example.com',
-        tokenProvider: () async => 'valid_tok',
-        onReconnected: () => reconnectedCalls++,
-        backoffOverride: (_) => const Duration(milliseconds: 10),
-        dioOverride: dioReconnect,
-      );
-      sseReconnect.start();
-      await Future<void>.delayed(const Duration(milliseconds: 90));
-      expect(reqCount, greaterThanOrEqualTo(2));
-      expect(reconnectedCalls, 1);
-      expect(sseReconnect.state, SseConnectionState.connected);
-      sseReconnect.dispose();
-    },
-  );
-
-  test('DesktopTrayService.formatTrayTooltip adapts to unread count and SSE state', () {
+        tokenProvider: () async => 'tok_fg',
+        dioOverride: dio,
+      ),
+    );
     final tray = DesktopTrayService(platformOverride: TargetPlatform.windows);
-    expect(tray.formatTrayTooltip(), 'OnCue · 离线');
-    tray.updateConnectionState(SseConnectionState.connected);
-    expect(tray.formatTrayTooltip(), 'OnCue · 实时同步');
-    tray.updateConnectionState(SseConnectionState.reconnecting);
-    expect(tray.formatTrayTooltip(), 'OnCue · 重连中');
-    tray.updateConnectionState(SseConnectionState.rateLimited);
-    expect(tray.formatTrayTooltip(), 'OnCue · 连接达上限');
-    tray.updateUnreadCount(5);
-    expect(tray.formatTrayTooltip(), 'OnCue · 5 条未读通知');
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        appDatabaseProvider.overrideWithValue(db),
+        tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+        reminderServiceProvider.overrideWithValue(reminders),
+        apiClientProvider.overrideWithValue(api),
+        desktopTrayServiceProvider.overrideWithValue(tray),
+        authControllerProvider.overrideWith(
+          () => _StaticAuthController(
+            const AuthState(
+              status: AuthStatus.authenticated,
+              user: User(
+                userId: 'u_1',
+                username: 'alice',
+                displayName: 'Alice',
+                personalScopeId: 'personal_u1',
+                preferences: UserPreferences(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    await container
+        .read(instanceRegistryProvider.notifier)
+        .upsertAndActivate(baseUrl: 'https://example.com', name: 'Test');
+    final coord = container.read(realtimeCoordinatorProvider);
+    final nowUtc = DateTime.now().toUtc();
+
+    // Default: resumed + visible window => suppresses instant popup, but marks seen.
+    await coord.onAppLifecycleChanged(AppLifecycleState.resumed);
+    tray.setWindowHiddenForTest(false);
+    await coord.handleDomainEvent(
+      OnCueDomainEvent(
+        eventId: 101,
+        eventUid: 'evt_fg_1',
+        eventType: 'notification.created',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{
+          'notif_id': 'n_fg_1',
+          'title': '前台新通知',
+          'body': '应仅静默更新角标',
+        },
+      ),
+    );
+    expect(reminders.instantNotifications, isEmpty);
+
+    // Even if later caught up while server still lists unread, seen ID prevents delayed duplicate popup.
+    unreadIds.add(<String, dynamic>{
+      'notif_id': 'n_fg_1',
+      'kind': 'task_assigned',
+      'title': '前台新通知',
+      'body': '应仅静默更新角标',
+      'is_read': false,
+      'created_at': nowUtc.toIso8601String(),
+    });
+    await coord.catchUpUnread();
+    expect(reminders.instantNotifications, isEmpty);
+
+    // Paused => fires instant OS notification.
+    await coord.onAppLifecycleChanged(AppLifecycleState.paused);
+    await coord.handleDomainEvent(
+      OnCueDomainEvent(
+        eventId: 102,
+        eventUid: 'evt_bg_1',
+        eventType: 'notification.dispatched',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{
+          'notif_id': 'n_bg_1',
+          'title': '后台新通知',
+          'body': '应弹出系统提醒',
+        },
+      ),
+    );
+    expect(reminders.instantNotifications.length, 1);
+    expect(reminders.instantNotifications.last.dedupeKey, 'n_bg_1');
+
+    // Resumed but window hidden to desktop tray => still fires OS notification.
+    await coord.onAppLifecycleChanged(AppLifecycleState.resumed);
+    tray.setWindowHiddenForTest(true);
+    await coord.handleDomainEvent(
+      OnCueDomainEvent(
+        eventId: 103,
+        eventUid: 'evt_tray_1',
+        eventType: 'notification.dispatched',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{
+          'notif_id': 'n_tray_1',
+          'title': '托盘隐藏期间通知',
+          'body': '窗口在托盘时仍应弹窗',
+        },
+      ),
+    );
+    expect(reminders.instantNotifications.length, 2);
+    expect(reminders.instantNotifications.last.dedupeKey, 'n_tray_1');
   });
+
+  test('RealtimeCoordinator resets selectedScopeFilterProvider when current user is removed from active scope', () async {
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    final prefs = await SharedPreferences.getInstance();
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(db.close);
+
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        appDatabaseProvider.overrideWithValue(db),
+        tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+        reminderServiceProvider.overrideWithValue(_RecordingReminderService()),
+        authControllerProvider.overrideWith(
+          () => _StaticAuthController(
+            const AuthState(
+              status: AuthStatus.authenticated,
+              user: User(
+                userId: 'u_self',
+                username: 'self',
+                displayName: 'Self',
+                personalScopeId: 'personal_self',
+                preferences: UserPreferences(),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    container.read(selectedScopeFilterProvider.notifier).select('team_a');
+    final coord = container.read(realtimeCoordinatorProvider);
+    final nowUtc = DateTime.now().toUtc();
+
+    // Another teammate removed => keep current user's workspace filter.
+    await coord.handleDomainEvent(
+      OnCueDomainEvent(
+        eventId: 104,
+        eventUid: 'evt_rm_other',
+        eventType: 'scope.member_removed',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{'scope_id': 'team_a', 'user_id': 'u_other'},
+      ),
+    );
+    expect(container.read(selectedScopeFilterProvider), 'team_a');
+
+    // Current user removed => reset filter to ALL.
+    await coord.handleDomainEvent(
+      OnCueDomainEvent(
+        eventId: 105,
+        eventUid: 'evt_rm_self',
+        eventType: 'scope.member_removed',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{'scope_id': 'team_a', 'user_id': 'u_self'},
+      ),
+    );
+    expect(container.read(selectedScopeFilterProvider), 'ALL');
+  });
+
+  test('OnCueSseClient stops and calls onUnauthorized on 401, and calls onReconnected after transient disconnect', () async {
+    var unauthorizedCalls = 0;
+    var attempt = 0;
+    final dio401 = Dio();
+    dio401.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+      attempt++;
+      return ResponseBody.fromString('{"code":"UNAUTHORIZED"}', 401);
+    });
+    final sse401 = OnCueSseClient(
+      baseUrl: 'https://example.com',
+      tokenProvider: () async => 'expired_tok',
+      onUnauthorized: () => unauthorizedCalls++,
+      backoffOverride: (_) => const Duration(milliseconds: 5),
+      dioOverride: dio401,
+    );
+    sse401.start();
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(unauthorizedCalls, 1);
+    expect(attempt, 1);
+    expect(sse401.state, SseConnectionState.disconnected);
+    sse401.dispose();
+
+    var reconnectedCalls = 0;
+    var reqCount = 0;
+    final dioReconnect = Dio();
+    dioReconnect.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+      reqCount++;
+      if (reqCount == 1) {
+        throw DioException.connectionError(
+          requestOptions: opts,
+          reason: 'transient',
+        );
+      }
+      final controller = StreamController<Uint8List>();
+      addTearDown(controller.close);
+      controller.add(Uint8List.fromList(utf8.encode(': ping\n\n')));
+      return ResponseBody(controller.stream, 200);
+    });
+    final sseReconnect = OnCueSseClient(
+      baseUrl: 'https://example.com',
+      tokenProvider: () async => 'valid_tok',
+      onReconnected: () => reconnectedCalls++,
+      backoffOverride: (_) => const Duration(milliseconds: 10),
+      dioOverride: dioReconnect,
+    );
+    sseReconnect.start();
+    await Future<void>.delayed(const Duration(milliseconds: 90));
+    expect(reqCount, greaterThanOrEqualTo(2));
+    expect(reconnectedCalls, 1);
+    expect(sseReconnect.state, SseConnectionState.connected);
+    sseReconnect.dispose();
+  });
+
+  test(
+    'DesktopTrayService.formatTrayTooltip adapts to unread count and SSE state',
+    () {
+      final tray = DesktopTrayService(platformOverride: TargetPlatform.windows);
+      expect(tray.formatTrayTooltip(), 'OnCue · 离线');
+      tray.updateConnectionState(SseConnectionState.connected);
+      expect(tray.formatTrayTooltip(), 'OnCue · 实时同步');
+      tray.updateConnectionState(SseConnectionState.reconnecting);
+      expect(tray.formatTrayTooltip(), 'OnCue · 重连中');
+      tray.updateConnectionState(SseConnectionState.rateLimited);
+      expect(tray.formatTrayTooltip(), 'OnCue · 连接达上限');
+      tray.updateUnreadCount(5);
+      expect(tray.formatTrayTooltip(), 'OnCue · 5 条未读通知');
+    },
+  );
 
   test('parseOnCueDeepLink and normalizeDeepLinkUriToRoute handle reset-password URIs', () {
     final parsed = parseOnCueDeepLink(

@@ -10,8 +10,8 @@ import '../../core/notifications/local_reminder_service.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/widgets/widgets.dart';
 import '../billing/billing_providers.dart';
-import '../workspace/shared_widgets.dart';
 import '../workspace/workspace_providers.dart';
 
 enum _NotifFilter { all, unread, schedule, platform }
@@ -75,14 +75,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     try {
       await api.markAllNotificationsRead();
       if (mounted) {
-        setState(() => _sessionReadIds.clear());
+        setState(_sessionReadIds.clear);
       }
       ref.invalidate(notificationsProvider);
     } on ApiProblemException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.userMessage)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.userMessage)));
       }
     } finally {
       if (mounted) setState(() => _markingAll = false);
@@ -106,9 +105,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       });
     } on ApiProblemException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.userMessage)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.userMessage)));
       }
     } finally {
       if (mounted) setState(() => _loadingMore = false);
@@ -186,6 +184,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final billingEnabled = ref.watch(isBillingEnabledProvider);
     final notifAsync = ref.watch(notificationsProvider);
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
     final scopesById = {for (final s in scopes) s.scopeId: s};
@@ -205,10 +204,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: ErrorRetryCard(
-              message: formatFriendlyError(
-                err,
-                fallback: '加载通知中心失败，请稍后重试',
-              ),
+              message: formatFriendlyError(err, fallback: '加载通知中心失败，请稍后重试'),
               onRetry: () => ref.invalidate(notificationsProvider),
             ),
           ),
@@ -329,8 +325,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                         );
                         final hasAction =
                             targetRoute != '/notifications' &&
-                            (targetRoute != '/billing' ||
-                                ref.watch(isBillingEnabledProvider));
+                            (targetRoute != '/billing' || billingEnabled);
 
                         return Card(
                           margin: const EdgeInsets.only(bottom: 8),

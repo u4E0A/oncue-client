@@ -147,7 +147,8 @@ void main() {
       var deleted = false;
       final dio = Dio();
       dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
-        if (opts.path == '/api/v1/attachments/att_1' && opts.method == 'DELETE') {
+        if (opts.path == '/api/v1/attachments/att_1' &&
+            opts.method == 'DELETE') {
           deleted = true;
           return _jsonBody({'deleted': true, 'attachment_id': 'att_1'});
         }
@@ -204,9 +205,7 @@ void main() {
         timeMode: TimeMode.exact,
         dueAt: DateTime.utc(2026, 12, 4, 15, 0),
         durationMinutes: 60,
-        missingSlots: const [
-          MissingSlot(slotId: 'slot_1', label: '确认发布日期'),
-        ],
+        missingSlots: const [MissingSlot(slotId: 'slot_1', label: '确认发布日期')],
       );
 
       await tester.pumpWidget(
@@ -245,10 +244,8 @@ void main() {
               ),
             ),
             scopesProvider.overrideWith(
-              (ref) async => CachedData(
-                data: _sampleScopes(),
-                isFromOfflineCache: false,
-              ),
+              (ref) async =>
+                  CachedData(data: _sampleScopes(), isFromOfflineCache: false),
             ),
             membersByScopeProvider.overrideWith(
               (ref) async => const CachedData(
@@ -388,10 +385,8 @@ void main() {
             tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
             reminderServiceProvider.overrideWithValue(_NoopReminderService()),
             scopesProvider.overrideWith(
-              (ref) async => CachedData(
-                data: _sampleScopes(),
-                isFromOfflineCache: false,
-              ),
+              (ref) async =>
+                  CachedData(data: _sampleScopes(), isFromOfflineCache: false),
             ),
             myFactsProvider.overrideWith(
               (ref) async => const CachedData(

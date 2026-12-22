@@ -9,11 +9,7 @@ import 'api_problem.dart';
 import 'oncue_http_client.dart';
 
 class SseFrame {
-  const SseFrame({
-    this.id,
-    this.event = 'message',
-    required this.data,
-  });
+  const SseFrame({this.id, this.event = 'message', required this.data});
 
   final String? id;
   final String event;
@@ -49,7 +45,9 @@ class SseFrameParser extends StreamTransformerBase<String, SseFrame> {
       final dataLines = <String>[];
 
       void flushFrame() {
-        if (dataLines.isEmpty && currentId == null && currentEvent == 'message') {
+        if (dataLines.isEmpty &&
+            currentId == null &&
+            currentEvent == 'message') {
           return;
         }
         if (dataLines.isNotEmpty) {
@@ -176,10 +174,12 @@ class OnCueSseClient {
   final _eventsController = StreamController<OnCueDomainEvent>.broadcast();
   final _stateController = StreamController<SseConnectionState>.broadcast();
   final _noticeController = StreamController<String?>.broadcast();
+  final _reconnectedController = StreamController<void>.broadcast();
 
   Stream<OnCueDomainEvent> get events => _eventsController.stream;
   Stream<SseConnectionState> get stateStream => _stateController.stream;
   Stream<String?> get noticeStream => _noticeController.stream;
+  Stream<void> get reconnected => _reconnectedController.stream;
 
   SseConnectionState _state = SseConnectionState.disconnected;
   SseConnectionState get state => _state;
@@ -385,6 +385,9 @@ class OnCueSseClient {
       if (_hadDisconnect) {
         _hadDisconnect = false;
         _onReconnected?.call();
+        if (!_reconnectedController.isClosed) {
+          _reconnectedController.add(null);
+        }
       }
 
       final frameStream = body.stream
@@ -488,5 +491,6 @@ class OnCueSseClient {
     unawaited(_eventsController.close());
     unawaited(_stateController.close());
     unawaited(_noticeController.close());
+    unawaited(_reconnectedController.close());
   }
 }

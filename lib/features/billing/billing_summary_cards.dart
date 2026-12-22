@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/utils/formatters.dart';
 
 String _subscriptionStatusLabel(String status) {
   return switch (status) {

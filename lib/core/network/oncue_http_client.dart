@@ -31,26 +31,24 @@ class OnCueHttpClient {
     Dio? dioOverride,
     Dio? bareDioOverride,
   }) : _dio =
-            dioOverride ??
-            Dio(
-              BaseOptions(
-                baseUrl: baseUrl,
-                connectTimeout: const Duration(seconds: 15),
-                receiveTimeout: const Duration(seconds: 30),
-                sendTimeout: const Duration(seconds: 30),
-                headers: const <String, Object>{
-                  'Accept': 'application/json',
-                },
-              ),
-            ),
-        _bareDio =
-            bareDioOverride ??
-            Dio(
-              BaseOptions(
-                connectTimeout: const Duration(seconds: 15),
-                receiveTimeout: const Duration(seconds: 60),
-              ),
-            ) {
+           dioOverride ??
+           Dio(
+             BaseOptions(
+               baseUrl: baseUrl,
+               connectTimeout: const Duration(seconds: 15),
+               receiveTimeout: const Duration(seconds: 30),
+               sendTimeout: const Duration(seconds: 30),
+               headers: const <String, Object>{'Accept': 'application/json'},
+             ),
+           ),
+       _bareDio =
+           bareDioOverride ??
+           Dio(
+             BaseOptions(
+               connectTimeout: const Duration(seconds: 15),
+               receiveTimeout: const Duration(seconds: 60),
+             ),
+           ) {
     if (dioOverride != null) {
       _dio.options.baseUrl = baseUrl;
     }
@@ -114,19 +112,49 @@ class OnCueHttpClient {
     return headers;
   }
 
-  Future<Map<String, dynamic>> getJson(
+  Future<Map<String, dynamic>> _requestJson(
+    String method,
     String path, {
+    Object? data,
     Map<String, dynamic>? queryParameters,
+    int? expectedVersion,
+    bool useIdempotency = false,
+    String? idempotencyKey,
+    String? contentType,
+    bool allowEmpty204 = false,
   }) async {
     try {
-      final resp = await _dio.get<dynamic>(
+      final headers = method == 'GET'
+          ? const <String, dynamic>{}
+          : _buildMutationHeaders(
+              expectedVersion: expectedVersion,
+              useIdempotency: useIdempotency,
+              idempotencyKey: idempotencyKey,
+            );
+      final resp = await _dio.request<dynamic>(
         path,
+        data: data,
         queryParameters: queryParameters,
+        options: Options(
+          method: method,
+          headers: headers.isEmpty ? null : headers,
+          contentType: contentType,
+        ),
       );
+      if (allowEmpty204 && (resp.statusCode == 204 || resp.data == null)) {
+        return const <String, dynamic>{};
+      }
       return _asJsonMap(resp.data);
     } on DioException catch (e) {
       throw ApiProblemException.fromDioException(e);
     }
+  }
+
+  Future<Map<String, dynamic>> getJson(
+    String path, {
+    Map<String, dynamic>? queryParameters,
+  }) {
+    return _requestJson('GET', path, queryParameters: queryParameters);
   }
 
   Future<Map<String, dynamic>> postJson(
@@ -136,26 +164,17 @@ class OnCueHttpClient {
     int? expectedVersion,
     bool useIdempotency = false,
     String? idempotencyKey,
-  }) async {
-    try {
-      final headers = _buildMutationHeaders(
-        expectedVersion: expectedVersion,
-        useIdempotency: useIdempotency,
-        idempotencyKey: idempotencyKey,
-      );
-      final resp = await _dio.post<dynamic>(
-        path,
-        data: data,
-        queryParameters: queryParameters,
-        options: Options(
-          headers: headers.isEmpty ? null : headers,
-          contentType: Headers.jsonContentType,
-        ),
-      );
-      return _asJsonMap(resp.data);
-    } on DioException catch (e) {
-      throw ApiProblemException.fromDioException(e);
-    }
+  }) {
+    return _requestJson(
+      'POST',
+      path,
+      data: data,
+      queryParameters: queryParameters,
+      expectedVersion: expectedVersion,
+      useIdempotency: useIdempotency,
+      idempotencyKey: idempotencyKey,
+      contentType: Headers.jsonContentType,
+    );
   }
 
   Future<Map<String, dynamic>> patchJson(
@@ -164,73 +183,30 @@ class OnCueHttpClient {
     int? expectedVersion,
     bool useIdempotency = false,
     String? idempotencyKey,
-  }) async {
-    try {
-      final headers = _buildMutationHeaders(
-        expectedVersion: expectedVersion,
-        useIdempotency: useIdempotency,
-        idempotencyKey: idempotencyKey,
-      );
-      final resp = await _dio.patch<dynamic>(
-        path,
-        data: data,
-        options: Options(
-          headers: headers.isEmpty ? null : headers,
-          contentType: Headers.jsonContentType,
-        ),
-      );
-      return _asJsonMap(resp.data);
-    } on DioException catch (e) {
-      throw ApiProblemException.fromDioException(e);
-    }
-  }
-
-  Future<Map<String, dynamic>> putJson(
-    String path, {
-    Object? data,
-    bool useIdempotency = false,
-    String? idempotencyKey,
-  }) async {
-    try {
-      final headers = _buildMutationHeaders(
-        useIdempotency: useIdempotency,
-        idempotencyKey: idempotencyKey,
-      );
-      final resp = await _dio.put<dynamic>(
-        path,
-        data: data,
-        options: Options(
-          headers: headers.isEmpty ? null : headers,
-          contentType: Headers.jsonContentType,
-        ),
-      );
-      return _asJsonMap(resp.data);
-    } on DioException catch (e) {
-      throw ApiProblemException.fromDioException(e);
-    }
+  }) {
+    return _requestJson(
+      'PATCH',
+      path,
+      data: data,
+      expectedVersion: expectedVersion,
+      useIdempotency: useIdempotency,
+      idempotencyKey: idempotencyKey,
+      contentType: Headers.jsonContentType,
+    );
   }
 
   Future<Map<String, dynamic>> deleteJson(
     String path, {
     bool useIdempotency = false,
     String? idempotencyKey,
-  }) async {
-    try {
-      final headers = _buildMutationHeaders(
-        useIdempotency: useIdempotency,
-        idempotencyKey: idempotencyKey,
-      );
-      final resp = await _dio.delete<dynamic>(
-        path,
-        options: Options(headers: headers.isEmpty ? null : headers),
-      );
-      if (resp.statusCode == 204 || resp.data == null) {
-        return const <String, dynamic>{};
-      }
-      return _asJsonMap(resp.data);
-    } on DioException catch (e) {
-      throw ApiProblemException.fromDioException(e);
-    }
+  }) {
+    return _requestJson(
+      'DELETE',
+      path,
+      useIdempotency: useIdempotency,
+      idempotencyKey: idempotencyKey,
+      allowEmpty204: true,
+    );
   }
 
   Future<Map<String, dynamic>> postMultipart(
@@ -238,23 +214,14 @@ class OnCueHttpClient {
     required FormData formData,
     bool useIdempotency = false,
     String? idempotencyKey,
-  }) async {
-    try {
-      final headers = _buildMutationHeaders(
-        useIdempotency: useIdempotency,
-        idempotencyKey: idempotencyKey,
-      );
-      final resp = await _dio.post<dynamic>(
-        path,
-        data: formData,
-        options: Options(
-          headers: headers.isEmpty ? null : headers,
-        ),
-      );
-      return _asJsonMap(resp.data);
-    } on DioException catch (e) {
-      throw ApiProblemException.fromDioException(e);
-    }
+  }) {
+    return _requestJson(
+      'POST',
+      path,
+      data: formData,
+      useIdempotency: useIdempotency,
+      idempotencyKey: idempotencyKey,
+    );
   }
 
   /// Downloads attachment bytes while ensuring any 3xx redirect (e.g. S3/MinIO

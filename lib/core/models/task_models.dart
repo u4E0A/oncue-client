@@ -222,9 +222,7 @@ abstract class TaskCard with _$TaskCard {
     List<SourceSpan> sourceSpans,
     @JsonKey(name: 'source_text') String? sourceText,
     @JsonKey(name: 'contract_bridge_id') String? contractBridgeId,
-    @JsonKey(name: 'upstream_cancelled')
-    @Default(false)
-    bool upstreamCancelled,
+    @JsonKey(name: 'upstream_cancelled') @Default(false) bool upstreamCancelled,
     @JsonKey(name: 'external_refs')
     @Default(<String, String>{})
     Map<String, String> externalRefs,
@@ -251,9 +249,7 @@ abstract class TaskAttachmentItem with _$TaskAttachmentItem {
     @JsonKey(name: 'content_type') required String contentType,
     @JsonKey(name: 'size_bytes') required int sizeBytes,
     required String sha256,
-    @JsonKey(name: 'storage_backend')
-    @Default('local')
-    String storageBackend,
+    @JsonKey(name: 'storage_backend') @Default('local') String storageBackend,
     @JsonKey(name: 'download_url') required String downloadUrl,
     @JsonKey(name: 'created_at') DateTime? createdAt,
   }) = _TaskAttachmentItem;
@@ -338,9 +334,7 @@ abstract class RippleImpact with _$RippleImpact {
     @JsonKey(name: 'proposed_due_at') required DateTime proposedDueAt,
     @JsonKey(name: 'proposed_duration_minutes')
     required int proposedDurationMinutes,
-    @JsonKey(name: 'has_hard_conflict')
-    @Default(false)
-    bool hasHardConflict,
+    @JsonKey(name: 'has_hard_conflict') @Default(false) bool hasHardConflict,
     @JsonKey(name: 'has_negotiable_conflict')
     @Default(false)
     bool hasNegotiableConflict,
@@ -361,9 +355,7 @@ abstract class RippleImpact with _$RippleImpact {
 abstract class TaskNegotiationImpactSummary
     with _$TaskNegotiationImpactSummary {
   const factory TaskNegotiationImpactSummary({
-    @JsonKey(name: 'has_hard_conflict')
-    @Default(false)
-    bool hasHardConflict,
+    @JsonKey(name: 'has_hard_conflict') @Default(false) bool hasHardConflict,
     @JsonKey(name: 'has_negotiable_conflict')
     @Default(false)
     bool hasNegotiableConflict,

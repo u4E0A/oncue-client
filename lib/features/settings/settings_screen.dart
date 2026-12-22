@@ -4,10 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../billing/billing_providers.dart';
 import '../billing/billing_screen.dart';
-import '../workspace/shared_widgets.dart';
 
 import 'account_settings_card.dart';
 import 'reminder_settings_card.dart';
@@ -149,11 +149,7 @@ class SettingsScreen extends ConsumerWidget {
           leading: CircleAvatar(
             radius: 18,
             backgroundColor: c.brandSoft,
-            child: Icon(
-              Icons.groups_outlined,
-              size: 18,
-              color: c.brand,
-            ),
+            child: Icon(Icons.groups_outlined, size: 18, color: c.brand),
           ),
           title: Text(
             '工作区与成员',
@@ -230,6 +226,14 @@ class SettingsScreen extends ConsumerWidget {
             Expanded(
               child: OutlinedButton.icon(
                 onPressed: () async {
+                  final ok = await showConfirmDialog(
+                    context: context,
+                    title: '退出登录',
+                    message: '退出后将清除本设备的登录凭据和本地缓存数据。',
+                    confirmLabel: '退出登录',
+                    destructive: true,
+                  );
+                  if (!ok || !context.mounted) return;
                   await ref.read(authControllerProvider.notifier).logout();
                   if (context.mounted) GoRouter.maybeOf(context)?.go('/auth');
                 },
@@ -267,10 +271,8 @@ class SettingsScreen extends ConsumerWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
       itemCount: sections.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
-      itemBuilder: (_, idx) => OnCueContentContainer(
-        maxWidth: 980,
-        child: sections[idx],
-      ),
+      itemBuilder: (_, idx) =>
+          OnCueContentContainer(maxWidth: 980, child: sections[idx]),
     );
   }
 }

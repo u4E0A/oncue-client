@@ -1,6 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Semantic color tokens aligned with `oncue-core/core/clients/web/src/index.css`.
+abstract final class OnCueTokens {
+  static const double spaceXs = 4;
+  static const double spaceSm = 8;
+  static const double spaceMd = 12;
+  static const double spaceLg = 16;
+  static const double spaceXl = 24;
+
+  static const double radiusSm = 8;
+  static const double radiusMd = 10;
+  static const double radiusLg = 12;
+  static const double radiusXl = 14;
+  static const double radiusPill = 999;
+
+  static const double maxContentWidth = 980;
+  static const double breakpointMobile = 640;
+  static const double breakpointTablet = 900;
+  static const double breakpointDesktop = 1120;
+}
+
 @immutable
 class OnCueColors extends ThemeExtension<OnCueColors> {
   const OnCueColors({
@@ -54,6 +73,12 @@ class OnCueColors extends ThemeExtension<OnCueColors> {
   final Color personalSoft;
   final Color danger;
   final Color dangerSoft;
+
+  Color get warnBorder => warn.withValues(alpha: 0.35);
+  Color get dangerBorder => danger.withValues(alpha: 0.3);
+  Color get confirmBorder => confirm.withValues(alpha: 0.3);
+  Color get readyBorder => ready.withValues(alpha: 0.35);
+  Color get personalBorder => personal.withValues(alpha: 0.35);
 
   static const light = OnCueColors(
     sidebar: Color(0xFFF1F5F9),
@@ -211,6 +236,18 @@ class OnCueTextStyles {
       'monospace',
     ],
   );
+
+  static TextStyle sectionTitle(OnCueColors c) =>
+      TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.ink);
+
+  static TextStyle cardTitle(OnCueColors c) =>
+      TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink);
+
+  static TextStyle bodyMuted(OnCueColors c) =>
+      TextStyle(fontSize: 12, color: c.inkMuted);
+
+  static TextStyle pillLabel(Color color) =>
+      TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color);
 }
 
 class OnCueTheme {
@@ -344,7 +381,10 @@ class OnCueTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: const Color(0xFF0F172A),
-        contentTextStyle: const TextStyle(color: Color(0xFFF8FAFC), fontSize: 13),
+        contentTextStyle: const TextStyle(
+          color: Color(0xFFF8FAFC),
+          fontSize: 13,
+        ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),

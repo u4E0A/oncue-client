@@ -5,11 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/network/sse_client.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/push/push_transport.dart';
-import '../../core/realtime/realtime_coordinator.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
-import '../workspace/shared_widgets.dart';
 
 import 'android_sync_settings.dart';
 import 'desktop_tray_settings.dart';
@@ -32,9 +31,9 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
   Future<void> _catchUpNow() async {
     setState(() => _syncingUnread = true);
     try {
-      final alerted = await ref
-          .read(realtimeCoordinatorProvider)
-          .catchUpUnread();
+      final alerted =
+          await (ref.read(manualCatchupRunnerProvider)?.call() ??
+              Future<int>.value(0));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

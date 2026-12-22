@@ -11,6 +11,7 @@ analyzer:
     - macos/**
     - "**/*.g.dart"
     - "**/*.freezed.dart"
+    - lib/l10n/generated/**
 
 linter:
   rules:

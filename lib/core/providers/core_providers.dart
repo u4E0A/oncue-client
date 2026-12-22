@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,8 +7,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../l10n/generated/app_localizations.dart';
 import '../config/app_build_flags.dart';
 import '../config/server_instance.dart';
+import '../l10n/app_locale.dart';
 import '../models/models.dart';
 import '../network/oncue_api_client.dart';
 import '../network/oncue_http_client.dart';
@@ -253,6 +256,68 @@ final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
 
+class AppLocalePreferenceNotifier extends Notifier<AppLocalePreference> {
+  @override
+  AppLocalePreference build() {
+    return ref.watch(instanceRegistryStoreProvider).loadAppLocalePreference();
+  }
+
+  Future<void> setPreference(AppLocalePreference preference) async {
+    state = preference;
+    await ref
+        .read(instanceRegistryStoreProvider)
+        .saveAppLocalePreference(preference);
+  }
+}
+
+final appLocalePreferenceProvider =
+    NotifierProvider<AppLocalePreferenceNotifier, AppLocalePreference>(
+      AppLocalePreferenceNotifier.new,
+    );
+
+class SystemLocalesNotifier extends Notifier<List<Locale>> {
+  @override
+  List<Locale> build() => PlatformDispatcher.instance.locales;
+
+  void update(List<Locale> locales) {
+    state = locales;
+  }
+}
+
+final systemLocalesProvider =
+    NotifierProvider<SystemLocalesNotifier, List<Locale>>(
+      SystemLocalesNotifier.new,
+    );
+
+class ServerLocaleHintNotifier extends Notifier<Locale?> {
+  @override
+  Locale? build() => null;
+
+  void updateFromServerTag(String? rawTag) {
+    state = normalizeLocaleTag(rawTag);
+  }
+}
+
+final serverLocaleHintProvider =
+    NotifierProvider<ServerLocaleHintNotifier, Locale?>(
+      ServerLocaleHintNotifier.new,
+    );
+
+final resolvedLocaleProvider = Provider<Locale>((ref) {
+  final pref = ref.watch(appLocalePreferenceProvider);
+  if (pref == AppLocalePreference.system) {
+    final serverHint = ref.watch(serverLocaleHintProvider);
+    if (serverHint != null) return serverHint;
+  }
+  final sysLocales = ref.watch(systemLocalesProvider);
+  return pref.resolve(sysLocales);
+});
+
+final appL10nProvider = Provider<AppLocalizations>((ref) {
+  final locale = ref.watch(resolvedLocaleProvider);
+  return lookupAppL10n(locale);
+});
+
 class SuppressForegroundNotificationsNotifier extends Notifier<bool> {
   @override
   bool build() {
@@ -344,6 +409,8 @@ final httpClientProvider = Provider<OnCueHttpClient?>((ref) {
   final client = OnCueHttpClient(
     baseUrl: active.baseUrl,
     tokenProvider: () => tokenStore.readToken(active.id),
+    localeTagProvider: () =>
+        toAcceptLanguageTag(ref.read(resolvedLocaleProvider)),
     onUnauthorized: onUnauthorized,
   );
   ref.onDispose(client.close);
@@ -367,6 +434,8 @@ final sseClientProvider = Provider<OnCueSseClient?>((ref) {
   final client = OnCueSseClient(
     baseUrl: active.baseUrl,
     tokenProvider: () => tokenStore.readToken(active.id),
+    localeTagProvider: () =>
+        toAcceptLanguageTag(ref.read(resolvedLocaleProvider)),
     initialLastEventId: registryStore.loadLastEventId(active.id),
     onLastEventIdChanged: (id) {
       unawaited(registryStore.saveLastEventId(active.id, id));
@@ -408,6 +477,8 @@ final capabilitiesProberProvider = Provider<CapabilitiesProber>((ref) {
     final http = OnCueHttpClient(
       baseUrl: normalizedUrl,
       tokenProvider: () async => null,
+      localeTagProvider: () =>
+          toAcceptLanguageTag(ref.read(resolvedLocaleProvider)),
     );
     try {
       return await OnCueApiClient(http).capabilities();

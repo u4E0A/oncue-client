@@ -192,6 +192,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                           onPressed: () => context.go('/schedule'),
                           child: const Text('返回工作台'),
                         ),
+                      const LanguageSwitcherButton(),
                     ],
                   ),
                   const SizedBox(height: 18),

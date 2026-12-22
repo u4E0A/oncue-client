@@ -1,0 +1,9 @@
+{
+  "@@locale": "zh",
+  "appTitle": "OnCue",
+  "languageLabel": "界面语言",
+  "languageFollowSystem": "跟随系统",
+  "languageSystemShort": "系统",
+  "languageEnglish": "English",
+  "languageChineseSimplified": "简体中文"
+}

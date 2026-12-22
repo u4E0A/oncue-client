@@ -16,6 +16,7 @@ _UserPreferences _$UserPreferencesFromJson(Map<String, dynamic> json) =>
       quietEndMin: (json['quiet_end_min'] as num?)?.toInt(),
       cooldownMinutes: (json['cooldown_minutes'] as num?)?.toInt() ?? 240,
       dueSoonMinutes: (json['due_soon_minutes'] as num?)?.toInt() ?? 120,
+      locale: json['locale'] as String?,
     );
 
 Map<String, dynamic> _$UserPreferencesToJson(_UserPreferences instance) =>
@@ -28,6 +29,7 @@ Map<String, dynamic> _$UserPreferencesToJson(_UserPreferences instance) =>
       'quiet_end_min': instance.quietEndMin,
       'cooldown_minutes': instance.cooldownMinutes,
       'due_soon_minutes': instance.dueSoonMinutes,
+      'locale': instance.locale,
     };
 
 _User _$UserFromJson(Map<String, dynamic> json) => _User(

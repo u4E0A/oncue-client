@@ -70,6 +70,7 @@ _SiteConfig _$SiteConfigFromJson(Map<String, dynamic> json) => _SiteConfig(
   icpNumber: json['icp_number'] as String? ?? '',
   icpUrl: json['icp_url'] as String? ?? '',
   defaultTimezone: json['default_timezone'] as String? ?? 'Asia/Shanghai',
+  defaultLocale: json['default_locale'] as String? ?? 'en',
 );
 
 Map<String, dynamic> _$SiteConfigToJson(_SiteConfig instance) =>
@@ -82,6 +83,23 @@ Map<String, dynamic> _$SiteConfigToJson(_SiteConfig instance) =>
       'icp_number': instance.icpNumber,
       'icp_url': instance.icpUrl,
       'default_timezone': instance.defaultTimezone,
+      'default_locale': instance.defaultLocale,
+    };
+
+_I18nCapabilities _$I18nCapabilitiesFromJson(Map<String, dynamic> json) =>
+    _I18nCapabilities(
+      defaultLocale: json['default_locale'] as String? ?? 'en',
+      supportedLocales:
+          (json['supported_locales'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>['en', 'zh-CN'],
+    );
+
+Map<String, dynamic> _$I18nCapabilitiesToJson(_I18nCapabilities instance) =>
+    <String, dynamic>{
+      'default_locale': instance.defaultLocale,
+      'supported_locales': instance.supportedLocales,
     };
 
 _InstanceLimits _$InstanceLimitsFromJson(
@@ -96,9 +114,13 @@ _InstanceLimits _$InstanceLimitsFromJson(
   maxJsonBodyBytes: (json['max_json_body_bytes'] as num?)?.toInt() ?? 1048576,
   batchThresholdChars: (json['batch_threshold_chars'] as num?)?.toInt() ?? 2000,
   maxTaskTitleChars: (json['max_task_title_chars'] as num?)?.toInt() ?? 15,
+  maxTaskTitleVisualUnits:
+      (json['max_task_title_visual_units'] as num?)?.toInt() ?? 30,
   maxChecklistItems: (json['max_checklist_items'] as num?)?.toInt() ?? 3,
   maxChecklistItemChars:
       (json['max_checklist_item_chars'] as num?)?.toInt() ?? 25,
+  maxChecklistItemVisualUnits:
+      (json['max_checklist_item_visual_units'] as num?)?.toInt() ?? 50,
   maxMissingSlots: (json['max_missing_slots'] as num?)?.toInt() ?? 2,
   maxExtensionsBytes: (json['max_extensions_bytes'] as num?)?.toInt() ?? 16384,
 );
@@ -113,8 +135,10 @@ Map<String, dynamic> _$InstanceLimitsToJson(_InstanceLimits instance) =>
       'max_json_body_bytes': instance.maxJsonBodyBytes,
       'batch_threshold_chars': instance.batchThresholdChars,
       'max_task_title_chars': instance.maxTaskTitleChars,
+      'max_task_title_visual_units': instance.maxTaskTitleVisualUnits,
       'max_checklist_items': instance.maxChecklistItems,
       'max_checklist_item_chars': instance.maxChecklistItemChars,
+      'max_checklist_item_visual_units': instance.maxChecklistItemVisualUnits,
       'max_missing_slots': instance.maxMissingSlots,
       'max_extensions_bytes': instance.maxExtensionsBytes,
     };
@@ -136,6 +160,9 @@ _Capabilities _$CapabilitiesFromJson(Map<String, dynamic> json) =>
       site: json['site'] == null
           ? null
           : SiteConfig.fromJson(json['site'] as Map<String, dynamic>),
+      i18n: json['i18n'] == null
+          ? null
+          : I18nCapabilities.fromJson(json['i18n'] as Map<String, dynamic>),
       storageBackend: json['storage_backend'] as String? ?? 'sqlite',
       blobBackend: json['blob_backend'] as String? ?? 'local',
       maxAttachmentBytes:
@@ -181,6 +208,7 @@ Map<String, dynamic> _$CapabilitiesToJson(_Capabilities instance) =>
       'allow_user_byok': instance.allowUserByok,
       'quota_enforcement_enabled': instance.quotaEnforcementEnabled,
       'site': instance.site?.toJson(),
+      'i18n': instance.i18n?.toJson(),
       'storage_backend': instance.storageBackend,
       'blob_backend': instance.blobBackend,
       'max_attachment_bytes': instance.maxAttachmentBytes,

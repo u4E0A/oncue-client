@@ -12,7 +12,7 @@ class DevicePushRegistration {
     required this.provider,
     required this.pushToken,
     this.appVersion = '',
-    this.locale = 'zh-CN',
+    this.locale = 'en',
   });
 
   final String deviceId;

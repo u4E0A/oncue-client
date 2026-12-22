@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../config/server_instance.dart';
+import '../l10n/app_locale.dart';
 import '../models/models.dart';
 
 /// Persists configured OnCue server instances, the active instance ID,
@@ -16,6 +17,7 @@ class InstanceRegistryStore {
   static const _instancesKey = 'oncue_server_instances_v1';
   static const _activeIdKey = 'oncue_active_instance_id_v1';
   static const _themeModeKey = 'oncue_theme_mode_v1';
+  static const _appLocaleKey = 'oncue_app_locale_v1';
   static const _androidForegroundSyncKey = 'oncue_android_fg_sync_v1';
   static const _androidPeriodicCatchupKey = 'oncue_android_catchup_v1';
   static const _desktopMinimizeToTrayKey = 'oncue_desktop_min_to_tray_v1';
@@ -68,6 +70,14 @@ class InstanceRegistryStore {
 
   Future<void> saveThemeMode(ThemeMode mode) {
     return _prefs.setString(_themeModeKey, mode.name);
+  }
+
+  AppLocalePreference loadAppLocalePreference() {
+    return AppLocalePreference.fromStorage(_prefs.getString(_appLocaleKey));
+  }
+
+  Future<void> saveAppLocalePreference(AppLocalePreference preference) {
+    return _prefs.setString(_appLocaleKey, preference.storageValue);
   }
 
   User? loadCachedUser(String instanceId) {

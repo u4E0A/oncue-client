@@ -14,6 +14,7 @@ abstract class UserPreferences with _$UserPreferences {
     @JsonKey(name: 'quiet_end_min') int? quietEndMin,
     @JsonKey(name: 'cooldown_minutes') @Default(240) int cooldownMinutes,
     @JsonKey(name: 'due_soon_minutes') @Default(120) int dueSoonMinutes,
+    String? locale,
   }) = _UserPreferences;
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) =>

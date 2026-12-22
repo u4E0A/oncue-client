@@ -96,6 +96,27 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
                   ref.read(themeModeProvider.notifier).setThemeMode(sel.first),
             ),
             const SizedBox(height: 14),
+            LanguageSwitcherField(
+              onLocaleSynced: isOfflineSession
+                  ? null
+                  : (effectiveTag) async {
+                      final api = ref.read(apiClientProvider);
+                      if (api == null) return;
+                      try {
+                        final updatedUser = await api.patchPreferences({
+                          'locale': effectiveTag,
+                        });
+                        if (mounted && identical(ref.read(apiClientProvider), api)) {
+                          ref
+                              .read(authControllerProvider.notifier)
+                              .updateUser(updatedUser);
+                        }
+                      } catch (_) {
+                        // Local preference already persisted; ignore offline sync error.
+                      }
+                    },
+            ),
+            const SizedBox(height: 14),
             DropdownButtonFormField<int>(
               key: ValueKey('due-soon-$dueSoon'),
               initialValue: const [0, 15, 30, 60, 120, 240].contains(dueSoon)

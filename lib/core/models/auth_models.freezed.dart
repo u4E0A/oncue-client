@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UserPreferences {
 
-@JsonKey(name: 'work_preset') String get workPreset;@JsonKey(name: 'work_start_min') int get workStartMin;@JsonKey(name: 'work_end_min') int get workEndMin; String get timezone;@JsonKey(name: 'quiet_start_min') int? get quietStartMin;@JsonKey(name: 'quiet_end_min') int? get quietEndMin;@JsonKey(name: 'cooldown_minutes') int get cooldownMinutes;@JsonKey(name: 'due_soon_minutes') int get dueSoonMinutes;
+@JsonKey(name: 'work_preset') String get workPreset;@JsonKey(name: 'work_start_min') int get workStartMin;@JsonKey(name: 'work_end_min') int get workEndMin; String get timezone;@JsonKey(name: 'quiet_start_min') int? get quietStartMin;@JsonKey(name: 'quiet_end_min') int? get quietEndMin;@JsonKey(name: 'cooldown_minutes') int get cooldownMinutes;@JsonKey(name: 'due_soon_minutes') int get dueSoonMinutes; String? get locale;
 /// Create a copy of UserPreferences
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $UserPreferencesCopyWith<UserPreferences> get copyWith => _$UserPreferencesCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as UserPreferences;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserPreferences&&(identical(other.workPreset, _this.workPreset) || other.workPreset == _this.workPreset)&&(identical(other.workStartMin, _this.workStartMin) || other.workStartMin == _this.workStartMin)&&(identical(other.workEndMin, _this.workEndMin) || other.workEndMin == _this.workEndMin)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.quietStartMin, _this.quietStartMin) || other.quietStartMin == _this.quietStartMin)&&(identical(other.quietEndMin, _this.quietEndMin) || other.quietEndMin == _this.quietEndMin)&&(identical(other.cooldownMinutes, _this.cooldownMinutes) || other.cooldownMinutes == _this.cooldownMinutes)&&(identical(other.dueSoonMinutes, _this.dueSoonMinutes) || other.dueSoonMinutes == _this.dueSoonMinutes));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserPreferences&&(identical(other.workPreset, _this.workPreset) || other.workPreset == _this.workPreset)&&(identical(other.workStartMin, _this.workStartMin) || other.workStartMin == _this.workStartMin)&&(identical(other.workEndMin, _this.workEndMin) || other.workEndMin == _this.workEndMin)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.quietStartMin, _this.quietStartMin) || other.quietStartMin == _this.quietStartMin)&&(identical(other.quietEndMin, _this.quietEndMin) || other.quietEndMin == _this.quietEndMin)&&(identical(other.cooldownMinutes, _this.cooldownMinutes) || other.cooldownMinutes == _this.cooldownMinutes)&&(identical(other.dueSoonMinutes, _this.dueSoonMinutes) || other.dueSoonMinutes == _this.dueSoonMinutes)&&(identical(other.locale, _this.locale) || other.locale == _this.locale));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as UserPreferences;
-  return Object.hash(runtimeType,_this.workPreset,_this.workStartMin,_this.workEndMin,_this.timezone,_this.quietStartMin,_this.quietEndMin,_this.cooldownMinutes,_this.dueSoonMinutes);
+  return Object.hash(runtimeType,_this.workPreset,_this.workStartMin,_this.workEndMin,_this.timezone,_this.quietStartMin,_this.quietEndMin,_this.cooldownMinutes,_this.dueSoonMinutes,_this.locale);
 }
 
 @override
 String toString() {
   final _this = this as UserPreferences;
-  return 'UserPreferences(workPreset: ${_this.workPreset}, workStartMin: ${_this.workStartMin}, workEndMin: ${_this.workEndMin}, timezone: ${_this.timezone}, quietStartMin: ${_this.quietStartMin}, quietEndMin: ${_this.quietEndMin}, cooldownMinutes: ${_this.cooldownMinutes}, dueSoonMinutes: ${_this.dueSoonMinutes})';
+  return 'UserPreferences(workPreset: ${_this.workPreset}, workStartMin: ${_this.workStartMin}, workEndMin: ${_this.workEndMin}, timezone: ${_this.timezone}, quietStartMin: ${_this.quietStartMin}, quietEndMin: ${_this.quietEndMin}, cooldownMinutes: ${_this.cooldownMinutes}, dueSoonMinutes: ${_this.dueSoonMinutes}, locale: ${_this.locale})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $UserPreferencesCopyWith<$Res>  {
   factory $UserPreferencesCopyWith(UserPreferences value, $Res Function(UserPreferences) _then) = _$UserPreferencesCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'work_preset') String workPreset,@JsonKey(name: 'work_start_min') int workStartMin,@JsonKey(name: 'work_end_min') int workEndMin, String timezone,@JsonKey(name: 'quiet_start_min') int? quietStartMin,@JsonKey(name: 'quiet_end_min') int? quietEndMin,@JsonKey(name: 'cooldown_minutes') int cooldownMinutes,@JsonKey(name: 'due_soon_minutes') int dueSoonMinutes
+@JsonKey(name: 'work_preset') String workPreset,@JsonKey(name: 'work_start_min') int workStartMin,@JsonKey(name: 'work_end_min') int workEndMin, String timezone,@JsonKey(name: 'quiet_start_min') int? quietStartMin,@JsonKey(name: 'quiet_end_min') int? quietEndMin,@JsonKey(name: 'cooldown_minutes') int cooldownMinutes,@JsonKey(name: 'due_soon_minutes') int dueSoonMinutes, String? locale
 });
 
 
@@ -71,7 +71,7 @@ class _$UserPreferencesCopyWithImpl<$Res>
 
 /// Create a copy of UserPreferences
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? workPreset = null,Object? workStartMin = null,Object? workEndMin = null,Object? timezone = null,Object? quietStartMin = freezed,Object? quietEndMin = freezed,Object? cooldownMinutes = null,Object? dueSoonMinutes = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? workPreset = null,Object? workStartMin = null,Object? workEndMin = null,Object? timezone = null,Object? quietStartMin = freezed,Object? quietEndMin = freezed,Object? cooldownMinutes = null,Object? dueSoonMinutes = null,Object? locale = freezed,}) {
   return _then(UserPreferences(
 workPreset: null == workPreset ? _self.workPreset : workPreset // ignore: cast_nullable_to_non_nullable
 as String,workStartMin: null == workStartMin ? _self.workStartMin : workStartMin // ignore: cast_nullable_to_non_nullable
@@ -81,7 +81,8 @@ as String,quietStartMin: freezed == quietStartMin ? _self.quietStartMin : quietS
 as int?,quietEndMin: freezed == quietEndMin ? _self.quietEndMin : quietEndMin // ignore: cast_nullable_to_non_nullable
 as int?,cooldownMinutes: null == cooldownMinutes ? _self.cooldownMinutes : cooldownMinutes // ignore: cast_nullable_to_non_nullable
 as int,dueSoonMinutes: null == dueSoonMinutes ? _self.dueSoonMinutes : dueSoonMinutes // ignore: cast_nullable_to_non_nullable
-as int,
+as int,locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -166,10 +167,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes,  String? locale)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserPreferences() when $default != null:
-return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes);case _:
+return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes,_that.locale);case _:
   return orElse();
 
 }
@@ -187,10 +188,10 @@ return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timez
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes,  String? locale)  $default,) {final _that = this;
 switch (_that) {
 case _UserPreferences():
-return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes);case _:
+return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes,_that.locale);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -207,10 +208,10 @@ return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timez
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes,  String? locale)?  $default,) {final _that = this;
 switch (_that) {
 case _UserPreferences() when $default != null:
-return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes);case _:
+return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes,_that.locale);case _:
   return null;
 
 }
@@ -222,7 +223,7 @@ return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timez
 @JsonSerializable()
 
 class _UserPreferences implements UserPreferences {
-  const _UserPreferences({@JsonKey(name: 'work_preset') this.workPreset = 'STANDARD_9_18', @JsonKey(name: 'work_start_min') this.workStartMin = 540, @JsonKey(name: 'work_end_min') this.workEndMin = 1080, this.timezone = 'Asia/Shanghai', @JsonKey(name: 'quiet_start_min') this.quietStartMin, @JsonKey(name: 'quiet_end_min') this.quietEndMin, @JsonKey(name: 'cooldown_minutes') this.cooldownMinutes = 240, @JsonKey(name: 'due_soon_minutes') this.dueSoonMinutes = 120});
+  const _UserPreferences({@JsonKey(name: 'work_preset') this.workPreset = 'STANDARD_9_18', @JsonKey(name: 'work_start_min') this.workStartMin = 540, @JsonKey(name: 'work_end_min') this.workEndMin = 1080, this.timezone = 'Asia/Shanghai', @JsonKey(name: 'quiet_start_min') this.quietStartMin, @JsonKey(name: 'quiet_end_min') this.quietEndMin, @JsonKey(name: 'cooldown_minutes') this.cooldownMinutes = 240, @JsonKey(name: 'due_soon_minutes') this.dueSoonMinutes = 120, this.locale});
   factory _UserPreferences.fromJson(Map<String, dynamic> json) => _$UserPreferencesFromJson(json);
 
 @override@JsonKey(name: 'work_preset') final  String workPreset;
@@ -233,6 +234,7 @@ class _UserPreferences implements UserPreferences {
 @override@JsonKey(name: 'quiet_end_min') final  int? quietEndMin;
 @override@JsonKey(name: 'cooldown_minutes') final  int cooldownMinutes;
 @override@JsonKey(name: 'due_soon_minutes') final  int dueSoonMinutes;
+@override final  String? locale;
 
 /// Create a copy of UserPreferences
 /// with the given fields replaced by the non-null parameter values.
@@ -247,18 +249,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserPreferences&&(identical(other.workPreset, workPreset) || other.workPreset == workPreset)&&(identical(other.workStartMin, workStartMin) || other.workStartMin == workStartMin)&&(identical(other.workEndMin, workEndMin) || other.workEndMin == workEndMin)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.quietStartMin, quietStartMin) || other.quietStartMin == quietStartMin)&&(identical(other.quietEndMin, quietEndMin) || other.quietEndMin == quietEndMin)&&(identical(other.cooldownMinutes, cooldownMinutes) || other.cooldownMinutes == cooldownMinutes)&&(identical(other.dueSoonMinutes, dueSoonMinutes) || other.dueSoonMinutes == dueSoonMinutes));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserPreferences&&(identical(other.workPreset, workPreset) || other.workPreset == workPreset)&&(identical(other.workStartMin, workStartMin) || other.workStartMin == workStartMin)&&(identical(other.workEndMin, workEndMin) || other.workEndMin == workEndMin)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.quietStartMin, quietStartMin) || other.quietStartMin == quietStartMin)&&(identical(other.quietEndMin, quietEndMin) || other.quietEndMin == quietEndMin)&&(identical(other.cooldownMinutes, cooldownMinutes) || other.cooldownMinutes == cooldownMinutes)&&(identical(other.dueSoonMinutes, dueSoonMinutes) || other.dueSoonMinutes == dueSoonMinutes)&&(identical(other.locale, locale) || other.locale == locale));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,workPreset,workStartMin,workEndMin,timezone,quietStartMin,quietEndMin,cooldownMinutes,dueSoonMinutes);
+    return Object.hash(runtimeType,workPreset,workStartMin,workEndMin,timezone,quietStartMin,quietEndMin,cooldownMinutes,dueSoonMinutes,locale);
 }
 
 @override
 String toString() {
-    return 'UserPreferences(workPreset: $workPreset, workStartMin: $workStartMin, workEndMin: $workEndMin, timezone: $timezone, quietStartMin: $quietStartMin, quietEndMin: $quietEndMin, cooldownMinutes: $cooldownMinutes, dueSoonMinutes: $dueSoonMinutes)';
+    return 'UserPreferences(workPreset: $workPreset, workStartMin: $workStartMin, workEndMin: $workEndMin, timezone: $timezone, quietStartMin: $quietStartMin, quietEndMin: $quietEndMin, cooldownMinutes: $cooldownMinutes, dueSoonMinutes: $dueSoonMinutes, locale: $locale)';
 }
 
 
@@ -269,7 +271,7 @@ abstract mixin class _$UserPreferencesCopyWith<$Res> implements $UserPreferences
   factory _$UserPreferencesCopyWith(_UserPreferences value, $Res Function(_UserPreferences) _then) = __$UserPreferencesCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'work_preset') String workPreset,@JsonKey(name: 'work_start_min') int workStartMin,@JsonKey(name: 'work_end_min') int workEndMin, String timezone,@JsonKey(name: 'quiet_start_min') int? quietStartMin,@JsonKey(name: 'quiet_end_min') int? quietEndMin,@JsonKey(name: 'cooldown_minutes') int cooldownMinutes,@JsonKey(name: 'due_soon_minutes') int dueSoonMinutes
+@JsonKey(name: 'work_preset') String workPreset,@JsonKey(name: 'work_start_min') int workStartMin,@JsonKey(name: 'work_end_min') int workEndMin, String timezone,@JsonKey(name: 'quiet_start_min') int? quietStartMin,@JsonKey(name: 'quiet_end_min') int? quietEndMin,@JsonKey(name: 'cooldown_minutes') int cooldownMinutes,@JsonKey(name: 'due_soon_minutes') int dueSoonMinutes, String? locale
 });
 
 
@@ -286,7 +288,7 @@ class __$UserPreferencesCopyWithImpl<$Res>
 
 /// Create a copy of UserPreferences
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? workPreset = null,Object? workStartMin = null,Object? workEndMin = null,Object? timezone = null,Object? quietStartMin = freezed,Object? quietEndMin = freezed,Object? cooldownMinutes = null,Object? dueSoonMinutes = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? workPreset = null,Object? workStartMin = null,Object? workEndMin = null,Object? timezone = null,Object? quietStartMin = freezed,Object? quietEndMin = freezed,Object? cooldownMinutes = null,Object? dueSoonMinutes = null,Object? locale = freezed,}) {
   return _then(_UserPreferences(
 workPreset: null == workPreset ? _self.workPreset : workPreset // ignore: cast_nullable_to_non_nullable
 as String,workStartMin: null == workStartMin ? _self.workStartMin : workStartMin // ignore: cast_nullable_to_non_nullable
@@ -296,7 +298,8 @@ as String,quietStartMin: freezed == quietStartMin ? _self.quietStartMin : quietS
 as int?,quietEndMin: freezed == quietEndMin ? _self.quietEndMin : quietEndMin // ignore: cast_nullable_to_non_nullable
 as int?,cooldownMinutes: null == cooldownMinutes ? _self.cooldownMinutes : cooldownMinutes // ignore: cast_nullable_to_non_nullable
 as int,dueSoonMinutes: null == dueSoonMinutes ? _self.dueSoonMinutes : dueSoonMinutes // ignore: cast_nullable_to_non_nullable
-as int,
+as int,locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

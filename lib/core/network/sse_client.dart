@@ -141,6 +141,7 @@ class OnCueSseClient {
   OnCueSseClient({
     required this.baseUrl,
     required this._tokenProvider,
+    this._localeTagProvider,
     String? initialLastEventId,
     this._onLastEventIdChanged,
     this._onNoticeChanged,
@@ -164,6 +165,7 @@ class OnCueSseClient {
 
   final String baseUrl;
   final TokenProvider _tokenProvider;
+  final LocaleTagProvider? _localeTagProvider;
   final void Function(String eventId)? _onLastEventIdChanged;
   final void Function(String? notice)? _onNoticeChanged;
   final void Function()? _onUnauthorized;
@@ -367,6 +369,8 @@ class OnCueSseClient {
             'Authorization': 'Bearer $token',
             'Accept': 'text/event-stream',
             'Cache-Control': 'no-cache',
+            if (_localeTagProvider != null)
+              'Accept-Language': _localeTagProvider(),
             if (_lastEventId != null) 'Last-Event-ID': _lastEventId,
           },
         ),

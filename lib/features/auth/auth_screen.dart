@@ -399,6 +399,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               icon: const Icon(Icons.swap_horiz, size: 16),
               label: const Text('切换服务器'),
             ),
+            const LanguageSwitcherButton(),
           ],
         ),
         if (customUrl != null) ...[

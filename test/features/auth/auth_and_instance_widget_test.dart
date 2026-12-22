@@ -23,6 +23,8 @@ import 'package:oncue_client/features/instances/instance_setup_screen.dart';
 import 'package:oncue_client/features/instances/welcome_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/localized_test_app.dart';
+
 class _MemoryTokenStore implements TokenStore {
   final Map<String, String> tokens = <String, String>{};
 
@@ -154,6 +156,9 @@ void main() {
             }),
           ],
           child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             home: const InstanceSetupScreen(),
           ),
@@ -294,6 +299,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp.router(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             routerConfig: router,
           ),
@@ -420,6 +428,9 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp.router(
+              locale: const Locale('zh', 'CN'),
+              supportedLocales: kSupportedAppLocales,
+              localizationsDelegates: kTestLocalizationDelegates,
               theme: OnCueTheme.light(),
               routerConfig: router,
             ),
@@ -506,6 +517,9 @@ void main() {
             defaultServerConfigProvider.overrideWithValue(null),
           ],
           child: MaterialApp.router(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             routerConfig: router,
           ),
@@ -585,6 +599,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             home: const AuthScreen(),
           ),
@@ -615,6 +632,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             home: const AuthScreen(initialResetToken: 'tok_reset_1'),
           ),
@@ -681,6 +701,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             home: const InstanceSetupScreen(),
           ),

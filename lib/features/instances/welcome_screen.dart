@@ -7,6 +7,7 @@ import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/cue_mark.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/widgets/language_switcher.dart';
 import '../auth/auth_controller.dart';
 
 class WelcomeScreen extends ConsumerStatefulWidget {
@@ -96,6 +97,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                 ],
               ),
             ),
+            const LanguageSwitcherButton(),
           ],
         ),
         const SizedBox(height: 22),

@@ -57,10 +57,24 @@ abstract class SiteConfig with _$SiteConfig {
     @JsonKey(name: 'default_timezone')
     @Default('Asia/Shanghai')
     String defaultTimezone,
+    @JsonKey(name: 'default_locale') @Default('en') String defaultLocale,
   }) = _SiteConfig;
 
   factory SiteConfig.fromJson(Map<String, dynamic> json) =>
       _$SiteConfigFromJson(json);
+}
+
+@freezed
+abstract class I18nCapabilities with _$I18nCapabilities {
+  const factory I18nCapabilities({
+    @JsonKey(name: 'default_locale') @Default('en') String defaultLocale,
+    @JsonKey(name: 'supported_locales')
+    @Default(<String>['en', 'zh-CN'])
+    List<String> supportedLocales,
+  }) = _I18nCapabilities;
+
+  factory I18nCapabilities.fromJson(Map<String, dynamic> json) =>
+      _$I18nCapabilitiesFromJson(json);
 }
 
 @freezed
@@ -80,10 +94,16 @@ abstract class InstanceLimits with _$InstanceLimits {
     @Default(2000)
     int batchThresholdChars,
     @JsonKey(name: 'max_task_title_chars') @Default(15) int maxTaskTitleChars,
+    @JsonKey(name: 'max_task_title_visual_units')
+    @Default(30)
+    int maxTaskTitleVisualUnits,
     @JsonKey(name: 'max_checklist_items') @Default(3) int maxChecklistItems,
     @JsonKey(name: 'max_checklist_item_chars')
     @Default(25)
     int maxChecklistItemChars,
+    @JsonKey(name: 'max_checklist_item_visual_units')
+    @Default(50)
+    int maxChecklistItemVisualUnits,
     @JsonKey(name: 'max_missing_slots') @Default(2) int maxMissingSlots,
     @JsonKey(name: 'max_extensions_bytes')
     @Default(16384)
@@ -134,6 +154,7 @@ abstract class Capabilities with _$Capabilities {
     @Default(false)
     bool quotaEnforcementEnabled,
     SiteConfig? site,
+    I18nCapabilities? i18n,
     @JsonKey(name: 'storage_backend') @Default('sqlite') String storageBackend,
     @JsonKey(name: 'blob_backend') @Default('local') String blobBackend,
     @JsonKey(name: 'max_attachment_bytes')

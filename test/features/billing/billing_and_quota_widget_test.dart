@@ -28,6 +28,8 @@ import 'package:oncue_client/features/settings/settings_screen.dart';
 import 'package:oncue_client/features/workspace/api_error_feedback.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/localized_test_app.dart';
+
 class _MemoryTokenStore implements TokenStore {
   @override
   Future<void> deleteToken(String instanceId) async {}
@@ -211,6 +213,9 @@ void main() {
             ),
           ],
           child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             home: Scaffold(
               body: Consumer(
@@ -482,6 +487,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp.router(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             routerConfig: router,
           ),
@@ -755,6 +763,9 @@ void main() {
             ),
           ],
           child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             home: const Scaffold(body: SettingsScreen()),
           ),
@@ -1154,6 +1165,9 @@ void main() {
             ),
           ],
           child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             home: const Scaffold(body: SettingsScreen()),
           ),

@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import 'api_problem.dart';
 
 typedef TokenProvider = Future<String?> Function();
+typedef LocaleTagProvider = String Function();
 typedef UnauthorizedCallback = void Function();
 
 class DownloadedAttachment {
@@ -27,6 +28,7 @@ class OnCueHttpClient {
   OnCueHttpClient({
     required this.baseUrl,
     required this._tokenProvider,
+    this._localeTagProvider,
     this._onUnauthorized,
     Dio? dioOverride,
     Dio? bareDioOverride,
@@ -65,6 +67,12 @@ class OnCueHttpClient {
               options.extra['_sentBearer'] = true;
             }
           }
+          if (!options.headers.containsKey('Accept-Language')) {
+            final localeTag = _localeTagProvider?.call();
+            if (localeTag != null && localeTag.isNotEmpty) {
+              options.headers['Accept-Language'] = localeTag;
+            }
+          }
           handler.next(options);
         },
         onError: (err, handler) {
@@ -89,6 +97,7 @@ class OnCueHttpClient {
 
   final String baseUrl;
   final TokenProvider _tokenProvider;
+  final LocaleTagProvider? _localeTagProvider;
   final UnauthorizedCallback? _onUnauthorized;
   final bool _ownsDio;
   final bool _ownsBareDio;

@@ -22,6 +22,8 @@ import 'package:oncue_client/features/settings/settings_screen.dart';
 import 'package:oncue_client/features/settings/workspaces_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/localized_test_app.dart';
+
 class _MemTokenStore implements TokenStore {
   @override
   Future<void> deleteToken(String instanceId) async {}
@@ -656,6 +658,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             home: const Scaffold(body: SettingsScreen()),
           ),

@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-23
+
+### Fixed
+- **Safe Undo After Navigation**: Fixed a crash when tapping **撤销** on the task-completion SnackBar after leaving the triggering screen by capturing `ProviderContainer` before async operations.
+- **Dropdown State Resets Across Workspaces**: Fixed runtime `DropdownButtonFormField` assertion crashes when switching between workspaces with different member lists in Quick Create, Task Handoff, Reminder Settings, and Task Negotiation dialogs.
+- **HTTP Client Lifecycle, Redirect Validation & Reminder Isolation**: Rejected non-`http(s)` attachment download redirect schemes (`INVALID_REDIRECT`), closed owned `Dio` clients on provider disposal and server probing, cleared previous-server local reminders when switching or removing the active server instance, and allowed failed instant OS notifications to retry instead of permanently deduplicating them.
+
+### Changed
+- **Modular Client Architecture & Performance**: Organized app bootstrap, routing, and realtime coordination under `lib/app/`, split API client mixins under `lib/core/network/api/`, extracted shared UI widgets and section cards, parallelized workspace member loading, and narrowed Riverpod `authControllerProvider` subscriptions with `.select(...)` to reduce unnecessary rebuilds.
+
 ## [0.2.0] - 2026-12-16
 
 ### Added

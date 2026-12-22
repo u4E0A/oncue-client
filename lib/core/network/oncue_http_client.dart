@@ -30,7 +30,9 @@ class OnCueHttpClient {
     this._onUnauthorized,
     Dio? dioOverride,
     Dio? bareDioOverride,
-  }) : _dio =
+  }) : _ownsDio = dioOverride == null,
+       _ownsBareDio = bareDioOverride == null,
+       _dio =
            dioOverride ??
            Dio(
              BaseOptions(
@@ -88,11 +90,18 @@ class OnCueHttpClient {
   final String baseUrl;
   final TokenProvider _tokenProvider;
   final UnauthorizedCallback? _onUnauthorized;
+  final bool _ownsDio;
+  final bool _ownsBareDio;
   final Dio _dio;
   final Dio _bareDio;
   final Uuid _uuid = const Uuid();
 
   Dio get rawDio => _dio;
+
+  void close({bool force = false}) {
+    if (_ownsDio) _dio.close(force: force);
+    if (_ownsBareDio) _bareDio.close(force: force);
+  }
 
   Map<String, dynamic> _buildMutationHeaders({
     int? expectedVersion,
@@ -260,6 +269,14 @@ class OnCueHttpClient {
           );
         }
         final redirectUri = target.resolve(location);
+        if (redirectUri.scheme != 'http' && redirectUri.scheme != 'https') {
+          throw const ApiProblemException(
+            status: 502,
+            code: 'INVALID_REDIRECT',
+            title: 'Invalid redirect',
+            detail: '附件下载地址重定向协议无效',
+          );
+        }
         final redirected = await _bareDio.getUri<List<int>>(
           redirectUri,
           options: Options(responseType: ResponseType.bytes),

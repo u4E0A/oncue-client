@@ -449,12 +449,6 @@ class LocalReminderService implements ReminderService {
     if (dedupeKey.isNotEmpty && _shownInstantKeys.contains(dedupeKey)) {
       return;
     }
-    if (dedupeKey.isNotEmpty) {
-      _shownInstantKeys.add(dedupeKey);
-      if (_shownInstantKeys.length > 200) {
-        _shownInstantKeys.remove(_shownInstantKeys.first);
-      }
-    }
     try {
       await _driver.showInstant(
         id: stableReminderId('instant:$dedupeKey'),
@@ -462,6 +456,12 @@ class LocalReminderService implements ReminderService {
         body: body,
         payload: routePayload,
       );
+      if (dedupeKey.isNotEmpty) {
+        _shownInstantKeys.add(dedupeKey);
+        if (_shownInstantKeys.length > 200) {
+          _shownInstantKeys.remove(_shownInstantKeys.first);
+        }
+      }
     } catch (_) {}
   }
 

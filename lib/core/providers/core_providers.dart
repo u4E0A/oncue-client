@@ -176,6 +176,7 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
 
   Future<void> selectInstance(String id) async {
     if (!state.instances.any((e) => e.id == id)) return;
+    final changed = state.activeInstanceId != id;
     final store = ref.read(instanceRegistryStoreProvider);
     final nextList = state.instances
         .map(
@@ -187,6 +188,9 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
     state = InstanceRegistryState(instances: nextList, activeInstanceId: id);
     await store.saveInstances(nextList);
     await store.saveActiveInstanceId(id);
+    if (changed) {
+      await ref.read(reminderServiceProvider).cancelAll();
+    }
   }
 
   Future<void> updateSiteMetadata(
@@ -206,8 +210,9 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
 
   Future<void> removeInstance(String id) async {
     final store = ref.read(instanceRegistryStoreProvider);
+    final removedActive = state.activeInstanceId == id;
     final nextList = state.instances.where((e) => e.id != id).toList();
-    final nextActive = state.activeInstanceId == id
+    final nextActive = removedActive
         ? (nextList.isNotEmpty ? nextList.first.id : null)
         : state.activeInstanceId;
     state = InstanceRegistryState(
@@ -221,6 +226,9 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
     await ref.read(instanceRegistryStoreProvider).clearLastEventId(id);
     await ref.read(instanceRegistryStoreProvider).clearSeenNotifIds(id);
     await ref.read(appDatabaseProvider).clearInstance(id);
+    if (removedActive) {
+      await ref.read(reminderServiceProvider).cancelAll();
+    }
   }
 }
 
@@ -333,11 +341,13 @@ final httpClientProvider = Provider<OnCueHttpClient?>((ref) {
   if (active == null) return null;
   final tokenStore = ref.watch(tokenStoreProvider);
   final onUnauthorized = ref.watch(unauthorizedHandlerProvider);
-  return OnCueHttpClient(
+  final client = OnCueHttpClient(
     baseUrl: active.baseUrl,
     tokenProvider: () => tokenStore.readToken(active.id),
     onUnauthorized: onUnauthorized,
   );
+  ref.onDispose(client.close);
+  return client;
 });
 
 final apiClientProvider = Provider<OnCueApiClient?>((ref) {
@@ -399,6 +409,10 @@ final capabilitiesProberProvider = Provider<CapabilitiesProber>((ref) {
       baseUrl: normalizedUrl,
       tokenProvider: () async => null,
     );
-    return OnCueApiClient(http).capabilities();
+    try {
+      return await OnCueApiClient(http).capabilities();
+    } finally {
+      http.close();
+    }
   };
 });

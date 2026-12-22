@@ -92,6 +92,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
             ),
             const SizedBox(height: 14),
             DropdownButtonFormField<int>(
+              key: ValueKey('due-soon-$dueSoon'),
               initialValue: const [0, 15, 30, 60, 120, 240].contains(dueSoon)
                   ? dueSoon
                   : 120,

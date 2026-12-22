@@ -173,15 +173,18 @@ final membersByScopeProvider =
         }
       }
       try {
-        final result = <String, List<ScopeMember>>{};
-        for (final s in scopes) {
-          try {
-            result[s.scopeId] = await api.listMembers(s.scopeId);
-          } on ApiProblemException catch (e) {
-            if (e.isNetworkError) rethrow;
-            result[s.scopeId] = const <ScopeMember>[];
-          }
-        }
+        final entries = await Future.wait(
+          scopes.map((s) async {
+            try {
+              final members = await api.listMembers(s.scopeId);
+              return MapEntry(s.scopeId, members);
+            } on ApiProblemException catch (e) {
+              if (e.isNetworkError) rethrow;
+              return MapEntry(s.scopeId, const <ScopeMember>[]);
+            }
+          }),
+        );
+        final result = Map<String, List<ScopeMember>>.fromEntries(entries);
         await db.replaceScopeMembers(active.id, result);
         return CachedData(data: result, isFromOfflineCache: false);
       } on ApiProblemException catch (e) {
@@ -340,6 +343,9 @@ void invalidateWorkspaceData(WidgetRef ref) =>
 void invalidateWorkspaceFromRef(Ref ref) =>
     _invalidateWorkspace(ref.invalidate);
 
+void invalidateWorkspaceFromContainer(ProviderContainer container) =>
+    _invalidateWorkspace(container.invalidate);
+
 /// Executes a task FSM action and shows an actionable 5-second undo SnackBar
 /// when completing a task (`undo_complete`).
 Future<TaskActionResponse?> performTaskActionWithFeedback({
@@ -351,6 +357,7 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
 }) async {
   final api = ref.read(apiClientProvider);
   if (api == null) return null;
+  final container = ProviderScope.containerOf(context, listen: false);
   final messenger = ScaffoldMessenger.of(context);
   return ref.read(inFlightTaskActionsProvider.notifier).runGuarded<
     TaskActionResponse?
@@ -363,10 +370,10 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
         expectedVersion: task.version,
       );
       if (action == TaskAction.complete || action == TaskAction.cancel) {
-        await ref.read(reminderServiceProvider).cancelForTask(task.taskId);
+        await container.read(reminderServiceProvider).cancelForTask(task.taskId);
       }
-      invalidateWorkspaceData(ref);
-      ref.invalidate(taskDetailProvider(task.taskId));
+      invalidateWorkspaceFromContainer(container);
+      container.invalidate(taskDetailProvider(task.taskId));
       if (!context.mounted) return res;
 
       if (action == TaskAction.complete) {
@@ -387,8 +394,8 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
                       TaskAction.undoComplete,
                       expectedVersion: updated.version,
                     );
-                    invalidateWorkspaceData(ref);
-                    ref.invalidate(taskDetailProvider(updated.taskId));
+                    invalidateWorkspaceFromContainer(container);
+                    container.invalidate(taskDetailProvider(updated.taskId));
                   } on ApiProblemException catch (e) {
                     messenger.showSnackBar(
                       SnackBar(content: Text(e.userMessage)),
@@ -421,8 +428,8 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
       return res;
     } on ApiProblemException catch (e) {
       if (e.status == 409) {
-        invalidateWorkspaceData(ref);
-        ref.invalidate(taskDetailProvider(task.taskId));
+        invalidateWorkspaceFromContainer(container);
+        container.invalidate(taskDetailProvider(task.taskId));
       }
       if (context.mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);

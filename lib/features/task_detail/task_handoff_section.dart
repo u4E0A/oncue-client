@@ -29,7 +29,9 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
   @override
   void didUpdateWidget(TaskHandoffSection oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (!widget.scopeMembers.any((m) => m.userId == _selectedMember)) {
+    if (oldWidget.task.taskId != widget.task.taskId ||
+        oldWidget.task.assigneeId != widget.task.assigneeId ||
+        !widget.scopeMembers.any((m) => m.userId == _selectedMember)) {
       _selectedMember = null;
     }
   }
@@ -66,6 +68,7 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
+              key: ValueKey('handoff-${task.taskId}-${task.assigneeId}-${scopeMembers.length}'),
               initialValue: scopeMembers.any((m) => m.userId == target)
                   ? target
                   : null,

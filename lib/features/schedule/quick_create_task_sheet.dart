@@ -197,6 +197,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
               children: [
                 Expanded(
                   child: DropdownButtonFormField<String>(
+                    key: ValueKey('quick-scope-$_scopeId'),
                     initialValue:
                         widget.scopes.any((s) => s.scopeId == _scopeId)
                         ? _scopeId
@@ -234,6 +235,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonFormField<String>(
+                      key: ValueKey('quick-assignee-$_scopeId-$_assigneeId'),
                       initialValue:
                           scopeMembers.any((m) => m.userId == _assigneeId)
                           ? _assigneeId

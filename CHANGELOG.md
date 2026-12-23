@@ -13,6 +13,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - Added [Localization & Translation Guide](docs/localization.md) and narrow-screen English layout overflow tests.
 
 ### Fixed
+- **Android Deep-Link Routing**: Registered `reset-password`, `schedule`, and `settings` hosts in the Android intent filter so `oncue://` links for password recovery, schedule, and settings open directly in the app.
 - **Default Site Subtitles**: Recognized all built-in English and Chinese default site subtitles so they adapt automatically when switching app languages while preserving custom subtitles.
 
 ## [0.2.1] - 2026-12-23

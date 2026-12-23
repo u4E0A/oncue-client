@@ -40,7 +40,7 @@
 
 ## 2. Deep Link 与商店合规开关
 
-- **Deep Link Schema**：注册 `oncue://` 协议，桌面 Windows 由 Inno Setup 写入用户注册表，macOS / iOS 在 `Info.plist` 注册，Android 在 `AndroidManifest.xml` 注册（当前支持 `oncue://billing/result?order_id=<id>&result=success|cancel`、`oncue://tasks/<id>`、`oncue://inbox`、`oncue://facts`、`oncue://notifications`、`oncue://reset-password?token=<token>`、`oncue://schedule`、`oncue://settings`；注：Android `intent-filter` 目前声明了前 5 个 host）。
+- **Deep Link Schema**：注册 `oncue://` 协议，桌面 Windows 由 Inno Setup 写入用户注册表，macOS / iOS 在 `Info.plist` 注册，Android 在 `AndroidManifest.xml` 注册（支持 `oncue://billing/result?order_id=<id>&result=success|cancel`、`oncue://tasks/<id>`、`oncue://inbox`、`oncue://facts`、`oncue://notifications`、`oncue://reset-password?token=<token>`、`oncue://schedule`、`oncue://settings`）。
 - **网关回调兼容策略**：向 `POST /api/v1/billing/checkout` 下单时使用服务端默认 `https://` 回调页以兼容支付网关对 `http(s)://` 的校验要求，并配合 Deep Link 监听、返回前台查单、3 秒轮询与 SSE `billing.updated` 完成即时同步。
 - **编译期商店合规开关**：
   `ENABLE_IN_APP_EXTERNAL_CHECKOUT`（见 [lib/core/config/app_build_flags.dart](../lib/core/config/app_build_flags.dart)）：

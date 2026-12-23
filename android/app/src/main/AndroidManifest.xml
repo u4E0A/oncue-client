@@ -44,6 +44,9 @@
                 <data android:scheme="oncue" android:host="inbox" />
                 <data android:scheme="oncue" android:host="facts" />
                 <data android:scheme="oncue" android:host="notifications" />
+                <data android:scheme="oncue" android:host="reset-password" />
+                <data android:scheme="oncue" android:host="schedule" />
+                <data android:scheme="oncue" android:host="settings" />
             </intent-filter>
         </activity>
         <service

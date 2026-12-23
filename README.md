@@ -8,7 +8,7 @@
 
 <h3>Desktop &amp; Mobile Client</h3>
 
-**Cross-platform desktop and mobile client for [OnCue](https://github.com/u4E0A/oncue-core)—coordinate team schedules, triage pending requests, and stay in sync offline.**
+**Cross-platform desktop and mobile client for [OnCue](https://github.com/u4E0A/oncue-core). Coordinate team schedules, triage pending requests, and review cached plans offline.**
 
 [![CI](https://github.com/u4E0A/oncue-client/actions/workflows/ci.yml/badge.svg)](https://github.com/u4E0A/oncue-client/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/u4E0A/oncue-client?include_prereleases&label=Release)](https://github.com/u4E0A/oncue-client/releases)
@@ -47,26 +47,27 @@
 
 ## Download
 
-Requires an [`oncue-core`](https://github.com/u4E0A/oncue-core) (`>= 0.1.0`) server (self-hosted or hosted). Prebuilt packages are published on [GitHub Releases](https://github.com/u4E0A/oncue-client/releases):
+Requires an [`oncue-core`](https://github.com/u4E0A/oncue-core) server (`>= 0.1.0`; password reset and workspace member removal require `>= 0.2.0`). Prebuilt packages are published on [GitHub Releases](https://github.com/u4E0A/oncue-client/releases):
 
 | Platform | Package | Notes |
 | -------- | ------- | ----- |
-| **Windows (Installer)** | `OnCue-*-windows-x64-setup.exe` | Standard per-user installer with shortcuts and `oncue://` links *(unsigned community build: click "More info -> Run anyway" on SmartScreen)* |
-| **Windows (Portable)** | `OnCue-*-windows-x64-portable.zip` | Extract and run `OnCue.exe` directly without installation *(keeps runtime data inside `portable_data/` next to `OnCue.exe`)* |
+| **Windows (Installer)** | `OnCue-*-windows-x64-setup.exe` | Per-user installer with shortcuts and `oncue://` links *(unsigned community build: click "More info -> Run anyway" on SmartScreen)* |
+| **Windows (Portable)** | `OnCue-*-windows-x64-portable.zip` | Extract and run `OnCue.exe` directly; keeps runtime data inside `portable_data/` next to `OnCue.exe` |
 | **Android** | `OnCue-*-android-arm64-v8a.apk` / `universal.apk` | Signed with the official release keystore (`SHA256SUMS.txt` included for verification) |
-| **macOS (Universal)** | `OnCue-*-macos-universal.dmg` | Apple Silicon & Intel community DMG: drag `OnCue.app` to `Applications` *(unsigned: allow once in System Settings -> Privacy & Security -> "Open Anyway", or run `xattr -cr /Applications/OnCue.app`)* |
+| **macOS (Universal)** | `OnCue-*-macos-universal.dmg` | Apple Silicon & Intel DMG: drag `OnCue.app` to `Applications` *(unsigned: allow once in System Settings -> Privacy & Security -> "Open Anyway", or run `xattr -cr /Applications/OnCue.app`)* |
 | **iOS** | Source build (`Xcode`) | Built locally on macOS (prebuilt iOS distribution deferred); Linux desktop is not supported |
 
 ---
 
 ## Highlights
 
-- **Multi-server switching with isolated credentials**: Connect to multiple OnCue servers, switch instances cleanly, preview invite codes before joining, and isolate stored tokens and caches per server.
-- **Timeline, 7-Day Week Grid & Status Board**: Switch seamlessly across daily schedules, a weekly overlap grid, and status columns, or add tasks instantly offline.
-- **Pending Inbox & conflict previews**: Confirm, negotiate, hand off, or decline tasks in one queue; preview schedule impact before committing date changes; and review updates to shared project facts.
-- **Task attachments**: Upload files, preview images safely, and download documents directly from task detail views.
-- **Offline read-only mode & due-soon reminders**: Browse cached schedules offline (with write actions clearly paused), and get local reminders that automatically cancel when tasks complete.
-- **Desktop tray & battery-friendly mobile sync**: Optional Windows/macOS system tray minimize and autostart, instant notification catch-up on resume, and opt-in background sync on Android and iOS.
+- **Welcome onboarding & multi-server switching**: Start with an optional default hosted server or connect to any self-hosted instance, preview invite codes before joining, and isolate credentials and caches per server.
+- **Timeline, 7-Day Week Grid & Status Board**: Switch across daily schedules, an adaptive weekly grid (`1 / 3 / 7`-day mobile view), and status columns, plus quick task creation that needs no AI or LLM.
+- **Light, Dark & System themes + Bilingual UI**: Supports English and Simplified Chinese with an in-app language switcher and OS appearance sync.
+- **Global Search, Workspaces & Recovery**: Jump to tasks or facts with `Ctrl+K` / `Cmd+K`, manage workspace members and roles, and reset forgotten passwords via email.
+- **Inbox, dependencies & attachments**: Confirm, negotiate, hand off, or decline tasks; preview schedule impact before saving edits; manage dependencies; review project fact changes; and preview image attachments inline.
+- **Offline read-only cache & local reminders**: Review cached schedules when offline (write actions pause automatically) and get upcoming reminders that cancel automatically when tasks finish.
+- **Desktop tray & compliant mobile sync**: Optional Windows/macOS tray minimize and autostart (hidden in Windows Portable mode), unread count on the macOS menu bar, instant catch-up on resume, and opt-in background sync on Android and iOS.
 
 ---
 
@@ -76,7 +77,7 @@ Requires an [`oncue-core`](https://github.com/u4E0A/oncue-core) (`>= 0.1.0`) ser
 
 - **Flutter** with **Dart SDK** `^3.14.0`
 - **Android**: Android SDK (platform SDK `37`) and **JDK 17**
-- **iOS / macOS**: macOS with **Xcode** and CocoaPods (iOS `15.0+`)
+- **iOS / macOS**: macOS with **Xcode** and CocoaPods (`iOS 15.0+`, `macOS 12.0+`)
 - **Windows**: Visual Studio (**Desktop development with C++**) and Windows Developer Mode
 
 Keep package and Gradle caches project-local (`.pub-cache/`, `.gradle-home/`) to avoid polluting global directories.
@@ -95,6 +96,7 @@ cd oncue-client
 $env:PUB_CACHE = "$PWD\.pub-cache"
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
+flutter gen-l10n # Required after editing lib/l10n/*.arb
 
 flutter analyze
 flutter test --reporter expanded
@@ -103,12 +105,13 @@ flutter test --reporter expanded
 </details>
 
 <details>
-<summary><b>macOS / Linux (bash / zsh)</b></summary>
+<summary><b>macOS (bash / zsh)</b></summary>
 
 ```bash
 export PUB_CACHE="$PWD/.pub-cache"
 flutter pub get
 dart run build_runner build --delete-conflicting-outputs
+flutter gen-l10n # Required after editing lib/l10n/*.arb
 
 flutter analyze
 flutter test --reporter expanded
@@ -161,11 +164,10 @@ When testing against a local `oncue-core` server: use `http://10.0.2.2:8000` in 
 ## Technical Details & Documentation
 
 - **Application ID & Deep Link Scheme**: `io.github.u4e0a.oncue` (`oncue://`)
-- **Protocol & Architecture**: Targets `oncue-core >= 0.1.0` (`/api/v1/*`, capabilities probing, SSE sync, optimistic locking); see [docs/architecture.md](docs/architecture.md) and [docs/push-architecture.md](docs/push-architecture.md).
+- **Architecture & Sync**: Targets `oncue-core >= 0.1.0` (`/api/v1/*`); see [docs/architecture.md](docs/architecture.md) and [docs/push-architecture.md](docs/push-architecture.md).
 - **Localization & Translations**: Add or refine app languages via [docs/localization.md](docs/localization.md).
-- **Default Hosted Server Flags**: Pass `--dart-define=DEFAULT_SERVER_URL=<url>` and `--dart-define=DEFAULT_SERVER_NAME=<label>` at build time to offer one-tap onboarding alongside self-hosted instances (empty by default in source builds; release workflows read GitHub Actions repository variables with a placeholder `.example` fallback).
-- **Store Compliance Flag**: Override `--dart-define=ENABLE_IN_APP_EXTERNAL_CHECKOUT=true|false` at build time (defaults `false` on iOS, `true` on Android/Windows/macOS; billing views remain hidden automatically on community servers).
-- **Screenshots Directory**: [`docs/screenshots/`](docs/screenshots/)
+- **Default Server Flags**: Pass `--dart-define=DEFAULT_SERVER_URL=<url>` and `--dart-define=DEFAULT_SERVER_NAME=<label>` at build time to pre-configure a one-tap hosted server alongside self-hosted instances (empty by default in source builds).
+- **Store Compliance Flag**: Override `--dart-define=ENABLE_IN_APP_EXTERNAL_CHECKOUT=true|false` at build time (defaults `false` on iOS, `true` on Android/Windows/macOS; billing views stay hidden on community servers).
 - **Governance & Releases**: [CHANGELOG.md](CHANGELOG.md) · [CONTRIBUTING.md](CONTRIBUTING.md) · [SECURITY.md](SECURITY.md)
 
 ## License

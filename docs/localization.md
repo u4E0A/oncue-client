@@ -19,7 +19,8 @@ This guide explains how **`oncue-client`** (Flutter desktop and mobile) manages 
 ### Resolution & Persistence
 
 - `AppLocalePreference` (`system`, `en`, `zhCN`) is persisted via `InstanceRegistryStore`, which keeps Windows Portable installs strictly isolated inside `portable_data/` next to `OnCue.exe`.
-- In `system` mode, `resolvePlatformLocale()` inspects the full ordered `PlatformDispatcher.instance.locales` list (not just the first element) so a device set to `[ja-JP, zh-CN]` still matches `zh-CN` before falling back to `en`.
+- In `system` mode, signed-in users receive `serverLocaleHintProvider` (`user.preferences.locale`) before falling back to the full ordered `PlatformDispatcher.instance.locales` list (so `[ja-JP, zh-CN]` still matches `zh-CN` before falling back to `en`).
+- Picking an explicit language in Settings syncs back to the server via `PATCH /api/v1/me/preferences`.
 - `OnCueHttpClient` and `OnCueSseClient` send the resolved BCP-47 tag via `Accept-Language` on every request.
 
 ### Locale Identifier Mapping
@@ -62,7 +63,9 @@ Different platforms expect different separators for the same language:
    - `lib/core/l10n/api_problem_localizer.dart`: maps `ApiProblemException` `code` + `meta` to `AppLocalizations` without coupling `core/network/` to `BuildContext`. Add cases only if introducing new error codes.
    - Non-Widget surfaces use `lookupAppL10n(locale)` directly:
      - Desktop system tray menu & tooltip: `DesktopTrayService` (`lib/core/platform/background_keepalive_service.dart`)
-     - Local schedule reminders: `computeReminderSchedule()` (`lib/core/notifications/local_reminder_service.dart`)
+     - Local schedule reminders, channel labels & test notifications: `computeReminderSchedule()` and `FlutterLocalNotificationDriver` (`lib/core/notifications/local_reminder_service.dart`)
+     - Sync/notification fallbacks: `RealtimeCoordinator` (`lib/app/realtime_coordinator.dart`)
+     - Date/diff formatters: `lib/core/utils/date_utils.dart`, `formatters.dart`, `task_rules.dart`
 
 6. **Add native OS localization files**
    - **Android**: add `android/app/src/main/res/values-<qualifier>/strings.xml` (mirroring `values/strings.xml` and `values-zh-rCN/strings.xml`) with `sync_notification_default_text`, `sync_channel_name`, and `sync_channel_description`.

@@ -17,7 +17,7 @@ Keep Dart pub caches (`.pub-cache/`) and Gradle caches (`.gradle-home/`) inside 
 
 - **Flutter** with **Dart SDK** `^3.14.0`
 - **Android**: Android SDK (`compileSdk 37`) and **JDK 17** (if building Android)
-- **iOS / macOS**: macOS + Xcode (if building Apple targets)
+- **iOS / macOS**: macOS + Xcode and CocoaPods (`iOS 15.0+`, `macOS 12.0+`, if building Apple targets)
 - **Windows**: Visual Studio Desktop C++ workload + Developer Mode (if building Windows)
 
 ### Setup & Code Generation
@@ -57,7 +57,8 @@ dart run build_runner build --delete-conflicting-outputs
 1. **Zero Mock Production Code**: Never add fake repositories, stub auth bypasses, or mock API responses inside `lib/`. All test doubles stay strictly under `test/`.
 2. **Protocol & Privacy Discipline**:
    - Preserve `encodeScopeIdPath` slash handling for `personal/{user_id}`.
-   - Never forward Bearer `Authorization` headers across 3xx attachment download redirects.
+   - Never forward Bearer `Authorization` headers across 3xx attachment download redirects, and reject non-`http(s)` redirect targets (`INVALID_REDIRECT`).
+   - Keep Windows Portable builds zero-residue (data strictly inside `portable_data/`, no `%APPDATA%` or autostart registry writes, autostart switch hidden).
    - Keep capability-gated views (`commercial.billing_enabled`) strictly hidden when disabled by the server, and preserve `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance behavior.
    - Do not reference or couple to private commercial server extensions.
 3. **Localization & Layout Consistency**: Keep all user-facing copy in `lib/l10n/app_*.arb` (no hardcoded UI strings in `lib/`), avoid exposing internal backend enums/codes, and align terminology with `oncue-core` Web UI (see [docs/localization.md](docs/localization.md)).

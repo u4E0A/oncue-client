@@ -1,6 +1,6 @@
 # OnCue 多平台消息推送与合规后台同步架构（`oncue-client`）
 
-> 适用范围：`oncue-client` `0.1.0+1`（`io.github.u4e0a.oncue`）及后续 `oncue-core` 远程推送扩展。  
+> 适用范围：`oncue-client` `0.2.1+7`（`io.github.u4e0a.oncue`）及后续 `oncue-core` 远程推送扩展。  
 > 合规后台同步原则：**不使用 1 像素页面、无声音频、互拉唤醒等违规保活手段**，严格遵守 Android Google Play / 厂商规范与 Apple App Store 审核准则。
 
 ---
@@ -9,35 +9,38 @@
 
 ### 第一层：前台实时事件流 + 生命周期 / 断网重连补拉
 
-- **单一长连接**：`OnCueSseClient`（[lib/core/network/sse_client.dart](../lib/core/network/sse_client.dart)）订阅 `GET /api/v1/me/events`，携带 `Authorization: Bearer`、`Last-Event-ID` 与 `?after_event_id=`，处理 15 秒 `: ping` 心跳与指数退避重连（`800ms -> 12s`）。
-- **增量游标持久化**：每个服务器的 `lastEventId` 独立存储在 `InstanceRegistryStore` 中，切回前台或恢复网络后从断点续接；退出登录或移除服务器时立即清理。
-- **生命周期与网络恢复补偿**：`RealtimeCoordinator`（[lib/core/realtime/realtime_coordinator.dart](../lib/core/realtime/realtime_coordinator.dart)）监听 `AppLifecycleState.resumed` 与 `Connectivity.onConnectivityChanged`：
-  1. 调用 `sseClient.reconnectNow()` 按最新 `Last-Event-ID` 立即重连；
+- **单一长连接**：`OnCueSseClient`（[lib/core/network/sse_client.dart](../lib/core/network/sse_client.dart)）订阅 `GET /api/v1/me/events`，携带 `Authorization: Bearer`、`Accept-Language`、`Last-Event-ID` 与 `?after_event_id=`，处理 15 秒 `: ping` 心跳与指数退避重连（`800ms -> 12s`）；遇到 `401` 清理会话并停止重连，遇到 `429` 按 `Retry-After`（`1–60s`）退避并展示 `rateLimited` 状态。
+- **完整帧游标持久化**：每个服务器的 `lastEventId` 独立存储在 `InstanceRegistryStore` 中，仅在成功解码完整事件帧后推进，避免半包丢事件；退出登录或移除服务器时立即清理。
+- **生命周期与网络恢复补偿**：`RealtimeCoordinator`（[lib/app/realtime_coordinator.dart](../lib/app/realtime_coordinator.dart)）监听 `AppLifecycleState.resumed`、`Connectivity.onConnectivityChanged` 及 SSE `reconnected` 事件：
+  1. 调用 `sseClient.reconnectNow()` 按最新 `Last-Event-ID` 立即重连并刷新工作区列表与成员；
   2. 执行 `performUnreadCatchup()` 拉取 `GET /api/v1/me/notifications?unread_only=true`，按 `instanceId` 去重后推送错过的系统通知；
   3. 若存在待支付订单，立即刷新订单状态（`GET /api/v1/billing/orders/{order_id}`）。
-- **实时支付与通知联动**：收到 `billing.updated` 时刷新 `capabilities`、`/auth/me` 及账单摘要并弹出通知；收到 `notification.created` / `notification.dispatched` 时在 5 分钟新鲜窗口内去重弹通知，点击直达 `/tasks/:id`、`/inbox`、`/facts`、`/billing` 或 `/notifications`。
+- **实时事件与前台免打扰**：
+  - 处理 `instance.settings_updated`、`scope.updated`、`member.added`、`member.shadow_promoted`、`scope.member_removed`、`billing.updated`、`notification.created` 与 `notification.dispatched`。
+  - 默认启用前台抑制（`suppressForegroundNotificationsProvider = true`）：主窗口处于前台可见状态时不重复弹出系统通知，切到后台或最小化至托盘后正常弹窗；点击通知直达 `/tasks/:id`、`/inbox`、`/facts`、`/billing` 或 `/notifications`。
 
 ### 第二层：全平台离线准点日程提醒（零服务端依赖）
 
 - 基于 `flutter_local_notifications` + `timezone`，按 `mySchedule` 与用户偏好 `due_soon_minutes` 为未来 `EXACT` 未完成任务计算本地定时提醒（`LocalReminderService`，[lib/core/notifications/local_reminder_service.dart](../lib/core/notifications/local_reminder_service.dart)）。
-- **Android 精确闹钟降级**：调度前检测 `canScheduleExactNotifications()`，已授权使用 `exactAllowWhileIdle`，未授权自动降级为 `inexactAllowWhileIdle`，并在设置页提供快捷授权入口。
-- **已完成 / 已取消立即撤销**：
-  - 本地或 SSE 收到 `task.completed` / `task.cancelled` 时，立即调用 `cancelForTask(taskId)` 撤销已调度通知；
-  - 退出登录或 401 会话失效时调用 `cancelAll()` 清空所有待触发提醒。
+- **Android 精确闹钟降级**：调度前检测 `canScheduleExactNotifications()`，已授权使用 `exactAllowWhileIdle`，未授权自动降级为 `inexactAllowWhileIdle`，并在设置页提供快捷授权入口与 **发送测试通知** 按钮（`sendTestNotification()`）。
+- **即时通知重试与彻底清理**：
+  - 即时系统通知发送失败时允许后续重试，不会永久去重吞掉；
+  - 本地或 SSE 收到 `task.completed` / `task.cancelled` 时立即调用 `cancelForTask(taskId)` 撤销待触发提醒；
+  - 退出登录、401 会话失效、**切换服务器或移除当前服务器** 时调用 `cancelAll()` 清空所有待触发提醒。
 
 ### 第三层：分平台合规后台同步策略
 
 | 平台 | 实现方案 | 合规与权限要点 |
 | ---- | -------- | -------------- |
-| **Desktop (Windows / macOS)** | `DesktopTrayService`（系统托盘、关闭窗口最小化至托盘、托盘未读数菜单）与可选开机自启 | 最小化到托盘后维持轻量 SSE 长连接并发送系统原生通知 |
-| **Android** | **1. 可选前台同步服务**（`OnCueSyncForegroundService`，`FOREGROUND_SERVICE_DATA_SYNC`，展示常驻通知“正在同步日程提醒”）；<br>**2. WorkManager 周期性未读补拉**（`OnCueCatchupWorker`，每 15 分钟在联网状态下启动短生命周期 Headless FlutterEngine 执行 `onCueBackgroundCatchupMain`）；<br>**3. 系统授权引导**（电池优化、自启动管理、通知设置） | 透明展示前台通知；Bearer Token 仅保存在 `FlutterSecureStorage`（Android Keystore），后台 Isolate 直接读取 Keystore，不向 `SharedPreferences` 明文落盘 |
-| **iOS** | **遵守 Apple 后台策略**：不在后台维持 SSE 长连接，使用本地定时通知与 `BGAppRefreshTask`（`io.github.u4e0a.oncue.refresh`）定期唤醒执行未读补拉 | 后续如需低延迟离线推送，可按第 3 节服务端契约接入 APNs |
+| **Desktop (Windows / macOS)** | `DesktopTrayService`（系统托盘快捷菜单、关闭窗口最小化至托盘、托盘 tooltip 同步状态与随语言更新 `updateLocale`、macOS 菜单栏未读角标、`tray_icon.png`）与 `--minimized` 静默开机自启 | Windows 便携版自动隐藏自启项且不写注册表；macOS 非商店社区版通过 `LaunchAgents` 自启 |
+| **Android** | **1. 可选前台同步服务**（`OnCueSyncForegroundService`，`FOREGROUND_SERVICE_DATA_SYNC`，默认文案「正在实时同步日程提醒」/ `Syncing schedule reminders`，运行时随界面语言切换）；<br>**2. WorkManager 周期性未读补拉**（`OnCueCatchupWorker`，每 15 分钟在联网状态下启动短生命周期 Headless FlutterEngine 执行 `onCueBackgroundCatchupMain`）；<br>**3. 系统授权引导**（电池优化、自启动管理、通知设置） | `proguard-rules.pro` 保护 Release R8 混淆下的 WorkManager / Room 构造器；`android:allowBackup="false"` 防止自动备份破坏 Keystore；Bearer Token 仅保存在 `FlutterSecureStorage` |
+| **iOS** | **遵守 Apple 后台策略**：不在后台维持 SSE 长连接，使用本地定时通知与 `BGAppRefreshTask`（`io.github.u4e0a.oncue.refresh`）定期唤醒执行未读补拉 | 后台引擎在主线程注册插件（`GeneratedPluginRegistrant`）；Keychain 使用 `first_unlock_this_device` 以支持锁屏后台补拉 |
 
 ---
 
 ## 2. Deep Link 与商店合规开关
 
-- **Deep Link Schema**：Android `AndroidManifest.xml`、iOS `Info.plist` 与 macOS `Info.plist` 均注册 `oncue://`（`oncue://billing/result?order_id=<id>&result=success|cancel`、`oncue://tasks/<id>`、`oncue://inbox`、`oncue://facts`、`oncue://notifications`）。
+- **Deep Link Schema**：注册 `oncue://` 协议，桌面 Windows 由 Inno Setup 写入用户注册表，macOS / iOS 在 `Info.plist` 注册，Android 在 `AndroidManifest.xml` 注册（当前支持 `oncue://billing/result?order_id=<id>&result=success|cancel`、`oncue://tasks/<id>`、`oncue://inbox`、`oncue://facts`、`oncue://notifications`、`oncue://reset-password?token=<token>`、`oncue://schedule`、`oncue://settings`；注：Android `intent-filter` 目前声明了前 5 个 host）。
 - **网关回调兼容策略**：向 `POST /api/v1/billing/checkout` 下单时使用服务端默认 `https://` 回调页以兼容支付网关对 `http(s)://` 的校验要求，并配合 Deep Link 监听、返回前台查单、3 秒轮询与 SSE `billing.updated` 完成即时同步。
 - **编译期商店合规开关**：
   `ENABLE_IN_APP_EXTERNAL_CHECKOUT`（见 [lib/core/config/app_build_flags.dart](../lib/core/config/app_build_flags.dart)）：
@@ -68,8 +71,8 @@
        "platform": "ios | android",
        "provider": "apns | fcm | unified_push",
        "push_token": "<vendor-device-token>",
-       "app_version": "0.1.0+1",
-       "locale": "zh-CN"
+       "app_version": "0.2.1+7",
+       "locale": "en"
      }
      ```
      响应 `200 OK`：`{ "device_id": "...", "registered_at": "ISO-8601" }`。

@@ -6,11 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-23
+
+Adds bilingual English and Simplified Chinese (`en` / `zh-CN`) localization via Flutter `gen-l10n` with account locale sync, localized tray/notification/foreground-sync copy, and Android deep-link routing fixes. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).
+
 ### Added
 - **Bilingual English & Simplified Chinese UI**:
   - Migrated the app to Flutter `gen-l10n` (`app_en.arb` and `app_zh.arb`) with an in-app language switcher (`System`, `English`, `简体中文`), `Accept-Language` request headers, and automatic sync with account locale preferences.
   - Localized desktop system tray menus/tooltips, local reminder alerts, API error messages, and Android foreground sync strings.
   - Added [Localization & Translation Guide](docs/localization.md) and narrow-screen English layout overflow tests.
+
+### Changed
+- **Release Pipeline**: Upgraded Release workflow GitHub Actions to Node.js 24 versions (including `actions/setup-java@v6` and MIT-licensed `gradle/actions/setup-gradle@v5`).
 
 ### Fixed
 - **Android Deep-Link Routing**: Registered `reset-password`, `schedule`, and `settings` hosts in the Android intent filter so `oncue://` links for password recovery, schedule, and settings open directly in the app.

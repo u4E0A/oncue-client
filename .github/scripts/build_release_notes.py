@@ -66,7 +66,7 @@ def build_notes(tag: str, repo: str, changelog_path: Path) -> str:
 
     parts = [
         "> [!NOTE]",
-        "> **Server compatibility**: Requires [`oncue-core`](https://github.com/u4E0A/oncue-core) `>= 0.1.0` (`>= 0.2.0` for password recovery and workspace member removal).",
+        "> **Server compatibility**: Requires [`oncue-core`](https://github.com/u4E0A/oncue-core) `>= 0.1.0` (`>= 0.2.0` for password recovery and workspace member removal; `>= 0.3.0` for synced account locale preferences).",
         "> **Upgrade note**: Same signing key across releases allows in-place Android upgrades without reinstalling.",
         "",
         "## What's Changed",
@@ -120,7 +120,7 @@ def build_notes(tag: str, repo: str, changelog_path: Path) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Build GitHub Release notes from CHANGELOG.md")
-    parser.add_argument("--tag", required=True, help="Release tag, e.g. v0.2.1")
+    parser.add_argument("--tag", required=True, help="Release tag, e.g. v0.3.0")
     parser.add_argument("--repo", default="u4E0A/oncue-client", help="owner/repo slug")
     parser.add_argument("--changelog", type=Path, default=Path("CHANGELOG.md"))
     parser.add_argument("--output", type=Path, required=True)

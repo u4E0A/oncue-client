@@ -95,7 +95,9 @@ String toIntlLocale(Locale locale) {
 
 const Set<String> _kDefaultSiteSubtitles = <String>{
   '团队协作与日程协调系统',
+  '单人 / 团队统一排期工作台',
   'Team scheduling and coordination',
+  'Team collaboration and schedule coordination',
 };
 
 /// Returns true when [raw] is empty or matches an unmodified default seed subtitle.

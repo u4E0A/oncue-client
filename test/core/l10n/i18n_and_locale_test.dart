@@ -106,7 +106,9 @@ void main() {
       expect(toAcceptLanguageTag(const Locale('en')), 'en');
       expect(toAcceptLanguageTag(const Locale('zh', 'CN')), 'zh-CN');
       expect(isDefaultSiteSubtitle('团队协作与日程协调系统'), isTrue);
+      expect(isDefaultSiteSubtitle('单人 / 团队统一排期工作台'), isTrue);
       expect(isDefaultSiteSubtitle('Team scheduling and coordination'), isTrue);
+      expect(isDefaultSiteSubtitle('Team collaboration and schedule coordination'), isTrue);
       expect(isDefaultSiteSubtitle('Acme Corp Ops'), isFalse);
     });
 

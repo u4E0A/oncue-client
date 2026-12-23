@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -71,14 +73,15 @@ class _WorkspacesSettingsScreenState
   Future<void> _openCreateWorkspaceDialog() async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
+    final l10n = context.l10n;
     final result = await showDialog<(String, String)>(
       context: context,
-      builder: (_) => const WorkspaceEditorDialog(
-        title: '新建团队工作区',
-        nameKey: ValueKey('create-workspace-name-input'),
-        submitKey: ValueKey('confirm-create-workspace-btn'),
-        submitLabel: '创建',
-        hintText: '例如：产品研发组',
+      builder: (_) => WorkspaceEditorDialog(
+        title: l10n.wsCreateTeamTitle,
+        nameKey: const ValueKey('create-workspace-name-input'),
+        submitKey: const ValueKey('confirm-create-workspace-btn'),
+        submitLabel: l10n.commonCreate,
+        hintText: l10n.wsCreateNameHint,
       ),
     );
     if (result == null || !mounted) return;
@@ -90,8 +93,10 @@ class _WorkspacesSettingsScreenState
         accentColor: result.$2,
       );
       invalidateWorkspaceData(ref);
-      if (mounted) _selectScope(created.scopeId);
-      _showSnack('已创建工作区「${created.name}」');
+      if (mounted) {
+        _selectScope(created.scopeId);
+        _showSnack(context.l10n.wsCreatedToast(created.name));
+      }
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -114,12 +119,15 @@ class _WorkspacesSettingsScreenState
     try {
       final claim = await api.acceptInvite(confirmedCode);
       invalidateWorkspaceData(ref);
-      if (mounted) _selectScope(claim.scopeId);
-      _showSnack(
-        claim.reclaimedTasks > 0
-            ? '已加入工作区，并认领 ${claim.reclaimedTasks} 项待分配任务'
-            : '已成功加入工作区',
-      );
+      if (mounted) {
+        _selectScope(claim.scopeId);
+        final l10n = context.l10n;
+        _showSnack(
+          claim.reclaimedTasks > 0
+              ? l10n.wsJoinedClaimedToast(claim.reclaimedTasks)
+              : l10n.wsJoinedToast,
+        );
+      }
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -132,15 +140,16 @@ class _WorkspacesSettingsScreenState
   Future<void> _openEditScopeDialog(Scope scope) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
+    final l10n = context.l10n;
     final saved = await showDialog<(String, String)>(
       context: context,
       builder: (_) => WorkspaceEditorDialog(
-        title: '编辑工作区',
+        title: l10n.wsEditTitle,
         initialName: scope.name,
         initialColor: scope.accentColor,
         nameKey: const ValueKey('edit-workspace-name-input'),
         submitKey: const ValueKey('save-workspace-edit-btn'),
-        submitLabel: '保存',
+        submitLabel: l10n.commonSave,
       ),
     );
     if (saved == null || !mounted) return;
@@ -153,7 +162,7 @@ class _WorkspacesSettingsScreenState
         accentColor: saved.$2,
       );
       ref.invalidate(scopesProvider);
-      _showSnack('工作区设置已更新');
+      if (mounted) _showSnack(context.l10n.wsUpdatedToast);
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -198,7 +207,7 @@ class _WorkspacesSettingsScreenState
       final items = await api.searchUsers(query, scopeId: scope.scopeId);
       if (mounted) setState(() => _searchResults = items);
     } on ApiProblemException catch (e) {
-      if (mounted) setState(() => _searchError = e.userMessage);
+      if (mounted) setState(() => _searchError = localizeApiProblem(e, context.l10n));
     } finally {
       if (mounted) setState(() => _searchingUsers = false);
     }
@@ -215,11 +224,17 @@ class _WorkspacesSettingsScreenState
       );
       invalidateWorkspaceData(ref);
       await _searchUsers(scope);
-      _showSnack(
-        res.reclaimedTasks > 0
-            ? '已添加「${res.member.displayName}」，并同步 ${res.reclaimedTasks} 项待分配任务'
-            : '已添加成员「${res.member.displayName}」',
-      );
+      if (mounted) {
+        final l10n = context.l10n;
+        _showSnack(
+          res.reclaimedTasks > 0
+              ? l10n.wsAddedMemberClaimed(
+                  res.member.displayName,
+                  res.reclaimedTasks,
+                )
+              : l10n.wsAddedMember(res.member.displayName),
+        );
+      }
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -240,7 +255,15 @@ class _WorkspacesSettingsScreenState
     try {
       await api.updateMemberRole(scope.scopeId, member.userId, nextRole);
       ref.invalidate(membersByScopeProvider);
-      _showSnack('已将「${member.displayName}」设为${workspaceRoleLabel(nextRole)}');
+      if (mounted) {
+        final l10n = context.l10n;
+        _showSnack(
+          l10n.wsRoleUpdated(
+            member.displayName,
+            workspaceRoleLabel(nextRole, l10n),
+          ),
+        );
+      }
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -251,12 +274,12 @@ class _WorkspacesSettingsScreenState
   }
 
   Future<void> _removeMember(Scope scope, ScopeMember member) async {
+    final l10n = context.l10n;
     final confirmed = await showConfirmDialog(
       context: context,
-      title: '移除成员',
-      message:
-          '确定将「${member.displayName}」移出「${scope.name}」吗？该成员在该工作区内的未完成指派任务将自动转为待认领。',
-      confirmLabel: '确认移除',
+      title: l10n.wsRemoveMemberTitle,
+      message: l10n.wsRemoveMemberMsg(member.displayName, scope.name),
+      confirmLabel: l10n.wsRemoveMemberConfirm,
       destructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -267,11 +290,17 @@ class _WorkspacesSettingsScreenState
     try {
       final res = await api.removeMember(scope.scopeId, member.userId);
       invalidateWorkspaceData(ref);
-      _showSnack(
-        res.unassignedTasks > 0
-            ? '已移除「${member.displayName}」，${res.unassignedTasks} 项指派任务已自动取消指派'
-            : '已移除成员「${member.displayName}」',
-      );
+      if (mounted) {
+        final curL10n = context.l10n;
+        _showSnack(
+          res.unassignedTasks > 0
+              ? curL10n.wsRemovedMemberUnassigned(
+                  member.displayName,
+                  res.unassignedTasks,
+                )
+              : curL10n.wsRemovedMember(member.displayName),
+        );
+      }
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -282,11 +311,12 @@ class _WorkspacesSettingsScreenState
   }
 
   Future<void> _leaveWorkspace(Scope scope, User user) async {
+    final l10n = context.l10n;
     final confirmed = await showConfirmDialog(
       context: context,
-      title: '退出工作区',
-      message: '确定退出「${scope.name}」吗？退出后你将不再收到该工作区的任务与通知。',
-      confirmLabel: '确认退出',
+      title: l10n.wsLeaveTitle,
+      message: l10n.wsLeaveMsg(scope.name),
+      confirmLabel: l10n.wsLeaveConfirm,
       destructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -307,7 +337,7 @@ class _WorkspacesSettingsScreenState
         });
       }
       invalidateWorkspaceData(ref);
-      _showSnack('已退出工作区「${scope.name}」');
+      if (mounted) _showSnack(context.l10n.wsLeftToast(scope.name));
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -319,6 +349,7 @@ class _WorkspacesSettingsScreenState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final user = ref.watch(authControllerProvider.select((s) => s.user));
     final isOfflineSession = ref.watch(
@@ -354,7 +385,7 @@ class _WorkspacesSettingsScreenState
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () => GoRouter.maybeOf(context)?.go('/settings'),
               ),
-        title: const Text('工作区与成员'),
+        title: Text(l10n.settingsWorkspacesTitle),
       ),
       body: RefreshIndicator(
         onRefresh: () async {
@@ -391,19 +422,20 @@ class _WorkspacesSettingsScreenState
             else if (scopesAsync.hasError && sortedScopes.isEmpty)
               OnCueContentContainer(
                 child: ErrorRetryCard(
-                  message: formatFriendlyError(
+                  message: formatLocalizedError(
                     scopesAsync.error!,
-                    fallback: '无法加载工作区，请稍后重试',
+                    l10n,
+                    fallback: l10n.wsLoadFailed,
                   ),
                   onRetry: () => ref.invalidate(scopesProvider),
                 ),
               )
             else if (sortedScopes.isEmpty)
-              const OnCueContentContainer(
+              OnCueContentContainer(
                 child: EmptyStateCard(
                   icon: Icons.workspaces_outline,
-                  title: '暂无工作区',
-                  subtitle: '可点击上方按钮新建团队工作区或输入邀请码加入。',
+                  title: l10n.wsEmptyTitle,
+                  subtitle: l10n.wsEmptySubtitle,
                 ),
               )
             else ...[
@@ -480,7 +512,7 @@ class _WorkspacesSettingsScreenState
           onGenerateInvite: () => _generateInvite(scope),
           onSearchUsers: () => _searchUsers(scope),
           onAddMember: (u) => _addMember(scope, u),
-          onCopiedInvite: () => _showSnack('已复制邀请码'),
+          onCopiedInvite: () => _showSnack(context.l10n.wsInviteCopied),
         ),
       ],
       const SizedBox(height: 12),
@@ -506,7 +538,7 @@ class _WorkspacesSettingsScreenState
                 ? null
                 : () => _leaveWorkspace(scope, user),
             icon: const Icon(Icons.exit_to_app, size: 16),
-            label: const Text('退出当前工作区'),
+            label: Text(context.l10n.wsLeaveBtn),
           ),
         ),
       ],

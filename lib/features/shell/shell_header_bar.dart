@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/network/sse_client.dart';
 import '../../core/theme/cue_mark.dart';
 import '../../core/theme/oncue_theme.dart';
@@ -34,6 +35,7 @@ class DesktopShellHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final shortcutLabel = isMac ? '⌘K' : 'Ctrl+K';
 
     return AppBar(
@@ -46,25 +48,27 @@ class DesktopShellHeader extends StatelessWidget {
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(
-              color: c.surface,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: c.hair),
-            ),
-            child: Text(
-              formatTodayStamp(),
-              style: OnCueTextStyles.monoNum(
-                TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
-                  color: c.inkSec,
+          if (availableWidth >= 820) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: c.surface,
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: c.hair),
+              ),
+              child: Text(
+                formatTodayStamp(locale: context.appLocale, l10n: l10n),
+                style: OnCueTextStyles.monoNum(
+                  TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w500,
+                    color: c.inkSec,
+                  ),
                 ),
               ),
             ),
-          ),
+          ],
           if (headerSummary != null &&
               headerSummary!.isNotEmpty &&
               availableWidth >= OnCueTokens.breakpointTablet) ...[
@@ -96,7 +100,7 @@ class DesktopShellHeader extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  '搜索任务、资料…',
+                  l10n.navSearchPlaceholder,
                   style: TextStyle(fontSize: 12, color: c.inkSec),
                 ),
                 const SizedBox(width: 8),
@@ -130,7 +134,7 @@ class DesktopShellHeader extends StatelessWidget {
           ),
         ),
         IconButton(
-          tooltip: '键盘快捷键',
+          tooltip: l10n.navShortcutsTooltip,
           onPressed: onShowShortcutsHelp,
           icon: const Icon(Icons.help_outline, size: 18),
         ),
@@ -180,7 +184,7 @@ class MobileShellAppBar extends StatelessWidget implements PreferredSizeWidget {
       actions: [
         IconButton(
           key: const ValueKey('shell-search-btn'),
-          tooltip: '搜索',
+          tooltip: context.l10n.commonSearch,
           onPressed: onOpenSearch,
           icon: const Icon(Icons.search, size: 20),
         ),
@@ -217,7 +221,7 @@ class AnnouncementBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       message: message,
       trailing: IconButton(
-        tooltip: '关闭公告',
+        tooltip: context.l10n.navDismissAnnouncement,
         visualDensity: VisualDensity.compact,
         constraints: const BoxConstraints(),
         padding: const EdgeInsets.all(2),
@@ -237,14 +241,15 @@ Future<void> showShortcutsHelpDialog(
     context: context,
     builder: (ctx) {
       final c = ctx.oncueColors;
+      final l10n = ctx.l10n;
       final items = <(String, String)>[
-        ('${mod}K', '打开全局搜索与快速命令'),
-        ('${mod}N', '快速新建日程任务'),
-        ('${mod}R', '刷新当前工作区数据'),
-        ('${mod}1 / 2 / 3', '切换时间轴 / 7日周视图 / 状态看板'),
+        ('${mod}K', l10n.navShortcutSearch),
+        ('${mod}N', l10n.navShortcutNew),
+        ('${mod}R', l10n.navShortcutRefresh),
+        ('${mod}1 / 2 / 3', l10n.navShortcutViews),
       ];
       return AlertDialog(
-        title: const Text('键盘快捷键'),
+        title: Text(l10n.navShortcutsTitle),
         content: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 360),
           child: Column(
@@ -293,7 +298,7 @@ Future<void> showShortcutsHelpDialog(
         actions: [
           FilledButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('知道了'),
+            child: Text(l10n.commonGotIt),
           ),
         ],
       );

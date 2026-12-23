@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/theme/task_state_meta.dart';
@@ -29,8 +30,10 @@ class WeekTaskBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final accent = parseHexColor(scope?.accentColor, fallback: c.brand);
-    final meta = TaskStateMeta.of(task.state, c);
+    final meta = TaskStateMeta.of(task.state, c, l10n: l10n);
     final isHardLocked = task.rigidity == Rigidity.hardLock;
 
     return Positioned(
@@ -93,6 +96,8 @@ class WeekTaskBlock extends StatelessWidget {
                                       task.dueAt,
                                       task.durationMinutes,
                                       task.timeMode,
+                                      locale: locale,
+                                      l10n: l10n,
                                     ),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,

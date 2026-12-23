@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
@@ -55,6 +56,8 @@ class TaskScheduleSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final c = context.oncueColors;
     final value = draft ?? scheduleForTask(task);
     final (:mode, :dueLocal, :durationMinutes) = value;
@@ -81,7 +84,7 @@ class TaskScheduleSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '时间与排期影响预览',
+              l10n.taskScheduleSection,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -90,10 +93,31 @@ class TaskScheduleSection extends ConsumerWidget {
             ),
             const SizedBox(height: 10),
             SegmentedButton<TimeMode>(
-              segments: const [
-                ButtonSegment(value: TimeMode.exact, label: Text('指定时间')),
-                ButtonSegment(value: TimeMode.flexible, label: Text('本周弹性')),
-                ButtonSegment(value: TimeMode.tbd, label: Text('待定')),
+              segments: [
+                ButtonSegment(
+                  value: TimeMode.exact,
+                  label: Text(
+                    l10n.timeModeExact,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ButtonSegment(
+                  value: TimeMode.flexible,
+                  label: Text(
+                    l10n.timeModeFlexible,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ButtonSegment(
+                  value: TimeMode.tbd,
+                  label: Text(
+                    l10n.timeModeTbd,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
               selected: {mode},
               onSelectionChanged: isReadOnly
@@ -115,7 +139,7 @@ class TaskScheduleSection extends ConsumerWidget {
                           : () => _pickDueDateTime(context, value),
                       icon: const Icon(Icons.calendar_today_outlined, size: 16),
                       label: Text(
-                        formatShortDateTime(dueLocal),
+                        formatShortDateTime(dueLocal, locale: locale),
                         style: OnCueTextStyles.monoNum(
                           const TextStyle(fontSize: 12),
                         ),
@@ -144,7 +168,7 @@ class TaskScheduleSection extends ConsumerWidget {
                             .map(
                               (m) => DropdownMenuItem(
                                 value: m,
-                                child: Text('$m 分钟'),
+                                child: Text(l10n.commonMinutesShort(m)),
                               ),
                             )
                             .toList(),

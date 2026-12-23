@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
 
@@ -25,8 +26,9 @@ class TaskChecklistSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return OnCueSectionCard(
-      title: '执行步骤（最多 3 项）',
+      title: l10n.taskStepsSection,
       headerSpacing: OnCueTokens.spaceSm,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -42,7 +44,7 @@ class TaskChecklistSection extends StatelessWidget {
                       enabled: !isReadOnly,
                       maxLength: 25,
                       decoration: InputDecoration(
-                        labelText: '步骤 ${i + 1}',
+                        labelText: l10n.taskStepLabel(i + 1),
                         counterText: '',
                       ),
                       onChanged: (_) => onChanged(),
@@ -63,8 +65,8 @@ class TaskChecklistSection extends StatelessWidget {
                   child: TextField(
                     controller: newStepController,
                     maxLength: 25,
-                    decoration: const InputDecoration(
-                      hintText: '添加新执行步骤…',
+                    decoration: InputDecoration(
+                      hintText: l10n.taskStepHint,
                       counterText: '',
                     ),
                     onChanged: (_) => onChanged(),
@@ -74,7 +76,7 @@ class TaskChecklistSection extends StatelessWidget {
                 const SizedBox(width: 6),
                 IconButton.filledTonal(
                   key: const ValueKey('task-add-step-btn'),
-                  tooltip: '添加步骤',
+                  tooltip: l10n.taskStepAddTooltip,
                   onPressed: onAddStep,
                   icon: const Icon(Icons.add, size: 18),
                 ),
@@ -85,7 +87,7 @@ class TaskChecklistSection extends StatelessWidget {
             controller: deliverableController,
             enabled: !isReadOnly,
             maxLength: 500,
-            decoration: const InputDecoration(labelText: '交付物'),
+            decoration: InputDecoration(labelText: l10n.fieldDeliverable),
             onChanged: (_) => onChanged(),
           ),
         ],

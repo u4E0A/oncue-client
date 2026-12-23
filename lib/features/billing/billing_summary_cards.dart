@@ -1,18 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
+import '../../l10n/generated/app_localizations.dart';
 
-String _subscriptionStatusLabel(String status) {
+String _subscriptionStatusLabel(String status, AppLocalizations l10n) {
   return switch (status) {
-    'active' => '生效中',
-    'past_due' => '宽限期',
-    'expired' => '已过期（当前为免费版）',
-    'trialing' => '试用中',
-    'canceled' => '已取消',
-    _ => '免费版',
+    'active' => l10n.billingSubActive,
+    'past_due' => l10n.billingSubPastDue,
+    'expired' => l10n.billingSubExpired,
+    'trialing' => l10n.billingSubTrialing,
+    'canceled' => l10n.billingSubCanceled,
+    _ => l10n.planTierFree,
   };
 }
 
@@ -22,6 +25,8 @@ class BillingSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final ent = summary.entitlement;
     final sub = summary.subscription;
 
@@ -41,7 +46,7 @@ class BillingSummaryCard extends StatelessWidget {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                ent.planName ?? '当前套餐',
+                ent.planName ?? l10n.billingCurrentPlanBadge,
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -55,7 +60,7 @@ class BillingSummaryCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  _subscriptionStatusLabel(sub.status),
+                  _subscriptionStatusLabel(sub.status, l10n),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -68,7 +73,13 @@ class BillingSummaryCard extends StatelessWidget {
           if (sub.currentPeriodEnd != null) ...[
             const SizedBox(height: 4),
             Text(
-              '有效期至 ${formatShortDateTime(sub.currentPeriodEnd)}',
+              l10n.billingValidUntil(
+                formatShortDateTime(
+                  sub.currentPeriodEnd,
+                  locale: locale,
+                  l10n: l10n,
+                ),
+              ),
               style: OnCueTextStyles.monoNum(
                 TextStyle(fontSize: 12, color: c.inkMuted),
               ),
@@ -77,7 +88,7 @@ class BillingSummaryCard extends StatelessWidget {
           if (summary.settings.contactEmail.isNotEmpty) ...[
             const SizedBox(height: 2),
             Text(
-              '账单咨询：${summary.settings.contactEmail}',
+              l10n.billingContact(summary.settings.contactEmail),
               style: TextStyle(fontSize: 11, color: c.inkMuted),
             ),
           ],
@@ -92,31 +103,31 @@ class BillingSummaryCard extends StatelessWidget {
                 children: [
                   _QuotaStatCard(
                     width: tileWidth,
-                    label: '今日 AI 额度',
+                    label: l10n.billingQuotaAi,
                     value: ent.dailyAiLimit != null
                         ? '${ent.usedAiToday} / ${ent.dailyAiLimit}'
-                        : '${ent.usedAiToday} / 不限',
+                        : '${ent.usedAiToday} / ${l10n.commonUnlimited}',
                   ),
                   _QuotaStatCard(
                     width: tileWidth,
-                    label: '单工作区成员上限',
+                    label: l10n.billingQuotaMembers,
                     value: ent.maxTeamMembers != null
-                        ? '${ent.maxTeamMembers} 人'
-                        : '不限',
+                        ? l10n.billingQuotaMembersVal(ent.maxTeamMembers!)
+                        : l10n.commonUnlimited,
                   ),
                   _QuotaStatCard(
                     width: tileWidth,
-                    label: '单附件上限',
+                    label: l10n.billingQuotaFile,
                     value: ent.maxAttachmentBytes != null
                         ? formatBytes(ent.maxAttachmentBytes!)
-                        : '不限',
+                        : l10n.commonUnlimited,
                   ),
                   _QuotaStatCard(
                     width: tileWidth,
-                    label: '已用附件空间',
+                    label: l10n.billingQuotaStorage,
                     value: ent.maxStorageBytes != null
                         ? '${formatBytes(ent.usedStorageBytes)} / ${formatBytes(ent.maxStorageBytes!)}'
-                        : '${formatBytes(ent.usedStorageBytes)} / 不限',
+                        : '${formatBytes(ent.usedStorageBytes)} / ${l10n.commonUnlimited}',
                   ),
                 ],
               );
@@ -139,6 +150,8 @@ class BillingOrderHistory extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -146,7 +159,7 @@ class BillingOrderHistory extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '历史订单（${orders.length}）',
+              l10n.billingOrderHistory(orders.length),
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -159,7 +172,7 @@ class BillingOrderHistory extends StatelessWidget {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(
-                  '${o.planNameSnapshot} · ${o.billingCycle == 'yearly' ? '按年' : '按月'}',
+                  '${o.planNameSnapshot} · ${o.billingCycle == 'yearly' ? l10n.billingCycleYearly : l10n.billingCycleMonthly}',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -167,7 +180,7 @@ class BillingOrderHistory extends StatelessWidget {
                   ),
                 ),
                 subtitle: Text(
-                  '${o.orderId} · ${formatShortDateTime(o.createdAt)}',
+                  '${o.orderId} · ${formatShortDateTime(o.createdAt, locale: locale, l10n: l10n)}',
                   style: OnCueTextStyles.monoNum(
                     TextStyle(fontSize: 11, color: c.inkMuted),
                   ),
@@ -188,8 +201,8 @@ class BillingOrderHistory extends StatelessWidget {
                     ),
                     Text(
                       o.refundedAmountCents > 0
-                          ? '${orderStatusLabel(o.status)} · 已退 ${formatBillingPrice(o.refundedAmountCents, o.currency, currencies)}'
-                          : orderStatusLabel(o.status),
+                          ? '${localizedOrderStatusLabel(o.status, l10n)} · ${l10n.billingRefundedAmount(formatBillingPrice(o.refundedAmountCents, o.currency, currencies))}'
+                          : localizedOrderStatusLabel(o.status, l10n),
                       style: TextStyle(
                         fontSize: 10,
                         color: o.refundedAmountCents > 0

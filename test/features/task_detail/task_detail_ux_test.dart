@@ -23,6 +23,8 @@ import 'package:oncue_client/features/task_detail/task_pending_diff_card.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/localized_test_app.dart';
+
 class _MemTokenStore implements TokenStore {
   @override
   Future<void> deleteToken(String instanceId) async {}
@@ -43,6 +45,9 @@ class _StubReminderService implements ReminderService {
 
   @override
   Future<void> cancelForTask(String taskId) async {}
+
+  @override
+  void updateLocale(Locale locale) {}
 
   @override
   Future<void> initialize({
@@ -115,6 +120,8 @@ User _user() => const User(
 );
 
 void main() {
+  setUpAll(ensureTestDateFormatting);
+
   testWidgets(
     'TaskDetailScreen preserves custom duration, manages dependencies, guards unsaved pop, and maps unassign_member_removed',
     (tester) async {
@@ -257,7 +264,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: Builder(
               builder: (ctx) => Scaffold(
@@ -444,7 +451,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: Scaffold(
               body: SingleChildScrollView(
@@ -504,7 +511,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: const Scaffold(
               body: Column(
@@ -558,9 +565,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('预计耗时：30 分钟 → 45 分钟'), findsOneWidget);
-      expect(find.text('日程锁定：可协商 → 已锁定'), findsOneWidget);
-      expect(find.text('负责人：待指派 → Lead'), findsOneWidget);
+      expect(find.text('预计耗时: 30 分钟 → 45 分钟'), findsOneWidget);
+      expect(find.text('日程锁定: 可协商 → 已锁定'), findsOneWidget);
+      expect(find.text('负责人: 待指派 → Lead'), findsOneWidget);
 
       await tester.tap(find.text('补全'));
       await tester.pumpAndSettle();
@@ -655,7 +662,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: Scaffold(
               body: StatefulBuilder(

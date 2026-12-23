@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -19,6 +20,7 @@ Future<void> onCueBackgroundCatchupMain() => runBackgroundUnreadCatchup();
 
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
+  await initializeDateFormatting();
   await configureWindowsPortableStorageIfNeeded();
   final startMinimized = args.contains('--minimized');
   final prefs = await SharedPreferences.getInstance();
@@ -30,6 +32,9 @@ Future<void> main(List<String> args) async {
       reminderService: reminderService,
     ),
   );
+  final initialLocale = container.read(resolvedLocaleProvider);
+  reminderService.updateLocale(initialLocale);
+  container.read(desktopTrayServiceProvider).updateLocale(initialLocale);
 
   void onNavigate(String? routePath) =>
       openWindowAndNavigate(container, routePath);

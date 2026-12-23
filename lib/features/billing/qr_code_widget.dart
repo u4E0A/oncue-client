@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/theme/oncue_theme.dart';
 
 /// Parsed SVG QR payload from `/api/v1/billing/checkout`
@@ -202,7 +203,7 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
                         }
                       },
                       icon: const Icon(Icons.copy, size: 14),
-                      label: const Text('复制支付链接'),
+                      label: Text(context.l10n.billingCopyCode),
                     ),
                   ],
                 ),
@@ -212,7 +213,7 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
                   alignment: Alignment.center,
                   padding: const EdgeInsets.all(12),
                   child: Text(
-                    '二维码已过期\n请重新发起下单',
+                    context.l10n.billingQrExpiredOverlay,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
@@ -227,7 +228,11 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
         if (widget.expiresAt != null) ...[
           const SizedBox(height: 6),
           Text(
-            hasExpired ? '订单二维码已过期' : '二维码有效剩余 ${_formatCountdown(_remaining)}',
+            hasExpired
+                ? context.l10n.billingQrExpired
+                : context.l10n.billingQrRemaining(
+                    _formatCountdown(_remaining),
+                  ),
             key: const ValueKey('billing-qr-countdown'),
             style: TextStyle(
               fontSize: 11,

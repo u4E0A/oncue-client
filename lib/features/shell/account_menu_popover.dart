@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
@@ -32,6 +33,7 @@ class AccountMenuButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final avatarChar = user.displayName.isNotEmpty
         ? user.displayName.substring(0, 1)
         : 'U';
@@ -45,7 +47,7 @@ class AccountMenuButton extends StatelessWidget {
         border: Border(top: BorderSide(color: c.hair)),
       ),
       child: PopupMenuButton<AccountMenuAction>(
-        tooltip: '账号菜单',
+        tooltip: l10n.navAccountMenuTooltip,
         offset: const Offset(0, -12),
         onSelected: onSelected,
         itemBuilder: (ctx) => [
@@ -70,7 +72,7 @@ class AccountMenuButton extends StatelessWidget {
                     if (user.isInstanceAdmin) ...[
                       const SizedBox(width: 6),
                       OnCueBadge(
-                        label: '管理员',
+                        label: l10n.commonAdminBadge,
                         color: c.inkSec,
                         backgroundColor: c.surfaceSubtle,
                         fontSize: 10,
@@ -93,34 +95,34 @@ class AccountMenuButton extends StatelessWidget {
             ),
           ),
           const PopupMenuDivider(),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: AccountMenuAction.settings,
             child: Row(
               children: [
-                Icon(Icons.settings_outlined, size: 16),
-                SizedBox(width: 8),
-                Text('账号与偏好设置'),
+                const Icon(Icons.settings_outlined, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.navAccountAndPrefs),
               ],
             ),
           ),
-          const PopupMenuItem(
+          PopupMenuItem(
             value: AccountMenuAction.workspaces,
             child: Row(
               children: [
-                Icon(Icons.group_outlined, size: 16),
-                SizedBox(width: 8),
-                Text('工作区与成员'),
+                const Icon(Icons.group_outlined, size: 16),
+                const SizedBox(width: 8),
+                Text(l10n.navWorkspacesAndMembers),
               ],
             ),
           ),
           if (billingEnabled)
-            const PopupMenuItem(
+            PopupMenuItem(
               value: AccountMenuAction.billing,
               child: Row(
                 children: [
-                  Icon(Icons.workspace_premium_outlined, size: 16),
-                  SizedBox(width: 8),
-                  Text('套餐与账单'),
+                  const Icon(Icons.workspace_premium_outlined, size: 16),
+                  const SizedBox(width: 8),
+                  Text(l10n.navPlansAndBilling),
                 ],
               ),
             ),
@@ -128,17 +130,17 @@ class AccountMenuButton extends StatelessWidget {
           CheckedPopupMenuItem(
             value: AccountMenuAction.themeSystem,
             checked: themeMode == ThemeMode.system,
-            child: const Text('外观：跟随系统'),
+            child: Text(l10n.navThemeSystem),
           ),
           CheckedPopupMenuItem(
             value: AccountMenuAction.themeLight,
             checked: themeMode == ThemeMode.light,
-            child: const Text('外观：浅色'),
+            child: Text(l10n.navThemeLight),
           ),
           CheckedPopupMenuItem(
             value: AccountMenuAction.themeDark,
             checked: themeMode == ThemeMode.dark,
-            child: const Text('外观：深色'),
+            child: Text(l10n.navThemeDark),
           ),
           const PopupMenuDivider(),
           PopupMenuItem(
@@ -147,7 +149,7 @@ class AccountMenuButton extends StatelessWidget {
               children: [
                 Icon(Icons.logout, size: 16, color: c.danger),
                 const SizedBox(width: 8),
-                Text('退出登录', style: TextStyle(color: c.danger)),
+                Text(l10n.navSignOut, style: TextStyle(color: c.danger)),
               ],
             ),
           ),

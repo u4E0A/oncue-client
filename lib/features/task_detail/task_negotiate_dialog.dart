@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -147,18 +149,19 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
   }
 
   Future<void> _submit() async {
+    final l10n = context.l10n;
     final raw = _rawCtrl.text.trim();
     final summary = _summaryCtrl.text.trim();
     if (raw.isEmpty && summary.isEmpty) {
-      setState(() => _errorText = '请填写协商说明或摘要');
+      setState(() => _errorText = l10n.taskNegErrEmpty);
       return;
     }
     if (raw.length > 800) {
-      setState(() => _errorText = '协商说明不能超过 800 字');
+      setState(() => _errorText = l10n.taskNegErrRawLen);
       return;
     }
     if (summary.length > 240) {
-      setState(() => _errorText = '摘要不能超过 240 字');
+      setState(() => _errorText = l10n.taskNegErrSummaryLen);
       return;
     }
 
@@ -174,7 +177,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
       final deliv = _deliverableCtrl.text.trim();
       if (deliv.isNotEmpty && deliv != (widget.task.deliverable ?? '')) {
         if (deliv.length > 500) {
-          setState(() => _errorText = '交付物说明不可超过 500 字');
+          setState(() => _errorText = l10n.qcDeliverableTooLong);
           return;
         }
         changes['deliverable'] = deliv;
@@ -212,7 +215,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
         )),
       );
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('协商提案已发送')));
+          .showSnackBar(SnackBar(content: Text(context.l10n.taskNegSentToast)));
       Navigator.of(context).pop(true);
     } on ApiProblemException catch (e) {
       if (!mounted) return;
@@ -220,13 +223,13 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
       if (e.isStructuredLimitError) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       } else {
-        setState(() => _errorText = e.userMessage);
+        setState(() => _errorText = localizeApiProblem(e, context.l10n));
       }
     } catch (e) {
       if (mounted) {
         setState(() {
           _submitting = false;
-          _errorText = formatFriendlyError(e);
+          _errorText = formatLocalizedError(e, context.l10n);
         });
       }
     }
@@ -234,6 +237,8 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final c = context.oncueColors;
     final candidates = widget.scopeMembers
         .where((m) => m.userId != widget.currentUserId)
@@ -259,7 +264,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '发起协商调整',
+                          l10n.taskNegDialogTitle,
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w700,
@@ -293,7 +298,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                   children: [
                     if (_presets.isNotEmpty) ...[
                       Text(
-                        '一键套用建议方案',
+                        l10n.taskNegPresetsLabel,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
@@ -316,7 +321,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                       const SizedBox(height: 12),
                     ],
                     Text(
-                      '调整诉求',
+                      l10n.taskNegStanceLabel,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -328,22 +333,22 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                       spacing: 6,
                       runSpacing: 6,
                       children: [
-                        for (final opt in const [
+                        for (final opt in [
                           (
                             val: TaskNegotiationStance.counterTerms,
-                            label: '调整时间 / 时长',
+                            label: l10n.taskNegStanceTime,
                           ),
                           (
                             val: TaskNegotiationStance.proposeChanges,
-                            label: '调整交付物',
+                            label: l10n.taskNegStanceDeliverable,
                           ),
                           (
                             val: TaskNegotiationStance.requestReassign,
-                            label: '建议转派',
+                            label: l10n.taskNegStanceReassign,
                           ),
                           (
                             val: TaskNegotiationStance.suggestCancel,
-                            label: '建议取消',
+                            label: l10n.taskNegStanceCancel,
                           ),
                         ])
                           ChoiceChip(
@@ -363,17 +368,17 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                       maxLength: 800,
                       maxLines: 3,
                       minLines: 2,
-                      decoration: const InputDecoration(
-                        labelText: '协商说明',
-                        hintText: '说明冲突原因、期望的新时间或调整建议…',
+                      decoration: InputDecoration(
+                        labelText: l10n.taskNegRawLabel,
+                        hintText: l10n.taskNegRawHint,
                       ),
                     ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _summaryCtrl,
                       maxLength: 240,
-                      decoration: const InputDecoration(
-                        labelText: '对方可见摘要（选填，留空将自动从说明截取）',
+                      decoration: InputDecoration(
+                        labelText: l10n.taskNegSummaryLabel,
                       ),
                     ),
                     if (_stance != TaskNegotiationStance.suggestCancel) ...[
@@ -389,8 +394,11 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                               ),
                               label: Text(
                                 _dueLocal != null
-                                    ? formatShortDateTime(_dueLocal)
-                                    : '选择建议时间',
+                                    ? formatShortDateTime(
+                                        _dueLocal,
+                                        locale: locale,
+                                      )
+                                    : l10n.taskNegPickTime,
                                 style: OnCueTextStyles.monoNum(
                                   const TextStyle(fontSize: 12),
                                 ),
@@ -404,7 +412,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                                 .map(
                                   (m) => DropdownMenuItem(
                                     value: m,
-                                    child: Text('$m 分钟'),
+                                    child: Text(l10n.commonMinutesShort(m)),
                                   ),
                                 )
                                 .toList(),
@@ -422,7 +430,9 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                       TextField(
                         controller: _deliverableCtrl,
                         maxLength: 500,
-                        decoration: const InputDecoration(labelText: '建议交付物'),
+                        decoration: InputDecoration(
+                          labelText: l10n.taskNegDeliverableLabel,
+                        ),
                       ),
                     ],
                     if (_stance == TaskNegotiationStance.requestReassign &&
@@ -430,14 +440,15 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                       const SizedBox(height: 10),
                       DropdownButtonFormField<String>(
                         key: ValueKey('negotiate-assignee-$_suggestedAssigneeId'),
+                        isExpanded: true,
                         initialValue:
                             candidates.any(
                               (m) => m.userId == _suggestedAssigneeId,
                             )
                             ? _suggestedAssigneeId
                             : null,
-                        decoration: const InputDecoration(
-                          labelText: '建议改派给（选填）',
+                        decoration: InputDecoration(
+                          labelText: l10n.taskNegAssigneeLabel,
                         ),
                         items: candidates
                             .map(
@@ -476,13 +487,17 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                     onPressed: _submitting
                         ? null
                         : () => Navigator.of(context).pop(),
-                    child: const Text('取消'),
+                    child: Text(l10n.commonCancel),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
                     key: const ValueKey('negotiate-submit-btn'),
                     onPressed: _submitting ? null : _submit,
-                    child: Text(_submitting ? '发送中…' : '提交协商'),
+                    child: Text(
+                      _submitting
+                          ? l10n.commonSubmitting
+                          : l10n.taskNegSubmitBtn,
+                    ),
                   ),
                 ],
               ),

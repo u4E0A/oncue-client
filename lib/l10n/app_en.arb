@@ -5,5 +5,1644 @@
   "languageFollowSystem": "Follow System",
   "languageSystemShort": "System",
   "languageEnglish": "English",
-  "languageChineseSimplified": "简体中文"
+  "languageChineseSimplified": "简体中文",
+
+  "commonOk": "OK",
+  "commonGotIt": "Got it",
+  "commonConfirm": "Confirm",
+  "commonCancel": "Cancel",
+  "commonClose": "Close",
+  "commonSave": "Save",
+  "commonSaving": "Saving...",
+  "commonSubmitting": "Submitting...",
+  "commonLoading": "Loading...",
+  "commonRetry": "Retry",
+  "commonReload": "Reload",
+  "commonSearch": "Search",
+  "commonSearching": "Searching...",
+  "commonCreate": "Create",
+  "commonCreating": "Creating...",
+  "commonEdit": "Edit",
+  "commonDelete": "Delete",
+  "commonRemove": "Remove",
+  "commonDownload": "Download",
+  "commonCopy": "Copy",
+  "commonBack": "Back",
+  "commonSubmit": "Submit",
+  "commonAdd": "Add",
+  "commonNone": "None",
+  "commonEmpty": "Empty",
+  "commonMe": "Me",
+  "commonMeSuffix": " (Me)",
+  "commonCollaborator": "Collaborator",
+  "commonAdminBadge": "Admin",
+  "commonUnassigned": "Unassigned",
+  "commonPersonalSpace": "Personal Space",
+  "commonPersonalSpaceSelf": "Personal Space (Private)",
+  "commonAllWorkspaces": "All Workspaces",
+  "commonWorkspace": "Workspace",
+  "commonMinutesShort": "{count} min",
+  "@commonMinutesShort": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "commonDurationMinutes": "{count, plural, =1{1 minute} other{{count} minutes}}",
+  "@commonDurationMinutes": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "commonCountItems": "{count, plural, =1{1 item} other{{count} items}}",
+  "@commonCountItems": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "commonVersionTag": "v{version}",
+  "@commonVersionTag": {
+    "placeholders": {
+      "version": { "type": "int" }
+    }
+  },
+  "commonLocalSnapshot": "Local snapshot",
+  "commonOfflineCacheBanner": "Offline cache ({stamp}) - read-only",
+  "@commonOfflineCacheBanner": {
+    "placeholders": {
+      "stamp": { "type": "String" }
+    }
+  },
+  "commonOfflineReadOnlyBadge": "Offline read-only",
+  "commonOperationFailed": "Request failed. Try again.",
+  "commonUnlimited": "Unlimited",
+  "commonUnknown": "Unknown",
+  "commonListSeparator": ", ",
+
+  "authDefaultSubtitle": "Team scheduling and coordination",
+  "authCheckingSession": "Checking session...",
+  "authSessionExpired": "Session expired. Sign in again.",
+  "authNoServer": "Select or connect an OnCue server first.",
+  "authSwitchServer": "Switch server",
+  "authFirstRunBanner": "First run: create the initial admin account.",
+  "authTabSignIn": "Sign in",
+  "authTabRegister": "Register",
+  "authSignInBtn": "Sign in",
+  "authCreateAccountBtn": "Create account",
+  "authUsernameOrEmailLabel": "Username or email",
+  "authUsernameHandleLabel": "Username (@handle, optional)",
+  "authDisplayNameLabel": "Display name",
+  "authEmailLabel": "Email",
+  "authPasswordLabel": "Password",
+  "authConfirmPasswordLabel": "Confirm password",
+  "authForgotPassword": "Forgot password?",
+  "authInviteOptional": "Team invite code (optional)",
+  "authInviteRequired": "Team invite code (required)",
+  "authInvitePreview": "Join \"{scopeName}\" (invited by {inviter})",
+  "@authInvitePreview": {
+    "placeholders": {
+      "scopeName": { "type": "String" },
+      "inviter": { "type": "String" }
+    }
+  },
+  "authInvitePreviewWithTasks": "Join \"{scopeName}\" (invited by {inviter}, {count, plural, =1{1 task to claim} other{{count} tasks to claim}})",
+  "@authInvitePreviewWithTasks": {
+    "placeholders": {
+      "scopeName": { "type": "String" },
+      "inviter": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "authPasswordStrength": "Password strength: {level}",
+  "@authPasswordStrength": {
+    "placeholders": {
+      "level": { "type": "String" }
+    }
+  },
+  "authStrengthWeak": "Weak",
+  "authStrengthMedium": "Medium",
+  "authStrengthStrong": "Strong",
+  "authErrCredentialsRequired": "Enter username/email and password.",
+  "authErrInvalidEmail": "Enter a valid email address.",
+  "authErrPasswordMin": "Password must be at least 6 characters.",
+  "authErrPasswordMismatch": "Passwords do not match.",
+  "authErrForgotIdentRequired": "Enter your username or email.",
+  "authErrForgotFailed": "Failed to send reset email.",
+  "authErrResetTokenRequired": "Enter the reset token.",
+  "authErrResetFailed": "Password reset failed. Check the token and try again.",
+  "authErrRegClosed": "Registration is closed on this server. Contact an admin.",
+  "authErrRegInviteOnly": "Registration requires an invite code on this server.",
+  "authAccountCreatedVerify": "Account created. Verify your email before signing in.",
+  "authPendingVerifyTitle": "Email verification required",
+  "authResendVerifyBtn": "Resend verification email",
+  "authResendingVerify": "Sending...",
+  "authEnterVerifyTokenBtn": "Enter verification token",
+  "authVerifyDialogTitle": "Verify email",
+  "authVerifyDialogHint": "Paste the token from the email",
+  "authVerifyDialogEmpty": "Enter the verification token.",
+  "authVerifyDialogConfirm": "Verify",
+  "authVerifyDialogSubmitting": "Verifying...",
+  "authEmailVerifiedBanner": "Email verified for @{username}. Sign in with your password.",
+  "@authEmailVerifiedBanner": {
+    "placeholders": {
+      "username": { "type": "String" }
+    }
+  },
+  "authForgotTitle": "Reset password",
+  "authForgotDescNoSmtp": "Mail delivery is not configured on this server. Contact an admin to reset your password.",
+  "authForgotDescSmtp": "Enter your username or email. A one-time reset token will be sent (valid for 1 hour).",
+  "authSendResetBtn": "Send reset email",
+  "authSendingReset": "Sending...",
+  "authEnterResetToken": "Enter reset token",
+  "authBackToSignIn": "Back to sign in",
+  "authResetTitle": "Set new password",
+  "authResetDesc": "Paste the reset token from your email and choose a new password. Other sessions will be signed out.",
+  "authResetTokenLabel": "Reset token",
+  "authNewPasswordMinLabel": "New password (6+ chars)",
+  "authConfirmResetBtn": "Reset password",
+  "authPasswordResetDone": "Password reset for @{username}. Sign in with your new password.",
+  "@authPasswordResetDone": {
+    "placeholders": {
+      "username": { "type": "String" }
+    }
+  },
+
+  "welcomeSubtitle": "Personal and team scheduling workspace",
+  "welcomeFeatViewsTitle": "Timeline, week grid, and board",
+  "welcomeFeatViewsDesc": "Track daily schedules and flexible weekly work, with offline read-only access.",
+  "welcomeFeatNegTitle": "Negotiation and ripple previews",
+  "welcomeFeatNegDesc": "Accept, reschedule, or reassign clearly with conflict checks before saving.",
+  "welcomeFeatSyncTitle": "Live sync and timely reminders",
+  "welcomeFeatSyncDesc": "Desktop tray status and compliant mobile scheduling reminders.",
+  "welcomeActionTitleDefault": "Get started",
+  "welcomeActionTitleSelfHost": "Connect your OnCue server",
+  "welcomeActionDescDefault": "Sign in to the default service or connect a self-hosted instance.",
+  "welcomeActionDescSelfHost": "Connect to a self-hosted or team OnCue server to sync schedules.",
+  "welcomeConnectErrorTitle": "Could not reach default server ({name})",
+  "@welcomeConnectErrorTitle": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "welcomeFallbackSelfHosted": "Use a self-hosted server",
+  "welcomeSignInDefault": "Sign in / Register",
+  "welcomeConnecting": "Connecting...",
+  "welcomeConnectSelfHosted": "Connect self-hosted server",
+  "welcomeDefaultNote": "Default: {name}. Switch servers anytime.",
+  "@welcomeDefaultNote": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "welcomeConnectServerBtn": "Connect OnCue server",
+  "welcomeSelfHostNote": "Works with self-hosted or team OnCue servers.",
+  "welcomeManageSaved": "{count, plural, =1{Manage saved server (1)} other{Manage saved servers ({count})}}",
+  "@welcomeManageSaved": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "welcomeConnectFailed": "Connection failed. Check the network or try a self-hosted server.",
+  "defaultServerFallbackName": "OnCue Cloud",
+
+  "instTitle": "Connect OnCue server",
+  "instSubtitle": "Enter your server URL to continue",
+  "instBackToWorkspace": "Back to app",
+  "instUrlLabel": "Server URL",
+  "instUseDefaultBtn": "Use default ({name})",
+  "@instUseDefaultBtn": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "instUrlHint": "https://oncue.example.com or http://127.0.0.1:8000",
+  "instUrlEmpty": "Enter a server URL.",
+  "instUrlInvalid": "Enter a valid http:// or https:// URL with a hostname.",
+  "instNameLabel": "Display label (optional)",
+  "instNameHint": "e.g., Team workspace, Personal server",
+  "instProbeBtn": "Test connection",
+  "instProbing": "Testing...",
+  "instSaveConnectBtn": "Connect and continue",
+  "instProbeFailed": "Could not reach server. Check the URL.",
+  "instSaveFailed": "Failed to save or connect to server. Try again.",
+  "instSavedHeading": "Saved servers ({count})",
+  "@instSavedHeading": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "instActiveBtn": "Active",
+  "instSwitchBtn": "Switch",
+  "instRemoveTooltip": "Remove server",
+  "instRemoveTitle": "Remove server?",
+  "instRemoveMessage": "Remove \"{name}\" and clear local credentials and cached data?",
+  "@instRemoveMessage": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "instRemoveConfirm": "Remove",
+  "instCapInitialized": "Initialized",
+  "instCapNeedsSetup": "Admin setup pending",
+  "instRegOpen": "Open registration",
+  "instRegInviteOnly": "Invite only",
+  "instRegClosed": "Registration closed",
+  "instCapAttachmentLimit": "Max file {size}",
+  "@instCapAttachmentLimit": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "instCapStorageS3": "Object storage",
+  "instCapStorageLocal": "Local storage",
+  "instCapLlmReady": "AI configured",
+  "instCapLlmOff": "Standard mode (no AI)",
+
+  "navSchedule": "Schedule",
+  "navScheduleDesktop": "My Schedule",
+  "navInbox": "Inbox",
+  "navFacts": "Facts",
+  "navFactsDesktop": "Project Facts",
+  "navAlerts": "Alerts",
+  "navNotifications": "Notifications",
+  "navNotificationsDesktop": "Notification Center",
+  "navSettings": "Settings",
+  "navWorkspaces": "Workspaces",
+  "navNewWorkspaceTooltip": "New workspace",
+  "navTierScoped": "Busy only",
+  "navTierFederated": "External",
+  "navTierShared": "Shared",
+  "navAccountMenuTooltip": "Account menu",
+  "navAccountAndPrefs": "Account & preferences",
+  "navWorkspacesAndMembers": "Workspaces & members",
+  "navPlansAndBilling": "Plans & billing",
+  "navPlansAndQuota": "Plans & quota",
+  "navThemeSystem": "Theme: System",
+  "navThemeLight": "Theme: Light",
+  "navThemeDark": "Theme: Dark",
+  "navSignOut": "Sign out",
+  "navSignOutTitle": "Sign out?",
+  "navSignOutMessage": "This clears credentials and cached data on this device.",
+  "navHeaderTodaySummary": "{todayCount} today · {readyCount} ready",
+  "@navHeaderTodaySummary": {
+    "placeholders": {
+      "todayCount": { "type": "int" },
+      "readyCount": { "type": "int" }
+    }
+  },
+  "navHeaderInboxSummary": "{count} pending",
+  "@navHeaderInboxSummary": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "navHeaderFactsSummary": "{count, plural, =1{1 fact} other{{count} facts}}",
+  "@navHeaderFactsSummary": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "navSearchPlaceholder": "Search tasks, facts...",
+  "navDismissAnnouncement": "Dismiss announcement",
+  "navShortcutsTooltip": "Keyboard shortcuts",
+  "navShortcutsTitle": "Keyboard shortcuts",
+  "navShortcutSearch": "Open global search & quick commands",
+  "navShortcutNew": "Quick-create a task",
+  "navShortcutRefresh": "Refresh workspace data",
+  "navShortcutViews": "Switch Timeline / 7-day / Board",
+
+  "sseLive": "Live",
+  "sseLiveTip": "Live sync connected",
+  "sseConnecting": "Connecting",
+  "sseConnectingTip": "Establishing live sync connection",
+  "sseReconnecting": "Reconnecting",
+  "sseReconnectingTap": "Reconnecting - retry",
+  "sseReconnectingTip": "Reconnecting live sync. Tap to retry now.",
+  "sseRateLimited": "Limit reached",
+  "sseRateLimitedTip": "Live connection limit reached. Close extra tabs or devices and retry.",
+  "sseOffline": "Offline",
+  "sseOfflineTap": "Offline - retry",
+  "sseOfflineTip": "Offline. Tap to reconnect.",
+
+  "errVersionConflict": "Updated by someone else. Refresh and try again.",
+  "errHardLockConflict": "Conflicts with a locked schedule item. Choose another time.",
+  "errIdempotencyConflict": "Duplicate-protection parameters changed. Refresh and try again.",
+  "errRateLimited": "Too many requests. Try again later.",
+  "errRateLimitedWait": "Too many requests. {wait}",
+  "@errRateLimitedWait": {
+    "placeholders": {
+      "wait": { "type": "String" }
+    }
+  },
+  "errRetryAfterSec": "Try again in {count}s",
+  "@errRetryAfterSec": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errRetryAfterMin": "Try again in {count}m",
+  "@errRetryAfterMin": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errRetryAfterMinSec": "Try again in {mins}m {secs}s",
+  "@errRetryAfterMinSec": {
+    "placeholders": {
+      "mins": { "type": "int" },
+      "secs": { "type": "int" }
+    }
+  },
+  "errInputTooLargeChunks": "Too many segments (max {count}). Split the input and try again.",
+  "@errInputTooLargeChunks": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errInputTooLargeChars": "Input exceeds the limit (max {count} chars). Shorten or split it.",
+  "@errInputTooLargeChars": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "errInputTooLarge": "Input exceeds the single-request limit. Shorten or split it.",
+  "errRequestTooLargeBytes": "Request exceeds size limit (max {size}). Reduce and retry.",
+  "@errRequestTooLargeBytes": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "errRequestTooLarge": "Request exceeds server size limit. Reduce and retry.",
+  "errParserFileTooLarge": "Uploaded file exceeds the parser size limit. Shorten or split it.",
+  "errAttachmentTooLargeBytes": "File exceeds server limit (max {size}). Compress and retry.",
+  "@errAttachmentTooLargeBytes": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "errAttachmentTooLarge": "File exceeds the server attachment limit.",
+  "errLlmNotConfigured": "AI service is not configured on this server. Create manually or contact an admin.",
+  "errEmailNotVerified": "Email is not verified yet. Check your inbox and try again.",
+  "errPlanLimitExceeded": "Current plan limit reached.",
+  "errAiQuotaExceeded": "Daily AI quota reached. Try again tomorrow or upgrade.",
+  "errBillingConfigError": "Billing or payment configuration error. Contact an admin.",
+  "errPaymentChannelDisabled": "This payment channel is unavailable. Choose another method.",
+  "errPaymentGatewayError": "Payment service request failed. Try again later.",
+  "errCurrencyMismatch": "Selected currency is not supported by this plan or channel.",
+  "errBillingNotFound": "Plan or order not found.",
+  "errUnauthorized": "Session expired. Sign in again.",
+  "errForbidden": "Permission denied.",
+  "errServiceUnavailable": "Service temporarily unavailable. Try again later.",
+  "errNetworkTimeout": "Connection timed out. Check your network and server URL.",
+  "errNetworkUnreachable": "Could not reach OnCue server. Check the service status and URL.",
+  "errTlsCertificate": "HTTPS certificate verification failed.",
+  "errRequestCancelled": "Request cancelled.",
+  "errNetworkError": "Network error occurred.",
+  "errInvalidRedirectLocation": "Attachment download redirect is missing a Location header.",
+  "errInvalidRedirectScheme": "Attachment download redirect uses an unsupported scheme.",
+  "errHttpStatus": "Request failed ({status})",
+  "@errHttpStatus": {
+    "placeholders": {
+      "status": { "type": "int" }
+    }
+  },
+  "errDialogPendingOrdersTitle": "Pending order limit reached",
+  "errDialogPendingOrdersNote": "Complete or wait for existing pending orders to expire before creating a new one.",
+  "errDialogRateLimitedTitle": "Too many requests",
+  "errDialogAttachmentTitle": "Attachment too large",
+  "errDialogParserFileTitle": "File too large to parse",
+  "errDialogInputTitle": "Input too large",
+  "errDialogRequestTitle": "Request too large",
+  "errDialogAiQuotaTitle": "Daily AI quota reached",
+  "errDialogPlanAttachmentTitle": "Attachment exceeds plan limit",
+  "errDialogServerAttachmentTitle": "Attachment exceeds server limit",
+  "errDialogPlanStorageTitle": "Storage quota reached",
+  "errDialogServerStorageTitle": "Server storage limit reached",
+  "errDialogMembersTitle": "Workspace member limit reached",
+  "errDialogPlanGenericTitle": "Plan limit reached",
+  "errDialogServerGenericTitle": "Server limit reached",
+  "errDialogWebBillingNote": "Manage plans and quotas in the OnCue web app.",
+  "errUsageAi": "Used today: {used} / {limit}",
+  "@errUsageAi": {
+    "placeholders": {
+      "used": { "type": "int" },
+      "limit": { "type": "int" }
+    }
+  },
+  "errUsageAiWithReq": "Used today: {used} / {limit} · Est. {required} units",
+  "@errUsageAiWithReq": {
+    "placeholders": {
+      "used": { "type": "int" },
+      "limit": { "type": "int" },
+      "required": { "type": "int" }
+    }
+  },
+  "errUsageStorage": "Storage: {used} / {limit}",
+  "@errUsageStorage": {
+    "placeholders": {
+      "used": { "type": "String" },
+      "limit": { "type": "String" }
+    }
+  },
+  "errUsageAttachment": "File: {actual} · Limit: {limit}",
+  "@errUsageAttachment": {
+    "placeholders": {
+      "actual": { "type": "String" },
+      "limit": { "type": "String" }
+    }
+  },
+  "errUsageMembers": "Members: {current} / {limit}",
+  "@errUsageMembers": {
+    "placeholders": {
+      "current": { "type": "int" },
+      "limit": { "type": "int" }
+    }
+  },
+  "errPayloadChunks": "Segments: {actual} · Limit: {max}",
+  "@errPayloadChunks": {
+    "placeholders": {
+      "actual": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "errPayloadChars": "Length: {actual} chars · Limit: {max}",
+  "@errPayloadChars": {
+    "placeholders": {
+      "actual": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "errPayloadBytes": "Size: {actual} · Limit: {max}",
+  "@errPayloadBytes": {
+    "placeholders": {
+      "actual": { "type": "String" },
+      "max": { "type": "String" }
+    }
+  },
+
+  "dateToday": "Today",
+  "dateTomorrow": "Tomorrow",
+  "dateTbd": "TBD",
+  "dateTbdFull": "Unscheduled",
+  "dateFlexible": "Flexible This Week",
+  "dateThisWeek": "This week",
+  "datePrevWeek": "Previous week",
+  "dateNextWeek": "Next week",
+  "dateTimeCol": "Time",
+  "dateSpan1Day": "1d",
+  "dateSpan3Day": "3d",
+  "dateSpan7Day": "7d",
+  "dateNowStamp": "Now {time}",
+  "@dateNowStamp": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "dateTodayChip": "Today 18:00",
+  "dateTomorrowChip": "Tomorrow 10:00",
+
+  "statePending": "Pending",
+  "stateWaiting": "Waiting",
+  "stateReady": "Ready",
+  "stateConflict": "Conflict",
+  "stateDone": "Done",
+  "stateCancelled": "Cancelled",
+  "timingOverdue": "Overdue",
+  "timingInProgress": "In progress",
+  "timingDueSoon": "Due soon",
+  "rigidityLocked": "Locked",
+  "rigidityNegotiable": "Negotiable",
+  "timeModeExact": "Exact time",
+  "timeModeFlexible": "Flexible",
+  "timeModeTbd": "TBD",
+
+  "fieldTitle": "Title",
+  "fieldDueAt": "Due time",
+  "fieldDurationMinutes": "Duration",
+  "fieldDeliverable": "Deliverable",
+  "fieldChecklist": "Steps",
+  "fieldAssigneeId": "Assignee",
+  "fieldTimeMode": "Time mode",
+  "fieldRigidity": "Lock status",
+  "fieldDependsOn": "Dependencies",
+  "fieldFactRefs": "Linked facts",
+
+  "schedQuickCreate": "New task",
+  "schedQuickCreateTitle": "Quick create task",
+  "schedLoadFailed": "Failed to load schedule.",
+  "schedModeTimeline": "Timeline",
+  "schedModeWeek": "Week",
+  "schedModeBoard": "Board",
+  "schedHideWaiting": "Hide waiting",
+  "schedShowCompleted": "Show completed",
+  "schedFlexDockTitle": "Flexible This Week",
+  "schedEmptyTitle": "No scheduled tasks",
+  "schedEmptySubtitle": "Create a task to populate your timeline.",
+  "schedLockTooltip": "Lock time",
+  "schedUnlockTooltip": "Locked (tap to unlock)",
+  "schedDeliverablePrefix": "Deliverable: {text}",
+  "@schedDeliverablePrefix": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "schedUpstreamCancelled": "Dependency cancelled",
+  "schedWaitingDepsNamed": "Waiting on {names} ({done}/{total})",
+  "@schedWaitingDepsNamed": {
+    "placeholders": {
+      "names": { "type": "String" },
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "schedWaitingDepsCount": "Waiting ({done}/{total})",
+  "@schedWaitingDepsCount": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "schedDepsBadge": "{count, plural, =1{1 dep} other{{count} deps}}",
+  "@schedDepsBadge": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "schedFactSemanticChanged": "{label} - definition changed",
+  "@schedFactSemanticChanged": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "schedFactUpdated": "{label} - updated",
+  "@schedFactUpdated": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "schedMissingSlotsBadge": "Missing: {labels}",
+  "@schedMissingSlotsBadge": {
+    "placeholders": {
+      "labels": { "type": "String" }
+    }
+  },
+  "schedAccept": "Accept",
+  "schedComplete": "Done",
+  "schedAckCancel": "Acknowledge",
+  "qcTargetWorkspace": "Workspace",
+  "qcAssignee": "Assignee",
+  "qcTitleLabel": "Title",
+  "qcTitleHint": "e.g., Check projector / Review API logs",
+  "qcTitleEmpty": "Enter a task title.",
+  "qcTitleTooLong": "Title limit: up to {max} characters.",
+  "@qcTitleTooLong": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "qcStepsLabel": "Steps (up to 3 lines, optional)",
+  "qcStepsTooLong": "Up to 3 steps, max 25 characters each.",
+  "qcDeliverableLabel": "Deliverable (optional)",
+  "qcDeliverableTooLong": "Deliverable must be 500 characters or fewer.",
+  "qcLockTitle": "Lock time",
+  "qcLockSubtitle": "Prevents automatic shifts during rescheduling.",
+  "qcCreateBtn": "Create task",
+
+  "inboxLoadFailed": "Failed to load inbox.",
+  "inboxEmptyTitle": "Inbox is clear",
+  "inboxEmptySubtitle": "All confirmations and collaboration requests are handled.",
+  "inboxSectionNeg": "Negotiations & declines ({count})",
+  "@inboxSectionNeg": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "inboxSectionCancelled": "Cancellations ({count})",
+  "@inboxSectionCancelled": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "inboxSectionConflicts": "Conflicts & rebalancing ({count})",
+  "@inboxSectionConflicts": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "inboxSectionConfirm": "Pending confirmation ({count})",
+  "@inboxSectionConfirm": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "inboxSectionSlots": "Missing info requests ({count})",
+  "@inboxSectionSlots": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "inboxUpstreamCancelledHint": "An upstream dependency was cancelled. Acknowledge to clear or inspect details.",
+  "inboxTaskCancelledHint": "This task was cancelled. Acknowledge to remove it.",
+  "inboxConflictReview": "Review & reschedule",
+  "inboxDecline": "Decline",
+  "inboxDetails": "Details",
+  "inboxAcceptHandoff": "Accept handoff",
+  "inboxConfirmChanges": "Confirm changes",
+  "inboxAssigneeLine": "{scope} · Assignee: {name}",
+  "@inboxAssigneeLine": {
+    "placeholders": {
+      "scope": { "type": "String" },
+      "name": { "type": "String" }
+    }
+  },
+  "inboxRebalanceFallbackTask": "Linked task",
+  "inboxRebalanceOriginalTask": "Original task",
+  "inboxRebalanceCrossTeamTitle": "Cross-team request",
+  "inboxRebalanceApprovalTitle": "{task} -> move to {time}",
+  "@inboxRebalanceApprovalTitle": {
+    "placeholders": {
+      "task": { "type": "String" },
+      "time": { "type": "String" }
+    }
+  },
+  "inboxRebalanceApprove": "Approve new time",
+  "inboxRebalanceReject": "Reject defer",
+  "inboxRebalanceRequestDesc": "Suggest deferring \"{task}\" to {time} ({slack})",
+  "@inboxRebalanceRequestDesc": {
+    "placeholders": {
+      "task": { "type": "String" },
+      "time": { "type": "String" },
+      "slack": { "type": "String" }
+    }
+  },
+  "inboxRebalanceWithdraw": "Withdraw proposal",
+  "inboxRebalanceDefer": "Defer task",
+  "inboxRebalanceHandoff": "Handoff",
+  "inboxRebalanceDecline": "Cannot adjust",
+  "inboxSlotOpenDetail": "Open task",
+  "inboxSlotHint": "Enter {label}",
+  "@inboxSlotHint": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "inboxDeclinePendingBadge": "Declined - reassign",
+  "inboxProposalBadge": "Proposal",
+  "inboxFromLine": "{scope} · from {name}",
+  "@inboxFromLine": {
+    "placeholders": {
+      "scope": { "type": "String" },
+      "name": { "type": "String" }
+    }
+  },
+  "inboxNegUpdated": "Negotiation updated.",
+
+  "negChipAssignee": "Suggested assignee: {name}",
+  "@negChipAssignee": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "negChipLeaderAssignee": "Proposed owner: {name}",
+  "@negChipLeaderAssignee": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "negChipTime": "Proposed time: {time}",
+  "@negChipTime": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "negChipDuration": "Duration: {count} min",
+  "@negChipDuration": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "negChipDeliverable": "Deliverable: {text}",
+  "@negChipDeliverable": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "negChipStep": "Step {index}: {text}",
+  "@negChipStep": {
+    "placeholders": {
+      "index": { "type": "int" },
+      "text": { "type": "String" }
+    }
+  },
+  "negSetUnassigned": "Move to unassigned",
+  "negImpactHardConflict": "Conflicts with a locked item",
+  "negImpactCascade": "Shifts downstream ({titles})",
+  "@negImpactCascade": {
+    "placeholders": {
+      "titles": { "type": "String" }
+    }
+  },
+  "negImpactCascadeGeneric": "dependent schedule",
+  "negReplyHint": "Reply note (optional)",
+  "negAccept": "Accept proposal",
+  "negKeepOriginal": "Keep original",
+  "negConfirmReassign": "Reassign",
+  "negCancelTask": "Cancel task",
+  "negStatusOpen": "Open",
+  "negStatusAccepted": "Accepted",
+  "negStatusCountered": "Countered",
+  "negStatusRejected": "Rejected",
+  "negStatusWithdrawn": "Withdrawn",
+
+  "rippleProposalHardConflict": "Proposed time conflicts with a locked item.",
+  "rippleHardConflict": "Conflicts with a locked item. Cannot save.",
+  "rippleProposalCascade": "{count, plural, =1{Proposed time shifts 1 downstream task.} other{Proposed time shifts {count} downstream tasks.}}",
+  "@rippleProposalCascade": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "rippleCascade": "{count, plural, =1{Shifts 1 downstream task.} other{Shifts {count} downstream tasks.}}",
+  "@rippleCascade": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "rippleProposalClear": "Proposed time has room and shifts no downstream tasks.",
+  "rippleClear": "No downstream tasks affected.",
+
+  "declineQuickReason1": "High-priority schedule conflict this week",
+  "declineQuickReason2": "Need to confirm upstream dependencies first",
+  "declineQuickReason3": "Too many concurrent tasks; suggest defer or reassign",
+
+  "factAddBtn": "New fact",
+  "factLoadFailed": "Failed to load project facts.",
+  "factSearchHint": "Search label, value, or description...",
+  "factEmptyTitle": "No project facts yet",
+  "factEmptySearchTitle": "No matching facts",
+  "factEmptySubtitle": "Store changing venues, quotas, or budgets here so linked tasks stay aligned.",
+  "factEmptySearchSubtitle": "Try another search term.",
+  "factRefCount": "{count, plural, =1{1 ref} other{{count} refs}}",
+  "@factRefCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "factUpdateBtn": "Update value / definition",
+  "factCreateTitle": "New project fact",
+  "factUpdateTitle": "Update \"{label}\"",
+  "@factUpdateTitle": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "factScopeLabel": "Workspace",
+  "factLabelField": "Label",
+  "factLabelHint": "e.g., Venue / Budget cap",
+  "factValueField": "Value",
+  "factValueHint": "e.g., Room 3F Auditorium",
+  "factDefField": "Definition",
+  "factDefHint": "e.g., Includes projector and 60 seats",
+  "factSaveEntryBtn": "Save fact",
+  "factSaveUpdateBtn": "Save update",
+  "factModeValueOnly": "Value only",
+  "factModeSemantic": "Definition (flag review)",
+  "factSemanticWarn": "Updating the definition flags linked tasks for review.",
+  "factErrLabel": "Label is required (max 40 chars).",
+  "factErrValue": "Value is required (max 4000 chars).",
+  "factErrDef": "Definition must be 240 chars or fewer.",
+  "factErrDefRequired": "Definition is required (max 240 chars).",
+
+  "notifLoadFailed": "Failed to load notifications.",
+  "notifFilterAll": "All",
+  "notifFilterUnread": "Unread",
+  "notifFilterSchedule": "Schedule",
+  "notifFilterSystem": "System",
+  "notifMarkAllRead": "Mark all read",
+  "notifMarking": "Updating...",
+  "notifEmptyUnread": "No unread notifications",
+  "notifEmptyCategory": "No notifications in this category",
+  "notifEmptySubtitle": "Task updates, negotiations, and system notices appear here.",
+  "notifLoadMore": "Load more ({shown}/{total})",
+  "@notifLoadMore": {
+    "placeholders": {
+      "shown": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "notifKeySender": "Sender",
+  "notifKeyActor": "Actor",
+  "notifKeySource": "Source",
+  "notifKeyTriggerKind": "Type",
+  "notifKeyScopeId": "Workspace",
+  "notifKeyDueAt": "Start time",
+  "notifKeyLabel": "Fact",
+  "notifKeyTaskTitle": "Task",
+  "notifKeyReason": "Reason",
+  "notifSourceDueSoon": "Scheduled reminder",
+  "notifSourceScheduler": "Scheduler",
+  "notifSourceAdmin": "Admin",
+  "notifSourceSystem": "System",
+  "notifTriggerDueSoon": "Due soon",
+  "notifTriggerBeforeStart": "Starting soon",
+  "notifDefaultTitle": "OnCue reminder",
+
+  "searchFailed": "Search failed. Try again.",
+  "searchHint": "Search tasks, facts, members, or commands...",
+  "searchIncludeArchive": "Archive",
+  "searchSectionTasks": "Tasks",
+  "searchSectionFacts": "Project facts",
+  "searchSectionMembers": "Members",
+  "searchSectionCommands": "Quick commands",
+  "searchNoResults": "No matching tasks, facts, or commands.",
+  "searchGroupQuick": "Quick actions",
+  "searchGroupViews": "Views",
+  "searchGroupNav": "Navigation",
+  "searchGroupWorkspaces": "Workspaces",
+  "searchCmdCreateTitle": "Create task",
+  "searchCmdCreateSub": "New schedule card",
+  "searchCmdTimelineTitle": "Switch to Timeline",
+  "searchCmdTimelineSub": "Daily schedule with current-time indicator",
+  "searchCmdWeekTitle": "Switch to 7-day Week view",
+  "searchCmdWeekSub": "Weekly time grid",
+  "searchCmdBoardTitle": "Switch to Status Board",
+  "searchCmdBoardSub": "Group by Pending, Waiting, and Ready",
+  "searchCmdInboxTitle": "Open Inbox",
+  "searchCmdInboxSub": "Negotiations, conflicts, and confirmations",
+  "searchCmdFactsTitle": "Open Project Facts",
+  "searchCmdFactsSub": "Manage shared facts and definitions",
+  "searchCmdNotifsTitle": "Open Notification Center",
+  "searchCmdNotifsSub": "History and system notices",
+  "searchCmdWorkspacesTitle": "Workspaces & members",
+  "searchCmdWorkspacesSub": "Create workspaces, invite or manage members",
+  "searchCmdSettingsTitle": "Open Settings",
+  "searchCmdSettingsSub": "Account, working hours, theme, and sync",
+  "searchCmdEnterWorkspace": "Workspace: {name}",
+  "@searchCmdEnterWorkspace": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "searchCmdEnterWorkspaceSub": "Filter schedule by this workspace",
+
+  "settingsBillingTitle": "Plans & billing",
+  "settingsBillingReadOnlyTitle": "Plans & quota",
+  "settingsBillingSubCheckout": "Current plan: {tier} · Quotas, upgrades, and orders",
+  "@settingsBillingSubCheckout": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "settingsBillingSubReadOnly": "Current plan: {tier} · View quotas and plan details",
+  "@settingsBillingSubReadOnly": {
+    "placeholders": {
+      "tier": { "type": "String" }
+    }
+  },
+  "planTierFree": "Free",
+  "planTierPro": "Pro",
+  "planTierUnlimited": "Team",
+  "settingsWorkspacesTitle": "Workspaces & members",
+  "settingsWorkspacesSub": "Manage personal and team workspaces, invites, and roles",
+  "settingsCurrentServerTitle": "Connected server",
+  "settingsNotConfigured": "Not configured",
+  "settingsManageServersBtn": "Manage / switch servers",
+  "settingsSignOutThis": "Sign out",
+  "settingsSignOutAll": "Sign out all",
+  "settingsSignOutAllTitle": "Sign out all devices?",
+  "settingsSignOutAllMessage": "This signs out your account on every device. Each device will need to sign in again.",
+  "settingsSignOutAllConfirm": "Sign out all",
+  "settingsAccountCardTitle": "Account & schedule preferences",
+  "settingsProfileDisplayName": "Display name",
+  "settingsProfileUsername": "Username",
+  "settingsProfileEmailOptional": "Email (optional)",
+  "settingsProfileEmailHint": "Leave empty to unlink",
+  "settingsProfileSaveBtn": "Save profile",
+  "settingsProfileSaved": "Profile saved.",
+  "settingsProfileNameErr": "Display name must be 1-40 characters.",
+  "settingsProfileUsernameErr": "Username must be 1-32 characters.",
+  "settingsPwHeader": "Change password",
+  "settingsPwCurrent": "Current password",
+  "settingsPwNew": "New password (6+ chars)",
+  "settingsPwConfirm": "Confirm new password",
+  "settingsPwRevokeOthers": "Sign out other devices after change",
+  "settingsPwSubmitBtn": "Update password",
+  "settingsPwCurrentReq": "Enter your current password.",
+  "settingsPwNewMin": "New password must be at least 6 characters.",
+  "settingsPwMismatch": "New passwords do not match.",
+  "settingsPwUpdated": "Password updated.",
+  "settingsPwUpdatedRevoked": "{count, plural, =1{Password updated and 1 other session signed out.} other{Password updated and {count} other sessions signed out.}}",
+  "@settingsPwUpdatedRevoked": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "settingsWorkHoursTitle": "Working hours & quiet time",
+  "settingsPresetStandard": "Standard (09:00-18:00)",
+  "settingsPresetDev": "Dev (10:00-20:00)",
+  "settingsPresetCustom": "Custom",
+  "settingsWorkStart": "Start {time}",
+  "@settingsWorkStart": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "settingsWorkEnd": "End {time}",
+  "@settingsWorkEnd": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "settingsQuietTitle": "Quiet hours",
+  "settingsQuietSubOn": "Suppress alerts during quiet hours.",
+  "settingsQuietSubOff": "Alerts follow working hours and default rules.",
+  "settingsQuietStart": "Quiet from {time}",
+  "@settingsQuietStart": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "settingsQuietEnd": "Quiet to {time}",
+  "@settingsQuietEnd": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "settingsCooldownLabel": "Schedule change cooldown",
+  "settingsCooldownNone": "None (0 min)",
+  "settingsCooldown60": "60 min (1 hour)",
+  "settingsCooldown120": "120 min (2 hours)",
+  "settingsCooldown240": "240 min (4 hours)",
+  "settingsCooldown480": "480 min (8 hours)",
+  "settingsCooldownOther": "{count} min",
+  "@settingsCooldownOther": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "settingsTimezoneLabel": "Default timezone",
+  "settingsPrefsSaveBtn": "Save preferences",
+  "settingsPrefsSaved": "Preferences saved.",
+  "settingsWorkEndErr": "End time must be after start time.",
+  "settingsAppearanceTitle": "Appearance & reminders",
+  "settingsDueSoonSaved": "Reminder lead time saved and synced.",
+  "settingsDueSoonLabel": "Due-soon reminder",
+  "settingsDueSoonOff": "Off",
+  "settingsDueSoon15": "15 minutes before",
+  "settingsDueSoon30": "30 minutes before",
+  "settingsDueSoon60": "1 hour before",
+  "settingsDueSoon120": "2 hours before",
+  "settingsDueSoon240": "4 hours before",
+  "settingsSuppressFgTitle": "Silence popups in foreground",
+  "settingsSuppressFgSub": "Show badge updates only while the window is active.",
+  "settingsSyncTitle": "Push & background sync",
+  "settingsSyncRateLimitedFallback": "Live connection limit reached. Close extra tabs or devices and retry.",
+  "settingsSyncReconnectNow": "Reconnect now",
+  "settingsSyncLastCatchup": "Last unread sync: {time}",
+  "@settingsSyncLastCatchup": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "settingsSyncAutoCatchup": "Unread notifications sync automatically when returning online.",
+  "settingsSyncNowBtn": "Sync unread now",
+  "settingsSyncing": "Syncing...",
+  "settingsSyncCaughtUp": "{count, plural, =1{Synced 1 unread notification.} other{Synced {count} unread notifications.}}",
+  "@settingsSyncCaughtUp": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "settingsSyncNoNew": "All unread notifications are already synced.",
+  "settingsTestNotifBtn": "Send test notification",
+  "settingsSending": "Sending...",
+  "settingsTestNotifSent": "Test notification sent. Check OS permissions or Focus mode if hidden.",
+  "settingsTestNotifFailed": "Could not send notification. Check system notification permissions.",
+  "settingsIosBgNote": "Background mode: uses scheduled reminders and periodic refresh without persistent sockets.",
+  "settingsPushEnabled": "Remote push notifications are enabled on this server.",
+  "settingsPushLocal": "Delivery: live sync and scheduled local reminders.",
+  "settingsTrayMinimizeTitle": "Minimize to tray on close",
+  "settingsTrayMinimizeSub": "Keep live sync and reminders running in the system tray.",
+  "settingsTrayAutostartTitle": "Launch at startup",
+  "settingsAndroidFgTitle": "Live sync service",
+  "settingsAndroidFgSub": "Keep a persistent status notification for real-time reminders.",
+  "settingsAndroidPeriodicTitle": "Periodic unread sync",
+  "settingsAndroidPeriodicSub": "Check missed notifications periodically in the background.",
+  "settingsAndroidBatteryOn": "Battery exemption on",
+  "settingsAndroidBatteryOff": "Ignore battery opt.",
+  "settingsAndroidAutostart": "Autostart",
+  "settingsAndroidExactOn": "Exact alarms allowed",
+  "settingsAndroidExactOff": "Allow exact alarms",
+  "settingsAndroidNotifSettings": "Notification settings",
+  "settingsSessionsTitle": "Active sessions",
+  "settingsSessionsSignOutOthers": "Sign out others",
+  "settingsSessionsSignOutOthersTitle": "Sign out other devices?",
+  "settingsSessionsSignOutOthersMsg": "Sign out all sessions except this device? Other devices will need to sign in again.",
+  "settingsSessionsSignOutOthersConfirm": "Sign out others",
+  "settingsSessionsRevokedCount": "{count, plural, =1{Signed out 1 other session.} other{Signed out {count} other sessions.}}",
+  "@settingsSessionsRevokedCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "settingsSessionsOffline": "Sessions unavailable offline.",
+  "settingsSessionsEmpty": "No active sessions.",
+  "settingsSessionCurrentTitle": "This device",
+  "settingsSessionOtherTitle": "Other device",
+  "settingsSessionCurrentBadge": "Current",
+  "settingsSessionMeta": "Signed in {created} · Expires {expires}",
+  "@settingsSessionMeta": {
+    "placeholders": {
+      "created": { "type": "String" },
+      "expires": { "type": "String" }
+    }
+  },
+  "settingsSessionIdLine": "Session ID: {id}",
+  "@settingsSessionIdLine": {
+    "placeholders": {
+      "id": { "type": "String" }
+    }
+  },
+  "settingsSessionRevokeTitle": "Sign out device?",
+  "settingsSessionRevokeMsg": "Force sign-out for this session?",
+  "settingsSessionRevokeConfirm": "Sign out",
+  "settingsSessionRevokeBtn": "Revoke",
+
+  "wsRoleOwner": "Owner",
+  "wsRoleAdmin": "Admin",
+  "wsRoleMember": "Member",
+  "wsShadowBadge": "Placeholder",
+  "wsCreateTeamTitle": "New team workspace",
+  "wsCreateNameHint": "e.g., Product engineering",
+  "wsCreatedToast": "Created workspace \"{name}\".",
+  "@wsCreatedToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "wsJoinBtn": "Join with invite",
+  "wsCreateBtn": "New workspace",
+  "wsJoinedToast": "Joined workspace.",
+  "wsJoinedClaimedToast": "{count, plural, =1{Joined workspace and claimed 1 task.} other{Joined workspace and claimed {count} tasks.}}",
+  "@wsJoinedClaimedToast": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "wsEditTitle": "Edit workspace",
+  "wsUpdatedToast": "Workspace updated.",
+  "wsNameLabel": "Workspace name",
+  "wsNameEmpty": "Enter a workspace name.",
+  "wsAccentLabel": "Accent color",
+  "wsJoinDialogTitle": "Join workspace with invite",
+  "wsInviteCodeLabel": "Invite code",
+  "wsInviteCodeHint": "Paste a code shared by a teammate",
+  "wsLookupBtn": "Look up",
+  "wsLookingUp": "Checking...",
+  "wsInviterLine": "Invited by {name}",
+  "@wsInviterLine": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "wsShadowTakeover": "Claims placeholder \"{name}\" ({count, plural, =1{1 task} other{{count} tasks}})",
+  "@wsShadowTakeover": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "wsConfirmJoinBtn": "Join",
+  "wsLoadFailed": "Failed to load workspaces.",
+  "wsEmptyTitle": "No workspaces",
+  "wsEmptySubtitle": "Create a team workspace or join one with an invite code.",
+  "wsPersonalOnlyMe": "Private",
+  "wsPersonalDesc": "Your private space for personal schedules. Create or join a team workspace to collaborate.",
+  "wsGovernanceSummary": "Role: {role} · {count, plural, =1{1 member} other{{count} members}}",
+  "@wsGovernanceSummary": {
+    "placeholders": {
+      "role": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "wsInvitesTitle": "Invites & members",
+  "wsCreateInviteBtn": "Create invite",
+  "wsInviteExpires": "Expires {time}",
+  "@wsInviteExpires": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "wsInviteCopied": "Invite code copied.",
+  "wsUserSearchLabel": "Search registered users",
+  "wsAddedMember": "Added \"{name}\".",
+  "@wsAddedMember": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "wsAddedMemberClaimed": "{count, plural, =1{Added \"{name}\" and linked 1 task.} other{Added \"{name}\" and linked {count} tasks.}}",
+  "@wsAddedMemberClaimed": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "wsAlreadyInScope": "Joined",
+  "wsMembersListTitle": "Members",
+  "wsMembersEmpty": "No members yet.",
+  "wsRoleMenuTooltip": "Change role",
+  "wsSetAdmin": "Set as Admin",
+  "wsSetMember": "Set as Member",
+  "wsRoleUpdated": "Set \"{name}\" to {role}.",
+  "@wsRoleUpdated": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "role": { "type": "String" }
+    }
+  },
+  "wsRemoveMemberTitle": "Remove member",
+  "wsRemoveMemberMsg": "Remove \"{name}\" from \"{scope}\"? Their open tasks become unassigned.",
+  "@wsRemoveMemberMsg": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "scope": { "type": "String" }
+    }
+  },
+  "wsRemoveMemberConfirm": "Remove",
+  "wsRemovedMember": "Removed \"{name}\".",
+  "@wsRemovedMember": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "wsRemovedMemberUnassigned": "{count, plural, =1{Removed \"{name}\"; 1 task unassigned.} other{Removed \"{name}\"; {count} tasks unassigned.}}",
+  "@wsRemovedMemberUnassigned": {
+    "placeholders": {
+      "name": { "type": "String" },
+      "count": { "type": "int" }
+    }
+  },
+  "wsLeaveBtn": "Leave workspace",
+  "wsLeaveTitle": "Leave workspace",
+  "wsLeaveMsg": "Leave \"{name}\"? You will stop receiving its tasks and notifications.",
+  "@wsLeaveMsg": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "wsLeaveConfirm": "Leave",
+  "wsLeftToast": "Left workspace \"{name}\".",
+  "@wsLeftToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+
+  "taskDetailTitle": "Task details",
+  "taskCopyLinkTooltip": "Copy task link",
+  "taskLinkCopied": "Task link copied.",
+  "taskSaveChangesBtn": "Save changes",
+  "taskSavedToast": "Task saved.",
+  "taskLoadFailed": "Failed to load task details.",
+  "taskDiscardTitle": "Discard unsaved changes?",
+  "taskDiscardMsg": "Unsaved changes will be lost.",
+  "taskDiscardConfirm": "Discard",
+  "taskDiscardCancel": "Keep editing",
+  "taskExternalUpdateBanner": "Task updated remotely (v{version}). Reload to see the latest version.",
+  "@taskExternalUpdateBanner": {
+    "placeholders": {
+      "version": { "type": "int" }
+    }
+  },
+  "taskCompletedToast": "Completed \"{title}\"",
+  "@taskCompletedToast": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "taskUndoBtn": "Undo",
+  "taskLockedToast": "Locked \"{title}\".",
+  "@taskLockedToast": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "taskUnlockedToast": "Set \"{title}\" to negotiable.",
+  "@taskUnlockedToast": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "taskAcceptedToast": "Accepted \"{title}\".",
+  "@taskAcceptedToast": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "taskDeclinedToast": "Declined \"{title}\" and notified sender.",
+  "@taskDeclinedToast": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "taskAckCancelToast": "Acknowledged cancellation for \"{title}\".",
+  "@taskAckCancelToast": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "taskActionComplete": "Mark done",
+  "taskActionUndoComplete": "Reopen",
+  "taskActionNegotiate": "Propose Change",
+  "taskActionCannotDecline": "Cannot decline",
+  "taskDeclineBlockedDefault": "Direct decline is disabled by workspace permissions.",
+  "taskActionReschedule": "Request reschedule",
+  "taskRescheduleHint": "Explain the conflict or requested delay...",
+  "taskActionRelay": "Complete & relay",
+  "taskActionCancel": "Cancel task",
+  "taskCancelTitle": "Cancel this task?",
+  "taskCancelMsg": "The assignee will be notified and the task will leave active schedules.",
+  "taskCancelConfirm": "Cancel task",
+  "taskCancelKeep": "Keep task",
+  "taskDeclineTitle": "Decline \"{title}\"",
+  "@taskDeclineTitle": {
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "taskDeclineReasonLabel": "Reason (optional; returns task to sender)",
+  "taskDeclineConfirm": "Decline",
+  "taskRelayTitle": "Complete & relay next step",
+  "taskRelayAssigneeLabel": "Relay to",
+  "taskRelayNextTitleLabel": "Follow-up task title",
+  "taskRelayTitleEmpty": "Enter a follow-up task title.",
+  "taskRelayConfirm": "Complete & relay",
+  "taskStepsSection": "Steps (up to 3)",
+  "taskStepLabel": "Step {index}",
+  "@taskStepLabel": {
+    "placeholders": {
+      "index": { "type": "int" }
+    }
+  },
+  "taskStepHint": "Add a step...",
+  "taskStepAddTooltip": "Add step",
+  "taskStepTooLong": "Each step must be 25 characters or fewer.",
+  "taskTitleInvalid": "Title is required and must be up to {max} characters.",
+  "@taskTitleInvalid": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "taskPendingDiffTitle": "Substantive changes - review before confirming",
+  "taskScheduleSection": "Schedule & ripple preview",
+  "taskDepsSection": "Dependencies ({count})",
+  "@taskDepsSection": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "taskDepsAddBtn": "Add dependency",
+  "taskDepsEmpty": "No dependencies.",
+  "taskDepsFallback": "Dependency ({id})",
+  "@taskDepsFallback": {
+    "placeholders": {
+      "id": { "type": "String" }
+    }
+  },
+  "taskDepsDialogTitle": "Add dependency",
+  "taskDepsDialogEmpty": "No other tasks in this workspace.",
+  "taskHandoffSection": "Assignee & handoff",
+  "taskHandoffSelect": "Select member",
+  "taskHandoffRadar": "{count, plural, =1{1 active task} other{{count} active tasks}}",
+  "@taskHandoffRadar": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "taskHandoffRadarSlot": "{count, plural, =1{1 active task} other{{count} active tasks}} · Next slot {time}",
+  "@taskHandoffRadarSlot": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "time": { "type": "String" }
+    }
+  },
+  "taskHandoffSelected": "Target member selected.",
+  "taskHandoffConfirm": "Handoff",
+  "taskMissingSlotsTitle": "Missing info",
+  "taskSlotRequested": "Requested from sender",
+  "taskSlotMissing": "Missing",
+  "taskSlotRequestBtn": "Request info",
+  "taskSlotFillBtn": "Fill",
+  "taskSlotFillTitle": "Fill: {label}",
+  "@taskSlotFillTitle": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "taskSlotFillHint": "Enter {label}...",
+  "@taskSlotFillHint": {
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "taskSlotSaveAsFact": "Also save as a project fact",
+  "taskLinkedFactsTitle": "Linked project facts",
+  "taskFactAckBtn": "Acknowledge",
+  "taskNegSectionTitle": "Negotiations & declines ({count})",
+  "@taskNegSectionTitle": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "taskNegCancelMsg": "The task will be marked cancelled and removed from active schedules.",
+  "taskNegKindDecline": "Decline",
+  "taskNegKindProposal": "Proposal",
+  "taskNegRawMessage": "Original note: {text}",
+  "@taskNegRawMessage": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "taskNegLeaderReply": "Reply: {text}",
+  "@taskNegLeaderReply": {
+    "placeholders": {
+      "text": { "type": "String" }
+    }
+  },
+  "taskNegDialogTitle": "Propose Change",
+  "taskNegPresetsLabel": "Quick presets",
+  "taskNegStanceLabel": "Request type",
+  "taskNegStanceTime": "Time / duration",
+  "taskNegStanceDeliverable": "Deliverable",
+  "taskNegStanceReassign": "Reassign",
+  "taskNegStanceCancel": "Cancel task",
+  "taskNegRawLabel": "Details",
+  "taskNegRawHint": "Describe the conflict, preferred time, or requested change...",
+  "taskNegSummaryLabel": "Summary for sender (optional)",
+  "taskNegPickTime": "Pick proposed time",
+  "taskNegDeliverableLabel": "Proposed deliverable",
+  "taskNegAssigneeLabel": "Suggest reassign to (optional)",
+  "taskNegErrEmpty": "Enter negotiation details or a summary.",
+  "taskNegErrRawLen": "Details must be 800 characters or fewer.",
+  "taskNegErrSummaryLen": "Summary must be 240 characters or fewer.",
+  "taskNegSentToast": "Proposal sent.",
+  "taskNegSubmitBtn": "Propose Change",
+  "taskAttSectionTitle": "Attachments ({count}/{max})",
+  "@taskAttSectionTitle": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "max": { "type": "int" }
+    }
+  },
+  "taskAttLimitHint": "Max {size} per file",
+  "@taskAttLimitHint": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "taskAttLimitHintWithStorage": "Max {size} per file · Used {used} / {total}",
+  "@taskAttLimitHintWithStorage": {
+    "placeholders": {
+      "size": { "type": "String" },
+      "used": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "taskAttUploadBtn": "Upload",
+  "taskAttUploading": "Uploading...",
+  "taskAttLimitReached": "Limit reached",
+  "taskAttLoadFailed": "Failed to load attachments. Retry.",
+  "taskAttEmpty": "No attachments.",
+  "taskAttDeleteTitle": "Delete attachment?",
+  "taskAttDeleteMsg": "\"{name}\" cannot be recovered after deletion.",
+  "@taskAttDeleteMsg": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "taskAttMaxCountToast": "Max {max} attachments per task. Remove one first.",
+  "@taskAttMaxCountToast": {
+    "placeholders": {
+      "max": { "type": "int" }
+    }
+  },
+  "taskAttEmptyFileToast": "Selected file is empty.",
+  "taskAttUploadedToast": "Uploaded \"{name}\".",
+  "@taskAttUploadedToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "taskAttSavedToast": "Saved \"{name}\".",
+  "@taskAttSavedToast": {
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "taskAttSaveTooltip": "Save to device",
+  "taskAttPreviewTooltip": "Preview image",
+  "taskAttPlanFileLimitDetail": "File exceeds your plan limit (max {size}). Compress the file or upgrade.",
+  "@taskAttPlanFileLimitDetail": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "taskAttPlanStorageLimitDetail": "Not enough storage ({size} limit). Remove old attachments or upgrade.",
+  "@taskAttPlanStorageLimitDetail": {
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+  "taskHistoryTitle": "Source & activity log",
+  "taskHistoryManual": "Created manually",
+  "auditCreate": "Created",
+  "auditPatch": "Edited",
+  "auditAccept": "Accepted",
+  "auditDecline": "Declined",
+  "auditRequestReschedule": "Requested reschedule",
+  "auditComplete": "Completed",
+  "auditUndoComplete": "Reopened",
+  "auditHandoff": "Handed off",
+  "auditCompleteAndRelay": "Completed & relayed",
+  "auditToggleRigidity": "Toggled lock",
+  "auditCancel": "Cancelled",
+  "auditAckCancel": "Acknowledged cancellation",
+  "auditUnassignRemoved": "Unassigned (member removed)",
+  "auditFillSlot": "Filled missing info",
+  "auditRequestSlotFill": "Requested info",
+  "auditNegSubmitted": "Proposal submitted",
+  "auditNegAccept": "Proposal accepted",
+  "auditNegCounter": "Counter-proposed",
+  "auditNegReject": "Kept original",
+  "auditNegReassign": "Reassigned",
+  "auditNegRelease": "Moved to unassigned",
+  "auditNegCancel": "Cancelled via negotiation",
+  "auditAttAdded": "Uploaded attachment",
+  "auditAttRemoved": "Deleted attachment",
+
+  "billingDisabledTitle": "Billing disabled",
+  "billingDisabledSubtitle": "This OnCue server does not enable billing. All standard features are available.",
+  "billingRefreshTooltip": "Refresh status",
+  "billingLoadFailed": "Failed to load billing details.",
+  "billingReadOnlyTitle": "Plan & quota details",
+  "billingReadOnlyBody": "This client shows your current plan and quotas only. Manage plans or invoices in your browser under Settings > Plans & billing.",
+  "billingReadOnlyServer": "Server: {url}",
+  "@billingReadOnlyServer": {
+    "placeholders": {
+      "url": { "type": "String" }
+    }
+  },
+  "billingPendingNotice": "{count, plural, =1{1 pending order. Complete or wait for expiry before starting a new one (max 5).} other{{count} pending orders. Complete or wait for expiry before starting a new one (max 5).}}",
+  "@billingPendingNotice": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "billingCycleMonthly": "Monthly",
+  "billingCycleYearly": "Yearly",
+  "billingPerMonth": "mo",
+  "billingPerYear": "yr",
+  "billingSandboxTag": " (Sandbox)",
+  "billingCurrencyUnavailable": "Not available in this currency",
+  "billingCurrentPlanBadge": "Current",
+  "billingCurrentActive": "Active",
+  "billingDefaultPlan": "Default plan",
+  "billingOrdering": "Creating order...",
+  "billingNoChannelBtn": "Online payment unavailable",
+  "billingDowngradeBlockedBtn": "Higher tier active",
+  "billingDowngradeBlockedNote": "Cannot downgrade directly while a higher-tier plan is active.",
+  "billingRenewBtn": "Renew",
+  "billingSubscribeBtn": "Upgrade",
+  "billingNoChannelToast": "No payment channel supports this currency. Contact an admin.",
+  "billingUpdatedToast": "Plan or payment status updated.",
+  "billingOrderPaidMsg": "Payment confirmed. Plan is active.",
+  "billingOrderStatusMsg": "Order status: {status}",
+  "@billingOrderStatusMsg": {
+    "placeholders": {
+      "status": { "type": "String" }
+    }
+  },
+  "billingOrderCheckFailed": "Failed to check order status. Try again.",
+  "billingCheckoutPaidTitle": "Paid · {plan}",
+  "@billingCheckoutPaidTitle": {
+    "placeholders": {
+      "plan": { "type": "String" }
+    }
+  },
+  "billingCheckoutTitle": "{status} · {plan} ({amount})",
+  "@billingCheckoutTitle": {
+    "placeholders": {
+      "status": { "type": "String" },
+      "plan": { "type": "String" },
+      "amount": { "type": "String" }
+    }
+  },
+  "billingCheckoutOrderLine": "Order {orderId} · {status}",
+  "@billingCheckoutOrderLine": {
+    "placeholders": {
+      "orderId": { "type": "String" },
+      "status": { "type": "String" }
+    }
+  },
+  "billingQrHint": "Scan to pay. Status updates automatically.",
+  "billingChecking": "Checking...",
+  "billingRefreshPayment": "Refresh status",
+  "billingRefreshAfterPaid": "Paid? Refresh status",
+  "billingOpenCheckout": "Open checkout",
+  "billingCopyCode": "Copy payment link",
+  "billingCopiedCode": "Payment link copied.",
+  "billingQrExpiredOverlay": "QR code expired\nStart a new order",
+  "billingQrExpired": "Order QR code expired",
+  "billingQrRemaining": "Expires in {time}",
+  "@billingQrRemaining": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "billingSubActive": "Active",
+  "billingSubPastDue": "Grace period",
+  "billingSubExpired": "Expired (Free)",
+  "billingSubTrialing": "Trial",
+  "billingSubCanceled": "Canceled",
+  "billingValidUntil": "Valid until {date}",
+  "@billingValidUntil": {
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "billingContact": "Billing contact: {email}",
+  "@billingContact": {
+    "placeholders": {
+      "email": { "type": "String" }
+    }
+  },
+  "billingQuotaAi": "Daily AI calls",
+  "billingQuotaMembers": "Max workspace members",
+  "billingQuotaFile": "Max file size",
+  "billingQuotaStorage": "Storage used",
+  "billingQuotaMembersVal": "{count}",
+  "@billingQuotaMembersVal": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "billingOrderHistory": "Orders ({count})",
+  "@billingOrderHistory": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "billingRefundedAmount": "Refunded {amount}",
+  "@billingRefundedAmount": {
+    "placeholders": {
+      "amount": { "type": "String" }
+    }
+  },
+  "orderStatusPending": "Pending",
+  "orderStatusPaid": "Paid",
+  "orderStatusFailed": "Failed",
+  "orderStatusExpired": "Expired",
+  "orderStatusRefunded": "Refunded",
+  "orderStatusCanceled": "Canceled",
+
+  "trayOpen": "Open OnCue",
+  "trayUnread": "Unread ({count})",
+  "@trayUnread": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "traySchedule": "My Schedule",
+  "trayInbox": "Inbox",
+  "traySettings": "Settings",
+  "trayQuit": "Quit OnCue",
+  "trayTooltipUnread": "{count, plural, =1{OnCue · 1 unread notification} other{OnCue · {count} unread notifications}}",
+  "@trayTooltipUnread": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "trayTooltipConnected": "OnCue · Live",
+  "trayTooltipConnecting": "OnCue · Connecting",
+  "trayTooltipReconnecting": "OnCue · Reconnecting",
+  "trayTooltipRateLimited": "OnCue · Limit reached",
+  "trayTooltipOffline": "OnCue · Offline",
+
+  "reminderDueBody": "{minutes, plural, =1{Starts at {time} (1 min reminder)} other{Starts at {time} ({minutes} min reminder)}}",
+  "@reminderDueBody": {
+    "placeholders": {
+      "time": { "type": "String" },
+      "minutes": { "type": "int" }
+    }
+  },
+  "reminderDueChannelName": "Schedule reminders",
+  "reminderDueChannelDesc": "Local reminders before scheduled tasks start.",
+  "reminderLiveChannelName": "Live notifications",
+  "reminderLiveChannelDesc": "Task updates, billing, and system notifications.",
+  "reminderTestTitle": "OnCue test notification",
+  "reminderTestBody": "Notifications are working. Task and collaboration alerts arrive here.",
+  "androidSyncForegroundText": "Syncing schedule reminders",
+  "themeSystem": "System",
+  "themeLight": "Light",
+  "themeDark": "Dark"
 }

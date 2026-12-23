@@ -46,6 +46,9 @@ class _StubReminderService implements ReminderService {
   Future<void> cancelForTask(String taskId) async {}
 
   @override
+  void updateLocale(Locale locale) {}
+
+  @override
   Future<void> initialize({
     void Function(String taskId)? onTapTask,
     void Function(String routePath)? onTapRoute,
@@ -132,6 +135,8 @@ Capabilities _caps({required bool billingEnabled}) => Capabilities(
 );
 
 void main() {
+  setUpAll(ensureTestDateFormatting);
+
   testWidgets(
     'NotificationsScreen keeps clicked unread items visible in-session, supports pagination, and gates billing routes',
     (tester) async {
@@ -252,6 +257,9 @@ void main() {
         UncontrolledProviderScope(
           container: container,
           child: MaterialApp.router(
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
             theme: OnCueTheme.light(),
             routerConfig: router,
           ),
@@ -381,7 +389,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: Scaffold(
               body: CommandSearchDialog(
@@ -586,7 +594,7 @@ void main() {
       await tester.pumpWidget(
         UncontrolledProviderScope(
           container: container,
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: const WorkspacesSettingsScreen(),
           ),

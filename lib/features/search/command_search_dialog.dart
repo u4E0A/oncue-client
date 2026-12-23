@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
-import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/theme/task_state_meta.dart';
@@ -90,7 +91,11 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
       setState(() {
         _results = const GlobalSearchResponse();
         _loading = false;
-        _error = formatFriendlyError(e, fallback: '搜索失败，请稍后重试');
+        _error = formatLocalizedError(
+          e,
+          context.l10n,
+          fallback: context.l10n.searchFailed,
+        );
       });
     }
   }
@@ -98,6 +103,8 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
     final scopesById = {for (final s in scopes) s.scopeId: s};
     final q = _ctrl.text.trim().toLowerCase();
@@ -113,9 +120,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
           })
         >[
           (
-            group: '快速动作',
-            title: '快速创建日程任务',
-            sub: '新建日程卡片',
+            group: l10n.searchGroupQuick,
+            title: l10n.searchCmdCreateTitle,
+            sub: l10n.searchCmdCreateSub,
             icon: Icons.add_circle_outline,
             run: () {
               Navigator.of(context).pop();
@@ -123,9 +130,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
             },
           ),
           (
-            group: '视图切换',
-            title: '切换到时间轴',
-            sub: '每日日程与当前时刻线',
+            group: l10n.searchGroupViews,
+            title: l10n.searchCmdTimelineTitle,
+            sub: l10n.searchCmdTimelineSub,
             icon: Icons.view_agenda_outlined,
             run: () {
               ref
@@ -136,9 +143,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
             },
           ),
           (
-            group: '视图切换',
-            title: '切换到 7 日周视图',
-            sub: '查看本周时间网格',
+            group: l10n.searchGroupViews,
+            title: l10n.searchCmdWeekTitle,
+            sub: l10n.searchCmdWeekSub,
             icon: Icons.calendar_view_week_outlined,
             run: () {
               ref
@@ -149,9 +156,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
             },
           ),
           (
-            group: '视图切换',
-            title: '切换到状态看板',
-            sub: '按待确认、前置、可执行分列查看',
+            group: l10n.searchGroupViews,
+            title: l10n.searchCmdBoardTitle,
+            sub: l10n.searchCmdBoardSub,
             icon: Icons.view_kanban_outlined,
             run: () {
               ref
@@ -162,9 +169,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
             },
           ),
           (
-            group: '导航',
-            title: '打开待处理',
-            sub: '协商、冲突与待确认事项',
+            group: l10n.searchGroupNav,
+            title: l10n.searchCmdInboxTitle,
+            sub: l10n.searchCmdInboxSub,
             icon: Icons.inbox_outlined,
             run: () {
               Navigator.of(context).pop();
@@ -172,9 +179,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
             },
           ),
           (
-            group: '导航',
-            title: '打开项目资料',
-            sub: '管理共享资料与口径同步',
+            group: l10n.searchGroupNav,
+            title: l10n.searchCmdFactsTitle,
+            sub: l10n.searchCmdFactsSub,
             icon: Icons.menu_book_outlined,
             run: () {
               Navigator.of(context).pop();
@@ -182,9 +189,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
             },
           ),
           (
-            group: '导航',
-            title: '打开通知中心',
-            sub: '查看历史通知与系统消息',
+            group: l10n.searchGroupNav,
+            title: l10n.searchCmdNotifsTitle,
+            sub: l10n.searchCmdNotifsSub,
             icon: Icons.notifications_none_outlined,
             run: () {
               Navigator.of(context).pop();
@@ -192,9 +199,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
             },
           ),
           (
-            group: '导航',
-            title: '工作区与成员管理',
-            sub: '创建工作区、邀请或管理成员',
+            group: l10n.searchGroupNav,
+            title: l10n.searchCmdWorkspacesTitle,
+            sub: l10n.searchCmdWorkspacesSub,
             icon: Icons.group_outlined,
             run: () {
               Navigator.of(context).pop();
@@ -202,9 +209,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
             },
           ),
           (
-            group: '导航',
-            title: '打开设置',
-            sub: '账号资料、作息偏好、主题与同步设置',
+            group: l10n.searchGroupNav,
+            title: l10n.searchCmdSettingsTitle,
+            sub: l10n.searchCmdSettingsSub,
             icon: Icons.settings_outlined,
             run: () {
               Navigator.of(context).pop();
@@ -213,9 +220,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
           ),
           for (final s in scopes.where((s) => s.effectiveTier != 'PERSONAL'))
             (
-              group: '工作区',
-              title: '进入工作区：${s.name}',
-              sub: '筛选并查看该工作区日程',
+              group: l10n.searchGroupWorkspaces,
+              title: l10n.searchCmdEnterWorkspace(s.name),
+              sub: l10n.searchCmdEnterWorkspaceSub,
               icon: Icons.workspaces_outline,
               run: () {
                 ref
@@ -263,19 +270,22 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                       controller: _ctrl,
                       autofocus: true,
                       onChanged: (_) => _triggerSearch(),
-                      decoration: const InputDecoration(
-                        hintText: '搜索任务、项目资料、成员或快速命令…',
+                      decoration: InputDecoration(
+                        hintText: l10n.searchHint,
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         filled: false,
                         isDense: true,
-                        contentPadding: EdgeInsets.symmetric(vertical: 8),
+                        contentPadding: const EdgeInsets.symmetric(vertical: 8),
                       ),
                     ),
                   ),
                   FilterChip(
-                    label: const Text('含归档', style: TextStyle(fontSize: 11)),
+                    label: Text(
+                      l10n.searchIncludeArchive,
+                      style: const TextStyle(fontSize: 11),
+                    ),
                     selected: _includeArchive,
                     visualDensity: VisualDensity.compact,
                     onSelected: (v) {
@@ -286,7 +296,7 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                     },
                   ),
                   IconButton(
-                    tooltip: '关闭',
+                    tooltip: l10n.commonClose,
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close, size: 18),
                   ),
@@ -312,9 +322,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                       ),
                     ),
                   if (_results.tasks.isNotEmpty) ...[
-                    const _SectionTitle('任务'),
+                    _SectionTitle(l10n.searchSectionTasks),
                     ..._results.tasks.map((t) {
-                      final meta = TaskStateMeta.of(t.state, c);
+                      final meta = TaskStateMeta.of(t.state, c, l10n: l10n);
                       return ListTile(
                         dense: true,
                         leading: Icon(
@@ -328,7 +338,7 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(
-                          '${formatTimeRange(t.dueAt, t.durationMinutes, t.timeMode)} · ${meta.label}',
+                          '${formatTimeRange(t.dueAt, t.durationMinutes, t.timeMode, locale: locale, l10n: l10n)} · ${meta.label}',
                           style: OnCueTextStyles.monoNum(
                             TextStyle(fontSize: 11, color: c.inkMuted),
                           ),
@@ -341,7 +351,7 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                     }),
                   ],
                   if (_results.facts.isNotEmpty) ...[
-                    const _SectionTitle('项目资料'),
+                    _SectionTitle(l10n.searchSectionFacts),
                     ..._results.facts.map((f) {
                       return ListTile(
                         dense: true,
@@ -351,7 +361,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                           color: c.brand,
                         ),
                         title: Text(
-                          '${f.label}：${f.value}',
+                          locale.languageCode == 'zh'
+                              ? '${f.label}: ${f.value}'
+                              : '${f.label}: ${f.value}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -369,10 +381,10 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                     }),
                   ],
                   if (_results.members.isNotEmpty) ...[
-                    const _SectionTitle('工作区成员'),
+                    _SectionTitle(l10n.searchSectionMembers),
                     ..._results.members.map((m) {
                       final scopeLabel = m.scopeId.startsWith('personal/')
-                          ? '个人空间'
+                          ? l10n.commonPersonalSpace
                           : (scopesById[m.scopeId]?.name ?? m.scopeId);
                       return ListTile(
                         dense: true,
@@ -401,7 +413,7 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                     }),
                   ],
                   if (matchingCmds.isNotEmpty) ...[
-                    const _SectionTitle('快捷操作'),
+                    _SectionTitle(l10n.searchSectionCommands),
                     ...matchingCmds.map(
                       (cmd) => ListTile(
                         dense: true,
@@ -429,7 +441,7 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                       padding: const EdgeInsets.symmetric(vertical: 28),
                       child: Center(
                         child: Text(
-                          '未找到匹配的任务、资料或操作',
+                          l10n.searchNoResults,
                           style: TextStyle(fontSize: 12, color: c.inkMuted),
                         ),
                       ),

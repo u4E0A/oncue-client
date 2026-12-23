@@ -1,11 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/theme/task_state_meta.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
+import '../../l10n/generated/app_localizations.dart';
 
 class TimelineTaskCard extends StatelessWidget {
   const TimelineTaskCard({
@@ -38,16 +40,20 @@ class TimelineTaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
-    final stateMeta = TaskStateMeta.of(task.state, c);
+    final l10n = context.l10n;
+    final locale = context.appLocale;
+    final stateMeta = TaskStateMeta.of(task.state, c, l10n: l10n);
     final accent = parseHexColor(scope?.accentColor, fallback: c.brand);
     final isPersonal = task.scopeId.startsWith('personal/');
     final scopeLabel = isPersonal
-        ? '个人空间'
-        : (scope?.displayLabel ?? task.scopeId);
+        ? l10n.commonPersonalSpace
+        : (scope?.localizedLabel(l10n) ?? task.scopeId);
     final timing = getTaskTimingStatus(
       task,
       now,
       dueSoonMinutes: dueSoonMinutes,
+      l10n: l10n,
+      locale: locale,
     );
     final timingVisual = timing == null
         ? null
@@ -119,6 +125,8 @@ class TimelineTaskCard extends StatelessWidget {
                           children: [
                             _buildTopMetaRow(
                               c: c,
+                              l10n: l10n,
+                              locale: locale,
                               stateMeta: stateMeta,
                               timing: timing,
                               timingVisual: timingVisual,
@@ -127,7 +135,11 @@ class TimelineTaskCard extends StatelessWidget {
                               canToggleLock: canToggleLock,
                             ),
                             const SizedBox(height: 6),
-                            _buildTitleAndActionRow(c: c, canAccept: canAccept),
+                            _buildTitleAndActionRow(
+                              c: c,
+                              l10n: l10n,
+                              canAccept: canAccept,
+                            ),
                             if (task.checklist.isNotEmpty) ...[
                               const SizedBox(height: 6),
                               Wrap(
@@ -150,6 +162,7 @@ class TimelineTaskCard extends StatelessWidget {
                               const SizedBox(height: 6),
                               _buildMetaChips(
                                 c: c,
+                                l10n: l10n,
                                 doneDeps: doneDeps,
                                 pendingNames: pendingNames,
                               ),
@@ -170,6 +183,8 @@ class TimelineTaskCard extends StatelessWidget {
 
   Widget _buildTopMetaRow({
     required OnCueColors c,
+    required AppLocalizations l10n,
+    required Locale locale,
     required TaskStateMeta stateMeta,
     required TaskTimingStatus? timing,
     required TaskTimingVisual? timingVisual,
@@ -180,7 +195,13 @@ class TimelineTaskCard extends StatelessWidget {
     return Row(
       children: [
         Text(
-          formatTimeRange(task.dueAt, task.durationMinutes, task.timeMode),
+          formatTimeRange(
+            task.dueAt,
+            task.durationMinutes,
+            task.timeMode,
+            locale: locale,
+            l10n: l10n,
+          ),
           style: OnCueTextStyles.monoNum(
             TextStyle(
               fontSize: 12,
@@ -189,7 +210,7 @@ class TimelineTaskCard extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         OnCueBadge(
           label: stateMeta.label,
           color: stateMeta.color,
@@ -210,13 +231,18 @@ class TimelineTaskCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
           ),
         ],
-        const Spacer(),
-        Text(
-          scopeLabel,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w600,
-            color: accent,
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            scopeLabel,
+            textAlign: TextAlign.end,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: accent,
+            ),
           ),
         ),
         if (canToggleLock) ...[
@@ -226,8 +252,8 @@ class TimelineTaskCard extends StatelessWidget {
             constraints: const BoxConstraints(),
             padding: const EdgeInsets.all(4),
             tooltip: task.rigidity == Rigidity.hardLock
-                ? '已锁定时间（点击解锁）'
-                : '锁定时间',
+                ? l10n.schedUnlockTooltip
+                : l10n.schedLockTooltip,
             onPressed: busy ? null : () => onAction(TaskAction.toggleRigidity),
             icon: Icon(
               task.rigidity == Rigidity.hardLock
@@ -244,6 +270,7 @@ class TimelineTaskCard extends StatelessWidget {
 
   Widget _buildTitleAndActionRow({
     required OnCueColors c,
+    required AppLocalizations l10n,
     required bool canAccept,
   }) {
     return Row(
@@ -269,13 +296,16 @@ class TimelineTaskCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               minimumSize: Size.zero,
             ),
-            child: const Text('接受', style: TextStyle(fontSize: 12)),
+            child: Text(l10n.schedAccept, style: const TextStyle(fontSize: 12)),
           )
         else if (!isReadOnly && task.state == TaskState.ready)
           OutlinedButton.icon(
             onPressed: busy ? null : () => onAction(TaskAction.complete),
             icon: Icon(Icons.check, size: 14, color: c.ready),
-            label: const Text('完成', style: TextStyle(fontSize: 12)),
+            label: Text(
+              l10n.schedComplete,
+              style: const TextStyle(fontSize: 12),
+            ),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               minimumSize: Size.zero,
@@ -289,7 +319,10 @@ class TimelineTaskCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               minimumSize: Size.zero,
             ),
-            child: const Text('知晓并移出', style: TextStyle(fontSize: 12)),
+            child: Text(
+              l10n.schedAckCancel,
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
       ],
     );
@@ -297,12 +330,17 @@ class TimelineTaskCard extends StatelessWidget {
 
   Widget _buildMetaChips({
     required OnCueColors c,
+    required AppLocalizations l10n,
     required int doneDeps,
     required List<String> pendingNames,
   }) {
     final waitText = pendingNames.isNotEmpty
-        ? '等待 ${pendingNames.join('、')} ($doneDeps/${task.dependsOn.length})'
-        : '等待前置 ($doneDeps/${task.dependsOn.length})';
+        ? l10n.schedWaitingDepsNamed(
+            pendingNames.join(l10n.commonListSeparator),
+            doneDeps,
+            task.dependsOn.length,
+          )
+        : l10n.schedWaitingDepsCount(doneDeps, task.dependsOn.length);
     return Wrap(
       spacing: 6,
       runSpacing: 4,
@@ -310,7 +348,7 @@ class TimelineTaskCard extends StatelessWidget {
         if (task.deliverable != null && task.deliverable!.isNotEmpty)
           OnCueBadge(
             icon: Icons.description_outlined,
-            label: '交付：${task.deliverable}',
+            label: l10n.schedDeliverablePrefix(task.deliverable!),
             color: c.inkSec,
             backgroundColor: c.surfaceSubtle,
             borderRadius: 6,
@@ -319,7 +357,7 @@ class TimelineTaskCard extends StatelessWidget {
         if (task.upstreamCancelled)
           OnCueBadge(
             icon: Icons.link_off,
-            label: '前置已取消',
+            label: l10n.schedUpstreamCancelled,
             color: c.danger,
             backgroundColor: c.dangerSoft,
             borderRadius: 6,
@@ -337,7 +375,7 @@ class TimelineTaskCard extends StatelessWidget {
         else if (task.dependsOn.isNotEmpty)
           OnCueBadge(
             icon: Icons.account_tree_outlined,
-            label: '前置 ${task.dependsOn.length}',
+            label: l10n.schedDepsBadge(task.dependsOn.length),
             color: c.inkSec,
             backgroundColor: c.surfaceSubtle,
             borderRadius: 6,
@@ -347,8 +385,10 @@ class TimelineTaskCard extends StatelessWidget {
           OnCueBadge(
             icon: Icons.link,
             label: fact.semanticChangePending
-                ? '${fact.label} · 说明已变更'
-                : (fact.recentlyUpdated ? '${fact.label} · 已更新' : fact.label),
+                ? l10n.schedFactSemanticChanged(fact.label)
+                : (fact.recentlyUpdated
+                      ? l10n.schedFactUpdated(fact.label)
+                      : fact.label),
             color: fact.semanticChangePending
                 ? c.warn
                 : (fact.recentlyUpdated ? c.ready : c.inkSec),
@@ -361,7 +401,11 @@ class TimelineTaskCard extends StatelessWidget {
         if (task.missingSlots.isNotEmpty)
           OnCueBadge(
             icon: Icons.help_outline,
-            label: '待补 ${task.missingSlots.map((s) => s.label).join('、')}',
+            label: l10n.schedMissingSlotsBadge(
+              task.missingSlots
+                  .map((s) => s.label)
+                  .join(l10n.commonListSeparator),
+            ),
             color: c.brand,
             backgroundColor: c.brandSoft,
             borderRadius: 6,

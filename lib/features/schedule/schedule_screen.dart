@@ -2,8 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
-import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
@@ -43,6 +44,7 @@ class ScheduleScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final currentUserId = ref.watch(
       authControllerProvider.select((s) => s.user?.userId ?? ''),
     );
@@ -84,7 +86,7 @@ class ScheduleScreen extends ConsumerWidget {
                 currentUserId,
               ),
               icon: const Icon(Icons.add),
-              label: const Text('快速创建'),
+              label: Text(l10n.schedQuickCreate),
             )
           : null,
       body: RefreshIndicator(
@@ -98,7 +100,11 @@ class ScheduleScreen extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: ErrorRetryCard(
-                message: formatFriendlyError(err, fallback: '加载排期失败，请稍后重试'),
+                message: formatLocalizedError(
+                  err,
+                  l10n,
+                  fallback: l10n.schedLoadFailed,
+                ),
                 onRetry: () => ref.invalidate(myScheduleProvider),
               ),
             ),
@@ -153,27 +159,36 @@ class ScheduleScreen extends ConsumerWidget {
                         children: [
                           SegmentedButton<ScheduleViewMode>(
                             key: const ValueKey('schedule-mode-switcher'),
-                            segments: const [
+                            segments: [
                               ButtonSegment(
                                 value: ScheduleViewMode.timeline,
-                                label: Text('时间轴'),
-                                icon: Icon(
+                                label: Text(
+                                  l10n.schedModeTimeline,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                icon: const Icon(
                                   Icons.view_agenda_outlined,
                                   size: 16,
                                 ),
                               ),
                               ButtonSegment(
                                 value: ScheduleViewMode.week,
-                                label: Text('7日周视图'),
-                                icon: Icon(
+                                label: Text(
+                                  l10n.schedModeWeek,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                icon: const Icon(
                                   Icons.calendar_view_week_outlined,
                                   size: 16,
                                 ),
                               ),
                               ButtonSegment(
                                 value: ScheduleViewMode.board,
-                                label: Text('状态看板'),
-                                icon: Icon(
+                                label: Text(
+                                  l10n.schedModeBoard,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                icon: const Icon(
                                   Icons.view_kanban_outlined,
                                   size: 16,
                                 ),
@@ -185,7 +200,7 @@ class ScheduleScreen extends ConsumerWidget {
                                 .setMode(sel.first),
                           ),
                           FilterChip(
-                            label: const Text('隐藏等待前置'),
+                            label: Text(l10n.schedHideWaiting),
                             selected: hideWaiting,
                             onSelected: (v) => ref
                                 .read(hideWaitingProvider.notifier)
@@ -202,7 +217,7 @@ class ScheduleScreen extends ConsumerWidget {
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
                                 child: ChoiceChip(
-                                  label: const Text('全部工作区'),
+                                  label: Text(l10n.commonAllWorkspaces),
                                   selected: scopeFilter == 'ALL',
                                   onSelected: (_) => ref
                                       .read(
@@ -213,7 +228,7 @@ class ScheduleScreen extends ConsumerWidget {
                               ),
                               ...scopes.map((s) {
                                 final label = s.effectiveTier == 'PERSONAL'
-                                    ? '个人空间'
+                                    ? l10n.commonPersonalSpace
                                     : s.name;
                                 final accent = parseHexColor(
                                   s.accentColor,

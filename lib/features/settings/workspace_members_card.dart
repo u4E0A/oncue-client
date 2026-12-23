@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
@@ -31,6 +32,7 @@ class WorkspaceMembersCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     return Card(
       child: Padding(
@@ -38,7 +40,7 @@ class WorkspaceMembersCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('成员列表', style: OnCueTextStyles.sectionTitle(c)),
+            Text(l10n.wsMembersListTitle, style: OnCueTextStyles.sectionTitle(c)),
             const SizedBox(height: 8),
             if (membersLoading && members.isEmpty)
               const Padding(
@@ -46,7 +48,7 @@ class WorkspaceMembersCard extends StatelessWidget {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (members.isEmpty)
-              Text('暂无成员记录', style: OnCueTextStyles.bodyMuted(c))
+              Text(l10n.wsMembersEmpty, style: OnCueTextStyles.bodyMuted(c))
             else
               ...members.map((m) {
                 final isSelf = m.userId == currentUserId;
@@ -71,7 +73,7 @@ class WorkspaceMembersCard extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          '${m.displayName}${isSelf ? '（我）' : ''}',
+                          '${m.displayName}${isSelf ? l10n.commonMeSuffix : ''}',
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13,
@@ -82,7 +84,9 @@ class WorkspaceMembersCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       OnCueBadge(
-                        label: isShadow ? '占位成员' : workspaceRoleLabel(m.role),
+                        label: isShadow
+                            ? l10n.wsShadowBadge
+                            : workspaceRoleLabel(m.role, l10n),
                         color: isShadow
                             ? c.warn
                             : (m.role == ScopeRole.owner ? c.brand : c.inkSec),
@@ -114,21 +118,21 @@ class WorkspaceMembersCard extends StatelessWidget {
                       if (canChangeRole)
                         PopupMenuButton<ScopeRole>(
                           key: ValueKey('role-menu-${m.userId}'),
-                          tooltip: '调整角色',
+                          tooltip: l10n.wsRoleMenuTooltip,
                           enabled: !busyMutation,
                           onSelected: (nextRole) {
                             if (nextRole != m.role) {
                               onChangeRole(m, nextRole);
                             }
                           },
-                          itemBuilder: (_) => const [
+                          itemBuilder: (_) => [
                             PopupMenuItem(
                               value: ScopeRole.admin,
-                              child: Text('设为管理员'),
+                              child: Text(l10n.wsSetAdmin),
                             ),
                             PopupMenuItem(
                               value: ScopeRole.member,
-                              child: Text('设为普通成员'),
+                              child: Text(l10n.wsSetMember),
                             ),
                           ],
                           child: Padding(
@@ -140,7 +144,7 @@ class WorkspaceMembersCard extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  workspaceRoleLabel(m.role),
+                                  workspaceRoleLabel(m.role, l10n),
                                   style: TextStyle(
                                     fontSize: 12,
                                     color: c.brand,
@@ -158,7 +162,7 @@ class WorkspaceMembersCard extends StatelessWidget {
                       if (canRemove)
                         IconButton(
                           key: ValueKey('remove-member-${m.userId}'),
-                          tooltip: '移除成员',
+                          tooltip: l10n.wsRemoveMemberConfirm,
                           onPressed: busyMutation
                               ? null
                               : () => onRemoveMember(m),

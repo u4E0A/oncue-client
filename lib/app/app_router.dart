@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/l10n/l10n_x.dart';
 import '../core/providers/core_providers.dart';
 import '../core/routing/deep_link_handler.dart';
 import '../features/auth/auth_controller.dart';
@@ -211,14 +212,14 @@ class _SessionBootstrapScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            CircularProgressIndicator(),
-            SizedBox(height: 12),
-            Text('正在检查登录状态…'),
+            const CircularProgressIndicator(),
+            const SizedBox(height: 12),
+            Text(context.l10n.authCheckingSession),
           ],
         ),
       ),

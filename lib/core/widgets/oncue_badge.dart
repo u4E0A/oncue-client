@@ -56,9 +56,13 @@ class OnCueBadge extends StatelessWidget {
             Icon(icon, size: fontSize + 2, color: color),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: mono ? OnCueTextStyles.monoNum(baseStyle) : baseStyle,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: mono ? OnCueTextStyles.monoNum(baseStyle) : baseStyle,
+            ),
           ),
         ],
       ),

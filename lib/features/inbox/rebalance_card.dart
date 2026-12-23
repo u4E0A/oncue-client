@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -51,6 +52,8 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
   Widget build(BuildContext context) {
     super.build(context);
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final rb = widget.request;
     final isReadOnly = widget.isReadOnly;
     final api = ref.watch(apiClientProvider);
@@ -64,7 +67,14 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${rb.teamATaskTitle ?? '关联任务'} → 申请改至 ${formatShortDateTime(rb.proposedNewStartAt)}',
+                l10n.inboxRebalanceApprovalTitle(
+                  rb.teamATaskTitle ?? l10n.inboxRebalanceFallbackTask,
+                  formatShortDateTime(
+                    rb.proposedNewStartAt,
+                    locale: locale,
+                    l10n: l10n,
+                  ),
+                ),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
@@ -80,6 +90,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
                 const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
+                  runSpacing: 8,
                   children: [
                     FilledButton(
                       onPressed: busy
@@ -90,7 +101,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
                                 decision: 'approve',
                               ),
                             ),
-                      child: const Text('同意新时间'),
+                      child: Text(l10n.inboxRebalanceApprove),
                     ),
                     OutlinedButton(
                       onPressed: busy
@@ -101,7 +112,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
                                 decision: 'reject',
                               ),
                             ),
-                      child: const Text('拒绝顺延'),
+                      child: Text(l10n.inboxRebalanceReject),
                     ),
                   ],
                 ),
@@ -123,7 +134,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              rb.teamBTitle ?? '跨组协作事项',
+              rb.teamBTitle ?? l10n.inboxRebalanceCrossTeamTitle,
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w700,
@@ -132,8 +143,15 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
             ),
             const SizedBox(height: 4),
             Text(
-              '建议将「${rb.teamATaskTitle ?? '原任务'}」顺延至 '
-              '${formatShortDateTime(rb.proposedNewStartAt)}（${rb.slackSummary}）',
+              l10n.inboxRebalanceRequestDesc(
+                rb.teamATaskTitle ?? l10n.inboxRebalanceOriginalTask,
+                formatShortDateTime(
+                  rb.proposedNewStartAt,
+                  locale: locale,
+                  l10n: l10n,
+                ),
+                rb.slackSummary,
+              ),
               style: TextStyle(fontSize: 12, color: c.inkSec),
             ),
             if (!isReadOnly && api != null) ...[
@@ -145,7 +163,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
                       : () => _runRebalance(
                           () => api.rebalanceWithdraw(rb.rebalanceId),
                         ),
-                  child: const Text('撤回顺延建议'),
+                  child: Text(l10n.inboxRebalanceWithdraw),
                 )
               else
                 Wrap(
@@ -161,7 +179,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
                                 decision: 'defer',
                               ),
                             ),
-                      child: const Text('顺延原任务'),
+                      child: Text(l10n.inboxRebalanceDefer),
                     ),
                     if (scopeMembers.isNotEmpty) ...[
                       DropdownButton<String>(
@@ -188,7 +206,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
                                   handoffToUserId: selectedTarget,
                                 ),
                               ),
-                        child: const Text('转交同事'),
+                        child: Text(l10n.inboxRebalanceHandoff),
                       ),
                     ],
                     TextButton(
@@ -201,7 +219,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
                               ),
                             ),
                       style: TextButton.styleFrom(foregroundColor: c.danger),
-                      child: const Text('无法调整'),
+                      child: Text(l10n.inboxRebalanceDecline),
                     ),
                   ],
                 ),

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 
@@ -26,6 +27,7 @@ class WeekGridNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -36,15 +38,18 @@ class WeekGridNavBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton.outlined(
-              tooltip: '上一周',
+              tooltip: l10n.datePrevWeek,
               onPressed: onPrevWeek,
               icon: const Icon(Icons.chevron_left, size: 18),
             ),
             const SizedBox(width: 6),
-            OutlinedButton(onPressed: onResetWeek, child: const Text('本周')),
+            OutlinedButton(
+              onPressed: onResetWeek,
+              child: Text(l10n.dateThisWeek),
+            ),
             const SizedBox(width: 6),
             IconButton.outlined(
-              tooltip: '下一周',
+              tooltip: l10n.dateNextWeek,
               onPressed: onNextWeek,
               icon: const Icon(Icons.chevron_right, size: 18),
             ),
@@ -60,10 +65,10 @@ class WeekGridNavBar extends StatelessWidget {
         if (isNarrow)
           SegmentedButton<int>(
             key: const ValueKey('week-mobile-span-switcher'),
-            segments: const [
-              ButtonSegment(value: 1, label: Text('1日')),
-              ButtonSegment(value: 3, label: Text('3日')),
-              ButtonSegment(value: 7, label: Text('7日')),
+            segments: [
+              ButtonSegment(value: 1, label: Text(l10n.dateSpan1Day)),
+              ButtonSegment(value: 3, label: Text(l10n.dateSpan3Day)),
+              ButtonSegment(value: 7, label: Text(l10n.dateSpan7Day)),
             ],
             selected: {mobileSpan},
             onSelectionChanged: (sel) => onMobileSpanChanged(sel.first),
@@ -104,7 +109,7 @@ class WeekGridDayHeaderRow extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
               child: Text(
-                '时间',
+                context.l10n.dateTimeCol,
                 textAlign: TextAlign.right,
                 style: TextStyle(fontSize: 10, color: c.inkMuted),
               ),

@@ -1,11 +1,13 @@
 import 'dart:async';
 import 'dart:io' as io;
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../l10n/app_locale.dart';
 import '../network/sse_client.dart';
 import '../storage/portable_storage.dart';
 
@@ -36,7 +38,7 @@ class AndroidKeepAliveService {
 
   Future<bool> startForegroundSync({
     String title = 'OnCue',
-    String text = 'OnCue 正在实时同步日程提醒',
+    String text = '',
   }) async {
     if (!isSupported) return false;
     try {
@@ -268,6 +270,7 @@ class DesktopTrayService {
     DesktopAutostartDriver? autostartDriver,
     void Function(int code)? exitProcess,
     this.platformOverride,
+    this._locale = const Locale('en'),
   }) : _autostart = autostartDriver ?? const ProcessDesktopAutostartDriver(),
        _exitProcess = exitProcess ?? io.exit;
 
@@ -310,23 +313,40 @@ class DesktopTrayService {
   bool _hasTrayIconImage = false;
   int _unreadCount = 0;
   SseConnectionState _connectionState = SseConnectionState.disconnected;
+  Locale _locale;
 
   bool get minimizeToTray => _minimizeToTray;
   bool get isWindowHidden => _isWindowHidden;
   int get unreadCount => _unreadCount;
   SseConnectionState get connectionState => _connectionState;
 
+  void updateLocale(Locale locale) {
+    _locale = locale;
+    if (!_initialized) return;
+    final l10n = lookupAppL10n(_locale);
+    try {
+      _openItem?.label = l10n.trayOpen;
+      _unreadItem?.label = l10n.trayUnread(_unreadCount);
+      _scheduleItem?.label = l10n.traySchedule;
+      _inboxItem?.label = l10n.trayInbox;
+      _settingsItem?.label = l10n.traySettings;
+      _quitItem?.label = l10n.trayQuit;
+      _trayIcon?.setTooltip(formatTrayTooltip());
+    } catch (_) {}
+  }
+
   @visibleForTesting
   String formatTrayTooltip() {
+    final l10n = lookupAppL10n(_locale);
     if (_unreadCount > 0) {
-      return 'OnCue · $_unreadCount 条未读通知';
+      return l10n.trayTooltipUnread(_unreadCount);
     }
     return switch (_connectionState) {
-      SseConnectionState.connected => 'OnCue · 实时同步',
-      SseConnectionState.connecting => 'OnCue · 连接中',
-      SseConnectionState.reconnecting => 'OnCue · 重连中',
-      SseConnectionState.rateLimited => 'OnCue · 连接达上限',
-      SseConnectionState.disconnected => 'OnCue · 离线',
+      SseConnectionState.connected => l10n.trayTooltipConnected,
+      SseConnectionState.connecting => l10n.trayTooltipConnecting,
+      SseConnectionState.reconnecting => l10n.trayTooltipReconnecting,
+      SseConnectionState.rateLimited => l10n.trayTooltipRateLimited,
+      SseConnectionState.disconnected => l10n.trayTooltipOffline,
     };
   }
 
@@ -438,29 +458,30 @@ class DesktopTrayService {
 
       final menu = Menu.create();
       if (menu != null) {
+        final l10n = lookupAppL10n(_locale);
         _menu = menu;
         _openItem = MenuItem.createWithLabelAndType(
-          '打开 OnCue',
+          l10n.trayOpen,
           MenuItemType.normal,
         );
         _unreadItem = MenuItem.createWithLabelAndType(
-          '未读通知 ($_unreadCount)',
+          l10n.trayUnread(_unreadCount),
           MenuItemType.normal,
         );
         _scheduleItem = MenuItem.createWithLabelAndType(
-          '我的日程',
+          l10n.traySchedule,
           MenuItemType.normal,
         );
         _inboxItem = MenuItem.createWithLabelAndType(
-          '待处理',
+          l10n.trayInbox,
           MenuItemType.normal,
         );
         _settingsItem = MenuItem.createWithLabelAndType(
-          '设置',
+          l10n.traySettings,
           MenuItemType.normal,
         );
         _quitItem = MenuItem.createWithLabelAndType(
-          '退出 OnCue',
+          l10n.trayQuit,
           MenuItemType.normal,
         );
 
@@ -532,7 +553,8 @@ class DesktopTrayService {
     _unreadCount = count < 0 ? 0 : count;
     if (!_initialized) return;
     try {
-      _unreadItem?.label = '未读通知 ($_unreadCount)';
+      final l10n = lookupAppL10n(_locale);
+      _unreadItem?.label = l10n.trayUnread(_unreadCount);
       if (_isMacOs) {
         _trayIcon?.setTitle(
           formatMacOsTrayTitle(

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -24,6 +26,8 @@ class SessionSettingsCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final c = context.oncueColors;
     final isOfflineSession = ref.watch(
       authControllerProvider.select((s) => s.isOfflineSession),
@@ -37,24 +41,29 @@ class SessionSettingsCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Text(
-                  '活跃登录会话',
-                  style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: c.ink,
+                Expanded(
+                  child: Text(
+                    l10n.settingsSessionsTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: c.ink,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 TextButton(
                   onPressed: isOfflineSession
                       ? null
                       : () async {
                           final ok = await showConfirmDialog(
                             context: context,
-                            title: '踢出其他设备',
-                            message: '确定要注销除当前设备外的所有其他登录会话吗？其他设备需要重新登录。',
-                            confirmLabel: '确认踢出',
+                            title: l10n.settingsSessionsSignOutOthersTitle,
+                            message: l10n.settingsSessionsSignOutOthersMsg,
+                            confirmLabel:
+                                l10n.settingsSessionsSignOutOthersConfirm,
                             destructive: true,
                           );
                           if (!ok || !context.mounted) return;
@@ -66,7 +75,10 @@ class SessionSettingsCard extends ConsumerWidget {
                             );
                             if (!context.mounted) return;
                             ref.invalidate(sessionsProvider);
-                            showOnCueSnackBar(context, '已退出其他 $count 个设备会话');
+                            showOnCueSnackBar(
+                              context,
+                              l10n.settingsSessionsRevokedCount(count),
+                            );
                           } on ApiProblemException catch (e) {
                             if (context.mounted) {
                               await showApiErrorOrQuotaDialog(
@@ -77,7 +89,7 @@ class SessionSettingsCard extends ConsumerWidget {
                             }
                           }
                         },
-                  child: const Text('踢出其他设备'),
+                  child: Text(l10n.settingsSessionsSignOutOthers),
                 ),
               ],
             ),
@@ -88,13 +100,17 @@ class SessionSettingsCard extends ConsumerWidget {
                 child: LinearProgressIndicator(),
               ),
               error: (e, _) => Text(
-                formatFriendlyError(e, fallback: '暂无法获取设备会话列表（离线状态）'),
+                formatLocalizedError(
+                  e,
+                  l10n,
+                  fallback: l10n.settingsSessionsOffline,
+                ),
                 style: TextStyle(fontSize: 12, color: c.inkMuted),
               ),
               data: (sessions) {
                 if (sessions.isEmpty) {
                   return Text(
-                    '暂无活跃会话',
+                    l10n.settingsSessionsEmpty,
                     style: TextStyle(fontSize: 12, color: c.inkMuted),
                   );
                 }
@@ -105,12 +121,18 @@ class SessionSettingsCard extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                       title: Row(
                         children: [
-                          Text(
-                            s.isCurrent ? '当前设备会话' : '其他已登录设备',
-                            style: TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w600,
-                              color: c.ink,
+                          Flexible(
+                            child: Text(
+                              s.isCurrent
+                                  ? l10n.settingsSessionCurrentTitle
+                                  : l10n.settingsSessionOtherTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: c.ink,
+                              ),
                             ),
                           ),
                           if (s.isCurrent) ...[
@@ -125,7 +147,7 @@ class SessionSettingsCard extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: Text(
-                                '当前设备',
+                                l10n.settingsSessionCurrentBadge,
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: c.ready,
@@ -140,11 +162,14 @@ class SessionSettingsCard extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '登录于 ${formatShortDateTime(s.createdAt)} · 过期 ${formatShortDateTime(s.expiresAt)}',
+                            l10n.settingsSessionMeta(
+                              formatShortDateTime(s.createdAt, locale: locale),
+                              formatShortDateTime(s.expiresAt, locale: locale),
+                            ),
                             style: TextStyle(fontSize: 11, color: c.inkMuted),
                           ),
                           Text(
-                            '会话标识：${s.sessionId}',
+                            l10n.settingsSessionIdLine(s.sessionId),
                             style: OnCueTextStyles.monoNum(
                               TextStyle(fontSize: 10, color: c.inkFaint),
                             ),
@@ -157,9 +182,10 @@ class SessionSettingsCard extends ConsumerWidget {
                               onPressed: () async {
                                 final ok = await showConfirmDialog(
                                   context: context,
-                                  title: '注销该设备会话',
-                                  message: '确定要强制下线该设备的登录会话吗？',
-                                  confirmLabel: '确认注销',
+                                  title: l10n.settingsSessionRevokeTitle,
+                                  message: l10n.settingsSessionRevokeMsg,
+                                  confirmLabel:
+                                      l10n.settingsSessionRevokeConfirm,
                                   destructive: true,
                                 );
                                 if (!ok || !context.mounted) return;
@@ -182,7 +208,7 @@ class SessionSettingsCard extends ConsumerWidget {
                               style: TextButton.styleFrom(
                                 foregroundColor: c.danger,
                               ),
-                              child: const Text('注销'),
+                              child: Text(l10n.settingsSessionRevokeBtn),
                             ),
                     );
                   }).toList(),

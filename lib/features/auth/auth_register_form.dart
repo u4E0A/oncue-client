@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../l10n/generated/app_localizations.dart';
 import 'auth_password_reset_views.dart';
 
 ({String label, Color color, double pct}) _passwordStrength(
   String pw,
   OnCueColors c,
+  AppLocalizations l10n,
 ) {
   if (pw.isEmpty) {
     return (label: '', color: c.hair, pct: 0);
@@ -19,9 +22,13 @@ import 'auth_password_reset_views.dart';
   }
   if (RegExp(r'\d').hasMatch(pw)) score += 1;
   if (RegExp(r'[^a-zA-Z0-9]').hasMatch(pw)) score += 1;
-  if (score <= 2) return (label: '弱', color: c.warn, pct: 0.33);
-  if (score <= 3) return (label: '中', color: c.brand, pct: 0.66);
-  return (label: '强', color: c.ready, pct: 1.0);
+  if (score <= 2) {
+    return (label: l10n.authStrengthWeak, color: c.warn, pct: 0.33);
+  }
+  if (score <= 3) {
+    return (label: l10n.authStrengthMedium, color: c.brand, pct: 0.66);
+  }
+  return (label: l10n.authStrengthStrong, color: c.ready, pct: 1.0);
 }
 
 class AuthRegisterForm extends StatelessWidget {
@@ -59,7 +66,8 @@ class AuthRegisterForm extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
-    final strength = _passwordStrength(passwordController.text, c);
+    final l10n = context.l10n;
+    final strength = _passwordStrength(passwordController.text, c, l10n);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -68,18 +76,18 @@ class AuthRegisterForm extends StatelessWidget {
           key: const ValueKey('auth-username-input'),
           controller: usernameController,
           autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: '账号 ID（@handle，选填）',
-            prefixIcon: Icon(Icons.person_outline, size: 18),
+          decoration: InputDecoration(
+            labelText: l10n.authUsernameHandleLabel,
+            prefixIcon: const Icon(Icons.person_outline, size: 18),
           ),
         ),
         const SizedBox(height: 12),
         TextField(
           key: const ValueKey('auth-displayname-input'),
           controller: displayNameController,
-          decoration: const InputDecoration(
-            labelText: '显示昵称',
-            prefixIcon: Icon(Icons.badge_outlined, size: 18),
+          decoration: InputDecoration(
+            labelText: l10n.authDisplayNameLabel,
+            prefixIcon: const Icon(Icons.badge_outlined, size: 18),
           ),
         ),
         const SizedBox(height: 12),
@@ -88,9 +96,9 @@ class AuthRegisterForm extends StatelessWidget {
           controller: emailController,
           keyboardType: TextInputType.emailAddress,
           autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: '绑定邮箱',
-            prefixIcon: Icon(Icons.email_outlined, size: 18),
+          decoration: InputDecoration(
+            labelText: l10n.authEmailLabel,
+            prefixIcon: const Icon(Icons.email_outlined, size: 18),
           ),
         ),
         const SizedBox(height: 12),
@@ -100,7 +108,7 @@ class AuthRegisterForm extends StatelessWidget {
           obscureText: obscurePassword,
           onChanged: onPasswordChanged,
           decoration: InputDecoration(
-            labelText: '密码',
+            labelText: l10n.authPasswordLabel,
             prefixIcon: const Icon(Icons.lock_outline, size: 18),
             suffixIcon: IconButton(
               onPressed: onToggleObscure,
@@ -130,7 +138,7 @@ class AuthRegisterForm extends StatelessWidget {
               ),
               const SizedBox(width: 8),
               Text(
-                '密码强度：${strength.label}',
+                l10n.authPasswordStrength(strength.label),
                 style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w500,
@@ -145,9 +153,9 @@ class AuthRegisterForm extends StatelessWidget {
           key: const ValueKey('auth-confirm-input'),
           controller: confirmController,
           obscureText: obscurePassword,
-          decoration: const InputDecoration(
-            labelText: '确认密码',
-            prefixIcon: Icon(Icons.lock_outline, size: 18),
+          decoration: InputDecoration(
+            labelText: l10n.authConfirmPasswordLabel,
+            prefixIcon: const Icon(Icons.lock_outline, size: 18),
           ),
         ),
         const SizedBox(height: 12),

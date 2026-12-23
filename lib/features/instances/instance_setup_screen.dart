@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/server_instance.dart';
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -57,7 +59,11 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
     try {
       normalized = normalizeServerUrl(_urlController.text);
     } on FormatException catch (e) {
-      setState(() => _errorText = e.message);
+      setState(
+        () => _errorText = e.message == 'INVALID_SERVER_URL_EMPTY'
+            ? context.l10n.instUrlEmpty
+            : context.l10n.instUrlInvalid,
+      );
       return;
     }
 
@@ -77,12 +83,15 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
       });
     } on ApiProblemException catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = e.userMessage);
+      setState(() => _errorText = localizeApiProblem(e, context.l10n));
     } catch (e) {
       if (!mounted) return;
       setState(
-        () =>
-            _errorText = formatFriendlyError(e, fallback: '连接服务器失败，请检查地址是否正确'),
+        () => _errorText = formatLocalizedError(
+          e,
+          context.l10n,
+          fallback: context.l10n.instProbeFailed,
+        ),
       );
     } finally {
       if (mounted) setState(() => _probing = false);
@@ -94,7 +103,11 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
     try {
       normalized = normalizeServerUrl(_urlController.text);
     } on FormatException catch (e) {
-      setState(() => _errorText = e.message);
+      setState(
+        () => _errorText = e.message == 'INVALID_SERVER_URL_EMPTY'
+            ? context.l10n.instUrlEmpty
+            : context.l10n.instUrlInvalid,
+      );
       return;
     }
 
@@ -126,11 +139,15 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
       }
     } on ApiProblemException catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = e.userMessage);
+      setState(() => _errorText = localizeApiProblem(e, context.l10n));
     } catch (e) {
       if (!mounted) return;
       setState(
-        () => _errorText = formatFriendlyError(e, fallback: '保存或连接服务器失败，请稍后重试'),
+        () => _errorText = formatLocalizedError(
+          e,
+          context.l10n,
+          fallback: context.l10n.instSaveFailed,
+        ),
       );
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -140,6 +157,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final registry = ref.watch(instanceRegistryProvider);
     final defaultServer = ref.watch(defaultServerConfigProvider);
     final hasRouter = GoRouter.maybeOf(context) != null;
@@ -165,7 +183,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '连接 OnCue 服务器',
+                              l10n.instTitle,
                               style: TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.w700,
@@ -173,24 +191,24 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                               ),
                             ),
                             Text(
-                              '输入你的服务器地址以开始使用',
+                              l10n.instSubtitle,
                               style: TextStyle(fontSize: 12, color: c.inkMuted),
                             ),
                           ],
                         ),
                       ),
                       if (instances.isEmpty && hasRouter)
-                        TextButton.icon(
+                        IconButton(
                           key: const ValueKey('instances-back-welcome-btn'),
+                          tooltip: l10n.commonBack,
                           onPressed: () => context.go('/welcome'),
-                          icon: const Icon(Icons.arrow_back, size: 16),
-                          label: const Text('返回'),
+                          icon: const Icon(Icons.arrow_back, size: 18),
                         ),
                       if (instances.isNotEmpty &&
                           ref.watch(authControllerProvider).isAuthenticated)
                         TextButton(
                           onPressed: () => context.go('/schedule'),
-                          child: const Text('返回工作台'),
+                          child: Text(l10n.instBackToWorkspace),
                         ),
                       const LanguageSwitcherButton(),
                     ],
@@ -206,7 +224,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  '服务器地址',
+                                  l10n.instUrlLabel,
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
@@ -215,25 +233,33 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                 ),
                               ),
                               if (defaultServer != null)
-                                TextButton(
-                                  key: const ValueKey(
-                                    'fill-default-server-btn',
-                                  ),
-                                  style: TextButton.styleFrom(
-                                    visualDensity: VisualDensity.compact,
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
+                                Flexible(
+                                  child: TextButton(
+                                    key: const ValueKey(
+                                      'fill-default-server-btn',
+                                    ),
+                                    style: TextButton.styleFrom(
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                    ),
+                                    onPressed: () {
+                                      setState(() {
+                                        _urlController.text = defaultServer.url;
+                                        _nameController.text =
+                                            defaultServer.name;
+                                        _probedCaps = null;
+                                        _errorText = null;
+                                      });
+                                    },
+                                    child: Text(
+                                      l10n.instUseDefaultBtn(
+                                        defaultServer.name,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
-                                  onPressed: () {
-                                    setState(() {
-                                      _urlController.text = defaultServer.url;
-                                      _nameController.text = defaultServer.name;
-                                      _probedCaps = null;
-                                      _errorText = null;
-                                    });
-                                  },
-                                  child: Text('使用默认服务 (${defaultServer.name})'),
                                 ),
                             ],
                           ),
@@ -243,9 +269,12 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                             controller: _urlController,
                             keyboardType: TextInputType.url,
                             autocorrect: false,
-                            decoration: const InputDecoration(
-                              hintText: 'https://oncue.example.com 或 http://127.0.0.1:8000',
-                              prefixIcon: Icon(Icons.dns_outlined, size: 18),
+                            decoration: InputDecoration(
+                              hintText: l10n.instUrlHint,
+                              prefixIcon: const Icon(
+                                Icons.dns_outlined,
+                                size: 18,
+                              ),
                             ),
                             onChanged: (_) {
                               if (_probedCaps != null) {
@@ -255,7 +284,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            '备注名称（选填）',
+                            l10n.instNameLabel,
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -266,8 +295,8 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                           TextField(
                             key: const ValueKey('server-name-input'),
                             controller: _nameController,
-                            decoration: const InputDecoration(
-                              hintText: '例如：团队工作区、个人服务器',
+                            decoration: InputDecoration(
+                              hintText: l10n.instNameHint,
                             ),
                           ),
                           if (_errorText != null) ...[
@@ -327,7 +356,9 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                         Icons.wifi_tethering,
                                         size: 16,
                                       ),
-                                label: Text(_probing ? '检测中…' : '测试连接'),
+                                label: Text(
+                                  _probing ? l10n.instProbing : l10n.instProbeBtn,
+                                ),
                               ),
                               const SizedBox(width: 10),
                               Expanded(
@@ -336,7 +367,12 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                   onPressed: (_probing || _saving)
                                       ? null
                                       : _saveAndConnect,
-                                  child: Text(_saving ? '正在连接…' : '连接并继续'),
+                                  child: Text(
+                                    _saving
+                                        ? l10n.welcomeConnecting
+                                        : l10n.instSaveConnectBtn,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               ),
                             ],
@@ -348,7 +384,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                   if (instances.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     Text(
-                      '已保存的服务器 (${instances.length})',
+                      l10n.instSavedHeading(instances.length),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -410,10 +446,14 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                           : '/auth',
                                     );
                                   },
-                                  child: Text(isActive ? '当前使用' : '切换'),
+                                  child: Text(
+                                    isActive
+                                        ? l10n.instActiveBtn
+                                        : l10n.instSwitchBtn,
+                                  ),
                                 ),
                                 IconButton(
-                                  tooltip: '移除服务器',
+                                  tooltip: l10n.instRemoveTooltip,
                                   icon: Icon(
                                     Icons.delete_outline,
                                     size: 18,
@@ -422,10 +462,11 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                   onPressed: () async {
                                     final ok = await showConfirmDialog(
                                       context: context,
-                                      title: '确认移除服务器？',
-                                      message:
-                                          '将移除「${inst.displayLabel}」并清除该服务器的本地登录凭据与离线缓存。',
-                                      confirmLabel: '确认移除',
+                                      title: l10n.instRemoveTitle,
+                                      message: l10n.instRemoveMessage(
+                                        inst.displayLabel,
+                                      ),
+                                      confirmLabel: l10n.instRemoveConfirm,
                                       destructive: true,
                                     );
                                     if (!ok || !context.mounted) return;
@@ -459,13 +500,14 @@ class _CapabilitiesPreviewCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final siteName = caps.site?.siteName.trim().isNotEmpty == true
         ? caps.site!.siteName
         : 'OnCue';
     final regLabel = switch (caps.registrationMode) {
-      'invite_only' => '仅邀请注册',
-      'closed' => '已关闭注册',
-      _ => '开放注册',
+      'invite_only' => l10n.instRegInviteOnly,
+      'closed' => l10n.instRegClosed,
+      _ => l10n.instRegOpen,
     };
 
     return Container(
@@ -499,7 +541,9 @@ class _CapabilitiesPreviewCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: Text(
-                  caps.initialized ? '已初始化' : '待初始化管理员',
+                  caps.initialized
+                      ? l10n.instCapInitialized
+                      : l10n.instCapNeedsSetup,
                   style: TextStyle(fontSize: 10, color: c.brand),
                 ),
               ),
@@ -518,10 +562,20 @@ class _CapabilitiesPreviewCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               _MiniChip(label: regLabel),
-              _MiniChip(label: '附件上限 ${formatBytes(caps.maxAttachmentBytes)}'),
-              _MiniChip(label: caps.blobBackend == 's3' ? '对象存储' : '本地存储'),
               _MiniChip(
-                label: caps.llmConfigured ? 'AI 模型已配置' : '基础模式（未配置 AI）',
+                label: l10n.instCapAttachmentLimit(
+                  formatBytes(caps.maxAttachmentBytes),
+                ),
+              ),
+              _MiniChip(
+                label: caps.blobBackend == 's3'
+                    ? l10n.instCapStorageS3
+                    : l10n.instCapStorageLocal,
+              ),
+              _MiniChip(
+                label: caps.llmConfigured
+                    ? l10n.instCapLlmReady
+                    : l10n.instCapLlmOff,
               ),
             ],
           ),

@@ -102,12 +102,6 @@ enum TaskNegotiationLeaderDecision {
   final String apiValue;
 }
 
-const List<String> kQuickDeclineReasons = [
-  '本周已有高优先级排期冲突，暂无法承接',
-  '需先确认前置依赖与输入条件后再推进',
-  '当前并发任务较多，建议顺延排期或改派',
-];
-
 @freezed
 abstract class TaskPermissions with _$TaskPermissions {
   const factory TaskPermissions({

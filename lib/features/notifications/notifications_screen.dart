@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/notifications/local_reminder_service.dart';
@@ -11,6 +13,7 @@ import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/widgets.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../billing/billing_providers.dart';
 import '../workspace/workspace_providers.dart';
 
@@ -28,29 +31,31 @@ const _kAllowedDetailKeys = <String>{
   'reason',
 };
 
-const _kDetailKeyLabels = <String, String>{
-  'sender': '发布人',
-  'actor': '操作人',
-  'source': '触发来源',
-  'trigger_kind': '提醒类型',
-  'scope_id': '工作区',
-  'due_at': '开始时间',
-  'label': '项目资料',
-  'task_title': '关联任务',
-  'reason': '原因说明',
+String _detailKeyLabel(String key, AppLocalizations l10n) => switch (key) {
+  'sender' => l10n.notifKeySender,
+  'actor' => l10n.notifKeyActor,
+  'source' => l10n.notifKeySource,
+  'trigger_kind' => l10n.notifKeyTriggerKind,
+  'scope_id' => l10n.notifKeyScopeId,
+  'due_at' => l10n.notifKeyDueAt,
+  'label' => l10n.notifKeyLabel,
+  'task_title' => l10n.notifKeyTaskTitle,
+  'reason' => l10n.notifKeyReason,
+  _ => key,
 };
 
-const _kSourceLabels = <String, String>{
-  'due_soon': '定时提醒',
-  'due_soon_worker': '定时提醒',
-  'scheduler': '排期调度',
-  'admin': '管理员',
-  'system': '系统',
+String _sourceLabel(String raw, AppLocalizations l10n) => switch (raw) {
+  'due_soon' || 'due_soon_worker' => l10n.notifSourceDueSoon,
+  'scheduler' => l10n.notifSourceScheduler,
+  'admin' => l10n.notifSourceAdmin,
+  'system' => l10n.notifSourceSystem,
+  _ => raw,
 };
 
-const _kTriggerKindLabels = <String, String>{
-  'due_soon': '临近截止提醒',
-  'before_start': '临近开始提醒',
+String _triggerKindLabel(String raw, AppLocalizations l10n) => switch (raw) {
+  'due_soon' => l10n.notifTriggerDueSoon,
+  'before_start' => l10n.notifTriggerBeforeStart,
+  _ => raw,
 };
 
 class NotificationsScreen extends ConsumerStatefulWidget {
@@ -80,8 +85,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ref.invalidate(notificationsProvider);
     } on ApiProblemException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.userMessage)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizeApiProblem(e, context.l10n))),
+        );
       }
     } finally {
       if (mounted) setState(() => _markingAll = false);
@@ -105,8 +111,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       });
     } on ApiProblemException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.userMessage)));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizeApiProblem(e, context.l10n))),
+        );
       }
     } finally {
       if (mounted) setState(() => _loadingMore = false);
@@ -149,6 +156,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   List<({String label, String value})> _buildSanitizedMeta(
     UserNotificationItem item,
     Map<String, Scope> scopesById,
+    AppLocalizations l10n,
+    Locale locale,
   ) {
     if (item.detail.isEmpty) return const [];
     final out = <({String label, String value})>[];
@@ -158,21 +167,23 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }
       final raw = entry.value.toString().trim();
       if (raw.isEmpty) continue;
-      final label = _kDetailKeyLabels[entry.key] ?? entry.key;
+      final label = _detailKeyLabel(entry.key, l10n);
       final String formatted;
       if (entry.key == 'source') {
-        formatted = _kSourceLabels[raw] ?? raw;
+        formatted = _sourceLabel(raw, l10n);
       } else if (entry.key == 'trigger_kind') {
-        formatted = _kTriggerKindLabels[raw] ?? raw;
+        formatted = _triggerKindLabel(raw, l10n);
       } else if (entry.key == 'scope_id') {
         if (raw.startsWith('personal/')) {
-          formatted = '个人空间';
+          formatted = l10n.commonPersonalSpace;
         } else {
           formatted = scopesById[raw]?.name ?? raw;
         }
       } else if (entry.key == 'due_at') {
         final dt = DateTime.tryParse(raw);
-        formatted = dt != null ? formatShortDateTime(dt) : raw;
+        formatted = dt != null
+            ? formatShortDateTime(dt, locale: locale, l10n: l10n)
+            : raw;
       } else {
         formatted = raw;
       }
@@ -184,6 +195,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final billingEnabled = ref.watch(isBillingEnabledProvider);
     final notifAsync = ref.watch(notificationsProvider);
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
@@ -204,7 +217,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: ErrorRetryCard(
-              message: formatFriendlyError(err, fallback: '加载通知中心失败，请稍后重试'),
+              message: formatLocalizedError(
+                err,
+                l10n,
+                fallback: l10n.notifLoadFailed,
+              ),
               onRetry: () => ref.invalidate(notificationsProvider),
             ),
           ),
@@ -261,22 +278,22 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         SegmentedButton<_NotifFilter>(
-                          segments: const [
+                          segments: [
                             ButtonSegment(
                               value: _NotifFilter.all,
-                              label: Text('全部'),
+                              label: Text(l10n.notifFilterAll),
                             ),
                             ButtonSegment(
                               value: _NotifFilter.unread,
-                              label: Text('未读'),
+                              label: Text(l10n.notifFilterUnread),
                             ),
                             ButtonSegment(
                               value: _NotifFilter.schedule,
-                              label: Text('日程'),
+                              label: Text(l10n.notifFilterSchedule),
                             ),
                             ButtonSegment(
                               value: _NotifFilter.platform,
-                              label: Text('系统'),
+                              label: Text(l10n.notifFilterSystem),
                             ),
                           ],
                           selected: {_filter},
@@ -291,7 +308,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                 ? null
                                 : _markAllRead,
                             icon: const Icon(Icons.done_all, size: 16),
-                            label: Text(_markingAll ? '处理中…' : '全部已读'),
+                            label: Text(
+                              _markingAll
+                                  ? l10n.notifMarking
+                                  : l10n.notifMarkAllRead,
+                            ),
                           ),
                       ],
                     ),
@@ -300,9 +321,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       EmptyStateCard(
                         icon: Icons.notifications_none_outlined,
                         title: _filter == _NotifFilter.unread
-                            ? '暂无未读通知'
-                            : '暂无该分类通知',
-                        subtitle: '任务变更、协商更新与系统公告都会显示在这里',
+                            ? l10n.notifEmptyUnread
+                            : l10n.notifEmptyCategory,
+                        subtitle: l10n.notifEmptySubtitle,
                       )
                     else ...[
                       ...filtered.map((item) {
@@ -316,7 +337,12 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           NotificationCategory.security =>
                             Icons.security_outlined,
                         };
-                        final metaChips = _buildSanitizedMeta(item, scopesById);
+                        final metaChips = _buildSanitizedMeta(
+                          item,
+                          scopesById,
+                          l10n,
+                          locale,
+                        );
                         final targetRoute = resolveNotificationRoute(
                           actionType: item.actionType,
                           actionTargetId: item.actionTargetId,
@@ -398,7 +424,9 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                                   BorderRadius.circular(5),
                                             ),
                                             child: Text(
-                                              '${m.label}：${m.value}',
+                                              locale.languageCode == 'zh'
+                                                  ? '${m.label}: ${m.value}'
+                                                  : '${m.label}: ${m.value}',
                                               style: TextStyle(
                                                 fontSize: 10,
                                                 color: c.inkMuted,
@@ -412,7 +440,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                 if (item.createdAt != null) ...[
                                   const SizedBox(height: 4),
                                   Text(
-                                    formatShortDateTime(item.createdAt),
+                                    formatShortDateTime(
+                                      item.createdAt,
+                                      locale: locale,
+                                      l10n: l10n,
+                                    ),
                                     style: OnCueTextStyles.monoNum(
                                       TextStyle(
                                         fontSize: 10,
@@ -441,8 +473,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                   : () => _loadMore(items.length),
                               child: Text(
                                 _loadingMore
-                                    ? '加载中…'
-                                    : '加载更多 (${items.length}/$totalCount)',
+                                    ? l10n.commonLoading
+                                    : l10n.notifLoadMore(
+                                        items.length,
+                                        totalCount,
+                                      ),
                               ),
                             ),
                           ),

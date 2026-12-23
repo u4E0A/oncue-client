@@ -53,6 +53,9 @@ class _NoopReminderService implements ReminderService {
   Future<void> cancelForTask(String taskId) async {}
 
   @override
+  void updateLocale(Locale locale) {}
+
+  @override
   Future<void> initialize({
     void Function(String taskId)? onTapTask,
     void Function(String routePath)? onTapRoute,
@@ -186,7 +189,10 @@ void main() {
       );
       await tester.tap(find.byKey(const ValueKey('probe-server-btn')));
       await tester.pumpAndSettle();
-      expect(find.text('无法连接到服务器，请确认地址与网络状态'), findsOneWidget);
+      expect(
+        find.text('无法连接到 OnCue 服务器，请确认服务是否启动以及地址可访问'),
+        findsOneWidget,
+      );
 
       // Successful probe shows capabilities preview and prefills site name.
       shouldFail = false;

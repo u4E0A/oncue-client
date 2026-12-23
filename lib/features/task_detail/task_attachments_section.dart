@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -45,11 +46,12 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
   }
 
   Future<void> _deleteAttachment(TaskAttachmentItem attachment) async {
+    final l10n = context.l10n;
     final confirmed = await showConfirmDialog(
       context: context,
-      title: '确认删除附件？',
-      message: '删除后「${attachment.filename}」无法恢复。',
-      confirmLabel: '确认删除',
+      title: l10n.taskAttDeleteTitle,
+      message: l10n.taskAttDeleteMsg(attachment.filename),
+      confirmLabel: l10n.commonDelete,
       destructive: true,
     );
     if (!confirmed || !mounted) return;
@@ -125,7 +127,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
     if (attachments.length >= limits.maxCount) {
       showOnCueSnackBar(
         context,
-        '单个任务最多上传 ${limits.maxCount} 个附件，请先删除旧附件后再试',
+        context.l10n.taskAttMaxCountToast(limits.maxCount),
       );
       return;
     }
@@ -136,8 +138,9 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
       if (!mounted || picked == null) return;
       final bytes = await picked.readAsBytes();
       if (!mounted) return;
+      final l10n = context.l10n;
       if (bytes.isEmpty) {
-        showOnCueSnackBar(context, '所选文件为空，无法上传');
+        showOnCueSnackBar(context, l10n.taskAttEmptyFileToast);
         return;
       }
       final planMaxBytes = limits.planMaxBytes;
@@ -151,8 +154,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
             status: 413,
             code: 'PLAN_LIMIT_EXCEEDED',
             title: 'Subscription plan limit exceeded',
-            detail:
-                '单个附件大小超出当前套餐上限（最大 ${formatBytes(planMaxBytes)}），请升级套餐或压缩文件。',
+            detail: l10n.taskAttPlanFileLimitDetail(formatBytes(planMaxBytes)),
             meta: <String, dynamic>{
               'limit_kind': 'max_attachment_bytes',
               'limit': planMaxBytes,
@@ -170,8 +172,9 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
             status: 413,
             code: 'ATTACHMENT_TOO_LARGE',
             title: 'Attachment exceeds maximum allowed size',
-            detail:
-                '单个附件大小超出服务器上限（最大 ${formatBytes(limits.serverMaxBytes)}），请压缩后重试。',
+            detail: l10n.errAttachmentTooLargeBytes(
+              formatBytes(limits.serverMaxBytes),
+            ),
             meta: <String, dynamic>{
               'max_file_bytes': limits.serverMaxBytes,
               'actual_bytes': bytes.length,
@@ -190,7 +193,9 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
             status: 403,
             code: 'PLAN_LIMIT_EXCEEDED',
             title: 'Subscription plan limit exceeded',
-            detail: '附件存储空间不足（总容量 ${formatBytes(planMaxStorage)}），请清理旧附件或升级套餐。',
+            detail: l10n.taskAttPlanStorageLimitDetail(
+              formatBytes(planMaxStorage),
+            ),
             meta: <String, dynamic>{
               'limit_kind': 'max_storage_bytes',
               'used_bytes': limits.usedStorage,
@@ -209,7 +214,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
       );
       if (!mounted) return;
       _refreshAfterChange();
-      showOnCueSnackBar(context, '已上传「${picked.name}」');
+      showOnCueSnackBar(context, context.l10n.taskAttUploadedToast(picked.name));
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -255,7 +260,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                   automaticallyImplyLeading: false,
                   actions: [
                     IconButton(
-                      tooltip: '保存到本地',
+                      tooltip: ctx.l10n.taskAttSaveTooltip,
                       onPressed: () async {
                         final savedUri = await FilePicker.saveFile(
                           fileName: att.filename,
@@ -263,7 +268,10 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                           mimeType: att.contentType,
                         );
                         if (ctx.mounted && savedUri != null) {
-                          showOnCueSnackBar(ctx, '已保存「${att.filename}」');
+                          showOnCueSnackBar(
+                            ctx,
+                            ctx.l10n.taskAttSavedToast(att.filename),
+                          );
                         }
                       },
                       icon: const Icon(Icons.download_outlined),
@@ -292,7 +300,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
         mimeType: att.contentType,
       );
       if (mounted && savedUri != null) {
-        showOnCueSnackBar(context, '已保存「${att.filename}」');
+        showOnCueSnackBar(context, context.l10n.taskAttSavedToast(att.filename));
       }
     } on ApiProblemException catch (e) {
       if (mounted) {
@@ -304,6 +312,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final capabilities = ref.watch(
       authControllerProvider.select((s) => s.capabilities),
@@ -332,7 +341,10 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '任务附件 (${attachments.length}/${attachmentLimits.maxCount})',
+                        l10n.taskAttSectionTitle(
+                          attachments.length,
+                          attachmentLimits.maxCount,
+                        ),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
@@ -342,8 +354,14 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                       const SizedBox(height: 2),
                       Text(
                         attachmentLimits.planMaxStorage != null
-                            ? '单文件上限 ${formatBytes(attachmentLimits.effectiveMaxBytes)} · 已用 ${formatBytes(attachmentLimits.usedStorage)} / ${formatBytes(attachmentLimits.planMaxStorage!)}'
-                            : '单文件上限 ${formatBytes(attachmentLimits.effectiveMaxBytes)}',
+                            ? l10n.taskAttLimitHintWithStorage(
+                                formatBytes(attachmentLimits.effectiveMaxBytes),
+                                formatBytes(attachmentLimits.usedStorage),
+                                formatBytes(attachmentLimits.planMaxStorage!),
+                              )
+                            : l10n.taskAttLimitHint(
+                                formatBytes(attachmentLimits.effectiveMaxBytes),
+                              ),
                         key: const ValueKey('task-attachment-limit-hint'),
                         style: OnCueTextStyles.monoNum(
                           TextStyle(fontSize: 11, color: c.inkMuted),
@@ -371,10 +389,10 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                         : const Icon(Icons.upload_file, size: 15),
                     label: Text(
                       _uploadingAttachment
-                          ? '上传中…'
+                          ? l10n.taskAttUploading
                           : (attachments.length >= attachmentLimits.maxCount
-                                ? '已达附件上限'
-                                : '上传附件'),
+                                ? l10n.taskAttLimitReached
+                                : l10n.taskAttUploadBtn),
                     ),
                   ),
               ],
@@ -385,12 +403,15 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
             else if (result.hasError)
               TextButton.icon(
                 icon: const Icon(Icons.refresh, size: 16),
-                label: const Text('附件加载失败，点击重试'),
+                label: Text(l10n.taskAttLoadFailed),
                 onPressed: () =>
                     ref.invalidate(taskAttachmentsProvider(widget.revision)),
               )
             else if (attachments.isEmpty)
-              Text('暂无附件', style: TextStyle(fontSize: 12, color: c.inkMuted))
+              Text(
+                l10n.taskAttEmpty,
+                style: TextStyle(fontSize: 12, color: c.inkMuted),
+              )
             else
               ...attachments.map(
                 (att) => ListTile(
@@ -418,20 +439,20 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                     children: [
                       if (_isSafePreviewRaster(att))
                         IconButton(
-                          tooltip: '安全预览图片',
+                          tooltip: l10n.taskAttPreviewTooltip,
                           onPressed: () =>
                               _previewOrDownload(att, previewIfImage: true),
                           icon: const Icon(Icons.visibility_outlined, size: 17),
                         ),
                       IconButton(
-                        tooltip: '下载',
+                        tooltip: l10n.commonDownload,
                         onPressed: () =>
                             _previewOrDownload(att, previewIfImage: false),
                         icon: const Icon(Icons.download_outlined, size: 17),
                       ),
                       if (!widget.isReadOnly)
                         IconButton(
-                          tooltip: '删除',
+                          tooltip: l10n.commonDelete,
                           onPressed: () => _deleteAttachment(att),
                           icon: Icon(
                             Icons.delete_outline,

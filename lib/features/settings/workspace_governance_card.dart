@@ -1,13 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../l10n/generated/app_localizations.dart';
 
-String workspaceRoleLabel(ScopeRole role) => switch (role) {
-  ScopeRole.owner => '负责人',
-  ScopeRole.admin => '管理员',
-  ScopeRole.member => '成员',
-};
+String workspaceRoleLabel(ScopeRole role, AppLocalizations l10n) =>
+    switch (role) {
+      ScopeRole.owner => l10n.wsRoleOwner,
+      ScopeRole.admin => l10n.wsRoleAdmin,
+      ScopeRole.member => l10n.wsRoleMember,
+    };
 
 class WorkspaceGovernanceCard extends StatelessWidget {
   const WorkspaceGovernanceCard({
@@ -29,6 +32,7 @@ class WorkspaceGovernanceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     return Card(
       child: Padding(
@@ -51,7 +55,10 @@ class WorkspaceGovernanceCard extends StatelessWidget {
                   Text(scope.name, style: OnCueTextStyles.cardTitle(c)),
                   const SizedBox(height: 2),
                   Text(
-                    '你的身份：${workspaceRoleLabel(myRole)} · 共 $memberCount 名成员',
+                    l10n.wsGovernanceSummary(
+                      workspaceRoleLabel(myRole, l10n),
+                      memberCount,
+                    ),
                     style: OnCueTextStyles.bodyMuted(c),
                   ),
                 ],
@@ -62,7 +69,7 @@ class WorkspaceGovernanceCard extends StatelessWidget {
                 key: const ValueKey('workspace-edit-btn'),
                 onPressed: disabled ? null : onEdit,
                 icon: const Icon(Icons.edit_outlined, size: 15),
-                label: const Text('编辑'),
+                label: Text(l10n.commonEdit),
               ),
           ],
         ),

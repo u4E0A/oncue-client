@@ -1,15 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n_x.dart';
 import '../theme/oncue_theme.dart';
 
 Future<bool> showConfirmDialog({
   required BuildContext context,
   required String title,
   required String message,
-  String confirmLabel = '确认',
-  String cancelLabel = '取消',
+  String? confirmLabel,
+  String? cancelLabel,
   bool destructive = false,
 }) async {
+  final l10n = context.l10n;
+  final effectiveConfirm = confirmLabel ?? l10n.commonConfirm;
+  final effectiveCancel = cancelLabel ?? l10n.commonCancel;
   final ok = await showDialog<bool>(
     context: context,
     builder: (ctx) {
@@ -20,14 +24,14 @@ Future<bool> showConfirmDialog({
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(cancelLabel),
+            child: Text(effectiveCancel),
           ),
           FilledButton(
             style: destructive
                 ? FilledButton.styleFrom(backgroundColor: c.danger)
                 : null,
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: Text(confirmLabel),
+            child: Text(effectiveConfirm),
           ),
         ],
       );

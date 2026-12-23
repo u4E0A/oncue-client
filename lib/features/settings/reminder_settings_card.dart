@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
@@ -42,7 +43,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
         ], dueSoonMinutes: updatedUser.preferences.dueSoonMinutes);
       }
       if (mounted) {
-        showOnCueSnackBar(context, '提醒提前量已保存并同步本地日程提醒');
+        showOnCueSnackBar(context, context.l10n.settingsDueSoonSaved);
       }
     } on ApiProblemException catch (e) {
       if (mounted) {
@@ -56,6 +57,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final dueSoon = ref.watch(
       authControllerProvider.select(
@@ -77,7 +79,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '外观主题与本地提醒',
+              l10n.settingsAppearanceTitle,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -86,10 +88,19 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
             ),
             const SizedBox(height: 10),
             SegmentedButton<ThemeMode>(
-              segments: const [
-                ButtonSegment(value: ThemeMode.system, label: Text('跟随系统')),
-                ButtonSegment(value: ThemeMode.light, label: Text('浅色')),
-                ButtonSegment(value: ThemeMode.dark, label: Text('深色')),
+              segments: [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  label: Text(l10n.themeSystem, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  label: Text(l10n.themeLight, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  label: Text(l10n.themeDark, maxLines: 1, overflow: TextOverflow.ellipsis),
+                ),
               ],
               selected: {themeMode},
               onSelectionChanged: (sel) =>
@@ -119,17 +130,18 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
             const SizedBox(height: 14),
             DropdownButtonFormField<int>(
               key: ValueKey('due-soon-$dueSoon'),
+              isExpanded: true,
               initialValue: const [0, 15, 30, 60, 120, 240].contains(dueSoon)
                   ? dueSoon
                   : 120,
-              decoration: const InputDecoration(labelText: '开始前提醒时间'),
-              items: const [
-                DropdownMenuItem(value: 0, child: Text('关闭开始前提醒')),
-                DropdownMenuItem(value: 15, child: Text('开始前 15 分钟')),
-                DropdownMenuItem(value: 30, child: Text('开始前 30 分钟')),
-                DropdownMenuItem(value: 60, child: Text('开始前 1 小时')),
-                DropdownMenuItem(value: 120, child: Text('开始前 2 小时')),
-                DropdownMenuItem(value: 240, child: Text('开始前 4 小时')),
+              decoration: InputDecoration(labelText: l10n.settingsDueSoonLabel),
+              items: [
+                DropdownMenuItem(value: 0, child: Text(l10n.settingsDueSoonOff)),
+                DropdownMenuItem(value: 15, child: Text(l10n.settingsDueSoon15)),
+                DropdownMenuItem(value: 30, child: Text(l10n.settingsDueSoon30)),
+                DropdownMenuItem(value: 60, child: Text(l10n.settingsDueSoon60)),
+                DropdownMenuItem(value: 120, child: Text(l10n.settingsDueSoon120)),
+                DropdownMenuItem(value: 240, child: Text(l10n.settingsDueSoon240)),
               ],
               onChanged: _savingPrefs || isOfflineSession
                   ? null
@@ -141,9 +153,12 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
             SwitchListTile(
               key: const ValueKey('suppress-fg-notif-switch'),
               contentPadding: EdgeInsets.zero,
-              title: const Text('应用在前台时静默系统弹窗', style: TextStyle(fontSize: 13)),
+              title: Text(
+                l10n.settingsSuppressFgTitle,
+                style: const TextStyle(fontSize: 13),
+              ),
               subtitle: Text(
-                '窗口可见且处于前台时仅在应用内角标提醒，避免重复弹窗打断',
+                l10n.settingsSuppressFgSub,
                 style: TextStyle(fontSize: 11, color: c.inkMuted),
               ),
               value: suppressForeground,

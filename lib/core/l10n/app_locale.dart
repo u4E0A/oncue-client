@@ -85,6 +85,25 @@ String toAcceptLanguageTag(Locale locale) {
   return 'en';
 }
 
+/// Converts a resolved [Locale] into the `intl` DateFormat locale key.
+String toIntlLocale(Locale locale) {
+  if (locale.languageCode.toLowerCase() == 'zh') {
+    return 'zh_CN';
+  }
+  return 'en_US';
+}
+
+const Set<String> _kDefaultSiteSubtitles = <String>{
+  '团队协作与日程协调系统',
+  'Team scheduling and coordination',
+};
+
+/// Returns true when [raw] is empty or matches an unmodified default seed subtitle.
+bool isDefaultSiteSubtitle(String? raw) {
+  final trimmed = raw?.trim() ?? '';
+  return trimmed.isEmpty || _kDefaultSiteSubtitles.contains(trimmed);
+}
+
 /// Returns the native endonym for a supported locale (never translated).
 String localeEndonym(Locale locale) {
   if (locale.languageCode.toLowerCase() == 'zh') {

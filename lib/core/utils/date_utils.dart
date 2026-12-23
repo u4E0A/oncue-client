@@ -1,5 +1,10 @@
 import 'dart:math';
+import 'dart:ui';
 
+import 'package:intl/intl.dart';
+
+import '../../l10n/generated/app_localizations.dart';
+import '../l10n/app_locale.dart';
 import '../models/models.dart';
 
 const List<String> kIanaTimezoneOptions = [
@@ -15,9 +20,20 @@ const List<String> kIanaTimezoneOptions = [
   'America/Los_Angeles',
 ];
 
-const List<String> _kWeekdayLabels = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+String _weekdayShort(DateTime dt, Locale locale) {
+  final tag = toIntlLocale(locale);
+  return DateFormat.E(tag).format(dt);
+}
 
-String _weekdayLabel(DateTime dt) => _kWeekdayLabels[dt.weekday % 7];
+String _monthDay(DateTime dt, Locale locale) {
+  final tag = toIntlLocale(locale);
+  return DateFormat.MMMd(tag).format(dt);
+}
+
+String _numericMonthDay(DateTime dt, Locale locale) {
+  final tag = toIntlLocale(locale);
+  return DateFormat('MM/dd', tag).format(dt);
+}
 
 class WeekDayInfo {
   const WeekDayInfo({
@@ -52,17 +68,20 @@ DateTime getMondayOfWeek(DateTime ref, int weekOffset) {
   return base.add(Duration(days: diffToMon + weekOffset * 7));
 }
 
-List<WeekDayInfo> getWeekDays(int weekOffset, {DateTime? now}) {
+List<WeekDayInfo> getWeekDays(
+  int weekOffset, {
+  DateTime? now,
+  Locale locale = const Locale('en'),
+}) {
   final current = (now ?? DateTime.now()).toLocal();
   final todayKey = toLocalDateKey(current);
   final monday = getMondayOfWeek(current, weekOffset);
   return List.generate(7, (i) {
     final d = monday.add(Duration(days: i));
     final isoDate = toLocalDateKey(d);
-    final shortLabel = _weekdayLabel(d);
-    final dateLabel =
-        '${d.month.toString().padLeft(2, '0')}/${d.day.toString().padLeft(2, '0')}';
-    final fullLabel = '$shortLabel · ${d.month}月${d.day}日';
+    final shortLabel = _weekdayShort(d, locale);
+    final dateLabel = _numericMonthDay(d, locale);
+    final fullLabel = '$shortLabel · ${_monthDay(d, locale)}';
     return WeekDayInfo(
       isoDate: isoDate,
       shortLabel: shortLabel,
@@ -81,9 +100,15 @@ class DayHeading {
   final bool isToday;
 }
 
-DayHeading formatDayHeading(String isoDateKey, {DateTime? now}) {
+DayHeading formatDayHeading(
+  String isoDateKey, {
+  DateTime? now,
+  Locale locale = const Locale('en'),
+  AppLocalizations? l10n,
+}) {
+  final tr = l10n ?? lookupAppL10n(locale);
   if (isoDateKey == 'TBD') {
-    return const DayHeading(title: '待定时间', isToday: false);
+    return DayHeading(title: tr.dateTbdFull, isToday: false);
   }
   final cur = (now ?? DateTime.now()).toLocal();
   final todayKey = toLocalDateKey(cur);
@@ -92,28 +117,27 @@ DayHeading formatDayHeading(String isoDateKey, {DateTime? now}) {
   );
   final parts = isoDateKey.split('-').map(int.parse).toList();
   final dateObj = DateTime(parts[0], parts[1], parts[2]);
-  final wd = _weekdayLabel(dateObj);
+  final wd = _weekdayShort(dateObj, locale);
+  final md = _monthDay(dateObj, locale);
   if (isoDateKey == todayKey) {
-    return DayHeading(
-      title: '今天 · $wd · ${dateObj.month}月${dateObj.day}日',
-      isToday: true,
-    );
+    return DayHeading(title: '${tr.dateToday} · $wd · $md', isToday: true);
   }
   if (isoDateKey == tomorrowKey) {
-    return DayHeading(
-      title: '明天 · $wd · ${dateObj.month}月${dateObj.day}日',
-      isToday: false,
-    );
+    return DayHeading(title: '${tr.dateTomorrow} · $wd · $md', isToday: false);
   }
-  return DayHeading(
-    title: '$wd · ${dateObj.month}月${dateObj.day}日',
-    isToday: false,
-  );
+  return DayHeading(title: '$wd · $md', isToday: false);
 }
 
-String formatTimeRange(DateTime? dueAt, int durationMin, TimeMode timeMode) {
-  if (timeMode == TimeMode.flexible) return '本周弹性';
-  if (dueAt == null || timeMode == TimeMode.tbd) return '待定';
+String formatTimeRange(
+  DateTime? dueAt,
+  int durationMin,
+  TimeMode timeMode, {
+  Locale locale = const Locale('en'),
+  AppLocalizations? l10n,
+}) {
+  final tr = l10n ?? lookupAppL10n(locale);
+  if (timeMode == TimeMode.flexible) return tr.dateFlexible;
+  if (dueAt == null || timeMode == TimeMode.tbd) return tr.dateTbd;
   final start = dueAt.toLocal();
   final sh = start.hour.toString().padLeft(2, '0');
   final sm = start.minute.toString().padLeft(2, '0');
@@ -124,13 +148,21 @@ String formatTimeRange(DateTime? dueAt, int durationMin, TimeMode timeMode) {
   return '$sh:$sm–$eh:$em';
 }
 
-String formatShortDateTime(DateTime? dt) {
-  if (dt == null) return '待定';
+String formatShortDateTime(
+  DateTime? dt, {
+  Locale locale = const Locale('en'),
+  AppLocalizations? l10n,
+}) {
+  final tr = l10n ?? lookupAppL10n(locale);
+  if (dt == null) return tr.dateTbd;
   final d = dt.toLocal();
-  final wd = _weekdayLabel(d);
+  final wd = _weekdayShort(d, locale);
   final hh = d.hour.toString().padLeft(2, '0');
   final mm = d.minute.toString().padLeft(2, '0');
-  return '${d.month}/${d.day} $wd $hh:$mm';
+  final md = locale.languageCode.toLowerCase() == 'zh'
+      ? '${d.month}/${d.day}'
+      : DateFormat('MMM d', toIntlLocale(locale)).format(d);
+  return '$md $wd $hh:$mm';
 }
 
 String formatMinutesOfDay(int minutes) {
@@ -140,9 +172,14 @@ String formatMinutesOfDay(int minutes) {
   return '$hh:$mm';
 }
 
-String formatTodayStamp({DateTime? now}) {
+String formatTodayStamp({
+  DateTime? now,
+  Locale locale = const Locale('en'),
+  AppLocalizations? l10n,
+}) {
+  final tr = l10n ?? lookupAppL10n(locale);
   final d = (now ?? DateTime.now()).toLocal();
-  return '今天 · ${_weekdayLabel(d)} · ${d.month}月${d.day}日';
+  return '${tr.dateToday} · ${_weekdayShort(d, locale)} · ${_monthDay(d, locale)}';
 }
 
 class DayTaskGroup {

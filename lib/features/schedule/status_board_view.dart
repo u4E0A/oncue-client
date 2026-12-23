@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
@@ -34,12 +35,17 @@ class StatusBoardView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final columns = <({TaskState state, String title, Color dot})>[
-      (state: TaskState.pendingConfirm, title: '待确认', dot: c.confirm),
-      (state: TaskState.waiting, title: '等待前置', dot: c.inkFaint),
-      (state: TaskState.ready, title: '可执行', dot: c.ready),
+      (
+        state: TaskState.pendingConfirm,
+        title: l10n.statePending,
+        dot: c.confirm,
+      ),
+      (state: TaskState.waiting, title: l10n.stateWaiting, dot: c.inkFaint),
+      (state: TaskState.ready, title: l10n.stateReady, dot: c.ready),
       if (showCompleted)
-        (state: TaskState.done, title: '已完成', dot: c.hairStrong),
+        (state: TaskState.done, title: l10n.stateDone, dot: c.hairStrong),
     ];
 
     return Column(
@@ -48,7 +54,7 @@ class StatusBoardView extends StatelessWidget {
         Align(
           alignment: Alignment.centerRight,
           child: FilterChip(
-            label: const Text('显示已完成'),
+            label: Text(l10n.schedShowCompleted),
             selected: showCompleted,
             onSelected: (_) => onToggleShowCompleted(),
           ),
@@ -144,6 +150,8 @@ class _BoardColumn extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -187,7 +195,7 @@ class _BoardColumn extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                '空',
+                l10n.commonEmpty,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 12, color: c.inkFaint),
               ),
@@ -229,7 +237,7 @@ class _BoardColumn extends StatelessWidget {
                                         Expanded(
                                           child: Text(
                                             isPersonal
-                                                ? '个人空间'
+                                                ? l10n.commonPersonalSpace
                                                 : (sc?.name ?? t.scopeId),
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
@@ -240,8 +248,13 @@ class _BoardColumn extends StatelessWidget {
                                             ),
                                           ),
                                         ),
+                                        const SizedBox(width: 6),
                                         Text(
-                                          formatShortDateTime(t.dueAt),
+                                          formatShortDateTime(
+                                            t.dueAt,
+                                            locale: locale,
+                                            l10n: l10n,
+                                          ),
                                           style: OnCueTextStyles.monoNum(
                                             TextStyle(
                                               fontSize: 10,
@@ -263,13 +276,16 @@ class _BoardColumn extends StatelessWidget {
                                     const SizedBox(height: 6),
                                     Row(
                                       children: [
-                                        Text(
-                                          t.rigidity == Rigidity.hardLock
-                                              ? '已锁定'
-                                              : '可协商',
-                                          style: TextStyle(
-                                            fontSize: 11,
-                                            color: c.inkMuted,
+                                        Flexible(
+                                          child: Text(
+                                            t.rigidity == Rigidity.hardLock
+                                                ? l10n.rigidityLocked
+                                                : l10n.rigidityNegotiable,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: c.inkMuted,
+                                            ),
                                           ),
                                         ),
                                         const Spacer(),
@@ -292,9 +308,11 @@ class _BoardColumn extends StatelessWidget {
                                                   ),
                                               minimumSize: Size.zero,
                                             ),
-                                            child: const Text(
-                                              '接受',
-                                              style: TextStyle(fontSize: 10),
+                                            child: Text(
+                                              l10n.schedAccept,
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                              ),
                                             ),
                                           )
                                         else if (!isReadOnly &&
@@ -314,9 +332,11 @@ class _BoardColumn extends StatelessWidget {
                                                   ),
                                               minimumSize: Size.zero,
                                             ),
-                                            child: const Text(
-                                              '完成',
-                                              style: TextStyle(fontSize: 10),
+                                            child: Text(
+                                              l10n.schedComplete,
+                                              style: const TextStyle(
+                                                fontSize: 10,
+                                              ),
                                             ),
                                           ),
                                       ],

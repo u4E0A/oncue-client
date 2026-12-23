@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
+
 class ProfileEditorSection extends StatelessWidget {
   const ProfileEditorSection({
     super.key,
@@ -22,6 +24,7 @@ class ProfileEditorSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final disabled = isOffline || saving;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -31,7 +34,10 @@ class ProfileEditorSection extends StatelessWidget {
           controller: displayNameController,
           enabled: !disabled,
           maxLength: 40,
-          decoration: const InputDecoration(labelText: '显示名称', counterText: ''),
+          decoration: InputDecoration(
+            labelText: l10n.settingsProfileDisplayName,
+            counterText: '',
+          ),
           onChanged: (_) => onChanged(),
         ),
         const SizedBox(height: 10),
@@ -43,8 +49,8 @@ class ProfileEditorSection extends StatelessWidget {
                 controller: usernameController,
                 enabled: !disabled,
                 maxLength: 32,
-                decoration: const InputDecoration(
-                  labelText: '用户名',
+                decoration: InputDecoration(
+                  labelText: l10n.settingsProfileUsername,
                   counterText: '',
                 ),
                 onChanged: (_) => onChanged(),
@@ -57,9 +63,9 @@ class ProfileEditorSection extends StatelessWidget {
                 controller: emailController,
                 enabled: !disabled,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(
-                  labelText: '邮箱（可选）',
-                  hintText: '留空可移除绑定',
+                decoration: InputDecoration(
+                  labelText: l10n.settingsProfileEmailOptional,
+                  hintText: l10n.settingsProfileEmailHint,
                 ),
                 onChanged: (_) => onChanged(),
               ),
@@ -72,7 +78,7 @@ class ProfileEditorSection extends StatelessWidget {
           child: FilledButton.tonal(
             key: const ValueKey('save-profile-btn'),
             onPressed: disabled ? null : onSave,
-            child: Text(saving ? '保存中…' : '保存个人资料'),
+            child: Text(saving ? l10n.commonSaving : l10n.settingsProfileSaveBtn),
           ),
         ),
       ],

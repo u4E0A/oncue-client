@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
@@ -44,6 +45,7 @@ class AuthInviteSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -53,7 +55,9 @@ class AuthInviteSection extends StatelessWidget {
           autocorrect: false,
           onChanged: onChanged,
           decoration: InputDecoration(
-            labelText: requiredForRegister ? '团队邀请码（必填）' : '团队邀请码（选填）',
+            labelText: requiredForRegister
+                ? l10n.authInviteRequired
+                : l10n.authInviteOptional,
             prefixIcon: const Icon(Icons.link, size: 18),
           ),
         ),
@@ -63,9 +67,16 @@ class AuthInviteSection extends StatelessWidget {
             icon: Icons.group_add_outlined,
             tone: OnCueBannerTone.ready,
             padding: const EdgeInsets.all(10),
-            message:
-                '将加入团队「${preview!.scopeName}」（由 ${preview!.inviterName} 邀请'
-                '${preview!.shadowTaskCount > 0 ? '，可认领 ${preview!.shadowTaskCount} 条任务' : ''}）',
+            message: preview!.shadowTaskCount > 0
+                ? l10n.authInvitePreviewWithTasks(
+                    preview!.scopeName,
+                    preview!.inviterName,
+                    preview!.shadowTaskCount,
+                  )
+                : l10n.authInvitePreview(
+                    preview!.scopeName,
+                    preview!.inviterName,
+                  ),
           ),
         ] else if (inviteError != null) ...[
           const SizedBox(height: 8),
@@ -103,16 +114,17 @@ class AuthForgotPasswordView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 16),
-        Text('找回密码', style: OnCueTextStyles.cardTitle(c)),
+        Text(l10n.authForgotTitle, style: OnCueTextStyles.cardTitle(c)),
         const SizedBox(height: 4),
         Text(
           !smtpConfigured
-              ? '若站点尚未配置邮件服务，请联系管理员协助重置密码。'
-              : '输入你的账号 ID 或绑定邮箱，系统将发送一次性的重置令牌邮件（1 小时内有效）。',
+              ? l10n.authForgotDescNoSmtp
+              : l10n.authForgotDescSmtp,
           style: OnCueTextStyles.bodyMuted(c),
         ),
         const SizedBox(height: 14),
@@ -120,9 +132,9 @@ class AuthForgotPasswordView extends StatelessWidget {
           key: const ValueKey('forgot-ident-input'),
           controller: identController,
           autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: '账号 ID 或绑定邮箱',
-            prefixIcon: Icon(Icons.person_outline, size: 18),
+          decoration: InputDecoration(
+            labelText: l10n.authUsernameOrEmailLabel,
+            prefixIcon: const Icon(Icons.person_outline, size: 18),
           ),
           onSubmitted: (_) {
             if (!submitting) onSubmit();
@@ -148,18 +160,21 @@ class AuthForgotPasswordView extends StatelessWidget {
         FilledButton(
           key: const ValueKey('forgot-submit-btn'),
           onPressed: submitting ? null : onSubmit,
-          child: Text(submitting ? '发送中…' : '发送重置邮件'),
+          child: Text(submitting ? l10n.authSendingReset : l10n.authSendResetBtn),
         ),
         const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
           children: [
             TextButton(
               key: const ValueKey('forgot-to-reset-btn'),
               onPressed: onOpenResetView,
-              child: const Text('输入重置令牌'),
+              child: Text(l10n.authEnterResetToken),
             ),
-            TextButton(onPressed: onBackToAuth, child: const Text('返回登录')),
+            TextButton(
+              onPressed: onBackToAuth,
+              child: Text(l10n.authBackToSignIn),
+            ),
           ],
         ),
       ],
@@ -196,24 +211,22 @@ class AuthResetPasswordView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const SizedBox(height: 16),
-        Text('重设密码', style: OnCueTextStyles.cardTitle(c)),
+        Text(l10n.authResetTitle, style: OnCueTextStyles.cardTitle(c)),
         const SizedBox(height: 4),
-        Text(
-          '粘贴邮件中的重置令牌并设置新密码，重设后其他设备会话会自动失效。',
-          style: OnCueTextStyles.bodyMuted(c),
-        ),
+        Text(l10n.authResetDesc, style: OnCueTextStyles.bodyMuted(c)),
         const SizedBox(height: 14),
         TextField(
           key: const ValueKey('reset-token-input'),
           controller: tokenController,
           autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: '重置令牌',
-            prefixIcon: Icon(Icons.vpn_key_outlined, size: 18),
+          decoration: InputDecoration(
+            labelText: l10n.authResetTokenLabel,
+            prefixIcon: const Icon(Icons.vpn_key_outlined, size: 18),
           ),
         ),
         const SizedBox(height: 12),
@@ -222,7 +235,7 @@ class AuthResetPasswordView extends StatelessWidget {
           controller: newPasswordController,
           obscureText: obscurePassword,
           decoration: InputDecoration(
-            labelText: '新密码（至少 6 位）',
+            labelText: l10n.authNewPasswordMinLabel,
             prefixIcon: const Icon(Icons.lock_outline, size: 18),
             suffixIcon: IconButton(
               onPressed: onToggleObscure,
@@ -240,9 +253,9 @@ class AuthResetPasswordView extends StatelessWidget {
           key: const ValueKey('reset-confirm-input'),
           controller: confirmPasswordController,
           obscureText: obscurePassword,
-          decoration: const InputDecoration(
-            labelText: '确认新密码',
-            prefixIcon: Icon(Icons.lock_outline, size: 18),
+          decoration: InputDecoration(
+            labelText: l10n.settingsPwConfirm,
+            prefixIcon: const Icon(Icons.lock_outline, size: 18),
           ),
           onSubmitted: (_) {
             if (!submitting) onSubmit();
@@ -259,12 +272,17 @@ class AuthResetPasswordView extends StatelessWidget {
         FilledButton(
           key: const ValueKey('reset-submit-btn'),
           onPressed: submitting ? null : onSubmit,
-          child: Text(submitting ? '提交中…' : '确认重置密码'),
+          child: Text(
+            submitting ? l10n.commonSubmitting : l10n.authConfirmResetBtn,
+          ),
         ),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerRight,
-          child: TextButton(onPressed: onBackToAuth, child: const Text('返回登录')),
+          child: TextButton(
+            onPressed: onBackToAuth,
+            child: Text(l10n.authBackToSignIn),
+          ),
         ),
       ],
     );

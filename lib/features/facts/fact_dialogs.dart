@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -46,21 +48,22 @@ class _CreateFactDialogState extends ConsumerState<CreateFactDialog> {
   }
 
   Future<void> _submit() async {
+    final l10n = context.l10n;
     final label = _labelCtrl.text.trim();
     final value = _valueCtrl.text.trim();
     final definition = _defCtrl.text.trim().isNotEmpty
         ? _defCtrl.text.trim()
         : label;
     if (label.isEmpty || label.length > 40) {
-      setState(() => _dialogError = '名称不能为空且不超过 40 字');
+      setState(() => _dialogError = l10n.factErrLabel);
       return;
     }
     if (value.isEmpty || value.length > 4000) {
-      setState(() => _dialogError = '内容不能为空且不超过 4000 字');
+      setState(() => _dialogError = l10n.factErrValue);
       return;
     }
     if (definition.length > 240) {
-      setState(() => _dialogError = '说明不可超过 240 字');
+      setState(() => _dialogError = l10n.factErrDef);
       return;
     }
     final api = ref.read(apiClientProvider);
@@ -81,7 +84,7 @@ class _CreateFactDialogState extends ConsumerState<CreateFactDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _dialogError = e.userMessage;
+          _dialogError = localizeApiProblem(e, context.l10n);
         });
         if (e.isStructuredLimitError) {
           await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -95,8 +98,9 @@ class _CreateFactDialogState extends ConsumerState<CreateFactDialog> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('新增项目资料'),
+      title: Text(l10n.factCreateTitle),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -107,13 +111,15 @@ class _CreateFactDialogState extends ConsumerState<CreateFactDialog> {
               DropdownButtonFormField<String>(
                 isExpanded: true,
                 initialValue: _selectedScopeId,
-                decoration: const InputDecoration(labelText: '所属工作区'),
+                decoration: InputDecoration(labelText: l10n.factScopeLabel),
                 items: widget.scopes
                     .map(
                       (s) => DropdownMenuItem(
                         value: s.scopeId,
                         child: Text(
-                          s.effectiveTier == 'PERSONAL' ? '个人空间（仅自己）' : s.name,
+                          s.effectiveTier == 'PERSONAL'
+                              ? l10n.commonPersonalSpaceSelf
+                              : s.name,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
@@ -132,9 +138,9 @@ class _CreateFactDialogState extends ConsumerState<CreateFactDialog> {
                 controller: _labelCtrl,
                 maxLength: 40,
                 onChanged: (_) => _clearError(),
-                decoration: const InputDecoration(
-                  labelText: '名称',
-                  hintText: '例如：沙龙场地 / 预算上限',
+                decoration: InputDecoration(
+                  labelText: l10n.factLabelField,
+                  hintText: l10n.factLabelHint,
                 ),
               ),
               const SizedBox(height: 10),
@@ -144,9 +150,9 @@ class _CreateFactDialogState extends ConsumerState<CreateFactDialog> {
                 maxLines: 3,
                 minLines: 1,
                 onChanged: (_) => _clearError(),
-                decoration: const InputDecoration(
-                  labelText: '内容',
-                  hintText: '例如：漕河泾 3 楼路演厅',
+                decoration: InputDecoration(
+                  labelText: l10n.factValueField,
+                  hintText: l10n.factValueHint,
                 ),
               ),
               const SizedBox(height: 10),
@@ -154,9 +160,9 @@ class _CreateFactDialogState extends ConsumerState<CreateFactDialog> {
                 controller: _defCtrl,
                 maxLength: 240,
                 onChanged: (_) => _clearError(),
-                decoration: const InputDecoration(
-                  labelText: '说明',
-                  hintText: '例如：含投影与 60 人坐席',
+                decoration: InputDecoration(
+                  labelText: l10n.factDefField,
+                  hintText: l10n.factDefHint,
                 ),
               ),
               if (_dialogError != null) ...[
@@ -173,11 +179,11 @@ class _CreateFactDialogState extends ConsumerState<CreateFactDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: Text(_saving ? '保存中…' : '保存条目'),
+          child: Text(_saving ? l10n.commonSaving : l10n.factSaveEntryBtn),
         ),
       ],
     );
@@ -222,15 +228,16 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
   }
 
   Future<void> _submit() async {
+    final l10n = context.l10n;
     final nextValue = _valCtrl.text.trim();
     final nextDef = _defCtrl.text.trim();
     if (nextValue.isEmpty || nextValue.length > 4000) {
-      setState(() => _dialogError = '内容不能为空且不超过 4000 字');
+      setState(() => _dialogError = l10n.factErrValue);
       return;
     }
     if (_mode == 'semantic_definition' &&
         (nextDef.isEmpty || nextDef.length > 240)) {
-      setState(() => _dialogError = '说明不能为空且不超过 240 字');
+      setState(() => _dialogError = l10n.factErrDefRequired);
       return;
     }
     final api = ref.read(apiClientProvider);
@@ -252,7 +259,7 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
       if (mounted) {
         setState(() {
           _saving = false;
-          _dialogError = e.userMessage;
+          _dialogError = localizeApiProblem(e, context.l10n);
         });
         if (e.isStructuredLimitError) {
           await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -266,8 +273,9 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text('更新「${widget.fact.label}」'),
+      title: Text(l10n.factUpdateTitle(widget.fact.label)),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -276,11 +284,20 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(value: 'value_only', label: Text('仅更新内容')),
+                segments: [
+                  ButtonSegment(
+                    value: 'value_only',
+                    label: Text(
+                      l10n.factModeValueOnly,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
                   ButtonSegment(
                     value: 'semantic_definition',
-                    label: Text('修改说明（通知核对）'),
+                    label: Text(
+                      l10n.factModeSemantic,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ],
                 selected: {_mode},
@@ -297,7 +314,7 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
-                    '修改说明后，关联任务将显示核对提示',
+                    l10n.factSemanticWarn,
                     style: TextStyle(fontSize: 11, color: c.warn),
                   ),
                 ),
@@ -309,7 +326,7 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
                 maxLines: 3,
                 minLines: 1,
                 onChanged: (_) => _clearError(),
-                decoration: const InputDecoration(labelText: '内容'),
+                decoration: InputDecoration(labelText: l10n.factValueField),
               ),
               if (_mode == 'semantic_definition') ...[
                 const SizedBox(height: 10),
@@ -318,7 +335,7 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
                   maxLength: 240,
                   maxLines: 2,
                   onChanged: (_) => _clearError(),
-                  decoration: const InputDecoration(labelText: '说明'),
+                  decoration: InputDecoration(labelText: l10n.factDefField),
                 ),
               ],
               if (_dialogError != null) ...[
@@ -335,11 +352,11 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.of(context).pop(false),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _saving ? null : _submit,
-          child: Text(_saving ? '保存中…' : '保存更新'),
+          child: Text(_saving ? l10n.commonSaving : l10n.factSaveUpdateBtn),
         ),
       ],
     );

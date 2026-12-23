@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/network/sse_client.dart';
@@ -11,6 +12,7 @@ import '../../core/providers/core_providers.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../billing/billing_providers.dart';
 import '../schedule/quick_create_task_sheet.dart';
@@ -87,14 +89,15 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   Future<void> _openCreateScopeDialog() async {
+    final l10n = context.l10n;
     final result = await showDialog<(String, String)>(
       context: context,
-      builder: (_) => const WorkspaceEditorDialog(
-        title: '新建团队工作区',
-        nameKey: ValueKey('shell-create-workspace-name-input'),
-        submitKey: ValueKey('shell-confirm-create-workspace-btn'),
-        submitLabel: '创建',
-        hintText: '例如：产品研发组、周末项目',
+      builder: (_) => WorkspaceEditorDialog(
+        title: l10n.wsCreateTeamTitle,
+        nameKey: const ValueKey('shell-create-workspace-name-input'),
+        submitKey: const ValueKey('shell-confirm-create-workspace-btn'),
+        submitLabel: l10n.commonCreate,
+        hintText: l10n.wsCreateNameHint,
       ),
     );
     if (result == null || !mounted) return;
@@ -109,8 +112,9 @@ class _AppShellState extends ConsumerState<AppShell> {
       invalidateWorkspaceData(ref);
       ref.read(selectedScopeFilterProvider.notifier).select(created.scopeId);
       widget.navigationShell.goBranch(0);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('已创建工作区「${created.name}」')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.wsCreatedToast(created.name))),
+      );
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -140,11 +144,12 @@ class _AppShellState extends ConsumerState<AppShell> {
       case AccountMenuAction.themeDark:
         await ref.read(themeModeProvider.notifier).setThemeMode(ThemeMode.dark);
       case AccountMenuAction.logout:
+        final l10n = context.l10n;
         final ok = await showConfirmDialog(
           context: context,
-          title: '确认退出登录？',
-          message: '退出后将清除本设备的登录凭据和本地缓存数据。',
-          confirmLabel: '退出登录',
+          title: l10n.navSignOutTitle,
+          message: l10n.navSignOutMessage,
+          confirmLabel: l10n.navSignOut,
           destructive: true,
         );
         if (!ok || !mounted) return;
@@ -154,6 +159,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   String? _buildHeaderSummary({
+    required AppLocalizations l10n,
     required int currentIdx,
     required List<TaskCard> scheduledTasks,
     required String scopeFilter,
@@ -180,13 +186,13 @@ class _AppShellState extends ConsumerState<AppShell> {
       final readyCount = visible
           .where((t) => t.state == TaskState.ready)
           .length;
-      return '今日 $todayCount 项 · $readyCount 项可执行';
+      return l10n.navHeaderTodaySummary(todayCount, readyCount);
     }
     if (currentIdx == 1 && inboxCount > 0) {
-      return '$inboxCount 项待处理';
+      return l10n.navHeaderInboxSummary(inboxCount);
     }
     if (currentIdx == 2 && factsCount > 0) {
-      return '$factsCount 条资料';
+      return l10n.navHeaderFactsSummary(factsCount);
     }
     return null;
   }
@@ -241,16 +247,24 @@ class _AppShellState extends ConsumerState<AppShell> {
     final showBanner =
         announcementBanner.isNotEmpty && _dismissedBanner != announcementBanner;
 
+    final l10n = context.l10n;
     final currentIdx = widget.navigationShell.currentIndex;
     final matchedScope = scopes
         .where((s) => s.scopeId == scopeFilter)
         .firstOrNull;
     final scheduleTitle = scopeFilter == 'ALL'
-        ? '我的排期'
-        : (matchedScope?.displayLabel ?? '我的排期');
-    final titles = [scheduleTitle, '待处理', '项目资料', '通知中心', '设置'];
+        ? l10n.navScheduleDesktop
+        : (matchedScope?.localizedLabel(l10n) ?? l10n.navScheduleDesktop);
+    final titles = [
+      scheduleTitle,
+      l10n.navInbox,
+      l10n.navFactsDesktop,
+      l10n.navNotificationsDesktop,
+      l10n.navSettings,
+    ];
 
     final headerSummary = _buildHeaderSummary(
+      l10n: l10n,
       currentIdx: currentIdx,
       scheduledTasks: scheduledTasks,
       scopeFilter: scopeFilter,
@@ -391,10 +405,10 @@ class _AppShellState extends ConsumerState<AppShell> {
               selectedIndex: currentIdx,
               onDestinationSelected: widget.navigationShell.goBranch,
               destinations: [
-                const NavigationDestination(
-                  icon: Icon(Icons.calendar_today_outlined),
-                  selectedIcon: Icon(Icons.calendar_today),
-                  label: '排期',
+                NavigationDestination(
+                  icon: const Icon(Icons.calendar_today_outlined),
+                  selectedIcon: const Icon(Icons.calendar_today),
+                  label: l10n.navSchedule,
                 ),
                 NavigationDestination(
                   icon: Badge(
@@ -407,12 +421,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                     label: Text('$inboxCount'),
                     child: const Icon(Icons.inbox),
                   ),
-                  label: '待处理',
+                  label: l10n.navInbox,
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.menu_book_outlined),
-                  selectedIcon: Icon(Icons.menu_book),
-                  label: '资料',
+                NavigationDestination(
+                  icon: const Icon(Icons.menu_book_outlined),
+                  selectedIcon: const Icon(Icons.menu_book),
+                  label: l10n.navFacts,
                 ),
                 NavigationDestination(
                   icon: Badge(
@@ -425,12 +439,12 @@ class _AppShellState extends ConsumerState<AppShell> {
                     label: Text(unreadNotifs > 99 ? '99+' : '$unreadNotifs'),
                     child: const Icon(Icons.notifications),
                   ),
-                  label: '通知',
+                  label: l10n.navAlerts,
                 ),
-                const NavigationDestination(
-                  icon: Icon(Icons.settings_outlined),
-                  selectedIcon: Icon(Icons.settings),
-                  label: '设置',
+                NavigationDestination(
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings),
+                  label: l10n.navSettings,
                 ),
               ],
             ),

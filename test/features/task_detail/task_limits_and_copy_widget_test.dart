@@ -22,6 +22,8 @@ import 'package:oncue_client/features/task_detail/task_detail_screen.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/localized_test_app.dart';
+
 class _MemoryTokenStore implements TokenStore {
   @override
   Future<void> deleteToken(String instanceId) async {}
@@ -42,6 +44,9 @@ class _NoopReminderService implements ReminderService {
 
   @override
   Future<void> cancelForTask(String taskId) async {}
+
+  @override
+  void updateLocale(Locale locale) {}
 
   @override
   Future<void> initialize({
@@ -136,6 +141,8 @@ List<Scope> _sampleScopes() {
 }
 
 void main() {
+  setUpAll(ensureTestDateFormatting);
+
   testWidgets(
     'TaskDetailScreen displays effective attachment limit hints, disables upload at cap, and aligns terminology',
     (tester) async {
@@ -258,7 +265,7 @@ void main() {
                   CachedData(data: task, isFromOfflineCache: false),
             ),
           ],
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: const TaskDetailScreen(taskId: 't_1'),
           ),
@@ -319,7 +326,7 @@ void main() {
       await tester.ensureVisible(remove);
       await tester.tap(remove);
       await tester.pumpAndSettle();
-      await tester.tap(find.text('确认删除'));
+      await tester.tap(find.text('删除'));
       await tester.pumpAndSettle();
       expect(deleted, isTrue);
       expect(find.text('任务附件 (0/1)'), findsOneWidget);
@@ -336,7 +343,7 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: Scaffold(
               body: SingleChildScrollView(
@@ -352,7 +359,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.text('新建任务'), findsOneWidget);
+      expect(find.text('快速创建日程'), findsOneWidget);
       expect(find.text('个人空间'), findsOneWidget);
       expect(find.text('创建任务'), findsOneWidget);
       expect(find.textContaining('微卡片'), findsNothing);
@@ -395,7 +402,7 @@ void main() {
               ),
             ),
           ],
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: const FactsScreen(),
           ),

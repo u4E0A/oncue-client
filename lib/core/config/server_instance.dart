@@ -7,14 +7,14 @@ import 'dart:convert';
 String normalizeServerUrl(String raw) {
   final trimmed = raw.trim();
   if (trimmed.isEmpty) {
-    throw const FormatException('请输入服务器地址');
+    throw const FormatException('INVALID_SERVER_URL_EMPTY');
   }
   final uri = Uri.tryParse(trimmed);
   if (uri == null ||
       !uri.hasScheme ||
       (uri.scheme != 'http' && uri.scheme != 'https') ||
       uri.host.isEmpty) {
-    throw const FormatException('服务器地址须以 http:// 或 https:// 开头并包含有效主机名');
+    throw const FormatException('INVALID_SERVER_URL_FORMAT');
   }
   final normalized = uri.replace(
     path: uri.path.replaceAll(RegExp(r'/+$'), ''),

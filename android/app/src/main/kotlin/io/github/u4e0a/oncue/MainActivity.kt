@@ -31,7 +31,7 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "startForegroundSync" -> {
                         val title = call.argument<String>("title") ?: "OnCue"
-                        val text = call.argument<String>("text") ?: "OnCue 正在实时同步日程提醒"
+                        val text = call.argument<String>("text") ?: getString(R.string.sync_notification_default_text)
                         val intent = Intent(this, OnCueSyncForegroundService::class.java).apply {
                             putExtra(OnCueSyncForegroundService.EXTRA_TITLE, title)
                             putExtra(OnCueSyncForegroundService.EXTRA_TEXT, text)

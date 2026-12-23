@@ -2,8 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
-import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/task_rules.dart';
@@ -22,6 +23,7 @@ class InboxScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final currentUserId = ref.watch(
       authControllerProvider.select((s) => s.user?.userId ?? ''),
     );
@@ -37,8 +39,9 @@ class InboxScreen extends ConsumerWidget {
     };
     final inFlightIds = ref.watch(inFlightTaskActionsProvider);
 
-    String memberName(String uid) =>
-        uid == currentUserId ? '我' : (membersMap[uid]?.displayName ?? uid);
+    String memberName(String uid) => uid == currentUserId
+        ? l10n.commonMe
+        : (membersMap[uid]?.displayName ?? uid);
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -51,7 +54,11 @@ class InboxScreen extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: ErrorRetryCard(
-              message: formatFriendlyError(err, fallback: '加载待处理列表失败，请稍后重试'),
+              message: formatLocalizedError(
+                err,
+                l10n,
+                fallback: l10n.inboxLoadFailed,
+              ),
               onRetry: () => ref.invalidate(myInboxProvider),
             ),
           ),
@@ -74,16 +81,18 @@ class InboxScreen extends ConsumerWidget {
                         onRetry: () => invalidateWorkspaceData(ref),
                       ),
                     if (total == 0)
-                      const EmptyStateCard(
+                      EmptyStateCard(
                         icon: Icons.inbox_outlined,
-                        title: '暂无待处理事项',
-                        subtitle: '所有待确认与协作请求均已处理',
+                        title: l10n.inboxEmptyTitle,
+                        subtitle: l10n.inboxEmptySubtitle,
                       )
                     else ...[
                       if (inbox.taskNegotiations.isNotEmpty) ...[
                         _SectionHeader(
                           icon: Icons.forum_outlined,
-                          title: '协商与拒绝（${inbox.taskNegotiations.length}）',
+                          title: l10n.inboxSectionNeg(
+                            inbox.taskNegotiations.length,
+                          ),
                           color: c.brand,
                         ),
                         for (final neg in inbox.taskNegotiations)
@@ -100,7 +109,9 @@ class InboxScreen extends ConsumerWidget {
                       if (inbox.cancelledNotices.isNotEmpty) ...[
                         _SectionHeader(
                           icon: Icons.cancel_outlined,
-                          title: '任务取消通知（${inbox.cancelledNotices.length}）',
+                          title: l10n.inboxSectionCancelled(
+                            inbox.cancelledNotices.length,
+                          ),
                           color: c.danger,
                         ),
                         ...inbox.cancelledNotices.map(
@@ -110,8 +121,8 @@ class InboxScreen extends ConsumerWidget {
                               title: Text(t.title),
                               subtitle: Text(
                                 t.upstreamCancelled
-                                    ? '前置任务已取消，请知晓后移出或查看详情'
-                                    : '该任务已取消，请知晓后移出',
+                                    ? l10n.inboxUpstreamCancelledHint
+                                    : l10n.inboxTaskCancelledHint,
                               ),
                               onTap: () =>
                                   GoRouter.maybeOf(context)
@@ -130,7 +141,7 @@ class InboxScreen extends ConsumerWidget {
                                               task: t,
                                               action: TaskAction.ackCancel,
                                             ),
-                                      child: const Text('知晓并移出'),
+                                      child: Text(l10n.schedAckCancel),
                                     ),
                             ),
                           ),
@@ -141,8 +152,9 @@ class InboxScreen extends ConsumerWidget {
                           inbox.conflicts.isNotEmpty) ...[
                         _SectionHeader(
                           icon: Icons.warning_amber_rounded,
-                          title:
-                              '冲突与协调（${inbox.myRebalances.length + inbox.conflicts.length}）',
+                          title: l10n.inboxSectionConflicts(
+                            inbox.myRebalances.length + inbox.conflicts.length,
+                          ),
                           color: c.warn,
                         ),
                         for (final rb in inbox.myRebalances)
@@ -170,8 +182,10 @@ class InboxScreen extends ConsumerWidget {
                           inbox.pendingConfirm.isNotEmpty) ...[
                         _SectionHeader(
                           icon: Icons.how_to_reg_outlined,
-                          title:
-                              '待确认事项（${inbox.teamAApprovals.length + inbox.pendingConfirm.length}）',
+                          title: l10n.inboxSectionConfirm(
+                            inbox.teamAApprovals.length +
+                                inbox.pendingConfirm.length,
+                          ),
                           color: c.confirm,
                         ),
                         for (final rb in inbox.teamAApprovals)
@@ -196,7 +210,9 @@ class InboxScreen extends ConsumerWidget {
                       if (inbox.slotRequests.isNotEmpty) ...[
                         _SectionHeader(
                           icon: Icons.edit_note_outlined,
-                          title: '待补充信息（${inbox.slotRequests.length}）',
+                          title: l10n.inboxSectionSlots(
+                            inbox.slotRequests.length,
+                          ),
                           color: c.inkSec,
                         ),
                         for (final task in inbox.slotRequests)

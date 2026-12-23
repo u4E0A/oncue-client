@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
@@ -64,6 +65,8 @@ class _TimelineViewState extends State<TimelineView> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final now = DateTime.now();
     final groups = groupTasksByDay(widget.tasks);
 
@@ -89,19 +92,24 @@ class _TimelineViewState extends State<TimelineView> {
         if (groups.isEmpty)
           EmptyStateCard(
             icon: Icons.calendar_today_outlined,
-            title: '当前筛选条件下暂无排期',
-            subtitle: '点击下方按钮即可快速创建日程',
+            title: l10n.schedEmptyTitle,
+            subtitle: l10n.schedEmptySubtitle,
             action: widget.isReadOnly
                 ? null
                 : FilledButton.icon(
                     onPressed: widget.onQuickCreate,
                     icon: const Icon(Icons.add, size: 16),
-                    label: const Text('快速创建日程'),
+                    label: Text(l10n.schedQuickCreate),
                   ),
           )
         else
           ...groups.map((grp) {
-            final heading = formatDayHeading(grp.dayKey, now: now);
+            final heading = formatDayHeading(
+              grp.dayKey,
+              now: now,
+              locale: locale,
+              l10n: l10n,
+            );
             final nowSplitIdx = heading.isToday
                 ? grp.items.indexWhere((t) {
                     if (t.dueAt == null || t.timeMode == TimeMode.tbd) {
@@ -144,7 +152,7 @@ class _TimelineViewState extends State<TimelineView> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          '${grp.items.length} 项',
+                          l10n.commonCountItems(grp.items.length),
                           style: OnCueTextStyles.monoNum(
                             TextStyle(fontSize: 11, color: c.inkMuted),
                           ),
@@ -198,7 +206,7 @@ class _NowCueNeedle extends StatelessWidget {
       child: Row(
         children: [
           OnCueBadge(
-            label: '此刻 $stamp',
+            label: context.l10n.dateNowStamp(stamp),
             color: c.brand,
             backgroundColor: c.brandSoft,
             borderColor: c.brandBorder,
@@ -260,6 +268,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.all(OnCueTokens.spaceMd),
       decoration: BoxDecoration(
@@ -285,17 +294,20 @@ class _FlexibleBacklogDock extends StatelessWidget {
                   child: Icon(Icons.layers_outlined, size: 14, color: c.brand),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  '本周弹性任务',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: c.ink,
+                Flexible(
+                  child: Text(
+                    l10n.schedFlexDockTitle,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: c.ink,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 OnCueBadge(
-                  label: '${tasks.length} 项',
+                  label: l10n.commonCountItems(tasks.length),
                   color: c.brand,
                   backgroundColor: c.brandSoft,
                   borderColor: c.brandBorder,
@@ -353,7 +365,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        '${t.durationMinutes} 分钟',
+                        l10n.commonMinutesShort(t.durationMinutes),
                         style: OnCueTextStyles.monoNum(
                           TextStyle(fontSize: 11, color: c.inkMuted),
                         ),
@@ -371,9 +383,9 @@ class _FlexibleBacklogDock extends StatelessWidget {
                             ),
                             minimumSize: Size.zero,
                           ),
-                          child: const Text(
-                            '接受',
-                            style: TextStyle(fontSize: 11),
+                          child: Text(
+                            l10n.schedAccept,
+                            style: const TextStyle(fontSize: 11),
                           ),
                         ),
                       ] else if (!isReadOnly && t.state == TaskState.ready) ...[
@@ -389,9 +401,9 @@ class _FlexibleBacklogDock extends StatelessWidget {
                             ),
                             minimumSize: Size.zero,
                           ),
-                          child: const Text(
-                            '完成',
-                            style: TextStyle(fontSize: 11),
+                          child: Text(
+                            l10n.schedComplete,
+                            style: const TextStyle(fontSize: 11),
                           ),
                         ),
                       ],

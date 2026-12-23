@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
@@ -10,36 +11,42 @@ class NegotiationChangesSummary extends StatelessWidget {
     required this.proposedChanges,
     this.impactSummary,
     this.suggestedAssigneeName,
-    this.assigneeChipPrefix = '建议转派：',
-    this.durationChipPrefix = '预计时长：',
+    this.assigneeChipLabelBuilder,
   });
 
   final TaskNegotiationProposedChanges proposedChanges;
   final TaskNegotiationImpactSummary? impactSummary;
   final String? suggestedAssigneeName;
-  final String assigneeChipPrefix;
-  final String durationChipPrefix;
+  final String Function(String name)? assigneeChipLabelBuilder;
 
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final ch = proposedChanges;
     final assigneeLabel = ch.suggestedAssigneeId == null
         ? suggestedAssigneeName
         : (ch.suggestedAssigneeId == 'UNASSIGNED'
-              ? '转为待指派'
-              : (suggestedAssigneeName ?? '协作者'));
+              ? l10n.negSetUnassigned
+              : (suggestedAssigneeName ?? l10n.commonCollaborator));
 
     final checklist = ch.checklist ?? const <String>[];
     final chips = <String>[
-      if (ch.dueAt != null) '建议时间：${formatShortDateTime(ch.dueAt)}',
+      if (ch.dueAt != null)
+        l10n.negChipTime(
+          formatShortDateTime(ch.dueAt, locale: locale, l10n: l10n),
+        ),
       if (ch.durationMinutes != null)
-        '$durationChipPrefix${ch.durationMinutes} 分钟',
+        l10n.negChipDuration(ch.durationMinutes!),
       if (ch.deliverable != null && ch.deliverable!.isNotEmpty)
-        '交付物：${ch.deliverable}',
+        l10n.negChipDeliverable(ch.deliverable!),
       if (assigneeLabel != null && assigneeLabel.isNotEmpty)
-        '$assigneeChipPrefix$assigneeLabel',
-      for (var i = 0; i < checklist.length; i++) '步骤 ${i + 1}：${checklist[i]}',
+        assigneeChipLabelBuilder != null
+            ? assigneeChipLabelBuilder!(assigneeLabel)
+            : l10n.negChipAssignee(assigneeLabel),
+      for (var i = 0; i < checklist.length; i++)
+        l10n.negChipStep(i + 1, checklist[i]),
     ];
 
     final impact = impactSummary;
@@ -92,9 +99,13 @@ class NegotiationChangesSummary extends StatelessWidget {
             ),
             child: Text(
               [
-                if (impact.hasHardConflict) '目标时段与已锁定日程冲突',
+                if (impact.hasHardConflict) l10n.negImpactHardConflict,
                 if (impact.causesCascade)
-                  '将顺延后续任务（${impact.downstreamTitles.isNotEmpty ? impact.downstreamTitles.join('、') : '顺延排期'}）',
+                  l10n.negImpactCascade(
+                    impact.downstreamTitles.isNotEmpty
+                        ? impact.downstreamTitles.join(l10n.commonListSeparator)
+                        : l10n.negImpactCascadeGeneric,
+                  ),
               ].join(' · '),
               style: TextStyle(fontSize: 11, color: c.danger),
             ),
@@ -136,6 +147,7 @@ class NegotiationLeaderActions extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final showReassign =
         candidates.isNotEmpty && (isDecline || showReassignForProposals);
     return Column(
@@ -145,7 +157,7 @@ class NegotiationLeaderActions extends StatelessWidget {
         TextField(
           controller: replyController,
           decoration: InputDecoration(
-            hintText: '补充说明（选填）',
+            hintText: l10n.negReplyHint,
             isDense: denseInput,
           ),
         ),
@@ -159,13 +171,13 @@ class NegotiationLeaderActions extends StatelessWidget {
                 onPressed: busy
                     ? null
                     : () => onDecide(TaskNegotiationLeaderDecision.accept),
-                child: const Text('采纳建议'),
+                child: Text(l10n.negAccept),
               ),
               OutlinedButton(
                 onPressed: busy
                     ? null
                     : () => onDecide(TaskNegotiationLeaderDecision.reject),
-                child: const Text('维持原安排'),
+                child: Text(l10n.negKeepOriginal),
               ),
             ],
             if (showReassign) ...[
@@ -188,7 +200,7 @@ class NegotiationLeaderActions extends StatelessWidget {
                         TaskNegotiationLeaderDecision.reassign,
                         assigneeId: selectedTarget,
                       ),
-                child: const Text('确认改派'),
+                child: Text(l10n.negConfirmReassign),
               ),
             ],
             if (isDecline)
@@ -198,14 +210,14 @@ class NegotiationLeaderActions extends StatelessWidget {
                     : () => onDecide(
                         TaskNegotiationLeaderDecision.releaseUnassigned,
                       ),
-                child: const Text('转为待指派'),
+                child: Text(l10n.negSetUnassigned),
               ),
             TextButton(
               onPressed: busy
                   ? null
                   : () => onDecide(TaskNegotiationLeaderDecision.cancelTask),
               style: TextButton.styleFrom(foregroundColor: c.danger),
-              child: const Text('取消任务'),
+              child: Text(l10n.negCancelTask),
             ),
           ],
         ),

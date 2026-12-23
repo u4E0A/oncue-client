@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 
@@ -31,6 +32,7 @@ class _DesktopTraySettingsState extends ConsumerState<DesktopTraySettings>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final desktopTray = ref.watch(desktopTrayServiceProvider);
 
@@ -41,12 +43,12 @@ class _DesktopTraySettingsState extends ConsumerState<DesktopTraySettings>
         SwitchListTile(
           key: const ValueKey('desktop-tray-switch'),
           contentPadding: EdgeInsets.zero,
-          title: const Text(
-            '关闭主窗口时最小化到系统托盘',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          title: Text(
+            l10n.settingsTrayMinimizeTitle,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            '关闭窗口后继续在托盘保持消息连接与提醒',
+            l10n.settingsTrayMinimizeSub,
             style: TextStyle(fontSize: 11, color: c.inkMuted),
           ),
           value: _desktopMinToTray,
@@ -62,9 +64,9 @@ class _DesktopTraySettingsState extends ConsumerState<DesktopTraySettings>
           SwitchListTile(
             key: const ValueKey('desktop-autostart-switch'),
             contentPadding: EdgeInsets.zero,
-            title: const Text(
-              '开机自动启动',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            title: Text(
+              l10n.settingsTrayAutostartTitle,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
             ),
             value: _desktopAutostart,
             onChanged: (val) async {

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 
@@ -54,6 +55,7 @@ class _AndroidSyncSettingsState extends ConsumerState<AndroidSyncSettings>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final androidKeepAlive = ref.watch(androidKeepAliveServiceProvider);
 
@@ -64,12 +66,12 @@ class _AndroidSyncSettingsState extends ConsumerState<AndroidSyncSettings>
         SwitchListTile(
           key: const ValueKey('android-fg-sync-switch'),
           contentPadding: EdgeInsets.zero,
-          title: const Text(
-            '实时同步服务',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          title: Text(
+            l10n.settingsAndroidFgTitle,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            '开启后台常驻通知，实时接收日程变更提醒',
+            l10n.settingsAndroidFgSub,
             style: TextStyle(fontSize: 11, color: c.inkMuted),
           ),
           value: _androidFgSync,
@@ -79,7 +81,10 @@ class _AndroidSyncSettingsState extends ConsumerState<AndroidSyncSettings>
                 .read(instanceRegistryStoreProvider)
                 .saveAndroidForegroundSyncEnabled(val);
             if (val) {
-              await androidKeepAlive.startForegroundSync();
+              await androidKeepAlive.startForegroundSync(
+                title: 'OnCue',
+                text: l10n.androidSyncForegroundText,
+              );
             } else {
               await androidKeepAlive.stopForegroundSync();
             }
@@ -88,12 +93,12 @@ class _AndroidSyncSettingsState extends ConsumerState<AndroidSyncSettings>
         SwitchListTile(
           key: const ValueKey('android-workmanager-switch'),
           contentPadding: EdgeInsets.zero,
-          title: const Text(
-            '后台定期同步未读通知',
-            style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          title: Text(
+            l10n.settingsAndroidPeriodicTitle,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
           ),
           subtitle: Text(
-            '应用退至后台时定期检查未读提醒',
+            l10n.settingsAndroidPeriodicSub,
             style: TextStyle(fontSize: 11, color: c.inkMuted),
           ),
           value: _androidWorkManager,
@@ -117,7 +122,9 @@ class _AndroidSyncSettingsState extends ConsumerState<AndroidSyncSettings>
               icon: _ignoringBatteryOpt
                   ? Icons.battery_saver
                   : Icons.battery_alert_outlined,
-              label: _ignoringBatteryOpt ? '已忽略电池优化' : '忽略电池优化',
+              label: _ignoringBatteryOpt
+                  ? l10n.settingsAndroidBatteryOn
+                  : l10n.settingsAndroidBatteryOff,
               onPressed: () async {
                 await androidKeepAlive.openBatteryOptimizationSettings();
                 await _loadPlatformStatus();
@@ -126,7 +133,7 @@ class _AndroidSyncSettingsState extends ConsumerState<AndroidSyncSettings>
             _AndroidPermissionItem(
               buttonKey: const ValueKey('android-perm-autostart-btn'),
               icon: Icons.bolt_outlined,
-              label: '自启动权限',
+              label: l10n.settingsAndroidAutostart,
               onPressed: androidKeepAlive.openAutostartSettings,
             ),
             _AndroidPermissionItem(
@@ -134,7 +141,9 @@ class _AndroidSyncSettingsState extends ConsumerState<AndroidSyncSettings>
               icon: _exactAlarmAllowed
                   ? Icons.alarm_on_outlined
                   : Icons.alarm_add_outlined,
-              label: _exactAlarmAllowed ? '精确闹钟已允许' : '授权精确闹钟',
+              label: _exactAlarmAllowed
+                  ? l10n.settingsAndroidExactOn
+                  : l10n.settingsAndroidExactOff,
               onPressed: () async {
                 await ref
                     .read(reminderServiceProvider)
@@ -145,7 +154,7 @@ class _AndroidSyncSettingsState extends ConsumerState<AndroidSyncSettings>
             _AndroidPermissionItem(
               buttonKey: const ValueKey('android-perm-notif-btn'),
               icon: Icons.notifications_active_outlined,
-              label: '系统通知设置',
+              label: l10n.settingsAndroidNotifSettings,
               onPressed: androidKeepAlive.openAppNotificationSettings,
             ),
           ],

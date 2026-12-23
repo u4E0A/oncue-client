@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../l10n/generated/app_localizations.dart';
+import '../l10n/app_locale.dart';
 import '../models/models.dart';
 import '../utils/task_rules.dart';
 import 'oncue_theme.dart';
@@ -15,41 +17,46 @@ class TaskStateMeta {
   final Color color;
   final Color badgeBackground;
 
-  static TaskStateMeta of(TaskState state, OnCueColors c) {
+  static TaskStateMeta of(
+    TaskState state,
+    OnCueColors c, {
+    AppLocalizations? l10n,
+  }) {
+    final tr = l10n ?? lookupAppL10n(const Locale('en'));
     switch (state) {
       case TaskState.pendingConfirm:
         return TaskStateMeta(
-          label: '待确认',
+          label: tr.statePending,
           color: c.confirm,
           badgeBackground: c.confirmSoft,
         );
       case TaskState.waiting:
         return TaskStateMeta(
-          label: '等待前置',
+          label: tr.stateWaiting,
           color: c.inkMuted,
           badgeBackground: c.surfaceSubtle,
         );
       case TaskState.ready:
         return TaskStateMeta(
-          label: '可执行',
+          label: tr.stateReady,
           color: c.ready,
           badgeBackground: c.readySoft,
         );
       case TaskState.conflict:
         return TaskStateMeta(
-          label: '排期冲突',
+          label: tr.stateConflict,
           color: c.warn,
           badgeBackground: c.warnSoft,
         );
       case TaskState.done:
         return TaskStateMeta(
-          label: '已完成',
+          label: tr.stateDone,
           color: c.inkFaint,
           badgeBackground: c.surfaceSubtle,
         );
       case TaskState.cancelledNotice:
         return TaskStateMeta(
-          label: '已取消',
+          label: tr.stateCancelled,
           color: c.danger,
           badgeBackground: c.dangerSoft,
         );

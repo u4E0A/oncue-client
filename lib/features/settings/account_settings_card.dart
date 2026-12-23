@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -124,11 +125,11 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
     final username = _usernameCtrl.text.trim();
     final email = _emailCtrl.text.trim();
     if (displayName.isEmpty || displayName.length > 40) {
-      _showSnack('显示名称需为 1–40 个字符');
+      _showSnack(context.l10n.settingsProfileNameErr);
       return;
     }
     if (username.isEmpty || username.length > 32) {
-      _showSnack('用户名需为 1–32 个字符');
+      _showSnack(context.l10n.settingsProfileUsernameErr);
       return;
     }
     final hadEmail = (user.email ?? '').trim().isNotEmpty;
@@ -142,7 +143,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
       );
       _profileDirty = false;
       ref.read(authControllerProvider.notifier).updateUser(updated);
-      _showSnack('个人资料已保存');
+      if (mounted) _showSnack(context.l10n.settingsProfileSaved);
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -159,15 +160,15 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
     final newPw = _newPwCtrl.text;
     final confirmPw = _confirmPwCtrl.text;
     if (currentPw.isEmpty) {
-      _showSnack('请输入当前密码');
+      _showSnack(context.l10n.settingsPwCurrentReq);
       return;
     }
     if (newPw.length < 6) {
-      _showSnack('新密码至少需要 6 位字符');
+      _showSnack(context.l10n.settingsPwNewMin);
       return;
     }
     if (newPw != confirmPw) {
-      _showSnack('两次输入的新密码不一致');
+      _showSnack(context.l10n.settingsPwMismatch);
       return;
     }
     setState(() => _changingPassword = true);
@@ -183,8 +184,12 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
       ref.invalidate(sessionsProvider);
       if (mounted) {
         setState(() => _showPasswordForm = false);
+        _showSnack(
+          revoked > 0
+              ? context.l10n.settingsPwUpdatedRevoked(revoked)
+              : context.l10n.settingsPwUpdated,
+        );
       }
-      _showSnack(revoked > 0 ? '密码已更新，并已注销 $revoked 个其他设备会话' : '密码已更新');
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -213,7 +218,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
     final api = ref.read(apiClientProvider);
     if (api == null) return;
     if (_workEndMin <= _workStartMin) {
-      _showSnack('工作结束时间需晚于开始时间');
+      _showSnack(context.l10n.settingsWorkEndErr);
       return;
     }
     setState(() => _savingPrefs = true);
@@ -234,7 +239,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
       final updated = await api.patchPreferences(payload);
       _prefsDirty = false;
       ref.read(authControllerProvider.notifier).updateUser(updated);
-      _showSnack('作息与排期偏好已保存');
+      if (mounted) _showSnack(context.l10n.settingsPrefsSaved);
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -247,6 +252,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final user = ref.watch(authControllerProvider.select((s) => s.user));
     if (user == null) return const SizedBox.shrink();
@@ -263,10 +269,10 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
     ];
 
     return OnCueSectionCard(
-      title: '账号资料与排期偏好',
+      title: l10n.settingsAccountCardTitle,
       trailing: isOffline
           ? OnCueBadge(
-              label: '离线模式只读',
+              label: l10n.commonOfflineReadOnlyBadge,
               color: c.warn,
               backgroundColor: c.warnSoft,
             )
@@ -300,7 +306,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
           ),
           Divider(height: 24, color: c.hair),
           Text(
-            '工作时段与作息偏好',
+            l10n.settingsWorkHoursTitle,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -313,7 +319,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
             runSpacing: 8,
             children: [
               ChoiceChip(
-                label: const Text('标准 (09:00–18:00)'),
+                label: Text(l10n.settingsPresetStandard),
                 selected: _workPreset == 'STANDARD_9_18',
                 onSelected: isOffline || _savingPrefs
                     ? null
@@ -325,7 +331,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                       }),
               ),
               ChoiceChip(
-                label: const Text('研发 (10:00–20:00)'),
+                label: Text(l10n.settingsPresetDev),
                 selected: _workPreset == 'DEV_10_20',
                 onSelected: isOffline || _savingPrefs
                     ? null
@@ -337,7 +343,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                       }),
               ),
               ChoiceChip(
-                label: const Text('自定义'),
+                label: Text(l10n.settingsPresetCustom),
                 selected: _workPreset == 'CUSTOM',
                 onSelected: isOffline || _savingPrefs
                     ? null
@@ -365,7 +371,11 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                           }),
                         ),
                   icon: const Icon(Icons.wb_sunny_outlined, size: 15),
-                  label: Text('开始 ${formatMinutesOfDay(_workStartMin)}'),
+                  label: Text(
+                    l10n.settingsWorkStart(formatMinutesOfDay(_workStartMin)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
@@ -383,7 +393,11 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                           }),
                         ),
                   icon: const Icon(Icons.nights_stay_outlined, size: 15),
-                  label: Text('结束 ${formatMinutesOfDay(_workEndMin)}'),
+                  label: Text(
+                    l10n.settingsWorkEnd(formatMinutesOfDay(_workEndMin)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
               ),
             ],
@@ -392,9 +406,14 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
           SwitchListTile(
             key: const ValueKey('quiet-hours-switch'),
             contentPadding: EdgeInsets.zero,
-            title: const Text('启用夜间免打扰时段', style: TextStyle(fontSize: 13)),
+            title: Text(
+              l10n.settingsQuietTitle,
+              style: const TextStyle(fontSize: 13),
+            ),
             subtitle: Text(
-              _quietHoursEnabled ? '免打扰时段内仅记录消息，避免高频提醒' : '未设置免打扰，按工作时段与常规策略提醒',
+              _quietHoursEnabled
+                  ? l10n.settingsQuietSubOn
+                  : l10n.settingsQuietSubOff,
               style: OnCueTextStyles.bodyMuted(c),
             ),
             value: _quietHoursEnabled,
@@ -421,7 +440,11 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                             }),
                           ),
                     icon: const Icon(Icons.bedtime_outlined, size: 15),
-                    label: Text('免打扰起 ${formatMinutesOfDay(_quietStartMin)}'),
+                    label: Text(
+                      l10n.settingsQuietStart(formatMinutesOfDay(_quietStartMin)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -438,7 +461,11 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                             }),
                           ),
                     icon: const Icon(Icons.alarm_outlined, size: 15),
-                    label: Text('免打扰止 ${formatMinutesOfDay(_quietEndMin)}'),
+                    label: Text(
+                      l10n.settingsQuietEnd(formatMinutesOfDay(_quietEndMin)),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],
@@ -450,15 +477,15 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
             key: ValueKey('cooldown-$_cooldownMinutes'),
             isExpanded: true,
             initialValue: _cooldownMinutes,
-            decoration: const InputDecoration(labelText: '日程变更冷静期'),
+            decoration: InputDecoration(labelText: l10n.settingsCooldownLabel),
             items: cooldownOptions.map((mins) {
               final label = switch (mins) {
-                0 => '不限制 (0 分钟)',
-                60 => '60 分钟（1 小时）',
-                120 => '120 分钟（2 小时）',
-                240 => '240 分钟（4 小时）',
-                480 => '480 分钟（8 小时）',
-                _ => '$mins 分钟',
+                0 => l10n.settingsCooldownNone,
+                60 => l10n.settingsCooldown60,
+                120 => l10n.settingsCooldown120,
+                240 => l10n.settingsCooldown240,
+                480 => l10n.settingsCooldown480,
+                _ => l10n.settingsCooldownOther(mins),
               };
               return DropdownMenuItem<int>(value: mins, child: Text(label));
             }).toList(),
@@ -477,7 +504,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
             key: ValueKey('tz-$_timezone'),
             isExpanded: true,
             initialValue: _timezone,
-            decoration: const InputDecoration(labelText: '默认时区'),
+            decoration: InputDecoration(labelText: l10n.settingsTimezoneLabel),
             items: timezoneOptions
                 .map(
                   (tz) => DropdownMenuItem<String>(value: tz, child: Text(tz)),
@@ -499,7 +526,9 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
             child: FilledButton.tonal(
               key: const ValueKey('save-preferences-btn'),
               onPressed: isOffline || _savingPrefs ? null : _savePreferences,
-              child: Text(_savingPrefs ? '保存中…' : '保存偏好设置'),
+              child: Text(
+                _savingPrefs ? l10n.commonSaving : l10n.settingsPrefsSaveBtn,
+              ),
             ),
           ),
         ],

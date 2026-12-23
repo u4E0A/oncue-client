@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_notification_default_text">正在实时同步日程提醒</string>
+    <string name="sync_channel_name">OnCue 实时同步服务</string>
+    <string name="sync_channel_description">保持与 OnCue 服务器的实时事件同步，及时送达日程变更</string>
+</resources>

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 
@@ -26,6 +27,7 @@ class BillingPlanCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final price = resolvePlanPriceCents(plan, cycle, currency);
     final isCurrent =
         subscription.planId == plan.planId &&
@@ -71,9 +73,9 @@ class BillingPlanCard extends StatelessWidget {
                     color: c.brand,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: const Text(
-                    '当前套餐',
-                    style: TextStyle(
+                  child: Text(
+                    l10n.billingCurrentPlanBadge,
+                    style: const TextStyle(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       color: Colors.white,
@@ -92,10 +94,10 @@ class BillingPlanCard extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             !price.supported || price.cents == null
-                ? '该币种未开放'
+                ? l10n.billingCurrencyUnavailable
                 : price.cents == 0
                 ? formatBillingPrice(0, currency, currencies)
-                : '${formatBillingPrice(price.cents!, currency, currencies)} / ${cycle == 'yearly' ? '年' : '月'}',
+                : '${formatBillingPrice(price.cents!, currency, currencies)} / ${cycle == 'yearly' ? l10n.billingPerYear : l10n.billingPerMonth}',
             style: OnCueTextStyles.monoNum(
               TextStyle(
                 fontSize: 17,
@@ -133,7 +135,7 @@ class BillingPlanCard extends StatelessWidget {
               ),
               alignment: Alignment.center,
               child: Text(
-                isCurrent ? '当前生效中' : '默认套餐',
+                isCurrent ? l10n.billingCurrentActive : l10n.billingDefaultPlan,
                 style: TextStyle(fontSize: 12, color: c.inkMuted),
               ),
             )
@@ -150,20 +152,20 @@ class BillingPlanCard extends StatelessWidget {
                   : onCheckout,
               child: Text(
                 isSubmitting
-                    ? '下单中…'
+                    ? l10n.billingOrdering
                     : !hasChannel
-                    ? '暂未开通在线支付'
+                    ? l10n.billingNoChannelBtn
                     : isDowngradeBlocked
-                    ? '高阶套餐未到期'
+                    ? l10n.billingDowngradeBlockedBtn
                     : isCurrent
-                    ? '续费套餐'
-                    : '立即开通',
+                    ? l10n.billingRenewBtn
+                    : l10n.billingSubscribeBtn,
               ),
             ),
             if (isDowngradeBlocked) ...[
               const SizedBox(height: 6),
               Text(
-                '当前高阶套餐未到期，暂不支持直接降级',
+                l10n.billingDowngradeBlockedNote,
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 11, color: c.inkMuted),
               ),

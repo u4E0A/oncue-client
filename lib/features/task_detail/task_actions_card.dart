@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
@@ -23,6 +24,7 @@ class TaskActionsCard extends ConsumerWidget {
   final List<ScopeMember> scopeMembers;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final membersMap = {for (final m in scopeMembers) m.userId: m};
     final isPersonal = task.scopeId.startsWith('personal/');
@@ -59,7 +61,7 @@ class TaskActionsCard extends ConsumerWidget {
                         action: TaskAction.complete,
                       ),
                 icon: const Icon(Icons.check, size: 16),
-                label: const Text('标记完成'),
+                label: Text(l10n.taskActionComplete),
               ),
             if (task.state == TaskState.done)
               OutlinedButton.icon(
@@ -72,7 +74,7 @@ class TaskActionsCard extends ConsumerWidget {
                         action: TaskAction.undoComplete,
                       ),
                 icon: const Icon(Icons.undo, size: 16),
-                label: const Text('撤销完成'),
+                label: Text(l10n.taskActionUndoComplete),
               ),
             if (task.state == TaskState.pendingConfirm && canAccept)
               FilledButton(
@@ -86,8 +88,10 @@ class TaskActionsCard extends ConsumerWidget {
                       ),
                 child: Text(
                   task.pendingHandoffTo == currentUserId
-                      ? '接受转派'
-                      : (task.pendingDiff.isNotEmpty ? '确认变更' : '接受'),
+                      ? l10n.inboxAcceptHandoff
+                      : (task.pendingDiff.isNotEmpty
+                            ? l10n.inboxConfirmChanges
+                            : l10n.schedAccept),
                 ),
               ),
             if (canNegotiate)
@@ -102,7 +106,7 @@ class TaskActionsCard extends ConsumerWidget {
                         currentUserId: currentUserId,
                       ),
                 icon: const Icon(Icons.chat_bubble_outline, size: 15),
-                label: const Text('协商调整'),
+                label: Text(l10n.taskActionNegotiate),
               ),
             if (task.state == TaskState.pendingConfirm ||
                 task.state == TaskState.conflict)
@@ -116,16 +120,16 @@ class TaskActionsCard extends ConsumerWidget {
                           ? null
                           : () => showDeclineDialog(context, ref, task),
                       icon: const Icon(Icons.block, size: 15),
-                      label: const Text('拒绝'),
+                      label: Text(l10n.inboxDecline),
                     )
                   : Tooltip(
                       message:
                           task.permissions?.declineBlockReason ??
-                          '当前权限设置不允许直接拒绝',
+                          l10n.taskDeclineBlockedDefault,
                       child: OutlinedButton.icon(
                         onPressed: null,
                         icon: const Icon(Icons.block, size: 15),
-                        label: const Text('不可拒绝'),
+                        label: Text(l10n.taskActionCannotDecline),
                       ),
                     ),
             if (task.state == TaskState.cancelledNotice)
@@ -139,7 +143,7 @@ class TaskActionsCard extends ConsumerWidget {
                         task: task,
                         action: TaskAction.ackCancel,
                       ),
-                child: const Text('知晓并移出'),
+                child: Text(l10n.schedAckCancel),
               ),
             if ((isAssignee || isPersonal) &&
                 task.state != TaskState.done &&
@@ -159,7 +163,11 @@ class TaskActionsCard extends ConsumerWidget {
                       : Icons.lock_open_outlined,
                   size: 15,
                 ),
-                label: Text(task.rigidity == Rigidity.hardLock ? '已锁定' : '可协商'),
+                label: Text(
+                  task.rigidity == Rigidity.hardLock
+                      ? l10n.rigidityLocked
+                      : l10n.rigidityNegotiable,
+                ),
               ),
             if (!isPersonal &&
                 (task.state == TaskState.pendingConfirm ||
@@ -173,11 +181,11 @@ class TaskActionsCard extends ConsumerWidget {
                         ref: ref,
                         task: task,
                         action: TaskAction.requestReschedule,
-                        title: '申请改期',
-                        hint: '请说明冲突或延后原因…',
+                        title: l10n.taskActionReschedule,
+                        hint: l10n.taskRescheduleHint,
                         fieldKey: 'reason',
                       ),
-                child: const Text('申请改期'),
+                child: Text(l10n.taskActionReschedule),
               ),
             if (task.state == TaskState.ready &&
                 !isPersonal &&
@@ -191,7 +199,7 @@ class TaskActionsCard extends ConsumerWidget {
                         task,
                         scopeMembers,
                       ),
-                child: const Text('完成并交接'),
+                child: Text(l10n.taskActionRelay),
               ),
             if (task.state != TaskState.done &&
                 task.state != TaskState.cancelledNotice &&
@@ -203,10 +211,10 @@ class TaskActionsCard extends ConsumerWidget {
                     : () async {
                         final ok = await showConfirmDialog(
                           context: context,
-                          title: '确认取消此任务？',
-                          message: '取消后将通知当前负责人并移出活跃排期',
-                          confirmLabel: '确认取消',
-                          cancelLabel: '暂不取消',
+                          title: l10n.taskCancelTitle,
+                          message: l10n.taskCancelMsg,
+                          confirmLabel: l10n.taskCancelConfirm,
+                          cancelLabel: l10n.taskCancelKeep,
                           destructive: true,
                         );
                         if (ok && context.mounted) {
@@ -218,7 +226,7 @@ class TaskActionsCard extends ConsumerWidget {
                           );
                         }
                       },
-                child: const Text('取消任务'),
+                child: Text(l10n.taskActionCancel),
               ),
           ],
         ),

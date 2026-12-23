@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -172,14 +173,17 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
       if (generation != _generation || order.orderId != targetOrderId) return;
       final current = state;
       if (current != null && current.orderId == targetOrderId) {
+        final l10n = ref.read(appL10nProvider);
         final paid = order.status == 'paid';
         final next = current.copyWith(
           orderStatus: order.status,
           paid: paid,
           checking: false,
           statusMessage: paid
-              ? '支付成功，套餐已生效'
-              : '当前订单状态：${orderStatusLabel(order.status)}',
+              ? l10n.billingOrderPaidMsg
+              : l10n.billingOrderStatusMsg(
+                  localizedOrderStatusLabel(order.status, l10n),
+                ),
           clearStatusMessage: !manual && order.status == 'pending',
         );
         if (next.isTerminal) {
@@ -196,7 +200,10 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
       if (generation != _generation) return;
       final current = state;
       if (current != null && current.orderId == targetOrderId && manual) {
-        state = current.copyWith(checking: false, statusMessage: e.userMessage);
+        state = current.copyWith(
+          checking: false,
+          statusMessage: localizeApiProblem(e, ref.read(appL10nProvider)),
+        );
       }
     } catch (_) {
       if (generation != _generation) return;
@@ -204,7 +211,7 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
       if (current != null && current.orderId == targetOrderId && manual) {
         state = current.copyWith(
           checking: false,
-          statusMessage: '查询订单状态失败，请稍后重试',
+          statusMessage: ref.read(appL10nProvider).billingOrderCheckFailed,
         );
       }
     }

@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -90,15 +92,14 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
   }
 
   Future<void> _submit() async {
+    final l10n = context.l10n;
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) {
-      setState(() => _errorText = '请输入任务标题');
+      setState(() => _errorText = l10n.qcTitleEmpty);
       return;
     }
     if (visualWidth(title) > kMaxTitleVisualUnits) {
-      setState(
-        () => _errorText = '标题视觉长度不可超过 $kMaxTitleVisualUnits 单位（约 15 个汉字）',
-      );
+      setState(() => _errorText = l10n.qcTitleTooLong(kMaxTitleVisualUnits));
       return;
     }
 
@@ -108,13 +109,13 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
         .where((e) => e.isNotEmpty)
         .toList();
     if (rawLines.length > 3 || rawLines.any((line) => line.length > 25)) {
-      setState(() => _errorText = '执行步骤最多 3 项，每项不超过 25 字');
+      setState(() => _errorText = l10n.qcStepsTooLong);
       return;
     }
 
     final deliverable = _deliverableCtrl.text.trim();
     if (deliverable.length > 500) {
-      setState(() => _errorText = '交付物说明不可超过 500 字');
+      setState(() => _errorText = l10n.qcDeliverableTooLong);
       return;
     }
 
@@ -147,7 +148,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
       if (e.isStructuredLimitError) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       } else {
-        setState(() => _errorText = e.userMessage);
+        setState(() => _errorText = localizeApiProblem(e, context.l10n));
       }
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -157,6 +158,8 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final titleUnits = visualWidth(_titleCtrl.text.trim());
     final isPersonal = _scopeId.startsWith('personal/');
     final scopeMembers = isPersonal
@@ -178,7 +181,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             Row(
               children: [
                 Text(
-                  '新建任务',
+                  l10n.schedQuickCreateTitle,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -204,13 +207,18 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                         : (widget.scopes.isNotEmpty
                               ? widget.scopes.first.scopeId
                               : null),
-                    decoration: const InputDecoration(labelText: '目标工作区'),
+                    decoration: InputDecoration(
+                      labelText: l10n.qcTargetWorkspace,
+                    ),
                     items: widget.scopes
                         .map(
                           (s) => DropdownMenuItem(
                             value: s.scopeId,
                             child: Text(
-                              s.effectiveTier == 'PERSONAL' ? '个人空间' : s.name,
+                              s.effectiveTier == 'PERSONAL'
+                                  ? l10n.commonPersonalSpace
+                                  : s.name,
+                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                         )
@@ -240,12 +248,15 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                           scopeMembers.any((m) => m.userId == _assigneeId)
                           ? _assigneeId
                           : scopeMembers.first.userId,
-                      decoration: const InputDecoration(labelText: '负责人'),
+                      decoration: InputDecoration(labelText: l10n.qcAssignee),
                       items: scopeMembers
                           .map(
                             (m) => DropdownMenuItem(
                               value: m.userId,
-                              child: Text(m.displayName),
+                              child: Text(
+                                m.displayName,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           )
                           .toList(),
@@ -259,7 +270,10 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('任务标题', style: TextStyle(fontSize: 12, color: c.inkSec)),
+                Text(
+                  l10n.qcTitleLabel,
+                  style: TextStyle(fontSize: 12, color: c.inkSec),
+                ),
                 Text(
                   '$titleUnits/$kMaxTitleVisualUnits',
                   style: OnCueTextStyles.monoNum(
@@ -281,17 +295,35 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
               controller: _titleCtrl,
               maxLength: 30,
               onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(
-                hintText: '例如：测场地投影仪 / Check API logs',
+              decoration: InputDecoration(
+                hintText: l10n.qcTitleHint,
                 counterText: '',
               ),
             ),
             const SizedBox(height: 12),
             SegmentedButton<TimeMode>(
-              segments: const [
-                ButtonSegment(value: TimeMode.exact, label: Text('指定时间')),
-                ButtonSegment(value: TimeMode.flexible, label: Text('本周弹性')),
-                ButtonSegment(value: TimeMode.tbd, label: Text('待定')),
+              segments: [
+                ButtonSegment(
+                  value: TimeMode.exact,
+                  label: Text(
+                    l10n.timeModeExact,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ButtonSegment(
+                  value: TimeMode.flexible,
+                  label: Text(
+                    l10n.timeModeFlexible,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                ButtonSegment(
+                  value: TimeMode.tbd,
+                  label: Text(
+                    l10n.timeModeTbd,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
               ],
               selected: {_timeMode},
               onSelectionChanged: (sel) =>
@@ -306,7 +338,11 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                       onPressed: _pickDateTime,
                       icon: const Icon(Icons.event_outlined, size: 16),
                       label: Text(
-                        formatShortDateTime(_dueLocal),
+                        formatShortDateTime(
+                          _dueLocal,
+                          locale: locale,
+                          l10n: l10n,
+                        ),
                         style: OnCueTextStyles.monoNum(
                           const TextStyle(fontSize: 12),
                         ),
@@ -318,8 +354,10 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                     value: _durationMinutes,
                     items: const [15, 30, 45, 60, 90, 120, 180]
                         .map(
-                          (m) =>
-                              DropdownMenuItem(value: m, child: Text('$m 分钟')),
+                          (m) => DropdownMenuItem(
+                            value: m,
+                            child: Text(l10n.commonMinutesShort(m)),
+                          ),
                         )
                         .toList(),
                     onChanged: (v) {
@@ -333,7 +371,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                 spacing: 8,
                 children: [
                   ActionChip(
-                    label: const Text('今天 18:00'),
+                    label: Text(l10n.dateTodayChip),
                     onPressed: () {
                       final n = DateTime.now();
                       setState(
@@ -342,7 +380,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                     },
                   ),
                   ActionChip(
-                    label: const Text('明天 10:00'),
+                    label: Text(l10n.dateTomorrowChip),
                     onPressed: () {
                       final t = DateTime.now().add(const Duration(days: 1));
                       setState(
@@ -358,23 +396,24 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
               controller: _checklistCtrl,
               maxLines: 3,
               minLines: 2,
-              decoration: const InputDecoration(
-                labelText: '执行步骤（最多 3 行，每行一项，选填）',
-              ),
+              decoration: InputDecoration(labelText: l10n.qcStepsLabel),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _deliverableCtrl,
               maxLength: 500,
-              decoration: const InputDecoration(labelText: '交付物（选填）'),
+              decoration: InputDecoration(labelText: l10n.qcDeliverableLabel),
             ),
             const SizedBox(height: 8),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('锁定时间', style: TextStyle(fontSize: 13)),
-              subtitle: const Text(
-                '锁定后不会因协作排期自动顺延',
-                style: TextStyle(fontSize: 11),
+              title: Text(
+                l10n.qcLockTitle,
+                style: const TextStyle(fontSize: 13),
+              ),
+              subtitle: Text(
+                l10n.qcLockSubtitle,
+                style: const TextStyle(fontSize: 11),
               ),
               value: _rigidity == Rigidity.hardLock,
               onChanged: (v) => setState(
@@ -391,7 +430,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
             const SizedBox(height: 12),
             FilledButton(
               onPressed: _submitting ? null : _submit,
-              child: Text(_submitting ? '创建中…' : '创建任务'),
+              child: Text(_submitting ? l10n.commonCreating : l10n.qcCreateBtn),
             ),
           ],
         ),

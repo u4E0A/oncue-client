@@ -61,7 +61,7 @@ class AppBuildFlags {
       final rawName = (nameOverride ?? _rawDefaultServerName).trim();
       return DefaultServerConfig(
         url: normalizedUrl,
-        name: rawName.isNotEmpty ? rawName : 'OnCue 官方服务',
+        name: rawName.isNotEmpty ? rawName : 'OnCue Cloud',
       );
     } on FormatException {
       return null;

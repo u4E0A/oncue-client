@@ -1,23 +1,25 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../workspace/api_error_feedback.dart';
 import '../workspace/negotiation_widgets.dart';
 import '../workspace/workspace_providers.dart';
 import 'task_detail_providers.dart';
 
-String _negStatusLabel(TaskNegotiationStatus status) {
+String _negStatusLabel(TaskNegotiationStatus status, AppLocalizations l10n) {
   return switch (status) {
-    TaskNegotiationStatus.open => '待处理',
-    TaskNegotiationStatus.accepted => '已采纳',
-    TaskNegotiationStatus.countered => '已提出替代方案',
-    TaskNegotiationStatus.rejected => '已驳回',
-    TaskNegotiationStatus.withdrawn => '已撤回',
+    TaskNegotiationStatus.open => l10n.negStatusOpen,
+    TaskNegotiationStatus.accepted => l10n.negStatusAccepted,
+    TaskNegotiationStatus.countered => l10n.negStatusCountered,
+    TaskNegotiationStatus.rejected => l10n.negStatusRejected,
+    TaskNegotiationStatus.withdrawn => l10n.negStatusWithdrawn,
   };
 }
 
@@ -66,11 +68,12 @@ class _TaskNegotiationsSectionState
   }) async {
     if (_busy || widget.isReadOnly) return;
     if (decision == TaskNegotiationLeaderDecision.cancelTask) {
+      final l10n = context.l10n;
       final ok = await showConfirmDialog(
         context: context,
-        title: '确认取消此任务？',
-        message: '同意取消后，该任务将标记为取消通知状态并移出活跃排期。',
-        confirmLabel: '确认取消',
+        title: l10n.taskCancelTitle,
+        message: l10n.taskNegCancelMsg,
+        confirmLabel: l10n.taskCancelConfirm,
         destructive: true,
       );
       if (!ok || !mounted) return;
@@ -93,7 +96,7 @@ class _TaskNegotiationsSectionState
       ref.invalidate(taskNegotiationsProvider(widget.revision));
       ref.invalidate(taskHistoryProvider(widget.revision));
       ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('协商记录已更新')));
+          .showSnackBar(SnackBar(content: Text(context.l10n.inboxNegUpdated)));
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -105,6 +108,7 @@ class _TaskNegotiationsSectionState
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final itemsAsync = ref.watch(taskNegotiationsProvider(widget.revision));
     final items = itemsAsync.asData?.value ?? const <TaskNegotiationItem>[];
@@ -119,7 +123,7 @@ class _TaskNegotiationsSectionState
       child: OnCueSectionCard(
         key: const ValueKey('task-negotiations-card'),
         leading: Icon(Icons.forum_outlined, size: 16, color: c.brand),
-        title: '协商与拒绝记录（${items.length}）',
+        title: l10n.taskNegSectionTitle(items.length),
         headerSpacing: 10,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -157,7 +161,7 @@ class _TaskNegotiationsSectionState
                     children: [
                       Expanded(
                         child: Text(
-                          '${neg.initiatorName ?? neg.initiatorId} · ${isDecline ? '直接拒绝' : '协商调整'}',
+                          '${neg.initiatorName ?? neg.initiatorId} · ${isDecline ? l10n.taskNegKindDecline : l10n.taskNegKindProposal}',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -166,7 +170,7 @@ class _TaskNegotiationsSectionState
                         ),
                       ),
                       OnCueBadge(
-                        label: _negStatusLabel(neg.status),
+                        label: _negStatusLabel(neg.status, l10n),
                         color: c.inkSec,
                         backgroundColor: c.surface,
                         borderColor: c.hair,
@@ -189,7 +193,7 @@ class _TaskNegotiationsSectionState
                   if (showRaw) ...[
                     const SizedBox(height: 4),
                     Text(
-                      '原始说明：${neg.rawMessage}',
+                      l10n.taskNegRawMessage(neg.rawMessage),
                       style: TextStyle(fontSize: 11, color: c.inkMuted),
                     ),
                   ],
@@ -197,13 +201,13 @@ class _TaskNegotiationsSectionState
                     proposedChanges: neg.proposedChanges,
                     impactSummary: neg.impactSummary,
                     suggestedAssigneeName: neg.suggestedAssigneeName,
-                    assigneeChipPrefix: '建议负责人：',
+                    assigneeChipLabelBuilder: l10n.negChipLeaderAssignee,
                   ),
                   if (neg.leaderReply != null &&
                       neg.leaderReply!.isNotEmpty) ...[
                     const SizedBox(height: 6),
                     Text(
-                      '发起人回复：${neg.leaderReply}',
+                      l10n.taskNegLeaderReply(neg.leaderReply!),
                       style: TextStyle(fontSize: 11, color: c.inkSec),
                     ),
                   ],

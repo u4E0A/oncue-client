@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/network/sse_client.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/push/push_transport.dart';
@@ -35,9 +36,12 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
           await (ref.read(manualCatchupRunnerProvider)?.call() ??
               Future<int>.value(0));
       if (mounted) {
+        final l10n = context.l10n;
         showOnCueSnackBar(
           context,
-          alerted > 0 ? '已补拉并同步 $alerted 条未读通知' : '未读消息已全部同步，暂无漏收提醒',
+          alerted > 0
+              ? l10n.settingsSyncCaughtUp(alerted)
+              : l10n.settingsSyncNoNew,
         );
       }
     } finally {
@@ -50,9 +54,10 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
     try {
       final ok = await ref.read(reminderServiceProvider).sendTestNotification();
       if (mounted) {
+        final l10n = context.l10n;
         showOnCueSnackBar(
           context,
-          ok ? '已发送测试通知，若未弹窗请检查系统通知权限或勿扰/专注模式' : '无法发送系统通知，请检查系统通知权限设置',
+          ok ? l10n.settingsTestNotifSent : l10n.settingsTestNotifFailed,
         );
       }
     } finally {
@@ -63,6 +68,8 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final c = context.oncueColors;
     final caps = ref.watch(authControllerProvider.select((s) => s.capabilities));
     final isOfflineSession = ref.watch(
@@ -88,7 +95,7 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
               children: [
                 Expanded(
                   child: Text(
-                    '消息推送与后台保活',
+                    l10n.settingsSyncTitle,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
@@ -120,14 +127,14 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
                       child: Text(
                         (sseNotice != null && sseNotice.isNotEmpty)
                             ? sseNotice
-                            : '实时同步连接数已达上限，请关闭多余设备或页面后重试',
+                            : l10n.settingsSyncRateLimitedFallback,
                         style: TextStyle(fontSize: 12, color: c.warn),
                       ),
                     ),
                     TextButton(
                       onPressed: () =>
                           ref.read(sseClientProvider)?.reconnectNow(),
-                      child: const Text('立即重连'),
+                      child: Text(l10n.settingsSyncReconnectNow),
                     ),
                   ],
                 ),
@@ -136,8 +143,10 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
             const SizedBox(height: 6),
             Text(
               lastCatchup != null
-                  ? '上次未读同步：${formatShortDateTime(lastCatchup)}'
-                  : '切回前台或恢复网络时自动补拉未读通知',
+                  ? l10n.settingsSyncLastCatchup(
+                      formatShortDateTime(lastCatchup, locale: locale),
+                    )
+                  : l10n.settingsSyncAutoCatchup,
               style: TextStyle(fontSize: 11, color: c.inkMuted),
             ),
             const SizedBox(height: 10),
@@ -151,7 +160,11 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
                       ? null
                       : _catchUpNow,
                   icon: const Icon(Icons.sync, size: 16),
-                  label: Text(_syncingUnread ? '同步中…' : '立即同步未读消息'),
+                  label: Text(
+                    _syncingUnread
+                        ? l10n.settingsSyncing
+                        : l10n.settingsSyncNowBtn,
+                  ),
                 ),
                 OutlinedButton.icon(
                   key: const ValueKey('settings-test-notif-btn'),
@@ -160,7 +173,11 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
                     Icons.notifications_active_outlined,
                     size: 16,
                   ),
-                  label: Text(_sendingTestNotif ? '发送中…' : '发送测试通知'),
+                  label: Text(
+                    _sendingTestNotif
+                        ? l10n.settingsSending
+                        : l10n.settingsTestNotifBtn,
+                  ),
                 ),
               ],
             ),
@@ -169,13 +186,13 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
             if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS) ...[
               const Divider(height: 20),
               Text(
-                '后台策略：应用切入后台后采用系统日程提醒与定期后台刷新，不保持常驻连接',
+                l10n.settingsIosBgNote,
                 style: TextStyle(fontSize: 11, color: c.inkSec),
               ),
             ],
             const SizedBox(height: 10),
             Text(
-              pushSupported ? '当前服务器已启用远程推送通知' : '提醒方式：在线实时同步与系统定时提醒',
+              pushSupported ? l10n.settingsPushEnabled : l10n.settingsPushLocal,
               style: TextStyle(fontSize: 11, color: c.inkMuted),
             ),
           ],

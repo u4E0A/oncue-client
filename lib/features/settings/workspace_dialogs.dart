@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/network/oncue_api_client.dart';
@@ -60,7 +62,7 @@ class _WorkspaceEditorDialogState extends State<WorkspaceEditorDialog> {
   void _submit() {
     final name = _nameCtrl.text.trim();
     if (name.isEmpty) {
-      setState(() => _errorText = '请输入工作区名称');
+      setState(() => _errorText = context.l10n.wsNameEmpty);
       return;
     }
     Navigator.of(context).pop((name, _selectedColor));
@@ -68,6 +70,7 @@ class _WorkspaceEditorDialogState extends State<WorkspaceEditorDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     return AlertDialog(
       title: Text(widget.title),
@@ -84,7 +87,7 @@ class _WorkspaceEditorDialogState extends State<WorkspaceEditorDialog> {
                 autofocus: true,
                 maxLength: 40,
                 decoration: InputDecoration(
-                  labelText: '工作区名称',
+                  labelText: l10n.wsNameLabel,
                   hintText: widget.hintText,
                   counterText: '',
                 ),
@@ -101,9 +104,12 @@ class _WorkspaceEditorDialogState extends State<WorkspaceEditorDialog> {
                 ),
               ],
               const SizedBox(height: 12),
-              const Text(
-                '标识色',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              Text(
+                l10n.wsAccentLabel,
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const SizedBox(height: 8),
               Wrap(
@@ -146,7 +152,7 @@ class _WorkspaceEditorDialogState extends State<WorkspaceEditorDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: widget.submitKey,
@@ -196,7 +202,7 @@ class _JoinByInviteDialogState extends State<JoinByInviteDialog> {
       if (mounted) {
         setState(() {
           _preview = null;
-          _errMsg = e.userMessage;
+          _errMsg = localizeApiProblem(e, context.l10n);
         });
       }
     } finally {
@@ -208,9 +214,10 @@ class _JoinByInviteDialogState extends State<JoinByInviteDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     return AlertDialog(
-      title: const Text('通过邀请码加入工作区'),
+      title: Text(l10n.wsJoinDialogTitle),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -225,9 +232,9 @@ class _JoinByInviteDialogState extends State<JoinByInviteDialog> {
                       key: const ValueKey('join-invite-code-input'),
                       controller: _codeCtrl,
                       autofocus: true,
-                      decoration: const InputDecoration(
-                        labelText: '邀请码',
-                        hintText: '粘贴团队成员分享的邀请码',
+                      decoration: InputDecoration(
+                        labelText: l10n.wsInviteCodeLabel,
+                        hintText: l10n.wsInviteCodeHint,
                       ),
                       onSubmitted: (_) => _lookup(),
                     ),
@@ -236,7 +243,9 @@ class _JoinByInviteDialogState extends State<JoinByInviteDialog> {
                   OutlinedButton(
                     key: const ValueKey('preview-invite-btn'),
                     onPressed: _loadingPreview ? null : _lookup,
-                    child: Text(_loadingPreview ? '查询中' : '查看'),
+                    child: Text(
+                      _loadingPreview ? l10n.wsLookingUp : l10n.wsLookupBtn,
+                    ),
                   ),
                 ],
               ),
@@ -267,13 +276,15 @@ class _JoinByInviteDialogState extends State<JoinByInviteDialog> {
                       ),
                       const SizedBox(height: 2),
                       Text(
-                        '邀请人：${_preview!.inviterName}',
+                        l10n.wsInviterLine(_preview!.inviterName),
                         style: TextStyle(fontSize: 12, color: c.inkSec),
                       ),
                       if (_preview!.shadowDisplayName != null)
                         Text(
-                          '将接管占位成员「${_preview!.shadowDisplayName}」'
-                          '（${_preview!.shadowTaskCount} 项任务）',
+                          l10n.wsShadowTakeover(
+                            _preview!.shadowDisplayName!,
+                            _preview!.shadowTaskCount,
+                          ),
                           style: TextStyle(fontSize: 12, color: c.brand),
                         ),
                     ],
@@ -287,14 +298,14 @@ class _JoinByInviteDialogState extends State<JoinByInviteDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           key: const ValueKey('confirm-join-invite-btn'),
           onPressed: _preview == null
               ? null
               : () => Navigator.of(context).pop(_codeCtrl.text.trim()),
-          child: const Text('确认加入'),
+          child: Text(l10n.wsConfirmJoinBtn),
         ),
       ],
     );

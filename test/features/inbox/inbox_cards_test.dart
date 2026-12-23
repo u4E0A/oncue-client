@@ -10,6 +10,8 @@ import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/inbox/negotiation_card.dart';
 import 'package:oncue_client/features/inbox/slot_request_card.dart';
 
+import '../../helpers/localized_test_app.dart';
+
 const _task = TaskCard(
   taskId: 'task',
   scopeId: 'team',
@@ -58,7 +60,7 @@ void main() {
       final api = _InboxApi();
       Widget host(List<String> roster) => ProviderScope(
         overrides: [apiClientProvider.overrideWithValue(api)],
-        child: MaterialApp(
+        child: buildLocalizedTestApp(
           theme: OnCueTheme.light(),
           home: Scaffold(
             body: NegotiationCard(
@@ -99,7 +101,7 @@ void main() {
   ) async {
     await tester.pumpWidget(
       ProviderScope(
-        child: MaterialApp(
+        child: buildLocalizedTestApp(
           theme: OnCueTheme.light(),
           home: const Scaffold(
             body: Column(

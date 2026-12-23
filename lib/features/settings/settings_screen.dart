@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
@@ -22,6 +23,7 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final user = ref.watch(authControllerProvider.select((s) => s.user));
     final active = ref.watch(
@@ -84,7 +86,7 @@ class SettingsScreen extends ConsumerWidget {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      '管理员',
+                      l10n.commonAdminBadge,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -110,7 +112,9 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
             title: Text(
-              externalCheckoutEnabled ? '套餐与账单' : '套餐与配额',
+              externalCheckoutEnabled
+                  ? l10n.settingsBillingTitle
+                  : l10n.settingsBillingReadOnlyTitle,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -119,13 +123,13 @@ class SettingsScreen extends ConsumerWidget {
             ),
             subtitle: Text(() {
               final tierLabel = switch (user?.planTier ?? 'free') {
-                'pro' => '专业版',
-                'unlimited' => '团队版',
-                _ => '免费版',
+                'pro' => l10n.planTierPro,
+                'unlimited' => l10n.planTierUnlimited,
+                _ => l10n.planTierFree,
               };
               return externalCheckoutEnabled
-                  ? '当前套餐：$tierLabel · 查看额度、升级或历史订单'
-                  : '当前套餐：$tierLabel · 查看实时配额与套餐说明';
+                  ? l10n.settingsBillingSubCheckout(tierLabel)
+                  : l10n.settingsBillingSubReadOnly(tierLabel);
             }(), style: TextStyle(fontSize: 12, color: c.inkMuted)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
@@ -151,7 +155,7 @@ class SettingsScreen extends ConsumerWidget {
             child: Icon(Icons.groups_outlined, size: 18, color: c.brand),
           ),
           title: Text(
-            '工作区与成员',
+            l10n.settingsWorkspacesTitle,
             style: TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w700,
@@ -159,7 +163,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           subtitle: Text(
-            '管理个人与团队工作区、邀请码、成员角色与退出协作',
+            l10n.settingsWorkspacesSub,
             style: TextStyle(fontSize: 12, color: c.inkMuted),
           ),
           trailing: const Icon(Icons.chevron_right),
@@ -188,7 +192,7 @@ class SettingsScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '当前连接服务器',
+                l10n.settingsCurrentServerTitle,
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -197,7 +201,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                active?.displayLabel ?? '未配置',
+                active?.displayLabel ?? l10n.settingsNotConfigured,
                 style: TextStyle(fontSize: 13, color: c.inkSec),
               ),
               if (active != null)
@@ -211,7 +215,7 @@ class SettingsScreen extends ConsumerWidget {
               OutlinedButton.icon(
                 onPressed: () => GoRouter.maybeOf(context)?.go('/instances'),
                 icon: const Icon(Icons.dns_outlined, size: 16),
-                label: const Text('管理 / 切换 OnCue 服务器'),
+                label: Text(l10n.settingsManageServersBtn),
               ),
             ],
           ),
@@ -227,9 +231,9 @@ class SettingsScreen extends ConsumerWidget {
                 onPressed: () async {
                   final ok = await showConfirmDialog(
                     context: context,
-                    title: '退出登录',
-                    message: '退出后将清除本设备的登录凭据和本地缓存数据。',
-                    confirmLabel: '退出登录',
+                    title: l10n.navSignOutTitle,
+                    message: l10n.navSignOutMessage,
+                    confirmLabel: l10n.navSignOut,
                     destructive: true,
                   );
                   if (!ok || !context.mounted) return;
@@ -237,7 +241,11 @@ class SettingsScreen extends ConsumerWidget {
                   if (context.mounted) GoRouter.maybeOf(context)?.go('/auth');
                 },
                 icon: const Icon(Icons.logout, size: 16),
-                label: const Text('退出当前设备'),
+                label: Text(
+                  l10n.settingsSignOutThis,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -247,9 +255,9 @@ class SettingsScreen extends ConsumerWidget {
                 onPressed: () async {
                   final ok = await showConfirmDialog(
                     context: context,
-                    title: '退出所有设备',
-                    message: '确定要注销当前账号在全部设备上的登录状态吗？所有设备都需要重新登录。',
-                    confirmLabel: '确认全部退出',
+                    title: l10n.settingsSignOutAllTitle,
+                    message: l10n.settingsSignOutAllMessage,
+                    confirmLabel: l10n.settingsSignOutAllConfirm,
                     destructive: true,
                   );
                   if (!ok || !context.mounted) return;
@@ -258,7 +266,11 @@ class SettingsScreen extends ConsumerWidget {
                       .logout(revokeAll: true);
                   if (context.mounted) GoRouter.maybeOf(context)?.go('/auth');
                 },
-                child: const Text('退出所有设备'),
+                child: Text(
+                  l10n.settingsSignOutAll,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],

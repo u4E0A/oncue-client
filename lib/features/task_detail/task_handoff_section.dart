@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
@@ -39,6 +40,8 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final c = context.oncueColors;
     final task = widget.task;
     final scopeMembers = widget.scopeMembers;
@@ -59,7 +62,7 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '负责人与转派',
+              l10n.taskHandoffSection,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -69,10 +72,11 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               key: ValueKey('handoff-${task.taskId}-${task.assigneeId}-${scopeMembers.length}'),
+              isExpanded: true,
               initialValue: scopeMembers.any((m) => m.userId == target)
                   ? target
                   : null,
-              decoration: const InputDecoration(labelText: '选择目标成员'),
+              decoration: InputDecoration(labelText: l10n.taskHandoffSelect),
               items: scopeMembers
                   .map(
                     (m) => DropdownMenuItem(
@@ -96,9 +100,16 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
                   children: [
                     Text(
                       radar != null
-                          ? '当前进行中 ${radar.activeTaskCount} 项'
-                                '${radar.suggestedSlots.isNotEmpty ? ' · 最近空档 ${formatShortDateTime(radar.suggestedSlots.first.startAt)}' : ''}'
-                          : '已选择转派目标成员',
+                          ? (radar.suggestedSlots.isNotEmpty
+                                ? l10n.taskHandoffRadarSlot(
+                                    radar.activeTaskCount,
+                                    formatShortDateTime(
+                                      radar.suggestedSlots.first.startAt,
+                                      locale: locale,
+                                    ),
+                                  )
+                                : l10n.taskHandoffRadar(radar.activeTaskCount))
+                          : l10n.taskHandoffSelected,
                       style: TextStyle(fontSize: 12, color: c.brandHover),
                     ),
                     const SizedBox(height: 8),
@@ -112,7 +123,7 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
                           action: TaskAction.handoff,
                           payload: {'to_user_id': target},
                         ),
-                        child: const Text('确认转派'),
+                        child: Text(l10n.taskHandoffConfirm),
                       ),
                     ),
                   ],

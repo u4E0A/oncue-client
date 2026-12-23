@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/formatters.dart';
@@ -18,6 +19,8 @@ class TaskPendingDiffCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final c = context.oncueColors;
     return Container(
       key: const ValueKey('task-pending-diff-card'),
@@ -31,7 +34,7 @@ class TaskPendingDiffCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '任务内容有变更，请核对后确认',
+            l10n.taskPendingDiffTitle,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -40,21 +43,25 @@ class TaskPendingDiffCard extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           ...pendingDiff.map((d) {
-            final label = formatDiffFieldLabel(d.fieldName);
+            final label = formatDiffFieldLabel(d.fieldName, l10n: l10n);
             final before = formatDiffValue(
               d.fieldName,
               d.before,
               membersMap: membersById,
               tasksMap: tasksById,
+              l10n: l10n,
+              locale: locale,
             );
             final after = formatDiffValue(
               d.fieldName,
               d.after,
               membersMap: membersById,
               tasksMap: tasksById,
+              l10n: l10n,
+              locale: locale,
             );
             return Text(
-              '$label：$before → $after',
+              '$label: $before → $after',
               style: TextStyle(fontSize: 12, color: c.inkSec),
             );
           }),

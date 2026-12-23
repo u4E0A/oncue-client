@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/notifications/local_reminder_service.dart';
@@ -10,6 +12,9 @@ class _FakeNotificationDriver implements NotificationDriver {
   bool clearedAll = false;
   bool exactAllowed = true;
   int instantFailuresRemaining = 0;
+
+  @override
+  void updateLocale(Locale locale) {}
 
   @override
   Future<void> initialize({void Function(String? payload)? onSelect}) async {}
@@ -164,6 +169,7 @@ void main() {
       final service = LocalReminderService(
         driver: driver,
         clock: () => DateTime(2026, 12, 12, 0, 30),
+        locale: const Locale('zh', 'CN'),
       );
       await service.initialize();
 

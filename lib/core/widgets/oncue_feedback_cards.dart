@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../l10n/l10n_x.dart';
 import '../network/sse_client.dart';
 import '../theme/oncue_theme.dart';
 import '../utils/date_utils.dart';
@@ -13,7 +14,10 @@ class OfflineCacheBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
-    final stamp = cachedAt != null ? formatShortDateTime(cachedAt) : '本地快照';
+    final l10n = context.l10n;
+    final stamp = cachedAt != null
+        ? formatShortDateTime(cachedAt, locale: context.appLocale, l10n: l10n)
+        : l10n.commonLocalSnapshot;
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -28,7 +32,7 @@ class OfflineCacheBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              '离线只读缓存（快照：$stamp）· 写操作暂不可用',
+              l10n.commonOfflineCacheBanner(stamp),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
@@ -37,7 +41,7 @@ class OfflineCacheBanner extends StatelessWidget {
             ),
           ),
           if (onRetry != null)
-            TextButton(onPressed: onRetry, child: const Text('重试')),
+            TextButton(onPressed: onRetry, child: Text(l10n.commonRetry)),
         ],
       ),
     );
@@ -79,6 +83,7 @@ class EmptyStateCard extends StatelessWidget {
           const SizedBox(height: 12),
           Text(
             title,
+            textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
@@ -111,6 +116,7 @@ class ErrorRetryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -132,7 +138,7 @@ class ErrorRetryCard extends StatelessWidget {
           OutlinedButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh, size: 16),
-            label: const Text('重新加载'),
+            label: Text(l10n.commonReload),
           ),
         ],
       ),
@@ -155,28 +161,33 @@ class SseStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final canTapReconnect =
         onTap != null &&
         (state == SseConnectionState.disconnected ||
             state == SseConnectionState.reconnecting ||
             state == SseConnectionState.rateLimited);
     final (Color dot, String text, String fallbackTip) = switch (state) {
-      SseConnectionState.connected => (c.ready, '实时同步', '实时同步连接正常'),
-      SseConnectionState.connecting => (c.brand, '连接中', '正在建立实时同步连接'),
+      SseConnectionState.connected => (c.ready, l10n.sseLive, l10n.sseLiveTip),
+      SseConnectionState.connecting => (
+        c.brand,
+        l10n.sseConnecting,
+        l10n.sseConnectingTip,
+      ),
       SseConnectionState.reconnecting => (
         c.warn,
-        canTapReconnect ? '重连中 · 重试' : '重连中',
-        '正在重新连接实时同步，点击立即重连',
+        canTapReconnect ? l10n.sseReconnectingTap : l10n.sseReconnecting,
+        l10n.sseReconnectingTip,
       ),
       SseConnectionState.rateLimited => (
         c.warn,
-        '连接达上限',
-        '实时同步连接数已达上限，请关闭多余设备或页面后点击重连',
+        l10n.sseRateLimited,
+        l10n.sseRateLimitedTip,
       ),
       SseConnectionState.disconnected => (
         c.warn,
-        canTapReconnect ? '离线 · 重连' : '离线',
-        '当前处于离线状态，点击尝试重连',
+        canTapReconnect ? l10n.sseOfflineTap : l10n.sseOffline,
+        l10n.sseOfflineTip,
       ),
     };
     final bgColor = canTapReconnect ? c.warnSoft : c.surfaceSubtle;

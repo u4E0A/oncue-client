@@ -65,6 +65,10 @@ class _OnCueAppState extends ConsumerState<OnCueApp>
     final router = ref.watch(appRouterProvider);
     final themeMode = ref.watch(themeModeProvider);
     final locale = ref.watch(resolvedLocaleProvider);
+    ref.listen<Locale>(resolvedLocaleProvider, (_, next) {
+      ref.read(desktopTrayServiceProvider).updateLocale(next);
+      ref.read(reminderServiceProvider).updateLocale(next);
+    });
 
     return MaterialApp.router(
       title: 'OnCue',

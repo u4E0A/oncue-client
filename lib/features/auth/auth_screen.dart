@@ -4,6 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/app_locale.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -126,7 +129,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         if (!mounted) return;
         setState(() {
           _invitePreview = null;
-          _inviteError = e.userMessage;
+          _inviteError = localizeApiProblem(e, context.l10n);
         });
       }
     });
@@ -151,23 +154,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final pw = _passwordCtrl.text;
     final isRegister = _effectiveRegisterMode();
 
+    final l10n = context.l10n;
     if (!isRegister) {
       if (ident.isEmpty || pw.isEmpty) {
-        setState(() => _errorText = '请输入账号/邮箱与密码');
+        setState(() => _errorText = l10n.authErrCredentialsRequired);
         return;
       }
     } else {
       final email = _emailCtrl.text.trim();
       if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
-        setState(() => _errorText = '请输入有效的绑定邮箱地址');
+        setState(() => _errorText = l10n.authErrInvalidEmail);
         return;
       }
       if (pw.length < 6) {
-        setState(() => _errorText = '密码至少需要 6 位');
+        setState(() => _errorText = l10n.authErrPasswordMin);
         return;
       }
       if (pw != _confirmCtrl.text) {
-        setState(() => _errorText = '两次输入的密码不一致');
+        setState(() => _errorText = l10n.authErrPasswordMismatch);
         return;
       }
     }
@@ -205,7 +209,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             res.sessionToken!.isEmpty) {
           setState(() {
             _pendingVerifyIdent = res.user.username;
-            _pendingVerifyMessage = res.message ?? '账号已创建，请先完成邮箱验证后再登录。';
+            _pendingVerifyMessage =
+                res.message ?? l10n.authAccountCreatedVerify;
             _userToggledMode = true;
             _isRegister = false;
             _usernameCtrl.text = res.user.username;
@@ -216,23 +221,24 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       }
     } on ApiProblemException catch (e) {
       if (!mounted) return;
+      final localized = localizeApiProblem(e, context.l10n);
       if (e.code == 'EMAIL_NOT_VERIFIED') {
         setState(() {
           _isRateLimitError = false;
           _pendingVerifyIdent = ident;
-          _pendingVerifyMessage = e.userMessage;
+          _pendingVerifyMessage = localized;
         });
       } else {
         setState(() {
           _isRateLimitError = e.isRateLimited;
-          _errorText = e.userMessage;
+          _errorText = localized;
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
         _isRateLimitError = false;
-        _errorText = formatFriendlyError(e);
+        _errorText = formatLocalizedError(e, context.l10n);
       });
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -240,9 +246,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Future<void> _submitForgotPassword() async {
+    final l10n = context.l10n;
     final ident = _forgotIdentCtrl.text.trim();
     if (ident.isEmpty) {
-      setState(() => _errorText = '请输入账号 ID 或绑定邮箱');
+      setState(() => _errorText = l10n.authErrForgotIdentRequired);
       return;
     }
     final api = ref.read(apiClientProvider);
@@ -261,30 +268,37 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       setState(() {
         _isRateLimitError = e.isRateLimited;
-        _errorText = e.userMessage;
+        _errorText = localizeApiProblem(e, context.l10n);
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = formatFriendlyError(e, fallback: '发送重置邮件失败'));
+      setState(
+        () => _errorText = formatLocalizedError(
+          e,
+          context.l10n,
+          fallback: context.l10n.authErrForgotFailed,
+        ),
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
   }
 
   Future<void> _submitResetPassword() async {
+    final l10n = context.l10n;
     final tok = _resetTokenCtrl.text.trim();
     final newPw = _resetNewPasswordCtrl.text;
     final confirmPw = _resetConfirmCtrl.text;
     if (tok.isEmpty) {
-      setState(() => _errorText = '请输入密码重置令牌');
+      setState(() => _errorText = l10n.authErrResetTokenRequired);
       return;
     }
     if (newPw.length < 6) {
-      setState(() => _errorText = '新密码至少需要 6 位');
+      setState(() => _errorText = l10n.authErrPasswordMin);
       return;
     }
     if (newPw != confirmPw) {
-      setState(() => _errorText = '两次输入的新密码不一致');
+      setState(() => _errorText = l10n.authErrPasswordMismatch);
       return;
     }
     final api = ref.read(apiClientProvider);
@@ -307,18 +321,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         _userToggledMode = true;
         _isRegister = false;
         _usernameCtrl.text = res.username;
-        _infoBanner = '账号 @${res.username} 密码已重置，请使用新密码登录。';
+        _infoBanner = context.l10n.authPasswordResetDone(res.username);
       });
     } on ApiProblemException catch (e) {
       if (!mounted) return;
       setState(() {
         _isRateLimitError = e.isRateLimited;
-        _errorText = e.userMessage;
+        _errorText = localizeApiProblem(e, context.l10n);
       });
     } catch (e) {
       if (!mounted) return;
       setState(
-        () => _errorText = formatFriendlyError(e, fallback: '重设密码失败，请检查令牌是否有效'),
+        () => _errorText = formatLocalizedError(
+          e,
+          context.l10n,
+          fallback: context.l10n.authErrResetFailed,
+        ),
       );
     } finally {
       if (mounted) setState(() => _submitting = false);
@@ -337,7 +355,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!mounted) return;
       setState(() {
         _isRateLimitError = e.isRateLimited;
-        _errorText = e.userMessage;
+        _errorText = localizeApiProblem(e, context.l10n);
       });
     } finally {
       if (mounted) setState(() => _resendingVerify = false);
@@ -356,7 +374,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         _isRegister = false;
         _userToggledMode = true;
         _usernameCtrl.text = verified.username;
-        _infoBanner = '账号 @${verified.username} 的邮箱已完成验证，请输入密码登录。';
+        _infoBanner = context.l10n.authEmailVerifiedBanner(verified.username);
       });
     }
   }
@@ -394,10 +412,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                 ],
               ),
             ),
-            TextButton.icon(
+            IconButton(
+              tooltip: context.l10n.authSwitchServer,
+              visualDensity: VisualDensity.compact,
               onPressed: () => GoRouter.maybeOf(context)?.go('/instances'),
-              icon: const Icon(Icons.swap_horiz, size: 16),
-              label: const Text('切换服务器'),
+              icon: const Icon(Icons.swap_horiz, size: 18),
             ),
             const LanguageSwitcherButton(),
           ],
@@ -438,9 +457,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final siteName = caps?.site?.siteName.trim().isNotEmpty == true
         ? caps!.site!.siteName.trim()
         : (activeInstance?.displayLabel ?? 'OnCue');
-    final siteSubtitle = caps?.site?.siteSubtitle.trim().isNotEmpty == true
-        ? caps!.site!.siteSubtitle.trim()
-        : '团队协作与日程协调系统';
+    final l10n = context.l10n;
+    final rawSub = caps?.site?.siteSubtitle.trim();
+    final siteSubtitle = !isDefaultSiteSubtitle(rawSub)
+        ? rawSub!
+        : l10n.authDefaultSubtitle;
     final banner = caps?.site?.announcementBanner.trim() ?? '';
     final customUrl =
         (activeInstance != null && activeInstance.baseUrl != defaultServer?.url)
@@ -515,11 +536,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       else ...[
                         if (!initialized) ...[
                           const SizedBox(height: 12),
-                          const OnCueBanner(
+                          OnCueBanner(
                             icon: Icons.admin_panel_settings_outlined,
                             tone: OnCueBannerTone.brand,
-                            padding: EdgeInsets.all(10),
-                            message: '首次使用：请注册首个系统管理员账号',
+                            padding: const EdgeInsets.all(10),
+                            message: l10n.authFirstRunBanner,
                           ),
                         ],
                         if (_infoBanner != null) ...[
@@ -542,12 +563,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                         ],
                         const SizedBox(height: 16),
                         SegmentedButton<bool>(
-                          segments: const [
+                          segments: [
                             ButtonSegment<bool>(
                               value: false,
-                              label: Text('登录'),
+                              label: Text(l10n.authTabSignIn),
                             ),
-                            ButtonSegment<bool>(value: true, label: Text('注册')),
+                            ButtonSegment<bool>(
+                              value: true,
+                              label: Text(l10n.authTabRegister),
+                            ),
                           ],
                           selected: {effectiveRegister},
                           onSelectionChanged: (sel) {
@@ -618,8 +642,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           const SizedBox(height: 10),
                           Text(
                             regMode == 'closed'
-                                ? '当前服务器已关闭注册，请联系管理员'
-                                : '当前服务器仅支持凭邀请码注册',
+                                ? l10n.authErrRegClosed
+                                : l10n.authErrRegInviteOnly,
                             style: TextStyle(fontSize: 12, color: c.warn),
                           ),
                         ],
@@ -631,8 +655,10 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               : _submit,
                           child: Text(
                             _submitting
-                                ? '提交中…'
-                                : (effectiveRegister ? '创建账号' : '立即登录'),
+                                ? l10n.commonSubmitting
+                                : (effectiveRegister
+                                      ? l10n.authCreateAccountBtn
+                                      : l10n.authSignInBtn),
                           ),
                         ),
                       ],
@@ -675,7 +701,7 @@ class _PendingVerificationBox extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '等待邮箱验证',
+            context.l10n.authPendingVerifyTitle,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -690,11 +716,15 @@ class _PendingVerificationBox extends StatelessWidget {
             children: [
               TextButton(
                 onPressed: resending ? null : onResend,
-                child: Text(resending ? '重发中…' : '重发验证邮件'),
+                child: Text(
+                  resending
+                      ? context.l10n.authResendingVerify
+                      : context.l10n.authResendVerifyBtn,
+                ),
               ),
               TextButton(
                 onPressed: onOpenVerifyDialog,
-                child: const Text('输入验证令牌'),
+                child: Text(context.l10n.authEnterVerifyTokenBtn),
               ),
             ],
           ),

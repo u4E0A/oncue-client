@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:oncue_client/core/l10n/api_problem_localizer.dart';
+import 'package:oncue_client/core/l10n/app_locale.dart';
 import 'package:oncue_client/core/models/capabilities_models.dart';
 import 'package:oncue_client/core/network/api_problem.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
@@ -30,6 +33,9 @@ class _FakeHttpClientAdapter implements HttpClientAdapter {
 }
 
 void main() {
+  final zh = lookupAppL10n(const Locale('zh', 'CN'));
+  final en = lookupAppL10n(const Locale('en'));
+
   group('ApiProblemException', () {
     test('parses RFC 7807 problem+json codes cleanly', () {
       final err = ApiProblemException.fromResponseData(
@@ -50,7 +56,11 @@ void main() {
       expect(err.code, 'HARD_LOCK_CONFLICT');
       expect(err.isHardLockConflict, isTrue);
       expect(err.requestId, 'req_42');
-      expect(err.userMessage, '目标时段已有刚性锁定安排，无法直接排入。');
+      expect(localizeApiProblem(err, zh), '目标时段与已锁定日程冲突，请选择其他时间');
+      expect(
+        localizeApiProblem(err, en),
+        'Conflicts with a locked schedule item. Choose another time.',
+      );
     });
 
     test('parses 413 PLAN_LIMIT_EXCEEDED, 429 RATE_LIMITED Retry-After, 413 REQUEST_TOO_LARGE, and sanitized IDEMPOTENCY_CONFLICT', () {
@@ -89,7 +99,11 @@ void main() {
       expect(rateHeader.isRateLimited, isTrue);
       expect(rateHeader.isStructuredLimitError, isTrue);
       expect(rateHeader.retryAfterSeconds, 45);
-      expect(rateHeader.userMessage, '登录尝试过于频繁（请约 45 秒后再试）');
+      expect(localizeApiProblem(rateHeader, zh), '操作过于频繁，请约 45 秒后再试');
+      expect(
+        localizeApiProblem(rateHeader, en),
+        'Too many requests. Try again in 45s',
+      );
 
       final rateExistingWait = ApiProblemException.fromResponseData(
         status: 429,
@@ -101,7 +115,7 @@ void main() {
           'meta': {'retry_after_seconds': 60},
         },
       );
-      expect(rateExistingWait.userMessage, '请求过于频繁，请 60 秒后再试。');
+      expect(localizeApiProblem(rateExistingWait, zh), '操作过于频繁，请约 1 分钟后再试');
 
       final tooLarge = ApiProblemException.fromResponseData(
         status: 413,
@@ -113,8 +127,8 @@ void main() {
         },
       );
       expect(tooLarge.isPayloadTooLarge, isTrue);
-      expect(tooLarge.userMessage, contains('最大 1 MB'));
-      expect(tooLarge.userMessage, isNot(contains('1048576 字节')));
+      expect(localizeApiProblem(tooLarge, zh), contains('最大 1 MB'));
+      expect(localizeApiProblem(tooLarge, zh), isNot(contains('1048576 字节')));
 
       final parserTooLarge = ApiProblemException.fromResponseData(
         status: 413,
@@ -134,8 +148,8 @@ void main() {
           'detail': 'Idempotency-Key 与已有订单参数不一致，请刷新后重试。',
         },
       );
-      expect(idem.userMessage, isNot(contains('Idempotency-Key')));
-      expect(idem.userMessage, contains('防重复提交参数'));
+      expect(localizeApiProblem(idem, zh), isNot(contains('Idempotency-Key')));
+      expect(localizeApiProblem(idem, zh), contains('防重复提交参数'));
 
       final inputTooLargeChars = ApiProblemException.fromResponseData(
         status: 413,
@@ -148,7 +162,7 @@ void main() {
       );
       expect(inputTooLargeChars.isPayloadTooLarge, isTrue);
       expect(inputTooLargeChars.isStructuredLimitError, isTrue);
-      expect(inputTooLargeChars.userMessage, contains('最多 30000 字'));
+      expect(localizeApiProblem(inputTooLargeChars, zh), contains('最多 30000 字'));
 
       final inputTooLargeChunks = ApiProblemException.fromResponseData(
         status: 413,
@@ -160,7 +174,7 @@ void main() {
         },
       );
       expect(inputTooLargeChunks.isPayloadTooLarge, isTrue);
-      expect(inputTooLargeChunks.userMessage, contains('最多 10 段'));
+      expect(localizeApiProblem(inputTooLargeChunks, zh), contains('最多 10 段'));
 
       final proxy413 = ApiProblemException.fromResponseData(
         status: 413,
@@ -169,7 +183,7 @@ void main() {
       );
       expect(proxy413.code, 'REQUEST_TOO_LARGE');
       expect(proxy413.isPayloadTooLarge, isTrue);
-      expect(proxy413.userMessage, contains('超出服务器大小上限'));
+      expect(localizeApiProblem(proxy413, zh), contains('超出单次请求大小上限'));
 
       final proxy429 = ApiProblemException.fromResponseData(
         status: 429,
@@ -178,7 +192,7 @@ void main() {
       );
       expect(proxy429.code, 'RATE_LIMITED');
       expect(proxy429.isRateLimited, isTrue);
-      expect(proxy429.userMessage, '操作过于频繁，请约 25 秒后再试');
+      expect(localizeApiProblem(proxy429, zh), '操作过于频繁，请约 25 秒后再试');
     });
 
     test('Capabilities and InstanceLimits decode new backend limits fields and defaults', () {

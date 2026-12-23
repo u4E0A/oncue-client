@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -143,7 +145,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final clean = _newStepCtrl.text.trim();
     if (clean.isEmpty || _stepCtrls.length >= 3) return;
     if (clean.length > 25) {
-      showOnCueSnackBar(context, '每项执行步骤不可超过 25 字');
+      showOnCueSnackBar(context, context.l10n.taskStepTooLong);
       return;
     }
     setState(() {
@@ -175,7 +177,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         : 'oncue://tasks/${task.taskId}';
     await Clipboard.setData(ClipboardData(text: link));
     if (mounted) {
-      showOnCueSnackBar(context, '已复制任务链接');
+      showOnCueSnackBar(context, context.l10n.taskLinkCopied);
     }
   }
 
@@ -184,6 +186,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     List<TaskCard> scopeTasks,
     List<String> currentDependsOn,
   ) async {
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final c = context.oncueColors;
     final candidates = scopeTasks
         .where(
@@ -198,21 +202,25 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final pickedId = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('添加前置依赖'),
+        title: Text(l10n.taskDepsDialogTitle),
         content: SizedBox(
           width: 380,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxHeight: 360),
             child: candidates.isEmpty
-                ? const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text('当前工作区暂无可关联的其他任务'),
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    child: Text(l10n.taskDepsDialogEmpty),
                   )
                 : SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: candidates.map((cand) {
-                        final meta = TaskStateMeta.of(cand.state, c);
+                        final meta = TaskStateMeta.of(
+                          cand.state,
+                          c,
+                          l10n: l10n,
+                        );
                         return ListTile(
                           dense: true,
                           title: Text(
@@ -221,7 +229,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                             overflow: TextOverflow.ellipsis,
                           ),
                           subtitle: Text(
-                            '${formatTimeRange(cand.dueAt, cand.durationMinutes, cand.timeMode)} · ${meta.label}',
+                            '${formatTimeRange(cand.dueAt, cand.durationMinutes, cand.timeMode, locale: locale, l10n: l10n)} · ${meta.label}',
                             style: OnCueTextStyles.monoNum(
                               TextStyle(fontSize: 11, color: c.inkMuted),
                             ),
@@ -236,7 +244,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(),
-            child: const Text('取消'),
+            child: Text(l10n.commonCancel),
           ),
         ],
       ),
@@ -250,9 +258,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
   }
 
   Future<void> _saveEdits(TaskCard task) async {
+    final l10n = context.l10n;
     final title = _titleCtrl.text.trim();
     if (title.isEmpty || visualWidth(title) > kMaxTitleVisualUnits) {
-      showOnCueSnackBar(context, '标题不能为空且视觉长度不可超过 30 单位');
+      showOnCueSnackBar(context, l10n.taskTitleInvalid(kMaxTitleVisualUnits));
       return;
     }
     final api = ref.read(apiClientProvider);
@@ -263,13 +272,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       if (_newStepCtrl.text.trim().isNotEmpty) _newStepCtrl.text.trim(),
     ].where((e) => e.isNotEmpty).toList();
     if (allSteps.length > 3 || allSteps.any((e) => e.length > 25)) {
-      showOnCueSnackBar(context, '执行步骤最多 3 项，每项不超过 25 字');
+      showOnCueSnackBar(context, l10n.qcStepsTooLong);
       return;
     }
 
     final deliverable = _deliverableCtrl.text.trim();
     if (deliverable.length > 500) {
-      showOnCueSnackBar(context, '交付物说明不可超过 500 字');
+      showOnCueSnackBar(context, l10n.qcDeliverableTooLong);
       return;
     }
     final schedule = _scheduleEdit ?? scheduleForTask(task);
@@ -298,7 +307,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         _applyTaskToFields(updated);
       });
       if (mounted) {
-        showOnCueSnackBar(context, '日程详情已保存');
+        showOnCueSnackBar(context, context.l10n.taskSavedToast);
       }
     } on ApiProblemException catch (e) {
       if (!mounted) return;
@@ -316,6 +325,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final currentUserId =
         ref.watch(authControllerProvider.select((s) => s.user?.userId)) ?? '';
     final detailAsync = ref.watch(taskDetailProvider(widget.taskId));
@@ -346,10 +356,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         if (didPop) return;
         final discard = await showConfirmDialog(
           context: context,
-          title: '放弃未保存的修改？',
-          message: '当前任务详情还有未保存的编辑内容，离开后将丢失这些改动。',
-          confirmLabel: '放弃并离开',
-          cancelLabel: '继续编辑',
+          title: l10n.taskDiscardTitle,
+          message: l10n.taskDiscardMsg,
+          confirmLabel: l10n.taskDiscardConfirm,
+          cancelLabel: l10n.taskDiscardCancel,
           destructive: true,
         );
         if (discard && mounted) {
@@ -371,12 +381,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         },
         child: Scaffold(
           appBar: AppBar(
-            title: const Text('任务详情', style: TextStyle(fontSize: 16)),
+            title: Text(
+              l10n.taskDetailTitle,
+              style: const TextStyle(fontSize: 16),
+            ),
             actions: [
               if (loadedTask != null)
                 IconButton(
                   key: const ValueKey('task-copy-link-btn'),
-                  tooltip: '复制任务链接',
+                  tooltip: l10n.taskCopyLinkTooltip,
                   onPressed: () => _copyTaskLink(loadedTask.data),
                   icon: const Icon(Icons.link, size: 19),
                 ),
@@ -388,7 +401,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     onPressed: _saving
                         ? null
                         : () => _saveEdits(loadedTask.data),
-                    child: Text(_saving ? '保存中…' : '保存修改'),
+                    child: Text(
+                      _saving ? l10n.commonSaving : l10n.taskSaveChangesBtn,
+                    ),
                   ),
                 ),
             ],
@@ -399,7 +414,11 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: ErrorRetryCard(
-                  message: formatFriendlyError(err, fallback: '加载任务详情失败，请稍后重试'),
+                  message: formatLocalizedError(
+                    err,
+                    l10n,
+                    fallback: l10n.taskLoadFailed,
+                  ),
                   onRetry: () =>
                       ref.invalidate(taskDetailProvider(widget.taskId)),
                 ),
@@ -436,12 +455,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                           horizontal: 12,
                           vertical: 8,
                         ),
-                        message: '远端任务已更新（v${task.version}），点此重新加载最新内容',
+                        message: l10n.taskExternalUpdateBanner(task.version),
                         trailing: TextButton(
                           key: const ValueKey('task-reload-latest-btn'),
                           onPressed: () =>
                               setState(() => _applyTaskToFields(task)),
-                          child: const Text('重新加载'),
+                          child: Text(l10n.commonReload),
                         ),
                       ),
                     TaskHeaderCard(

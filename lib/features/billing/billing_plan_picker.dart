@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -57,8 +58,9 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
       return;
     }
     if (channelId.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('当前币种暂不支持在线支付，请联系管理员')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.billingNoChannelToast)),
+      );
       return;
     }
     final api = ref.read(apiClientProvider);
@@ -113,6 +115,7 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
   @override
   Widget build(BuildContext context) {
     super.build(context);
+    final l10n = context.l10n;
     final catalog = widget.catalog.valueOrNull;
     final currencies = widget.currencies;
     final validChannels = (catalog?.channels ?? const <BillingChannelPublic>[])
@@ -135,9 +138,15 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
           children: [
             SegmentedButton<String>(
               key: const ValueKey('billing-cycle-switcher'),
-              segments: const [
-                ButtonSegment(value: 'monthly', label: Text('按月')),
-                ButtonSegment(value: 'yearly', label: Text('按年')),
+              segments: [
+                ButtonSegment(
+                  value: 'monthly',
+                  label: Text(l10n.billingCycleMonthly),
+                ),
+                ButtonSegment(
+                  value: 'yearly',
+                  label: Text(l10n.billingCycleYearly),
+                ),
               ],
               selected: {_cycle},
               onSelectionChanged: (sel) => setState(() => _cycle = sel.first),
@@ -178,7 +187,7 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
                           (ch) => DropdownMenuItem(
                             value: ch.channelId,
                             child: Text(
-                              '${ch.displayName}${ch.environment == 'sandbox' ? ' (测试)' : ''}',
+                              '${ch.displayName}${ch.environment == 'sandbox' ? l10n.billingSandboxTag : ''}',
                               style: const TextStyle(fontSize: 12),
                             ),
                           ),

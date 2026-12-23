@@ -52,6 +52,9 @@ class _NoopReminderService implements ReminderService {
   Future<void> cancelForTask(String taskId) async {}
 
   @override
+  void updateLocale(Locale locale) {}
+
+  @override
   Future<void> initialize({
     void Function(String taskId)? onTapTask,
     void Function(String routePath)? onTapRoute,
@@ -692,7 +695,7 @@ void main() {
               ),
             ),
           ],
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: const BillingScreen(),
           ),
@@ -829,7 +832,7 @@ void main() {
             ),
           ),
         ],
-        child: MaterialApp(
+        child: buildLocalizedTestApp(
           theme: OnCueTheme.light(),
           home: Scaffold(
             body: Consumer(
@@ -1087,7 +1090,7 @@ void main() {
               ),
             ),
           ],
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: const BillingScreen(),
           ),
@@ -1285,7 +1288,7 @@ void main() {
               ),
             ),
           ],
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: const BillingScreen(),
           ),

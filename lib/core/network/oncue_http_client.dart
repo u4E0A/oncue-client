@@ -274,7 +274,8 @@ class OnCueHttpClient {
             status: 502,
             code: 'INVALID_REDIRECT',
             title: 'Invalid redirect',
-            detail: '附件下载地址重定向缺少 Location 头',
+            detail: '',
+            meta: <String, dynamic>{'reason': 'location'},
           );
         }
         final redirectUri = target.resolve(location);
@@ -283,7 +284,8 @@ class OnCueHttpClient {
             status: 502,
             code: 'INVALID_REDIRECT',
             title: 'Invalid redirect',
-            detail: '附件下载地址重定向协议无效',
+            detail: '',
+            meta: <String, dynamic>{'reason': 'scheme'},
           );
         }
         final redirected = await _bareDio.getUri<List<int>>(

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/network/oncue_api_client.dart';
@@ -100,7 +102,7 @@ Future<CachedData<T>> _fetchWithOfflineCache<T>(
         status: 401,
         code: 'UNAUTHORIZED',
         title: 'Unauthorized',
-        detail: '未登录',
+        detail: '',
       );
     }
     return CachedData(data: emptyValue, isFromOfflineCache: false);
@@ -377,14 +379,15 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
       if (!context.mounted) return res;
 
       if (action == TaskAction.complete) {
+        final l10n = context.l10n;
         final updated = res.task;
         messenger.clearSnackBars();
         messenger.showSnackBar(
           SnackBar(
             duration: const Duration(seconds: 5),
-            content: Text('已完成「${task.title}」'),
+            content: Text(l10n.taskCompletedToast(task.title)),
             action: SnackBarAction(
-              label: '撤销',
+              label: l10n.taskUndoBtn,
               textColor: const Color(0xFF67E8F9),
               onPressed: () {
                 unawaited(() async {
@@ -398,7 +401,11 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
                     container.invalidate(taskDetailProvider(updated.taskId));
                   } on ApiProblemException catch (e) {
                     messenger.showSnackBar(
-                      SnackBar(content: Text(e.userMessage)),
+                      SnackBar(
+                        content: Text(
+                          localizeApiProblem(e, container.read(appL10nProvider)),
+                        ),
+                      ),
                     );
                   }
                 }());
@@ -407,23 +414,28 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
           ),
         );
       } else if (action == TaskAction.toggleRigidity) {
+        final l10n = context.l10n;
         messenger.showSnackBar(
           SnackBar(
             content: Text(
               res.task.rigidity == Rigidity.hardLock
-                  ? '已锁定「${task.title}」'
-                  : '已解锁「${task.title}」为可协商',
+                  ? l10n.taskLockedToast(task.title)
+                  : l10n.taskUnlockedToast(task.title),
             ),
           ),
         );
       } else if (action == TaskAction.accept) {
-        messenger.showSnackBar(SnackBar(content: Text('已确认「${task.title}」')));
+        messenger.showSnackBar(
+          SnackBar(content: Text(context.l10n.taskAcceptedToast(task.title))),
+        );
       } else if (action == TaskAction.decline) {
         messenger.showSnackBar(
-          SnackBar(content: Text('已直接拒绝「${task.title}」并通知发起人')),
+          SnackBar(content: Text(context.l10n.taskDeclinedToast(task.title))),
         );
       } else if (action == TaskAction.ackCancel) {
-        messenger.showSnackBar(SnackBar(content: Text('已确认取消「${task.title}」')));
+        messenger.showSnackBar(
+          SnackBar(content: Text(context.l10n.taskAckCancelToast(task.title))),
+        );
       }
       return res;
     } on ApiProblemException catch (e) {

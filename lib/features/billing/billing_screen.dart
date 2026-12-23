@@ -4,7 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../core/network/api_problem.dart';
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
@@ -43,15 +44,16 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final billingEnabled = ref.watch(isBillingEnabledProvider);
     if (!billingEnabled) {
       return Scaffold(
-        appBar: AppBar(title: const Text('套餐与账单')),
-        body: const Center(
+        appBar: AppBar(title: Text(l10n.settingsBillingTitle)),
+        body: Center(
           child: EmptyStateCard(
             icon: Icons.layers_clear_outlined,
-            title: '当前未启用计费功能',
-            subtitle: '该 OnCue 服务器未开启套餐计费，所有标准协作功能均可直接使用',
+            title: l10n.billingDisabledTitle,
+            subtitle: l10n.billingDisabledSubtitle,
           ),
         ),
       );
@@ -69,10 +71,10 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('套餐与账单'),
+        title: Text(l10n.settingsBillingTitle),
         actions: [
           IconButton(
-            tooltip: '刷新状态',
+            tooltip: l10n.billingRefreshTooltip,
             onPressed: () {
               unawaited(ref.read(authControllerProvider.notifier).refresh());
               ref.invalidate(billingSummaryProvider);
@@ -94,7 +96,11 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: ErrorRetryCard(
-                message: formatFriendlyError(err, fallback: '加载套餐与账单失败，请稍后重试'),
+                message: formatLocalizedError(
+                  err,
+                  l10n,
+                  fallback: l10n.billingLoadFailed,
+                ),
                 onRetry: () => ref.invalidate(billingSummaryProvider),
               ),
             ),
@@ -173,7 +179,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                   ),
                                   const SizedBox(width: 8),
                                   Text(
-                                    '套餐与配额说明',
+                                    l10n.billingReadOnlyTitle,
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
@@ -184,8 +190,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                               ),
                               const SizedBox(height: 6),
                               Text(
-                                '当前客户端仅展示账号现有套餐与实时配额。如需变更套餐、调整周期或获取账单，请用网页浏览器访问所连服务器的「设置 → 套餐与账单」'
-                                '${activeInstance != null ? '\n当前服务器：${activeInstance.baseUrl}' : ''}',
+                                '${l10n.billingReadOnlyBody}'
+                                '${activeInstance != null ? '\n${l10n.billingReadOnlyServer(activeInstance.baseUrl)}' : ''}',
                                 style: TextStyle(fontSize: 12, color: c.inkSec),
                               ),
                             ],
@@ -219,7 +225,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
-                                    '当前有 $pendingCount 笔待支付订单，请先完成现有支付或等待超时后再新建（上限 5 笔）',
+                                    l10n.billingPendingNotice(pendingCount),
                                     style: TextStyle(
                                       fontSize: 12,
                                       color: c.warn,

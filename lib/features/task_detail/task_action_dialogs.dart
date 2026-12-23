@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/text_width.dart';
@@ -47,9 +49,10 @@ class _DeclineTaskDialogState extends State<_DeclineTaskDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     return AlertDialog(
-      title: Text('拒绝「${widget.taskTitle}」'),
+      title: Text(l10n.taskDeclineTitle(widget.taskTitle)),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -60,7 +63,7 @@ class _DeclineTaskDialogState extends State<_DeclineTaskDialog> {
               Wrap(
                 spacing: 6,
                 runSpacing: 6,
-                children: kQuickDeclineReasons
+                children: localizedQuickDeclineReasons(l10n)
                     .map(
                       (r) => ActionChip(
                         label: Text(r, style: const TextStyle(fontSize: 11)),
@@ -72,8 +75,8 @@ class _DeclineTaskDialogState extends State<_DeclineTaskDialog> {
               const SizedBox(height: 10),
               TextField(
                 controller: _ctrl,
-                decoration: const InputDecoration(
-                  labelText: '拒绝原因（选填，任务将退回发起人）',
+                decoration: InputDecoration(
+                  labelText: l10n.taskDeclineReasonLabel,
                 ),
               ),
             ],
@@ -83,12 +86,12 @@ class _DeclineTaskDialogState extends State<_DeclineTaskDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: c.danger),
           onPressed: () => Navigator.of(context).pop(_ctrl.text.trim()),
-          child: const Text('确认拒绝'),
+          child: Text(l10n.taskDeclineConfirm),
         ),
       ],
     );
@@ -140,6 +143,7 @@ class _TextInputActionDialogState extends State<_TextInputActionDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
       title: Text(widget.title),
       content: SizedBox(
@@ -156,11 +160,11 @@ class _TextInputActionDialogState extends State<_TextInputActionDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_ctrl.text.trim()),
-          child: const Text('提交'),
+          child: Text(l10n.commonSubmit),
         ),
       ],
     );
@@ -221,15 +225,14 @@ class _CompleteAndRelayDialogState extends State<_CompleteAndRelayDialog> {
   }
 
   void _submit() {
+    final l10n = context.l10n;
     final t = _titleCtrl.text.trim();
     if (t.isEmpty) {
-      setState(() => _relayError = '请输入后续任务标题');
+      setState(() => _relayError = l10n.taskRelayTitleEmpty);
       return;
     }
     if (visualWidth(t) > kMaxTitleVisualUnits) {
-      setState(
-        () => _relayError = '标题视觉长度不可超过 $kMaxTitleVisualUnits 单位（约 15 个汉字）',
-      );
+      setState(() => _relayError = l10n.qcTitleTooLong(kMaxTitleVisualUnits));
       return;
     }
     Navigator.of(context).pop((assignee: _nextAssignee, title: t));
@@ -237,9 +240,10 @@ class _CompleteAndRelayDialogState extends State<_CompleteAndRelayDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final units = visualWidth(_titleCtrl.text.trim());
     return AlertDialog(
-      title: const Text('完成并交接下一步'),
+      title: Text(l10n.taskRelayTitle),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -250,7 +254,9 @@ class _CompleteAndRelayDialogState extends State<_CompleteAndRelayDialog> {
               DropdownButtonFormField<String>(
                 isExpanded: true,
                 initialValue: _nextAssignee,
-                decoration: const InputDecoration(labelText: '交接给成员'),
+                decoration: InputDecoration(
+                  labelText: l10n.taskRelayAssigneeLabel,
+                ),
                 items: widget.members
                     .map(
                       (m) => DropdownMenuItem(
@@ -274,7 +280,7 @@ class _CompleteAndRelayDialogState extends State<_CompleteAndRelayDialog> {
                 onChanged: (_) => setState(() => _relayError = null),
                 onSubmitted: (_) => _submit(),
                 decoration: InputDecoration(
-                  labelText: '后续任务标题',
+                  labelText: l10n.taskRelayNextTitleLabel,
                   counterText: '$units/$kMaxTitleVisualUnits',
                 ),
               ),
@@ -295,9 +301,9 @@ class _CompleteAndRelayDialogState extends State<_CompleteAndRelayDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('确认交接')),
+        FilledButton(onPressed: _submit, child: Text(l10n.taskRelayConfirm)),
       ],
     );
   }

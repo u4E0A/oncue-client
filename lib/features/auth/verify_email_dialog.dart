@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
@@ -29,7 +31,7 @@ class _VerifyEmailTokenDialogState
   Future<void> _submit() async {
     final tok = _tokenCtrl.text.trim();
     if (tok.isEmpty) {
-      setState(() => _errorText = '请输入邮箱中的验证令牌');
+      setState(() => _errorText = context.l10n.authVerifyDialogEmpty);
       return;
     }
     final api = ref.read(apiClientProvider);
@@ -45,7 +47,7 @@ class _VerifyEmailTokenDialogState
       if (mounted) {
         setState(() {
           _submitting = false;
-          _errorText = e.userMessage;
+          _errorText = localizeApiProblem(e, context.l10n);
         });
       }
     } finally {
@@ -56,8 +58,9 @@ class _VerifyEmailTokenDialogState
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return AlertDialog(
-      title: const Text('输入邮箱验证令牌'),
+      title: Text(l10n.authVerifyDialogTitle),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -69,7 +72,7 @@ class _VerifyEmailTokenDialogState
                 controller: _tokenCtrl,
                 autofocus: true,
                 enabled: !_submitting,
-                decoration: const InputDecoration(hintText: '粘贴邮件中的验证码'),
+                decoration: InputDecoration(hintText: l10n.authVerifyDialogHint),
                 onChanged: (_) {
                   if (_errorText != null) setState(() => _errorText = null);
                 },
@@ -89,11 +92,15 @@ class _VerifyEmailTokenDialogState
       actions: [
         TextButton(
           onPressed: _submitting ? null : () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: _submitting ? null : _submit,
-          child: Text(_submitting ? '验证中…' : '确认验证'),
+          child: Text(
+            _submitting
+                ? l10n.authVerifyDialogSubmitting
+                : l10n.authVerifyDialogConfirm,
+          ),
         ),
       ],
     );

@@ -1,37 +1,39 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../l10n/generated/app_localizations.dart';
 import 'task_detail_providers.dart';
 
-String _auditActionLabel(String action) {
+String _auditActionLabel(String action, AppLocalizations l10n) {
   return switch (action) {
-    'create' => '创建任务',
-    'patch' => '编辑详情',
-    'accept' => '接受任务',
-    'decline' => '直接拒绝',
-    'request_reschedule' => '申请改期',
-    'complete' => '标记完成',
-    'undo_complete' => '撤销完成',
-    'handoff' => '转派他人',
-    'complete_and_relay' => '完成并交接',
-    'toggle_rigidity' => '切换锁定状态',
-    'cancel' => '取消任务',
-    'ack_cancel' => '知晓取消通知',
-    'unassign_member_removed' => '成员移除自动取消指派',
-    'fill_slot' => '补充待定信息',
-    'request_slot_fill' => '请求补充信息',
-    'negotiation_submitted' => '发起协商',
-    'negotiation_accept' => '采纳协商建议',
-    'negotiation_counter' => '提出替代方案',
-    'negotiation_reject' => '维持原安排',
-    'negotiation_reassign' => '协商转派',
-    'negotiation_release_unassigned' => '转为待指派',
-    'negotiation_cancel_task' => '同意取消任务',
-    'attachment_added' => '上传附件',
-    'attachment_removed' => '删除附件',
+    'create' => l10n.auditCreate,
+    'patch' => l10n.auditPatch,
+    'accept' => l10n.auditAccept,
+    'decline' => l10n.auditDecline,
+    'request_reschedule' => l10n.auditRequestReschedule,
+    'complete' => l10n.auditComplete,
+    'undo_complete' => l10n.auditUndoComplete,
+    'handoff' => l10n.auditHandoff,
+    'complete_and_relay' => l10n.auditCompleteAndRelay,
+    'toggle_rigidity' => l10n.auditToggleRigidity,
+    'cancel' => l10n.auditCancel,
+    'ack_cancel' => l10n.auditAckCancel,
+    'unassign_member_removed' => l10n.auditUnassignRemoved,
+    'fill_slot' => l10n.auditFillSlot,
+    'request_slot_fill' => l10n.auditRequestSlotFill,
+    'negotiation_submitted' => l10n.auditNegSubmitted,
+    'negotiation_accept' => l10n.auditNegAccept,
+    'negotiation_counter' => l10n.auditNegCounter,
+    'negotiation_reject' => l10n.auditNegReject,
+    'negotiation_reassign' => l10n.auditNegReassign,
+    'negotiation_release_unassigned' => l10n.auditNegRelease,
+    'negotiation_cancel_task' => l10n.auditNegCancel,
+    'attachment_added' => l10n.auditAttAdded,
+    'attachment_removed' => l10n.auditAttRemoved,
     _ => action,
   };
 }
@@ -48,21 +50,23 @@ class TaskHistorySection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final c = context.oncueColors;
     final history = ref.watch(taskHistoryProvider(revision));
     final audits = history.asData?.value ?? const <TaskAuditItem>[];
     return Card(
       child: ExpansionTile(
-        title: const Text(
-          '原始记录与操作日志',
-          style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+        title: Text(
+          l10n.taskHistoryTitle,
+          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         children: [
           Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              sourceText ?? '手动创建',
+              sourceText ?? l10n.taskHistoryManual,
               style: TextStyle(fontSize: 12, color: c.inkSec),
             ),
           ),
@@ -75,12 +79,16 @@ class TaskHistorySection extends ConsumerWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      Text(
-                        _auditActionLabel(a.action),
-                        style: TextStyle(fontSize: 11, color: c.inkMuted),
+                      Flexible(
+                        child: Text(
+                          _auditActionLabel(a.action, l10n),
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 11, color: c.inkMuted),
+                        ),
                       ),
+                      const SizedBox(width: 8),
                       Text(
-                        formatShortDateTime(a.createdAt),
+                        formatShortDateTime(a.createdAt, locale: locale),
                         style: OnCueTextStyles.monoNum(
                           TextStyle(fontSize: 11, color: c.inkFaint),
                         ),

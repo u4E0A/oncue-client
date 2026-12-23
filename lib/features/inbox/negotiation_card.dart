@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -63,8 +64,9 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
       );
       if (!mounted) return;
       invalidateWorkspaceData(ref);
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('协商结果已处理')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.inboxNegUpdated)),
+      );
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -78,6 +80,7 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
   Widget build(BuildContext context) {
     super.build(context);
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final neg = widget.negotiation;
     final candidates = widget.members
         .where((member) => member.userId != neg.initiatorId)
@@ -101,7 +104,9 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 OnCueBadge(
-                  label: isDecline ? '直接拒绝 · 待改派' : '协商提案',
+                  label: isDecline
+                      ? l10n.inboxDeclinePendingBadge
+                      : l10n.inboxProposalBadge,
                   color: isDecline ? c.danger : c.brand,
                   backgroundColor: isDecline ? c.dangerSoft : c.brandSoft,
                   borderRadius: 5,
@@ -111,7 +116,10 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
                   ),
                 ),
                 Text(
-                  '${widget.scopeName} · 来自 ${neg.initiatorName ?? neg.initiatorId}',
+                  l10n.inboxFromLine(
+                    widget.scopeName,
+                    neg.initiatorName ?? neg.initiatorId,
+                  ),
                   style: TextStyle(fontSize: 11, color: c.inkMuted),
                 ),
               ],

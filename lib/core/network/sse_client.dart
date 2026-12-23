@@ -448,8 +448,7 @@ class OnCueSseClient {
           (_backoffMs / 1000).ceil(),
         ).clamp(1, 60);
         _backoffMs = min(60000, max(_backoffMs * 2, waitSec * 1000));
-        final msg = info.detail ?? '实时同步连接数已达上限，请关闭多余设备或页面后重试';
-        _setNotice(msg, retryAfter: waitSec);
+        _setNotice(info.detail, retryAfter: waitSec);
         _scheduleReconnect(
           targetState: SseConnectionState.rateLimited,
           plannedDelay: Duration(seconds: waitSec),

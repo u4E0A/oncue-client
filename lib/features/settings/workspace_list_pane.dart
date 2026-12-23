@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
@@ -18,6 +19,7 @@ class WorkspaceActionBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return OnCueContentContainer(
       child: Align(
         alignment: Alignment.centerLeft,
@@ -29,13 +31,13 @@ class WorkspaceActionBar extends StatelessWidget {
               key: const ValueKey('workspace-create-btn'),
               onPressed: disabled ? null : onCreateWorkspace,
               icon: const Icon(Icons.add, size: 17),
-              label: const Text('新建工作区'),
+              label: Text(l10n.wsCreateBtn),
             ),
             OutlinedButton.icon(
               key: const ValueKey('workspace-join-btn'),
               onPressed: disabled ? null : onJoinByInvite,
               icon: const Icon(Icons.vpn_key_outlined, size: 17),
-              label: const Text('通过邀请码加入'),
+              label: Text(l10n.wsJoinBtn),
             ),
           ],
         ),
@@ -60,6 +62,7 @@ class WorkspaceListPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return OnCueContentContainer(
       child: Align(
         alignment: Alignment.centerLeft,
@@ -68,7 +71,7 @@ class WorkspaceListPane extends StatelessWidget {
           runSpacing: 8,
           children: scopes.map((s) {
             final isPersonal = s.scopeId == personalScopeId;
-            final label = isPersonal ? '个人空间' : s.name;
+            final label = isPersonal ? l10n.commonPersonalSpace : s.name;
             final selected = selectedScopeId == s.scopeId;
             return ChoiceChip(
               avatar: Container(
@@ -95,6 +98,7 @@ class PersonalWorkspaceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     return Card(
       child: Padding(
@@ -112,19 +116,21 @@ class PersonalWorkspaceCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Row(
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       Text(
-                        '个人空间',
+                        l10n.commonPersonalSpace,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           color: c.ink,
                         ),
                       ),
-                      const SizedBox(width: 8),
                       OnCueBadge(
-                        label: '仅自己可见',
+                        label: l10n.wsPersonalOnlyMe,
                         color: c.brand,
                         backgroundColor: c.brandSoft,
                         borderRadius: OnCueTokens.radiusPill,
@@ -137,7 +143,7 @@ class PersonalWorkspaceCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    '个人空间用于整理只属于你自己的日程与待办。需要与他人协作分配任务时，可新建团队工作区或通过邀请码加入团队。',
+                    l10n.wsPersonalDesc,
                     style: TextStyle(fontSize: 13, color: c.inkSec),
                   ),
                 ],

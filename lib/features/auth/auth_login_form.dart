@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import 'auth_password_reset_views.dart';
 
@@ -33,6 +34,7 @@ class AuthLoginForm extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -40,9 +42,9 @@ class AuthLoginForm extends StatelessWidget {
           key: const ValueKey('auth-username-input'),
           controller: usernameController,
           autocorrect: false,
-          decoration: const InputDecoration(
-            labelText: '账号 ID 或绑定邮箱',
-            prefixIcon: Icon(Icons.person_outline, size: 18),
+          decoration: InputDecoration(
+            labelText: l10n.authUsernameOrEmailLabel,
+            prefixIcon: const Icon(Icons.person_outline, size: 18),
           ),
         ),
         const SizedBox(height: 12),
@@ -51,7 +53,7 @@ class AuthLoginForm extends StatelessWidget {
           controller: passwordController,
           obscureText: obscurePassword,
           decoration: InputDecoration(
-            labelText: '密码',
+            labelText: l10n.authPasswordLabel,
             prefixIcon: const Icon(Icons.lock_outline, size: 18),
             suffixIcon: IconButton(
               onPressed: onToggleObscure,
@@ -85,7 +87,7 @@ class AuthLoginForm extends StatelessWidget {
               visualDensity: VisualDensity.compact,
               padding: const EdgeInsets.symmetric(horizontal: 6),
             ),
-            child: const Text('忘记密码？'),
+            child: Text(l10n.authForgotPassword),
           ),
         ),
       ],

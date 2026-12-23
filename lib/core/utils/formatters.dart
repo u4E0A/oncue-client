@@ -1,29 +1,9 @@
+import 'dart:ui';
+
+import '../../l10n/generated/app_localizations.dart';
+import '../l10n/app_locale.dart';
 import '../models/models.dart';
 import 'date_utils.dart';
-
-const Map<String, String> kTaskFieldLabels = {
-  'title': '任务名称',
-  'due_at': '交付时间',
-  'duration_minutes': '预计耗时',
-  'deliverable': '交付物',
-  'checklist': '执行步骤',
-  'assignee_id': '负责人',
-  'time_mode': '时间模式',
-  'rigidity': '日程锁定',
-  'depends_on': '前置任务',
-  'fact_refs': '关联项目资料',
-};
-
-const Map<String, String> _kTimeModeLabels = {
-  'EXACT': '指定时间',
-  'FLEXIBLE': '本周弹性',
-  'TBD': '待定',
-};
-
-const Map<String, String> _kRigidityLabels = {
-  'HARD_LOCK': '已锁定',
-  'NEGOTIABLE': '可协商',
-};
 
 String formatBytes(int bytes, {bool trimExactMb = false}) {
   if (bytes < 1024) return '$bytes B';
@@ -33,54 +13,91 @@ String formatBytes(int bytes, {bool trimExactMb = false}) {
   return '${mb.toStringAsFixed(decimals)} MB';
 }
 
-String formatDiffFieldLabel(String fieldName) =>
-    kTaskFieldLabels[fieldName] ?? fieldName;
+String formatDiffFieldLabel(
+  String fieldName, {
+  AppLocalizations? l10n,
+  Locale locale = const Locale('en'),
+}) {
+  final tr = l10n ?? lookupAppL10n(locale);
+  return switch (fieldName) {
+    'title' => tr.fieldTitle,
+    'due_at' => tr.fieldDueAt,
+    'duration_minutes' => tr.fieldDurationMinutes,
+    'deliverable' => tr.fieldDeliverable,
+    'checklist' => tr.fieldChecklist,
+    'assignee_id' => tr.fieldAssigneeId,
+    'time_mode' => tr.fieldTimeMode,
+    'rigidity' => tr.fieldRigidity,
+    'depends_on' => tr.fieldDependsOn,
+    'fact_refs' => tr.fieldFactRefs,
+    _ => fieldName,
+  };
+}
 
 String formatDiffValue(
   String fieldName,
   Object? value, {
   Map<String, ScopeMember>? membersMap,
   Map<String, TaskCard>? tasksMap,
+  AppLocalizations? l10n,
+  Locale locale = const Locale('en'),
 }) {
-  if (value == null) return '无';
-  if (value is String && value.isEmpty) return '无';
+  final tr = l10n ?? lookupAppL10n(locale);
+  if (value == null) return tr.commonNone;
+  if (value is String && value.isEmpty) return tr.commonNone;
 
   if (fieldName == 'time_mode') {
     final key = value.toString();
-    return _kTimeModeLabels[key] ?? key;
+    return switch (key) {
+      'EXACT' => tr.timeModeExact,
+      'FLEXIBLE' => tr.dateFlexible,
+      'TBD' => tr.dateTbd,
+      _ => key,
+    };
   }
   if (fieldName == 'rigidity') {
     final key = value.toString();
-    return _kRigidityLabels[key] ?? key;
+    return switch (key) {
+      'HARD_LOCK' => tr.rigidityLocked,
+      'NEGOTIABLE' => tr.rigidityNegotiable,
+      _ => key,
+    };
   }
   if (fieldName == 'due_at') {
     final parsed = value is DateTime
         ? value
         : DateTime.tryParse(value.toString());
-    if (parsed != null) return formatShortDateTime(parsed);
+    if (parsed != null) {
+      return formatShortDateTime(parsed, locale: locale, l10n: tr);
+    }
     return value.toString();
   }
   if (fieldName == 'duration_minutes') {
-    final mins = value is num ? value.toInt().toString() : value.toString();
-    return '$mins 分钟';
+    final mins = value is num
+        ? value.toInt()
+        : int.tryParse(value.toString());
+    if (mins != null) return tr.commonDurationMinutes(mins);
+    return value.toString();
   }
   if (fieldName == 'assignee_id') {
     final id = value.toString();
-    if (id == 'UNASSIGNED') return '待指派';
-    return membersMap?[id]?.displayName ?? '协作者';
+    if (id == 'UNASSIGNED') return tr.commonUnassigned;
+    return membersMap?[id]?.displayName ?? tr.commonCollaborator;
   }
   if (fieldName == 'depends_on' && value is List) {
-    if (value.isEmpty) return '无';
+    if (value.isEmpty) return tr.commonNone;
     return value
-        .map((id) => tasksMap?[id.toString()]?.title ?? '前置任务')
-        .join('、');
+        .map((id) => tasksMap?[id.toString()]?.title ?? tr.fieldDependsOn)
+        .join(tr.commonListSeparator);
   }
   if (value is List) {
     final cleaned = value
         .map((v) => v?.toString().trim() ?? '')
         .where((s) => s.isNotEmpty)
         .toList();
-    return cleaned.isNotEmpty ? cleaned.join('、') : '无';
+    return cleaned.isNotEmpty
+        ? cleaned.join(tr.commonListSeparator)
+        : tr.commonNone;
   }
   return value.toString();
 }

@@ -10,6 +10,8 @@ import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/task_detail/task_handoff_section.dart';
 import 'package:oncue_client/features/task_detail/task_schedule_section.dart';
 
+import '../../helpers/localized_test_app.dart';
+
 class _PreviewApi extends Fake implements OnCueApiClient {
   final previews = <int, Completer<RippleImpact>>{};
   final members = <String, Completer<RadarSnapshot>>{};
@@ -49,13 +51,15 @@ const _task = TaskCard(
 
 Widget _host(_PreviewApi api, Widget child) => ProviderScope(
   overrides: [apiClientProvider.overrideWithValue(api)],
-  child: MaterialApp(
+  child: buildLocalizedTestApp(
     theme: OnCueTheme.light(),
     home: Scaffold(body: child),
   ),
 );
 
 void main() {
+  setUpAll(ensureTestDateFormatting);
+
   testWidgets('schedule preview ignores superseded drafts and late responses', (
     tester,
   ) async {

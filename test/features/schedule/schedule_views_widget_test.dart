@@ -17,6 +17,8 @@ import 'package:oncue_client/features/schedule/week_grid_view.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../helpers/localized_test_app.dart';
+
 class _MemoryTokenStore implements TokenStore {
   @override
   Future<void> deleteToken(String instanceId) async {}
@@ -37,6 +39,9 @@ class _NoopReminderService implements ReminderService {
 
   @override
   Future<void> cancelForTask(String taskId) async {}
+
+  @override
+  void updateLocale(Locale locale) {}
 
   @override
   Future<void> initialize({
@@ -202,7 +207,7 @@ Future<void> _pumpScheduleScreen(
           ),
         ),
       ],
-      child: MaterialApp(
+      child: buildLocalizedTestApp(
         theme: OnCueTheme.light(),
         home: const ScheduleScreen(),
       ),
@@ -212,6 +217,8 @@ Future<void> _pumpScheduleScreen(
 }
 
 void main() {
+  setUpAll(ensureTestDateFormatting);
+
   testWidgets(
     'ScheduleScreen switches Timeline, 7-Day Week, and Status Board on mobile 390x844 without overflow',
     (tester) async {
@@ -305,7 +312,7 @@ void main() {
       addTearDown(tester.view.resetDevicePixelRatio);
 
       await tester.pumpWidget(
-        MaterialApp(
+        buildLocalizedTestApp(
           theme: OnCueTheme.light(),
           home: Scaffold(
             body: WeekGridView(
@@ -336,7 +343,7 @@ void main() {
       tester.view.physicalSize = const Size(1280, 900);
       DateTime? tappedSlot;
       await tester.pumpWidget(
-        MaterialApp(
+        buildLocalizedTestApp(
           theme: OnCueTheme.light(),
           home: Scaffold(
             body: WeekGridView(
@@ -368,7 +375,7 @@ void main() {
 
       tappedSlot = null;
       await tester.pumpWidget(
-        MaterialApp(
+        buildLocalizedTestApp(
           theme: OnCueTheme.light(),
           home: Scaffold(
             body: WeekGridView(
@@ -424,7 +431,7 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
+        buildLocalizedTestApp(
           theme: OnCueTheme.light(),
           home: Scaffold(
             body: TimelineTaskCard(
@@ -473,7 +480,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
-          child: MaterialApp(
+          child: buildLocalizedTestApp(
             theme: OnCueTheme.light(),
             home: const Scaffold(
               body: QuickCreateTaskSheet(

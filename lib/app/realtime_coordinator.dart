@@ -35,7 +35,11 @@ class RealtimeCoordinator {
 
     if (android.isSupported) {
       if (auth.isAuthenticated && store.loadAndroidForegroundSyncEnabled()) {
-        await android.startForegroundSync();
+        final l10n = _ref.read(appL10nProvider);
+        await android.startForegroundSync(
+          title: 'OnCue',
+          text: l10n.androidSyncForegroundText,
+        );
       } else {
         await android.stopForegroundSync();
       }
@@ -133,7 +137,9 @@ class RealtimeCoordinator {
       await _ref
           .read(activeCheckoutProvider.notifier)
           .markUpdatedFromSse(orderId: orderId);
-      _ref.read(billingUpdateBannerProvider.notifier).show('套餐或支付状态已更新');
+      _ref
+          .read(billingUpdateBannerProvider.notifier)
+          .show(_ref.read(appL10nProvider).billingUpdatedToast);
     } else if (t == 'scope.updated') {
       _ref.invalidate(scopesProvider);
       _ref.invalidate(membersByScopeProvider);
@@ -204,7 +210,7 @@ class RealtimeCoordinator {
 
     final title = ev.payload['title']?.toString().trim().isNotEmpty == true
         ? ev.payload['title'].toString().trim()
-        : 'OnCue 日程提醒';
+        : _ref.read(appL10nProvider).notifDefaultTitle;
     final body = ev.payload['body']?.toString() ?? '';
     final route = resolveNotificationRoute(
       actionType: ev.payload['action_type']?.toString(),

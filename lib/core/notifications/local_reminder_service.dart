@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_10y.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../l10n/app_locale.dart';
 import '../models/models.dart';
 import '../utils/date_utils.dart';
 
@@ -98,8 +100,10 @@ List<PlannedReminder> computeReminderSchedule(
   List<TaskCard> tasks, {
   required DateTime now,
   required int dueSoonMinutes,
+  Locale locale = const Locale('en'),
 }) {
   if (dueSoonMinutes <= 0) return const <PlannedReminder>[];
+  final l10n = lookupAppL10n(locale);
   final lead = Duration(minutes: dueSoonMinutes);
   final plans = <PlannedReminder>[];
 
@@ -121,8 +125,12 @@ List<PlannedReminder> computeReminderSchedule(
       if (dueLocal.difference(now) <= const Duration(seconds: 5)) continue;
     }
 
-    final formattedDue = formatShortDateTime(dueLocal);
-    final body = '日程将在 $formattedDue 开始（提前 $dueSoonMinutes 分钟提醒）';
+    final formattedDue = formatShortDateTime(
+      dueLocal,
+      locale: locale,
+      l10n: l10n,
+    );
+    final body = l10n.reminderDueBody(formattedDue, dueSoonMinutes);
 
     plans.add(
       PlannedReminder(
@@ -140,6 +148,8 @@ List<PlannedReminder> computeReminderSchedule(
 }
 
 abstract class ReminderService {
+  void updateLocale(Locale locale) {}
+
   Future<void> initialize({
     void Function(String taskId)? onTapTask,
     void Function(String routePath)? onTapRoute,
@@ -169,6 +179,7 @@ abstract class ReminderService {
 }
 
 abstract class NotificationDriver {
+  void updateLocale(Locale locale) {}
   Future<void> initialize({void Function(String? payload)? onSelect});
   Future<void> schedule(PlannedReminder item);
   Future<void> showInstant({
@@ -189,6 +200,12 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
 
   final FlutterLocalNotificationsPlugin _plugin;
   bool _tzInitialized = false;
+  Locale _locale = const Locale('en');
+
+  @override
+  void updateLocale(Locale locale) {
+    _locale = locale;
+  }
 
   void _ensureTimeZones() {
     if (_tzInitialized) return;
@@ -269,22 +286,23 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
         ? AndroidScheduleMode.exactAllowWhileIdle
         : AndroidScheduleMode.inexactAllowWhileIdle;
 
+    final l10n = lookupAppL10n(_locale);
     await _plugin.zonedSchedule(
       id: item.notificationId,
       title: item.title,
       body: item.body,
       scheduledDate: scheduled,
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'oncue_due_reminders',
-          '日程开始提醒',
-          channelDescription: '日程开始前发送本地提醒',
+          l10n.reminderDueChannelName,
+          channelDescription: l10n.reminderDueChannelDesc,
           importance: Importance.high,
           priority: Priority.high,
         ),
-        iOS: DarwinNotificationDetails(),
-        macOS: DarwinNotificationDetails(),
-        windows: WindowsNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
+        macOS: const DarwinNotificationDetails(),
+        windows: const WindowsNotificationDetails(),
       ),
       androidScheduleMode: scheduleMode,
       payload: '/tasks/${item.taskId}',
@@ -298,21 +316,22 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
     required String body,
     String? payload,
   }) async {
+    final l10n = lookupAppL10n(_locale);
     await _plugin.show(
       id: id,
       title: title,
       body: body,
-      notificationDetails: const NotificationDetails(
+      notificationDetails: NotificationDetails(
         android: AndroidNotificationDetails(
           'oncue_live_notifications',
-          'OnCue 实时通知',
-          channelDescription: '实时任务变更、套餐与系统通知',
+          l10n.reminderLiveChannelName,
+          channelDescription: l10n.reminderLiveChannelDesc,
           importance: Importance.high,
           priority: Priority.high,
         ),
-        iOS: DarwinNotificationDetails(),
-        macOS: DarwinNotificationDetails(),
-        windows: WindowsNotificationDetails(),
+        iOS: const DarwinNotificationDetails(),
+        macOS: const DarwinNotificationDetails(),
+        windows: const WindowsNotificationDetails(),
       ),
       payload: payload,
     );
@@ -332,8 +351,11 @@ class LocalReminderService implements ReminderService {
     NotificationDriver? driver,
     DateTime Function()? clock,
     this._prefs,
+    Locale locale = const Locale('en'),
   }) : _driver = driver ?? FlutterLocalNotificationDriver(),
-       _clock = clock ?? DateTime.now {
+       _clock = clock ?? DateTime.now,
+       _locale = locale {
+    _driver.updateLocale(locale);
     _loadPersistedIds();
   }
 
@@ -342,9 +364,16 @@ class LocalReminderService implements ReminderService {
   final NotificationDriver _driver;
   final DateTime Function() _clock;
   final SharedPreferences? _prefs;
+  Locale _locale;
   bool _initialized = false;
   final Set<int> _scheduledIds = <int>{};
   final Set<String> _shownInstantKeys = <String>{};
+
+  @override
+  void updateLocale(Locale locale) {
+    _locale = locale;
+    _driver.updateLocale(locale);
+  }
 
   void _loadPersistedIds() {
     final raw = _prefs?.getString(_scheduledIdsKey);
@@ -407,6 +436,7 @@ class LocalReminderService implements ReminderService {
       tasks,
       now: _clock(),
       dueSoonMinutes: dueSoonMinutes,
+      locale: _locale,
     );
     final nextIds = plans.map((p) => p.notificationId).toSet();
     final staleIds = _scheduledIds.difference(nextIds).toList();
@@ -472,10 +502,11 @@ class LocalReminderService implements ReminderService {
     }
     if (!_initialized) return false;
     try {
+      final l10n = lookupAppL10n(_locale);
       await _driver.showInstant(
         id: stableReminderId('test:${_clock().millisecondsSinceEpoch}'),
-        title: 'OnCue 通知测试',
-        body: '系统通知通道正常，日程和协作提醒将通过这里送达',
+        title: l10n.reminderTestTitle,
+        body: l10n.reminderTestBody,
         payload: '/notifications',
       );
       return true;

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/theme/oncue_theme.dart';
 
 class SecurityPasswordSection extends StatefulWidget {
@@ -39,6 +40,7 @@ class _SecurityPasswordSectionState extends State<SecurityPasswordSection> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final disabled = widget.isOffline || widget.changingPassword;
 
@@ -57,7 +59,7 @@ class _SecurityPasswordSectionState extends State<SecurityPasswordSection> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    '修改登录密码',
+                    l10n.settingsPwHeader,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
@@ -82,7 +84,7 @@ class _SecurityPasswordSectionState extends State<SecurityPasswordSection> {
             enabled: !disabled,
             obscureText: _obscureCurrentPw,
             decoration: InputDecoration(
-              labelText: '当前密码',
+              labelText: l10n.settingsPwCurrent,
               suffixIcon: IconButton(
                 icon: Icon(
                   _obscureCurrentPw
@@ -102,7 +104,7 @@ class _SecurityPasswordSectionState extends State<SecurityPasswordSection> {
             enabled: !disabled,
             obscureText: _obscureNewPw,
             decoration: InputDecoration(
-              labelText: '新密码（至少 6 位）',
+              labelText: l10n.settingsPwNew,
               suffixIcon: IconButton(
                 icon: Icon(
                   _obscureNewPw
@@ -120,7 +122,7 @@ class _SecurityPasswordSectionState extends State<SecurityPasswordSection> {
             controller: widget.confirmPasswordController,
             enabled: !disabled,
             obscureText: _obscureNewPw,
-            decoration: const InputDecoration(labelText: '确认新密码'),
+            decoration: InputDecoration(labelText: l10n.settingsPwConfirm),
           ),
           CheckboxListTile(
             dense: true,
@@ -129,14 +131,21 @@ class _SecurityPasswordSectionState extends State<SecurityPasswordSection> {
             onChanged: disabled
                 ? null
                 : (v) => widget.onRevokeOtherSessionsChanged(v ?? true),
-            title: const Text('修改后同时注销其他设备会话', style: TextStyle(fontSize: 12)),
+            title: Text(
+              l10n.settingsPwRevokeOthers,
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
           Align(
             alignment: Alignment.centerRight,
             child: OutlinedButton(
               key: const ValueKey('submit-change-password-btn'),
               onPressed: disabled ? null : widget.onSubmit,
-              child: Text(widget.changingPassword ? '提交中…' : '确认修改密码'),
+              child: Text(
+                widget.changingPassword
+                    ? l10n.commonSubmitting
+                    : l10n.settingsPwSubmitBtn,
+              ),
             ),
           ),
         ],

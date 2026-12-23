@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
@@ -35,6 +36,8 @@ class WorkspaceInvitesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final c = context.oncueColors;
     return Card(
       child: Padding(
@@ -44,15 +47,26 @@ class WorkspaceInvitesCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text('邀请与添加成员', style: OnCueTextStyles.sectionTitle(c)),
-                const Spacer(),
+                Expanded(
+                  child: Text(
+                    l10n.wsInvitesTitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: OnCueTextStyles.sectionTitle(c),
+                  ),
+                ),
+                const SizedBox(width: 8),
                 FilledButton.tonalIcon(
                   key: const ValueKey('workspace-create-invite-btn'),
                   onPressed: disabled || creatingInvite
                       ? null
                       : onGenerateInvite,
                   icon: const Icon(Icons.link, size: 16),
-                  label: Text(creatingInvite ? '生成中…' : '生成邀请码'),
+                  label: Text(
+                    creatingInvite
+                        ? l10n.commonCreating
+                        : l10n.wsCreateInviteBtn,
+                  ),
                 ),
               ],
             ),
@@ -83,7 +97,12 @@ class WorkspaceInvitesCard extends StatelessWidget {
                             ),
                           ),
                           Text(
-                            '有效期至 ${formatShortDateTime(latestInvite!.expiresAt)}',
+                            l10n.wsInviteExpires(
+                              formatShortDateTime(
+                                latestInvite!.expiresAt,
+                                locale: locale,
+                              ),
+                            ),
                             style: TextStyle(fontSize: 11, color: c.inkSec),
                           ),
                         ],
@@ -97,7 +116,7 @@ class WorkspaceInvitesCard extends StatelessWidget {
                         onCopiedInvite();
                       },
                       icon: const Icon(Icons.copy, size: 15),
-                      label: const Text('复制'),
+                      label: Text(l10n.commonCopy),
                     ),
                   ],
                 ),
@@ -111,9 +130,9 @@ class WorkspaceInvitesCard extends StatelessWidget {
                     key: const ValueKey('workspace-user-search-input'),
                     controller: searchController,
                     enabled: !disabled,
-                    decoration: const InputDecoration(
-                      labelText: '搜索已注册成员（用户名或昵称）',
-                      prefixIcon: Icon(Icons.search, size: 18),
+                    decoration: InputDecoration(
+                      labelText: l10n.wsUserSearchLabel,
+                      prefixIcon: const Icon(Icons.search, size: 18),
                     ),
                     onSubmitted: (_) => onSearchUsers(),
                   ),
@@ -122,7 +141,9 @@ class WorkspaceInvitesCard extends StatelessWidget {
                 OutlinedButton(
                   key: const ValueKey('workspace-user-search-btn'),
                   onPressed: disabled || searchingUsers ? null : onSearchUsers,
-                  child: Text(searchingUsers ? '搜索中' : '搜索'),
+                  child: Text(
+                    searchingUsers ? l10n.commonSearching : l10n.commonSearch,
+                  ),
                 ),
               ],
             ),
@@ -153,13 +174,13 @@ class WorkspaceInvitesCard extends StatelessWidget {
                   ),
                   trailing: u.alreadyInScope
                       ? Text(
-                          '已在工作区',
+                          l10n.wsAlreadyInScope,
                           style: TextStyle(fontSize: 11, color: c.inkMuted),
                         )
                       : TextButton(
                           key: ValueKey('add-user-${u.username}'),
                           onPressed: disabled ? null : () => onAddMember(u),
-                          child: const Text('添加'),
+                          child: Text(l10n.commonAdd),
                         ),
                 );
               }),

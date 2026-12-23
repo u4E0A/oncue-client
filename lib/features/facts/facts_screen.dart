@@ -1,8 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
-import '../../core/network/api_problem.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
 import '../workspace/workspace_providers.dart';
@@ -49,6 +50,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final factsAsync = ref.watch(myFactsProvider);
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
     final scopesById = {for (final s in scopes) s.scopeId: s};
@@ -62,7 +64,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
           ? FloatingActionButton.extended(
               onPressed: () => _openCreateDialog(scopes),
               icon: const Icon(Icons.add),
-              label: const Text('新增资料'),
+              label: Text(l10n.factAddBtn),
             )
           : null,
       body: RefreshIndicator(
@@ -76,7 +78,11 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: ErrorRetryCard(
-                message: formatFriendlyError(err, fallback: '加载项目资料失败，请稍后重试'),
+                message: formatLocalizedError(
+                  err,
+                  l10n,
+                  fallback: l10n.factLoadFailed,
+                ),
                 onRetry: () => ref.invalidate(myFactsProvider),
               ),
             ),
@@ -110,25 +116,27 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                       TextField(
                         controller: _searchCtrl,
                         onChanged: (v) => setState(() => _query = v),
-                        decoration: const InputDecoration(
-                          hintText: '搜索名称、内容或说明…',
-                          prefixIcon: Icon(Icons.search, size: 18),
+                        decoration: InputDecoration(
+                          hintText: l10n.factSearchHint,
+                          prefixIcon: const Icon(Icons.search, size: 18),
                         ),
                       ),
                       const SizedBox(height: 14),
                       if (filtered.isEmpty)
                         EmptyStateCard(
                           icon: Icons.menu_book_outlined,
-                          title: cached.data.isEmpty ? '暂无项目资料' : '未找到匹配资料',
+                          title: cached.data.isEmpty
+                              ? l10n.factEmptyTitle
+                              : l10n.factEmptySearchTitle,
                           subtitle: cached.data.isEmpty
-                              ? '把易变的场地、名额或预算记在这里，引用该资料的任务将自动保持同步。'
-                              : '请更换关键词重试。',
+                              ? l10n.factEmptySubtitle
+                              : l10n.factEmptySearchSubtitle,
                         )
                       else
                         ...filtered.map((fact) {
                           final sc = scopesById[fact.scopeId];
                           final scopeLabel = sc?.effectiveTier == 'PERSONAL'
-                              ? '个人空间'
+                              ? l10n.commonPersonalSpace
                               : (sc?.name ?? fact.scopeId);
                           return Card(
                             margin: const EdgeInsets.only(bottom: 10),
@@ -197,7 +205,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                                             ),
                                           ),
                                           child: Text(
-                                            '${fact.referenceCount} 引用',
+                                            l10n.factRefCount(fact.referenceCount!),
                                             style: OnCueTextStyles.monoNum(
                                               TextStyle(
                                                 fontSize: 10,
@@ -247,7 +255,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                                       child: OutlinedButton.icon(
                                         onPressed: () => _openEditDialog(fact),
                                         icon: const Icon(Icons.sync, size: 14),
-                                        label: const Text('更新内容 / 修改说明'),
+                                        label: Text(l10n.factUpdateBtn),
                                       ),
                                     ),
                                   ],

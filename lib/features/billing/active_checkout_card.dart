@@ -1,7 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/models/models.dart';
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/theme/oncue_theme.dart';
 
 import 'billing_providers.dart';
@@ -24,7 +25,9 @@ class ActiveCheckoutCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final res = checkout.response;
+    final statusLabel = localizedOrderStatusLabel(checkout.orderStatus, l10n);
 
     return Container(
       key: const ValueKey('billing-active-checkout-card'),
@@ -55,8 +58,12 @@ class ActiveCheckoutCard extends StatelessWidget {
                   children: [
                     Text(
                       checkout.paid
-                          ? '支付成功 · ${checkout.planName}'
-                          : '${orderStatusLabel(checkout.orderStatus)} · ${checkout.planName}（${checkout.amountLabel}）',
+                          ? l10n.billingCheckoutPaidTitle(checkout.planName)
+                          : l10n.billingCheckoutTitle(
+                              statusLabel,
+                              checkout.planName,
+                              checkout.amountLabel,
+                            ),
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
@@ -64,7 +71,10 @@ class ActiveCheckoutCard extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      '订单号：${checkout.orderId} · ${orderStatusLabel(checkout.orderStatus)}',
+                      l10n.billingCheckoutOrderLine(
+                        checkout.orderId,
+                        statusLabel,
+                      ),
                       style: OnCueTextStyles.monoNum(
                         TextStyle(fontSize: 11, color: c.inkMuted),
                       ),
@@ -72,7 +82,10 @@ class ActiveCheckoutCard extends StatelessWidget {
                   ],
                 ),
               ),
-              TextButton(onPressed: onClose, child: const Text('关闭')),
+              TextButton(
+                onPressed: onClose,
+                child: Text(l10n.commonClose),
+              ),
             ],
           ),
           if (checkout.statusMessage != null) ...[
@@ -103,7 +116,7 @@ class ActiveCheckoutCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '请使用对应应用扫码支付，页面将自动更新状态',
+                        l10n.billingQrHint,
                         style: TextStyle(fontSize: 12, color: c.inkSec),
                       ),
                       const SizedBox(height: 10),
@@ -115,7 +128,11 @@ class ActiveCheckoutCard extends StatelessWidget {
                             key: const ValueKey('billing-refresh-order-btn'),
                             onPressed: checkout.checking ? null : onRefresh,
                             icon: const Icon(Icons.refresh, size: 15),
-                            label: Text(checkout.checking ? '查询中…' : '刷新支付状态'),
+                            label: Text(
+                              checkout.checking
+                                  ? l10n.billingChecking
+                                  : l10n.billingRefreshPayment,
+                            ),
                           ),
                           if (res.checkoutUrl.isNotEmpty)
                             TextButton.icon(
@@ -124,11 +141,13 @@ class ActiveCheckoutCard extends StatelessWidget {
                                   ClipboardData(text: res.checkoutUrl),
                                 );
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('已复制支付链接')),
+                                  SnackBar(
+                                    content: Text(l10n.billingCopiedCode),
+                                  ),
                                 );
                               },
                               icon: const Icon(Icons.copy, size: 14),
-                              label: const Text('复制支付码'),
+                              label: Text(l10n.billingCopyCode),
                             ),
                         ],
                       ),
@@ -147,13 +166,17 @@ class ActiveCheckoutCard extends StatelessWidget {
                         ? null
                         : () => onOpenUrl(res.checkoutUrl),
                     icon: const Icon(Icons.open_in_new, size: 16),
-                    label: const Text('前往支付收银台'),
+                    label: Text(l10n.billingOpenCheckout),
                   ),
                   OutlinedButton.icon(
                     key: const ValueKey('billing-refresh-order-btn'),
                     onPressed: checkout.checking ? null : onRefresh,
                     icon: const Icon(Icons.refresh, size: 15),
-                    label: Text(checkout.checking ? '查询中…' : '已完成支付？刷新状态'),
+                    label: Text(
+                      checkout.checking
+                          ? l10n.billingChecking
+                          : l10n.billingRefreshAfterPaid,
+                    ),
                   ),
                 ],
               ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
@@ -22,6 +23,8 @@ class ConflictCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final t = task;
     final busy = ref.watch(
       inFlightTaskActionsProvider.select((s) => s.contains(t.taskId)),
@@ -43,7 +46,7 @@ class ConflictCard extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${formatShortDateTime(t.dueAt)} · ${t.durationMinutes} 分钟 · $scopeName',
+              '${formatShortDateTime(t.dueAt, locale: locale, l10n: l10n)} · ${l10n.commonMinutesShort(t.durationMinutes)} · $scopeName',
               style: OnCueTextStyles.monoNum(
                 TextStyle(fontSize: 12, color: c.inkMuted),
               ),
@@ -51,11 +54,12 @@ class ConflictCard extends ConsumerWidget {
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,
+              runSpacing: 8,
               children: [
                 FilledButton(
                   onPressed: () =>
                       GoRouter.maybeOf(context)?.push('/tasks/${t.taskId}'),
-                  child: const Text('查看并改期'),
+                  child: Text(l10n.inboxConflictReview),
                 ),
                 if (!isReadOnly && (t.permissions?.canDirectDecline ?? true))
                   OutlinedButton(
@@ -63,7 +67,7 @@ class ConflictCard extends ConsumerWidget {
                         ? null
                         : () => showDeclineDialog(context, ref, t),
                     style: OutlinedButton.styleFrom(foregroundColor: c.danger),
-                    child: const Text('拒绝'),
+                    child: Text(l10n.inboxDecline),
                   ),
               ],
             ),
@@ -91,6 +95,8 @@ class PendingTaskCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
     final t = task;
     final busy = ref.watch(
       inFlightTaskActionsProvider.select((s) => s.contains(t.taskId)),
@@ -98,8 +104,10 @@ class PendingTaskCard extends ConsumerWidget {
     final canDecline = t.permissions?.canDirectDecline ?? true;
     final isIncomingHandoff = t.pendingHandoffTo == currentUserId;
     final acceptLabel = isIncomingHandoff
-        ? '接受转派'
-        : (t.pendingDiff.isNotEmpty ? '确认变更' : '接受');
+        ? l10n.inboxAcceptHandoff
+        : (t.pendingDiff.isNotEmpty
+              ? l10n.inboxConfirmChanges
+              : l10n.schedAccept);
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -109,7 +117,7 @@ class PendingTaskCard extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '$scopeName · 负责人：$assigneeName',
+              l10n.inboxAssigneeLine(scopeName, assigneeName),
               style: TextStyle(fontSize: 11, color: c.inkMuted),
             ),
             const SizedBox(height: 4),
@@ -127,7 +135,7 @@ class PendingTaskCard extends ConsumerWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              '${formatShortDateTime(t.dueAt)} · ${t.durationMinutes} 分钟',
+              '${formatShortDateTime(t.dueAt, locale: locale, l10n: l10n)} · ${l10n.commonMinutesShort(t.durationMinutes)}',
               style: OnCueTextStyles.monoNum(
                 TextStyle(fontSize: 12, color: c.inkMuted),
               ),
@@ -140,7 +148,7 @@ class PendingTaskCard extends ConsumerWidget {
                 OutlinedButton(
                   onPressed: () =>
                       GoRouter.maybeOf(context)?.push('/tasks/${t.taskId}'),
-                  child: const Text('详情'),
+                  child: Text(l10n.inboxDetails),
                 ),
                 if (!isReadOnly && canDecline)
                   OutlinedButton(
@@ -148,7 +156,7 @@ class PendingTaskCard extends ConsumerWidget {
                         ? null
                         : () => showDeclineDialog(context, ref, t),
                     style: OutlinedButton.styleFrom(foregroundColor: c.danger),
-                    child: const Text('拒绝'),
+                    child: Text(l10n.inboxDecline),
                   ),
                 if (!isReadOnly)
                   FilledButton(

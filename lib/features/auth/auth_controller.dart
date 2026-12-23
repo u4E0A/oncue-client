@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -145,12 +146,12 @@ class AuthController extends Notifier<AuthState> {
               )
             : AuthState.unauthenticated(
                 capabilities: caps,
-                errorMessage: e.userMessage,
+                errorMessage: localizeApiProblem(e, ref.read(appL10nProvider)),
               );
       } else {
         state = AuthState.unauthenticated(
           capabilities: caps,
-          errorMessage: e.userMessage,
+          errorMessage: localizeApiProblem(e, ref.read(appL10nProvider)),
         );
       }
     }
@@ -169,7 +170,7 @@ class AuthController extends Notifier<AuthState> {
         status: 0,
         code: 'NO_SERVER',
         title: 'No server configured',
-        detail: '请先选择或连接 OnCue 服务器',
+        detail: '',
       );
     }
     final res = await api.login(
@@ -210,7 +211,7 @@ class AuthController extends Notifier<AuthState> {
         status: 0,
         code: 'NO_SERVER',
         title: 'No server configured',
-        detail: '请先选择或连接 OnCue 服务器',
+        detail: '',
       );
     }
     final res = await api.register(
@@ -318,7 +319,7 @@ class AuthController extends Notifier<AuthState> {
     await ref.read(iosBackgroundServiceProvider).cancelRefresh();
     state = AuthState.unauthenticated(
       capabilities: state.capabilities,
-      errorMessage: '登录会话已失效，请重新登录',
+      errorMessage: ref.read(appL10nProvider).authSessionExpired,
     );
   }
 }

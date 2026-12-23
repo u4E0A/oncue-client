@@ -49,6 +49,9 @@ class _RecordingReminderService implements ReminderService {
   }
 
   @override
+  void updateLocale(Locale locale) {}
+
+  @override
   Future<void> initialize({
     void Function(String taskId)? onTapTask,
     void Function(String routePath)? onTapRoute,
@@ -148,6 +151,9 @@ class _StubNotificationDriver implements NotificationDriver {
 
   @override
   Future<void> cancelAll() async {}
+
+  @override
+  void updateLocale(Locale locale) {}
 
   @override
   Future<void> initialize({void Function(String? payload)? onSelect}) async {}
@@ -848,7 +854,10 @@ void main() {
   test(
     'DesktopTrayService.formatTrayTooltip adapts to unread count and SSE state',
     () {
-      final tray = DesktopTrayService(platformOverride: TargetPlatform.windows);
+      final tray = DesktopTrayService(
+        platformOverride: TargetPlatform.windows,
+        locale: const Locale('zh', 'CN'),
+      );
       expect(tray.formatTrayTooltip(), 'OnCue · 离线');
       tray.updateConnectionState(SseConnectionState.connected);
       expect(tray.formatTrayTooltip(), 'OnCue · 实时同步');

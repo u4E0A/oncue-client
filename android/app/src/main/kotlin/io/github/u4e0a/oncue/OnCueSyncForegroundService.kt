@@ -37,7 +37,7 @@ class OnCueSyncForegroundService : Service() {
         }
 
         val title = intent?.getStringExtra(EXTRA_TITLE) ?: "OnCue"
-        val text = intent?.getStringExtra(EXTRA_TEXT) ?: "OnCue 正在实时同步日程提醒"
+        val text = intent?.getStringExtra(EXTRA_TEXT) ?: getString(R.string.sync_notification_default_text)
         val notification = buildNotification(title, text)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -63,10 +63,10 @@ class OnCueSyncForegroundService : Service() {
             val manager = getSystemService(NotificationManager::class.java)
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "OnCue 实时同步服务",
+                getString(R.string.sync_channel_name),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "保持与 OnCue 服务器的实时事件同步，及时送达日程变更"
+                description = getString(R.string.sync_channel_description)
                 setShowBadge(false)
             }
             manager.createNotificationChannel(channel)

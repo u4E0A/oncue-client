@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
@@ -114,7 +115,11 @@ class _WeekGridViewState extends State<WeekGridView> {
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     final now = DateTime.now();
-    final days = getWeekDays(_weekOffset, now: now);
+    final days = getWeekDays(
+      _weekOffset,
+      now: now,
+      locale: context.appLocale,
+    );
     final rangeLabel = '${days.first.dateLabel} – ${days.last.dateLabel}';
     final (:startHour, :endHour) = _computeHourRange(days);
     final totalHours = endHour - startHour + 1;

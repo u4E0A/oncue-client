@@ -299,15 +299,3 @@ bool isDowngradeBlockedByActiveSubscription({
   return billingTierRank(subscription.planTier) >
       billingTierRank(targetPlan.tier);
 }
-
-String orderStatusLabel(String status) {
-  return switch (status) {
-    'pending' => '待支付',
-    'paid' => '已支付',
-    'failed' => '下单失败',
-    'expired' => '已超时',
-    'refunded' => '已退款',
-    'canceled' => '已取消',
-    _ => status,
-  };
-}

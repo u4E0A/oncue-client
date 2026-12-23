@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
@@ -18,6 +19,7 @@ class MissingSlotsSection extends ConsumerWidget {
   final bool isReadOnly;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     final isPersonal = task.scopeId.startsWith('personal/');
 
@@ -28,7 +30,7 @@ class MissingSlotsSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '待补充信息',
+              l10n.taskMissingSlotsTitle,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -41,7 +43,11 @@ class MissingSlotsSection extends ConsumerWidget {
                 dense: true,
                 contentPadding: EdgeInsets.zero,
                 title: Text(slot.label),
-                subtitle: Text(slot.requested ? '已向发起人请求补充' : '尚缺该信息'),
+                subtitle: Text(
+                  slot.requested
+                      ? l10n.taskSlotRequested
+                      : l10n.taskSlotMissing,
+                ),
                 trailing: isReadOnly
                     ? null
                     : Wrap(
@@ -56,7 +62,7 @@ class MissingSlotsSection extends ConsumerWidget {
                                 action: TaskAction.requestSlotFill,
                                 payload: {'slot_id': slot.slotId},
                               ),
-                              child: const Text('请发起人补充'),
+                              child: Text(l10n.taskSlotRequestBtn),
                             ),
                           FilledButton(
                             onPressed: () async {
@@ -86,7 +92,7 @@ class MissingSlotsSection extends ConsumerWidget {
                                 );
                               }
                             },
-                            child: const Text('补全'),
+                            child: Text(l10n.taskSlotFillBtn),
                           ),
                         ],
                       ),
@@ -109,6 +115,7 @@ class LinkedFactsSection extends ConsumerWidget {
   final bool isReadOnly;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
     return Card(
       child: Padding(
@@ -117,7 +124,7 @@ class LinkedFactsSection extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '关联项目资料',
+              l10n.taskLinkedFactsTitle,
               style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
@@ -184,9 +191,9 @@ class LinkedFactsSection extends ConsumerWidget {
                                 }
                               }
                             },
-                            child: const Text(
-                              '确认已核对',
-                              style: TextStyle(fontSize: 11),
+                            child: Text(
+                              l10n.taskFactAckBtn,
+                              style: const TextStyle(fontSize: 11),
                             ),
                           ),
                       ],
@@ -245,8 +252,9 @@ class _FillSlotDialogState extends State<_FillSlotDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return AlertDialog(
-      title: Text('补全：${widget.slotLabel}'),
+      title: Text(l10n.taskSlotFillTitle(widget.slotLabel)),
       content: SizedBox(
         width: 360,
         child: SingleChildScrollView(
@@ -257,7 +265,9 @@ class _FillSlotDialogState extends State<_FillSlotDialog> {
               TextField(
                 controller: _ctrl,
                 autofocus: true,
-                decoration: InputDecoration(hintText: '填入${widget.slotLabel}…'),
+                decoration: InputDecoration(
+                  hintText: l10n.taskSlotFillHint(widget.slotLabel),
+                ),
                 onSubmitted: (_) => _submit(),
               ),
               if (widget.showSaveAsFact) ...[
@@ -267,9 +277,9 @@ class _FillSlotDialogState extends State<_FillSlotDialog> {
                   contentPadding: EdgeInsets.zero,
                   value: _saveAsFact,
                   onChanged: (v) => setState(() => _saveAsFact = v ?? true),
-                  title: const Text(
-                    '同时保存到项目资料',
-                    style: TextStyle(fontSize: 12),
+                  title: Text(
+                    l10n.taskSlotSaveAsFact,
+                    style: const TextStyle(fontSize: 12),
                   ),
                 ),
               ],
@@ -280,9 +290,9 @@ class _FillSlotDialogState extends State<_FillSlotDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('取消'),
+          child: Text(l10n.commonCancel),
         ),
-        FilledButton(onPressed: _submit, child: const Text('填入')),
+        FilledButton(onPressed: _submit, child: Text(l10n.taskSlotFillBtn)),
       ],
     );
   }

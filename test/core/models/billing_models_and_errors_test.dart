@@ -5,6 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oncue_client/core/config/app_build_flags.dart';
+import 'package:oncue_client/core/l10n/api_problem_localizer.dart';
+import 'package:oncue_client/core/l10n/app_locale.dart';
 import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/network/api_problem.dart';
 import 'package:oncue_client/core/network/oncue_api_client.dart';
@@ -162,6 +164,7 @@ void main() {
     test(
       'classifies PLAN_LIMIT_EXCEEDED, AI_QUOTA_EXCEEDED and gateway errors',
       () {
+        final zh = lookupAppL10n(const Locale('zh', 'CN'));
         final planErr = ApiProblemException.fromResponseData(
           status: 403,
           data: <String, dynamic>{
@@ -172,7 +175,7 @@ void main() {
         );
         expect(planErr.isPlanLimitExceeded, isTrue);
         expect(planErr.isQuotaOrPlanError, isTrue);
-        expect(planErr.userMessage, '当前工作区成员数已达免费档上限（5人）。');
+        expect(localizeApiProblem(planErr, zh), '当前工作区成员数已达免费档上限（5人）。');
 
         final aiErr = ApiProblemException.fromResponseData(
           status: 429,
@@ -184,7 +187,7 @@ void main() {
         );
         expect(aiErr.isAiQuotaExceeded, isTrue);
         expect(aiErr.isQuotaOrPlanError, isTrue);
-        expect(aiErr.userMessage, contains('AI 额度已用完'));
+        expect(localizeApiProblem(aiErr, zh), contains('AI 额度已用完'));
 
         for (final code in const <String>[
           'BILLING_CONFIG_ERROR',
@@ -199,8 +202,9 @@ void main() {
             title: code,
             detail: '',
           );
-          expect(err.userMessage.isNotEmpty, isTrue);
-          expect(err.userMessage, isNot(equals('请求失败（400）')));
+          final msg = localizeApiProblem(err, zh);
+          expect(msg.isNotEmpty, isTrue);
+          expect(msg, isNot(equals('请求失败（400）')));
         }
       },
     );
@@ -345,7 +349,7 @@ void main() {
       expect(
         AppBuildFlags.defaultServerConfig(urlOverride: 'http://127.0.0.1:8000')
             ?.name,
-        'OnCue 官方服务',
+        'OnCue Cloud',
       );
     });
 

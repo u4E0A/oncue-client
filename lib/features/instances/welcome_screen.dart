@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/config/app_build_flags.dart';
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/cue_mark.dart';
@@ -44,13 +46,14 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
       context.go(authState.isAuthenticated ? '/schedule' : '/auth');
     } on ApiProblemException catch (e) {
       if (!mounted) return;
-      setState(() => _errorText = e.userMessage);
+      setState(() => _errorText = localizeApiProblem(e, context.l10n));
     } catch (e) {
       if (!mounted) return;
       setState(
-        () => _errorText = formatFriendlyError(
+        () => _errorText = formatLocalizedError(
           e,
-          fallback: '连接服务器失败，请检查网络或改用自部署服务器',
+          context.l10n,
+          fallback: context.l10n.welcomeConnectFailed,
         ),
       );
     } finally {
@@ -62,6 +65,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
 
   Widget _buildShowcase(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -91,7 +95,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     ),
                   ),
                   Text(
-                    '个人与团队日程协调工作台',
+                    l10n.welcomeSubtitle,
                     style: TextStyle(fontSize: 13, color: c.inkMuted),
                   ),
                 ],
@@ -101,22 +105,22 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           ],
         ),
         const SizedBox(height: 22),
-        const _FeatureItem(
+        _FeatureItem(
           icon: Icons.calendar_view_week_outlined,
-          title: '时间轴、周视图与看板',
-          description: '一处掌握每日排期与本周弹性任务，断网也能查阅近期日程',
+          title: l10n.welcomeFeatViewsTitle,
+          description: l10n.welcomeFeatViewsDesc,
         ),
         const SizedBox(height: 14),
-        const _FeatureItem(
+        _FeatureItem(
           icon: Icons.compare_arrows_outlined,
-          title: '待处理协商与排期影响预览',
-          description: '确认、改期或转派一目了然，修改时间前先看关联冲突',
+          title: l10n.welcomeFeatNegTitle,
+          description: l10n.welcomeFeatNegDesc,
         ),
         const SizedBox(height: 14),
-        const _FeatureItem(
+        _FeatureItem(
           icon: Icons.notifications_active_outlined,
-          title: '多端实时同步与到点提醒',
-          description: '桌面托盘常驻、移动端合规定时提醒，重要变更及时送达',
+          title: l10n.welcomeFeatSyncTitle,
+          description: l10n.welcomeFeatSyncDesc,
         ),
       ],
     );
@@ -128,12 +132,15 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
     required int savedInstanceCount,
   }) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          defaultServer != null ? '开始使用' : '连接你的 OnCue 服务',
+          defaultServer != null
+              ? l10n.welcomeActionTitleDefault
+              : l10n.welcomeActionTitleSelfHost,
           style: TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w700,
@@ -143,8 +150,8 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
         const SizedBox(height: 6),
         Text(
           defaultServer != null
-              ? '使用官方云服务直接登录注册，或接入团队自部署实例。'
-              : '连接到自部署或团队托管的 OnCue 服务端后即可同步日程与协作。',
+              ? l10n.welcomeActionDescDefault
+              : l10n.welcomeActionDescSelfHost,
           style: TextStyle(fontSize: 12, color: c.inkMuted, height: 1.5),
         ),
         if (_errorText != null && defaultServer != null) ...[
@@ -170,7 +177,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            '暂时无法连接到默认服务（${defaultServer.name}）',
+                            l10n.welcomeConnectErrorTitle(defaultServer.name),
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
@@ -195,7 +202,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     onPressed: _connecting
                         ? null
                         : () => context.go('/instances'),
-                    child: const Text('改用自部署服务器'),
+                    child: Text(l10n.welcomeFallbackSelfHosted),
                   ),
                 ),
               ],
@@ -216,18 +223,20 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.login, size: 18),
-            label: Text(_connecting ? '正在连接…' : '登录 / 注册 OnCue'),
+            label: Text(
+              _connecting ? l10n.welcomeConnecting : l10n.welcomeSignInDefault,
+            ),
           ),
           const SizedBox(height: 10),
           OutlinedButton.icon(
             key: const ValueKey('welcome-self-hosted-btn'),
             onPressed: _connecting ? null : () => context.go('/instances'),
             icon: const Icon(Icons.dns_outlined, size: 18),
-            label: const Text('连接自部署 / 团队服务器'),
+            label: Text(l10n.welcomeConnectSelfHosted),
           ),
           const SizedBox(height: 12),
           Text(
-            '默认连接 ${defaultServer.name} · 随时可切换至自部署服务器',
+            l10n.welcomeDefaultNote(defaultServer.name),
             style: TextStyle(fontSize: 11, color: c.inkMuted),
             textAlign: TextAlign.center,
           ),
@@ -236,11 +245,11 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
             key: const ValueKey('welcome-self-hosted-btn'),
             onPressed: () => context.go('/instances'),
             icon: const Icon(Icons.dns_outlined, size: 18),
-            label: const Text('连接 OnCue 服务器'),
+            label: Text(l10n.welcomeConnectServerBtn),
           ),
           const SizedBox(height: 12),
           Text(
-            '支持连接自部署或团队托管的 OnCue 服务端',
+            l10n.welcomeSelfHostNote,
             style: TextStyle(fontSize: 11, color: c.inkMuted),
             textAlign: TextAlign.center,
           ),
@@ -249,7 +258,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
           const SizedBox(height: 6),
           TextButton(
             onPressed: _connecting ? null : () => context.go('/instances'),
-            child: Text('管理已保存的服务器 ($savedInstanceCount)'),
+            child: Text(l10n.welcomeManageSaved(savedInstanceCount)),
           ),
         ],
       ],

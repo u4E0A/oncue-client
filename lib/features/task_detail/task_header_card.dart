@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/theme/task_state_meta.dart';
@@ -25,12 +26,13 @@ class TaskHeaderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final c = context.oncueColors;
-    final stateMeta = TaskStateMeta.of(task.state, c);
+    final stateMeta = TaskStateMeta.of(task.state, c, l10n: l10n);
     final accent = parseHexColor(scope?.accentColor, fallback: c.brand);
     final scopeLabel = task.scopeId.startsWith('personal/')
-        ? '个人空间'
-        : (scope?.displayLabel ?? task.scopeId);
+        ? l10n.commonPersonalSpace
+        : (scope?.localizedLabel(l10n) ?? task.scopeId);
     final titleUnits = visualWidth(titleController.text.trim());
 
     return Card(
@@ -50,12 +52,16 @@ class TaskHeaderCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  scopeLabel,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: accent,
+                Flexible(
+                  child: Text(
+                    scopeLabel,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: accent,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -71,7 +77,7 @@ class TaskHeaderCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 Text(
-                  'v${task.version}',
+                  l10n.commonVersionTag(task.version),
                   style: OnCueTextStyles.monoNum(
                     TextStyle(fontSize: 11, color: c.inkFaint),
                   ),

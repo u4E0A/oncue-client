@@ -1,16 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/cue_mark.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/task_rules.dart';
+import '../../l10n/generated/app_localizations.dart';
 import 'account_menu_popover.dart';
 
-({String label, bool isFederated}) _tierBadge(String? tier) {
+({String label, bool isFederated}) _tierBadge(
+  String? tier,
+  AppLocalizations l10n,
+) {
   return switch (tier) {
-    'SCOPED' => (label: '仅忙闲', isFederated: false),
-    'FEDERATED' => (label: '外部', isFederated: true),
-    _ => (label: '共享', isFederated: false),
+    'SCOPED' => (label: l10n.navTierScoped, isFederated: false),
+    'FEDERATED' => (label: l10n.navTierFederated, isFederated: true),
+    _ => (label: l10n.navTierShared, isFederated: false),
   };
 }
 
@@ -55,6 +60,7 @@ class DesktopSidebar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final l10n = context.l10n;
     final personalScopes = scopes.where((s) => s.isPersonal).toList();
     final teamScopes = scopes.where((s) => !s.isPersonal).toList();
 
@@ -94,28 +100,28 @@ class DesktopSidebar extends StatelessWidget {
               SidebarNavTile(
                 selected: currentIdx == 0,
                 icon: Icons.calendar_today_outlined,
-                label: '我的排期',
+                label: l10n.navScheduleDesktop,
                 trailingText: '$scheduleCount',
                 onTap: () => onSelectBranch(0),
               ),
               SidebarNavTile(
                 selected: currentIdx == 1,
                 icon: Icons.inbox_outlined,
-                label: '待处理',
+                label: l10n.navInbox,
                 badgeCount: inboxCount,
                 onTap: () => onSelectBranch(1),
               ),
               SidebarNavTile(
                 selected: currentIdx == 2,
                 icon: Icons.menu_book_outlined,
-                label: '项目资料',
+                label: l10n.navFactsDesktop,
                 trailingText: '$factsCount',
                 onTap: () => onSelectBranch(2),
               ),
               SidebarNavTile(
                 selected: currentIdx == 3,
                 icon: Icons.notifications_none_outlined,
-                label: '通知中心',
+                label: l10n.navNotificationsDesktop,
                 badgeCount: unreadNotifs,
                 badgeColor: c.danger,
                 onTap: () => onSelectBranch(3),
@@ -123,7 +129,7 @@ class DesktopSidebar extends StatelessWidget {
               SidebarNavTile(
                 selected: currentIdx == 4,
                 icon: Icons.settings_outlined,
-                label: '设置',
+                label: l10n.navSettings,
                 onTap: () => onSelectBranch(4),
               ),
               const SizedBox(height: 14),
@@ -133,7 +139,7 @@ class DesktopSidebar extends StatelessWidget {
                   children: [
                     Expanded(
                       child: Text(
-                        '工作区',
+                        l10n.navWorkspaces,
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
@@ -143,7 +149,7 @@ class DesktopSidebar extends StatelessWidget {
                     ),
                     if (!isOfflineSession)
                       IconButton(
-                        tooltip: '新建工作区',
+                        tooltip: l10n.navNewWorkspaceTooltip,
                         visualDensity: VisualDensity.compact,
                         constraints: const BoxConstraints(),
                         padding: const EdgeInsets.all(4),
@@ -160,14 +166,14 @@ class DesktopSidebar extends StatelessWidget {
                     WorkspaceSidebarItem(
                       selected: currentIdx == 0 && scopeFilter == 'ALL',
                       dotColor: c.inkMuted,
-                      label: '全部工作区',
+                      label: l10n.commonAllWorkspaces,
                       onTap: () => onSelectScopeFilter('ALL'),
                     ),
                     for (final p in personalScopes)
                       WorkspaceSidebarItem(
                         selected: currentIdx == 0 && scopeFilter == p.scopeId,
                         dotColor: c.personal,
-                        label: '个人空间',
+                        label: l10n.commonPersonalSpace,
                         onTap: () => onSelectScopeFilter(p.scopeId),
                       ),
                     for (final s in teamScopes)
@@ -177,7 +183,7 @@ class DesktopSidebar extends StatelessWidget {
                             s.accentColor,
                             fallback: c.brand,
                           );
-                          final badge = _tierBadge(s.effectiveTier);
+                          final badge = _tierBadge(s.effectiveTier, l10n);
                           return WorkspaceSidebarItem(
                             selected:
                                 currentIdx == 0 && scopeFilter == s.scopeId,

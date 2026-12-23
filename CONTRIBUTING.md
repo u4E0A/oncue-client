@@ -4,6 +4,7 @@ Thank you for contributing to **`oncue-client`**. Before opening a pull request,
 
 - [Client Architecture](docs/architecture.md)
 - [Push & Background Sync Architecture](docs/push-architecture.md)
+- [Localization & Translation Guide](docs/localization.md)
 - Upstream Server Repository: [u4E0A/oncue-core](https://github.com/u4E0A/oncue-core)
 
 ---
@@ -59,7 +60,7 @@ dart run build_runner build --delete-conflicting-outputs
    - Never forward Bearer `Authorization` headers across 3xx attachment download redirects.
    - Keep capability-gated views (`commercial.billing_enabled`) strictly hidden when disabled by the server, and preserve `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance behavior.
    - Do not reference or couple to private commercial server extensions.
-3. **Copy & Layout Consistency**: Keep user-facing Chinese UI copy free of internal backend enums/codes and align terminology with `oncue-core` Web UI.
+3. **Localization & Layout Consistency**: Keep all user-facing copy in `lib/l10n/app_*.arb` (no hardcoded UI strings in `lib/`), avoid exposing internal backend enums/codes, and align terminology with `oncue-core` Web UI (see [docs/localization.md](docs/localization.md)).
 
 ---
 
@@ -70,6 +71,12 @@ Run both checks cleanly before submitting a pull request:
 ```bash
 flutter analyze
 flutter test --reporter expanded
+```
+
+If you modify ARB catalogs under `lib/l10n/`, regenerate localization classes and verify `build/l10n_untranslated.txt` is `{}`:
+
+```bash
+flutter gen-l10n
 ```
 
 If you modify Freezed models, JSON serializable classes, or Drift tables, regenerate code before running checks:

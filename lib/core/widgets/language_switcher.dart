@@ -71,23 +71,35 @@ class LanguageSwitcherField extends ConsumerWidget {
 
     return DropdownButtonFormField<AppLocalePreference>(
       key: ValueKey('language-field-${pref.storageValue}-${resolved.languageCode}'),
+      isExpanded: true,
       initialValue: pref,
       decoration: InputDecoration(
         labelText: l10n.languageLabel,
-        prefixIcon: const Icon(Icons.language, size: 18),
       ),
       items: <DropdownMenuItem<AppLocalePreference>>[
         DropdownMenuItem<AppLocalePreference>(
           value: AppLocalePreference.system,
-          child: Text('${l10n.languageFollowSystem} (${localeEndonym(resolved)})'),
+          child: Text(
+            '${l10n.languageFollowSystem} (${localeEndonym(resolved)})',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         DropdownMenuItem<AppLocalePreference>(
           value: AppLocalePreference.en,
-          child: Text(l10n.languageEnglish),
+          child: Text(
+            l10n.languageEnglish,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
         DropdownMenuItem<AppLocalePreference>(
           value: AppLocalePreference.zhCN,
-          child: Text(l10n.languageChineseSimplified),
+          child: Text(
+            l10n.languageChineseSimplified,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
       onChanged: (next) {

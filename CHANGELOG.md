@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-23
+
+Aligns the in-app language switcher dropdown appearance with other settings form fields across desktop and mobile. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).
+
+### Fixed
+- **Language Switcher Styling**: Aligned the language selector dropdown in Settings with the border, corner radius, and surface styling of surrounding form fields.
+
 ## [0.3.0] - 2026-12-23
 
 Adds bilingual English and Simplified Chinese (`en` / `zh-CN`) localization via Flutter `gen-l10n` with account locale sync, localized tray/notification/foreground-sync copy, and Android deep-link routing fixes. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).

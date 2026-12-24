@@ -207,7 +207,9 @@ class _WorkspacesSettingsScreenState
       final items = await api.searchUsers(query, scopeId: scope.scopeId);
       if (mounted) setState(() => _searchResults = items);
     } on ApiProblemException catch (e) {
-      if (mounted) setState(() => _searchError = localizeApiProblem(e, context.l10n));
+      if (mounted) {
+        setState(() => _searchError = localizeApiProblem(e, context.l10n));
+      }
     } finally {
       if (mounted) setState(() => _searchingUsers = false);
     }

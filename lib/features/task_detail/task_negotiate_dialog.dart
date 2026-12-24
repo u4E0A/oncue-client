@@ -439,7 +439,9 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                         candidates.isNotEmpty) ...[
                       const SizedBox(height: 10),
                       DropdownButtonFormField<String>(
-                        key: ValueKey('negotiate-assignee-$_suggestedAssigneeId'),
+                        key: ValueKey(
+                          'negotiate-assignee-$_suggestedAssigneeId',
+                        ),
                         isExpanded: true,
                         initialValue:
                             candidates.any(

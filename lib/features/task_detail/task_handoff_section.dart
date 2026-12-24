@@ -71,7 +71,9 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
-              key: ValueKey('handoff-${task.taskId}-${task.assigneeId}-${scopeMembers.length}'),
+              key: ValueKey(
+                'handoff-${task.taskId}-${task.assigneeId}-${scopeMembers.length}',
+              ),
               isExpanded: true,
               initialValue: scopeMembers.any((m) => m.userId == target)
                   ? target

@@ -326,56 +326,57 @@ void main() {
 
   for (final size in viewports) {
     final label = '${size.width.toInt()}x${size.height.toInt()}';
-    testWidgets('English locale renders core screens without overflow at $label', (
-      tester,
-    ) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'English locale renders core screens without overflow at $label',
+      (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
 
-      final container = await buildContainer();
-      final screens = <(String, Widget)>[
-        ('WelcomeScreen', const WelcomeScreen()),
-        ('InstanceSetupScreen', const InstanceSetupScreen()),
-        ('AuthScreen', const AuthScreen()),
-        ('ScheduleScreen', const ScheduleScreen()),
-        ('InboxScreen', const InboxScreen()),
-        ('FactsScreen', const FactsScreen()),
-        ('NotificationsScreen', const NotificationsScreen()),
-        ('SettingsScreen', const Scaffold(body: SettingsScreen())),
-      ];
+        final container = await buildContainer();
+        final screens = <(String, Widget)>[
+          ('WelcomeScreen', const WelcomeScreen()),
+          ('InstanceSetupScreen', const InstanceSetupScreen()),
+          ('AuthScreen', const AuthScreen()),
+          ('ScheduleScreen', const ScheduleScreen()),
+          ('InboxScreen', const InboxScreen()),
+          ('FactsScreen', const FactsScreen()),
+          ('NotificationsScreen', const NotificationsScreen()),
+          ('SettingsScreen', const Scaffold(body: SettingsScreen())),
+        ];
 
-      for (final (name, widget) in screens) {
+        for (final (name, widget) in screens) {
+          await tester.pumpWidget(
+            UncontrolledProviderScope(
+              container: container,
+              child: buildLocalizedTestApp(
+                locale: const Locale('en'),
+                theme: OnCueTheme.light(),
+                home: widget,
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          final ex = tester.takeException();
+          expect(ex, isNull, reason: '$name threw at $label: $ex');
+        }
+
+        // Confirm default seed subtitle is localized into English on AuthScreen.
         await tester.pumpWidget(
           UncontrolledProviderScope(
             container: container,
             child: buildLocalizedTestApp(
               locale: const Locale('en'),
               theme: OnCueTheme.light(),
-              home: widget,
+              home: const AuthScreen(),
             ),
           ),
         );
         await tester.pumpAndSettle();
-        final ex = tester.takeException();
-        expect(ex, isNull, reason: '$name threw at $label: $ex');
-      }
-
-      // Confirm default seed subtitle is localized into English on AuthScreen.
-      await tester.pumpWidget(
-        UncontrolledProviderScope(
-          container: container,
-          child: buildLocalizedTestApp(
-            locale: const Locale('en'),
-            theme: OnCueTheme.light(),
-            home: const AuthScreen(),
-          ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Team scheduling and coordination'), findsOneWidget);
-      expect(find.text('团队协作与日程协调系统'), findsNothing);
-    });
+        expect(find.text('Team scheduling and coordination'), findsOneWidget);
+        expect(find.text('团队协作与日程协调系统'), findsNothing);
+      },
+    );
   }
 }

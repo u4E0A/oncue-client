@@ -59,7 +59,9 @@ void main() {
       expect(zhKeys.difference(enKeys), isEmpty);
       expect(enKeys.difference(zhKeys), isEmpty);
 
-      final forbiddenEn = RegExp(r'[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef\u2026]');
+      final forbiddenEn = RegExp(
+        r'[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef\u2026]',
+      );
       final badKeys = <String>[];
       for (final key in enKeys) {
         if (key == 'languageChineseSimplified') continue;
@@ -92,7 +94,10 @@ void main() {
     test('AppLocalePreference roundtrips storage values and resolves tags', () {
       expect(AppLocalePreference.fromStorage(null), AppLocalePreference.system);
       expect(AppLocalePreference.fromStorage('en-US'), AppLocalePreference.en);
-      expect(AppLocalePreference.fromStorage('zh_CN'), AppLocalePreference.zhCN);
+      expect(
+        AppLocalePreference.fromStorage('zh_CN'),
+        AppLocalePreference.zhCN,
+      );
       expect(AppLocalePreference.fromStorage('ja'), AppLocalePreference.system);
 
       expect(
@@ -108,31 +113,37 @@ void main() {
       expect(isDefaultSiteSubtitle('团队协作与日程协调系统'), isTrue);
       expect(isDefaultSiteSubtitle('单人 / 团队统一排期工作台'), isTrue);
       expect(isDefaultSiteSubtitle('Team scheduling and coordination'), isTrue);
-      expect(isDefaultSiteSubtitle('Team collaboration and schedule coordination'), isTrue);
+      expect(
+        isDefaultSiteSubtitle('Team collaboration and schedule coordination'),
+        isTrue,
+      );
       expect(isDefaultSiteSubtitle('Acme Corp Ops'), isFalse);
     });
 
-    test('OnCueHttpClient sends Accept-Language header from provider', () async {
-      var activeTag = 'en';
-      final dio = Dio();
-      final adapter = _CapturingAdapter();
-      dio.httpClientAdapter = adapter;
+    test(
+      'OnCueHttpClient sends Accept-Language header from provider',
+      () async {
+        var activeTag = 'en';
+        final dio = Dio();
+        final adapter = _CapturingAdapter();
+        dio.httpClientAdapter = adapter;
 
-      final client = OnCueHttpClient(
-        baseUrl: 'https://oncue.example.com',
-        tokenProvider: () async => null,
-        localeTagProvider: () => activeTag,
-        dioOverride: dio,
-      );
-      addTearDown(client.close);
+        final client = OnCueHttpClient(
+          baseUrl: 'https://oncue.example.com',
+          tokenProvider: () async => null,
+          localeTagProvider: () => activeTag,
+          dioOverride: dio,
+        );
+        addTearDown(client.close);
 
-      await client.getJson('/api/v1/capabilities');
-      activeTag = 'zh-CN';
-      await client.getJson('/api/v1/capabilities');
+        await client.getJson('/api/v1/capabilities');
+        activeTag = 'zh-CN';
+        await client.getJson('/api/v1/capabilities');
 
-      expect(adapter.captured[0].headers['Accept-Language'], 'en');
-      expect(adapter.captured[1].headers['Accept-Language'], 'zh-CN');
-    });
+        expect(adapter.captured[0].headers['Accept-Language'], 'en');
+        expect(adapter.captured[1].headers['Accept-Language'], 'zh-CN');
+      },
+    );
   });
 
   group('Bilingual domain adapters', () {
@@ -149,7 +160,10 @@ void main() {
         detail: '',
         retryAfterSeconds: 25,
       );
-      expect(localizeApiProblem(rate, en), 'Too many requests. Try again in 25s');
+      expect(
+        localizeApiProblem(rate, en),
+        'Too many requests. Try again in 25s',
+      );
       expect(localizeApiProblem(rate, zh), '操作过于频繁，请约 25 秒后再试');
 
       const redirect = ApiProblemException(
@@ -163,22 +177,25 @@ void main() {
       expect(localizeApiProblem(redirect, zh), contains('重定向协议无效'));
     });
 
-    test('DesktopTrayService.formatTrayTooltip switches cleanly on updateLocale', () {
-      final tray = DesktopTrayService(
-        platformOverride: TargetPlatform.windows,
-        locale: enLocale,
-      );
-      expect(tray.formatTrayTooltip(), 'OnCue · Offline');
-      tray.updateConnectionState(SseConnectionState.connected);
-      expect(tray.formatTrayTooltip(), 'OnCue · Live');
-      tray.updateUnreadCount(1);
-      expect(tray.formatTrayTooltip(), 'OnCue · 1 unread notification');
-      tray.updateUnreadCount(3);
-      expect(tray.formatTrayTooltip(), 'OnCue · 3 unread notifications');
+    test(
+      'DesktopTrayService.formatTrayTooltip switches cleanly on updateLocale',
+      () {
+        final tray = DesktopTrayService(
+          platformOverride: TargetPlatform.windows,
+          locale: enLocale,
+        );
+        expect(tray.formatTrayTooltip(), 'OnCue · Offline');
+        tray.updateConnectionState(SseConnectionState.connected);
+        expect(tray.formatTrayTooltip(), 'OnCue · Live');
+        tray.updateUnreadCount(1);
+        expect(tray.formatTrayTooltip(), 'OnCue · 1 unread notification');
+        tray.updateUnreadCount(3);
+        expect(tray.formatTrayTooltip(), 'OnCue · 3 unread notifications');
 
-      tray.updateLocale(zhLocale);
-      expect(tray.formatTrayTooltip(), 'OnCue · 3 条未读通知');
-    });
+        tray.updateLocale(zhLocale);
+        expect(tray.formatTrayTooltip(), 'OnCue · 3 条未读通知');
+      },
+    );
 
     test('computeReminderSchedule formats reminder bodies per locale with pluralization', () {
       final now = DateTime(2026, 12, 3, 9, 0);
@@ -233,14 +250,8 @@ void main() {
 
       expect(formatShortDateTime(dt, locale: enLocale), 'Dec 22 Tue 09:05');
       expect(formatShortDateTime(dt, locale: zhLocale), '12/22 周二 09:05');
-      expect(
-        formatShortDateTime(null, locale: enLocale, l10n: en),
-        'TBD',
-      );
-      expect(
-        formatShortDateTime(null, locale: zhLocale, l10n: zh),
-        '待定',
-      );
+      expect(formatShortDateTime(null, locale: enLocale, l10n: en), 'TBD');
+      expect(formatShortDateTime(null, locale: zhLocale, l10n: zh), '待定');
     });
   });
 }

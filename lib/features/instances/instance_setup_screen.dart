@@ -357,7 +357,9 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                         size: 16,
                                       ),
                                 label: Text(
-                                  _probing ? l10n.instProbing : l10n.instProbeBtn,
+                                  _probing
+                                      ? l10n.instProbing
+                                      : l10n.instProbeBtn,
                                 ),
                               ),
                               const SizedBox(width: 10),

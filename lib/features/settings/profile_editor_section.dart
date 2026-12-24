@@ -78,7 +78,9 @@ class ProfileEditorSection extends StatelessWidget {
           child: FilledButton.tonal(
             key: const ValueKey('save-profile-btn'),
             onPressed: disabled ? null : onSave,
-            child: Text(saving ? l10n.commonSaving : l10n.settingsProfileSaveBtn),
+            child: Text(
+              saving ? l10n.commonSaving : l10n.settingsProfileSaveBtn,
+            ),
           ),
         ),
       ],

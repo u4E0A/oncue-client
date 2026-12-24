@@ -73,9 +73,7 @@ String formatDiffValue(
     return value.toString();
   }
   if (fieldName == 'duration_minutes') {
-    final mins = value is num
-        ? value.toInt()
-        : int.tryParse(value.toString());
+    final mins = value is num ? value.toInt() : int.tryParse(value.toString());
     if (mins != null) return tr.commonDurationMinutes(mins);
     return value.toString();
   }

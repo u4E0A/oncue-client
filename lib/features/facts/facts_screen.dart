@@ -205,7 +205,9 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                                             ),
                                           ),
                                           child: Text(
-                                            l10n.factRefCount(fact.referenceCount!),
+                                            l10n.factRefCount(
+                                              fact.referenceCount!,
+                                            ),
                                             style: OnCueTextStyles.monoNum(
                                               TextStyle(
                                                 fontSize: 10,

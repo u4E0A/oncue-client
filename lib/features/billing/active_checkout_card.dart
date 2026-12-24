@@ -82,10 +82,7 @@ class ActiveCheckoutCard extends StatelessWidget {
                   ],
                 ),
               ),
-              TextButton(
-                onPressed: onClose,
-                child: Text(l10n.commonClose),
-              ),
+              TextButton(onPressed: onClose, child: Text(l10n.commonClose)),
             ],
           ),
           if (checkout.statusMessage != null) ...[

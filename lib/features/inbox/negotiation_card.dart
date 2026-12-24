@@ -64,9 +64,8 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
       );
       if (!mounted) return;
       invalidateWorkspaceData(ref);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.inboxNegUpdated)),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(context.l10n.inboxNegUpdated)));
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);

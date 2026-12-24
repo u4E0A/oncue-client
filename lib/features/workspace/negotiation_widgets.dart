@@ -37,8 +37,7 @@ class NegotiationChangesSummary extends StatelessWidget {
         l10n.negChipTime(
           formatShortDateTime(ch.dueAt, locale: locale, l10n: l10n),
         ),
-      if (ch.durationMinutes != null)
-        l10n.negChipDuration(ch.durationMinutes!),
+      if (ch.durationMinutes != null) l10n.negChipDuration(ch.durationMinutes!),
       if (ch.deliverable != null && ch.deliverable!.isNotEmpty)
         l10n.negChipDeliverable(ch.deliverable!),
       if (assigneeLabel != null && assigneeLabel.isNotEmpty)

@@ -180,39 +180,42 @@ void main() {
       expect(driver.instant.single.payload, '/notifications');
     });
 
-    test('showInstantNotification retries when initial driver send fails', () async {
-      final driver = _FakeNotificationDriver()..instantFailuresRemaining = 1;
-      final service = LocalReminderService(
-        driver: driver,
-        clock: () => DateTime(2026, 12, 12, 0, 30),
-      );
-      await service.initialize();
+    test(
+      'showInstantNotification retries when initial driver send fails',
+      () async {
+        final driver = _FakeNotificationDriver()..instantFailuresRemaining = 1;
+        final service = LocalReminderService(
+          driver: driver,
+          clock: () => DateTime(2026, 12, 12, 0, 30),
+        );
+        await service.initialize();
 
-      await service.showInstantNotification(
-        dedupeKey: 'evt_retry_1',
-        title: 'Retry Title',
-        body: 'Retry Body',
-        routePayload: '/notifications',
-      );
-      expect(driver.instant, isEmpty);
+        await service.showInstantNotification(
+          dedupeKey: 'evt_retry_1',
+          title: 'Retry Title',
+          body: 'Retry Body',
+          routePayload: '/notifications',
+        );
+        expect(driver.instant, isEmpty);
 
-      await service.showInstantNotification(
-        dedupeKey: 'evt_retry_1',
-        title: 'Retry Title',
-        body: 'Retry Body',
-        routePayload: '/notifications',
-      );
-      expect(driver.instant, hasLength(1));
-      expect(driver.instant.single.title, 'Retry Title');
+        await service.showInstantNotification(
+          dedupeKey: 'evt_retry_1',
+          title: 'Retry Title',
+          body: 'Retry Body',
+          routePayload: '/notifications',
+        );
+        expect(driver.instant, hasLength(1));
+        expect(driver.instant.single.title, 'Retry Title');
 
-      // Duplicate calls after success remain deduplicated.
-      await service.showInstantNotification(
-        dedupeKey: 'evt_retry_1',
-        title: 'Retry Title',
-        body: 'Retry Body',
-        routePayload: '/notifications',
-      );
-      expect(driver.instant, hasLength(1));
-    });
+        // Duplicate calls after success remain deduplicated.
+        await service.showInstantNotification(
+          dedupeKey: 'evt_retry_1',
+          title: 'Retry Title',
+          body: 'Retry Body',
+          routePayload: '/notifications',
+        );
+        expect(driver.instant, hasLength(1));
+      },
+    );
   });
 }

@@ -72,7 +72,9 @@ class _VerifyEmailTokenDialogState
                 controller: _tokenCtrl,
                 autofocus: true,
                 enabled: !_submitting,
-                decoration: InputDecoration(hintText: l10n.authVerifyDialogHint),
+                decoration: InputDecoration(
+                  hintText: l10n.authVerifyDialogHint,
+                ),
                 onChanged: (_) {
                   if (_errorText != null) setState(() => _errorText = null);
                 },

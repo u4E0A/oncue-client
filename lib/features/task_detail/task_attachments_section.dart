@@ -214,7 +214,10 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
       );
       if (!mounted) return;
       _refreshAfterChange();
-      showOnCueSnackBar(context, context.l10n.taskAttUploadedToast(picked.name));
+      showOnCueSnackBar(
+        context,
+        context.l10n.taskAttUploadedToast(picked.name),
+      );
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
@@ -300,7 +303,10 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
         mimeType: att.contentType,
       );
       if (mounted && savedUri != null) {
-        showOnCueSnackBar(context, context.l10n.taskAttSavedToast(att.filename));
+        showOnCueSnackBar(
+          context,
+          context.l10n.taskAttSavedToast(att.filename),
+        );
       }
     } on ApiProblemException catch (e) {
       if (mounted) {

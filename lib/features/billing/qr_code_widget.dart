@@ -230,9 +230,7 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
           Text(
             hasExpired
                 ? context.l10n.billingQrExpired
-                : context.l10n.billingQrRemaining(
-                    _formatCountdown(_remaining),
-                  ),
+                : context.l10n.billingQrRemaining(_formatCountdown(_remaining)),
             key: const ValueKey('billing-qr-countdown'),
             style: TextStyle(
               fontSize: 11,

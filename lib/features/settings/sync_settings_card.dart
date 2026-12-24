@@ -71,7 +71,9 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
     final l10n = context.l10n;
     final locale = context.appLocale;
     final c = context.oncueColors;
-    final caps = ref.watch(authControllerProvider.select((s) => s.capabilities));
+    final caps = ref.watch(
+      authControllerProvider.select((s) => s.capabilities),
+    );
     final isOfflineSession = ref.watch(
       authControllerProvider.select((s) => s.isOfflineSession),
     );

@@ -17,10 +17,7 @@ String localizeRetryAfterHint(int seconds, AppLocalizations l10n) {
 /// Resolves an [ApiProblemException] into user-facing copy by preferring
 /// machine `code` + `meta` over server `detail` (falling back to `detail` for
 /// unknown codes or server-localized extension messages).
-String localizeApiProblem(
-  ApiProblemException error,
-  AppLocalizations l10n,
-) {
+String localizeApiProblem(ApiProblemException error, AppLocalizations l10n) {
   final meta = error.meta;
   switch (error.code) {
     case 'VERSION_CONFLICT':

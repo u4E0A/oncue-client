@@ -122,9 +122,7 @@ class AuthForgotPasswordView extends StatelessWidget {
         Text(l10n.authForgotTitle, style: OnCueTextStyles.cardTitle(c)),
         const SizedBox(height: 4),
         Text(
-          !smtpConfigured
-              ? l10n.authForgotDescNoSmtp
-              : l10n.authForgotDescSmtp,
+          !smtpConfigured ? l10n.authForgotDescNoSmtp : l10n.authForgotDescSmtp,
           style: OnCueTextStyles.bodyMuted(c),
         ),
         const SizedBox(height: 14),
@@ -160,7 +158,9 @@ class AuthForgotPasswordView extends StatelessWidget {
         FilledButton(
           key: const ValueKey('forgot-submit-btn'),
           onPressed: submitting ? null : onSubmit,
-          child: Text(submitting ? l10n.authSendingReset : l10n.authSendResetBtn),
+          child: Text(
+            submitting ? l10n.authSendingReset : l10n.authSendResetBtn,
+          ),
         ),
         const SizedBox(height: 8),
         Wrap(

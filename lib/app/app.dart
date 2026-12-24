@@ -26,7 +26,11 @@ class _OnCueAppState extends ConsumerState<OnCueApp>
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      final serverLocale = ref.read(authControllerProvider).user?.preferences.locale;
+      final serverLocale = ref
+          .read(authControllerProvider)
+          .user
+          ?.preferences
+          .locale;
       ref
           .read(serverLocaleHintProvider.notifier)
           .updateFromServerTag(serverLocale);

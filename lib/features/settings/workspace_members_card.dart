@@ -40,7 +40,10 @@ class WorkspaceMembersCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(l10n.wsMembersListTitle, style: OnCueTextStyles.sectionTitle(c)),
+            Text(
+              l10n.wsMembersListTitle,
+              style: OnCueTextStyles.sectionTitle(c),
+            ),
             const SizedBox(height: 8),
             if (membersLoading && members.isEmpty)
               const Padding(

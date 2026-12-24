@@ -3,7 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:oncue_client/core/l10n/app_locale.dart';
 import 'package:oncue_client/l10n/generated/app_localizations.dart';
 
-export 'package:oncue_client/core/l10n/app_locale.dart' show kSupportedAppLocales;
+export 'package:oncue_client/core/l10n/app_locale.dart'
+    show kSupportedAppLocales;
 
 bool _dateFormattingReady = false;
 

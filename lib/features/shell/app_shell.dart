@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_locale.dart';
 import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
@@ -35,6 +36,102 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   String _dismissedBanner = '';
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_handleSingleKeyShortcut);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleSingleKeyShortcut);
+    super.dispose();
+  }
+
+  bool _handleSingleKeyShortcut(KeyEvent event) {
+    if (event is! KeyDownEvent || !mounted) return false;
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false;
+    final focus = FocusManager.instance.primaryFocus;
+    final focusCtx = focus?.context;
+    if (focusCtx != null &&
+        (focusCtx.widget is EditableText ||
+            focusCtx.findAncestorWidgetOfExactType<EditableText>() != null)) {
+      return false;
+    }
+    final hw = HardwareKeyboard.instance;
+    if (hw.isControlPressed || hw.isMetaPressed || hw.isAltPressed) {
+      return false;
+    }
+    final isMac = !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
+    final key = event.logicalKey;
+    final char = event.character;
+
+    if (char == '?' || (key == LogicalKeyboardKey.slash && hw.isShiftPressed)) {
+      showShortcutsHelpDialog(context, isMac: isMac);
+      return true;
+    }
+    if (key == LogicalKeyboardKey.digit1) {
+      ref
+          .read(scheduleViewModeProvider.notifier)
+          .setMode(ScheduleViewMode.timeline);
+      widget.navigationShell.goBranch(0);
+      return true;
+    }
+    if (key == LogicalKeyboardKey.digit2) {
+      ref
+          .read(scheduleViewModeProvider.notifier)
+          .setMode(ScheduleViewMode.week);
+      widget.navigationShell.goBranch(0);
+      return true;
+    }
+    if (key == LogicalKeyboardKey.digit3) {
+      ref
+          .read(scheduleViewModeProvider.notifier)
+          .setMode(ScheduleViewMode.board);
+      widget.navigationShell.goBranch(0);
+      return true;
+    }
+    if (key == LogicalKeyboardKey.keyE) {
+      ref.read(hideWaitingProvider.notifier).toggle();
+      return true;
+    }
+    if (widget.navigationShell.currentIndex == 0 &&
+        ref.read(scheduleViewModeProvider) == ScheduleViewMode.week) {
+      if (key == LogicalKeyboardKey.arrowLeft) {
+        ref.read(weekOffsetProvider.notifier).prev();
+        return true;
+      }
+      if (key == LogicalKeyboardKey.arrowRight) {
+        ref.read(weekOffsetProvider.notifier).next();
+        return true;
+      }
+      if (key == LogicalKeyboardKey.keyT) {
+        ref.read(weekOffsetProvider.notifier).resetToday();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  Future<void> _selectLocale(AppLocalePreference next) async {
+    await ref.read(appLocalePreferenceProvider.notifier).setPreference(next);
+    final auth = ref.read(authControllerProvider);
+    final api = ref.read(apiClientProvider);
+    if (auth.isOfflineSession || api == null) return;
+    try {
+      final effective = ref.read(resolvedLocaleProvider);
+      final updatedUser = await api.patchPreferences({
+        'locale': toAcceptLanguageTag(effective),
+      });
+      if (mounted && identical(ref.read(apiClientProvider), api)) {
+        ref.read(authControllerProvider.notifier).updateUser(updatedUser);
+      }
+    } catch (_) {
+      // Local preference already persisted; ignore offline sync error.
+    }
+  }
 
   void _navigateToRoute(String routePath) {
     switch (routePath) {
@@ -133,16 +230,6 @@ class _AppShellState extends ConsumerState<AppShell> {
         _navigateToRoute('/settings/workspaces');
       case AccountMenuAction.billing:
         _navigateToRoute('/billing');
-      case AccountMenuAction.themeSystem:
-        await ref
-            .read(themeModeProvider.notifier)
-            .setThemeMode(ThemeMode.system);
-      case AccountMenuAction.themeLight:
-        await ref
-            .read(themeModeProvider.notifier)
-            .setThemeMode(ThemeMode.light);
-      case AccountMenuAction.themeDark:
-        await ref.read(themeModeProvider.notifier).setThemeMode(ThemeMode.dark);
       case AccountMenuAction.logout:
         final l10n = context.l10n;
         final ok = await showConfirmDialog(
@@ -226,6 +313,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final sseNotice = ref.watch(sseStatusNoticeProvider).valueOrNull;
     final billingEnabled = ref.watch(isBillingEnabledProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final localePref = ref.watch(appLocalePreferenceProvider);
 
     final scheduledTasks =
         ref.watch(myScheduleProvider).valueOrNull?.data.scheduledTasks ??
@@ -339,7 +427,13 @@ class _AppShellState extends ConsumerState<AppShell> {
                     user: user,
                     billingEnabled: billingEnabled,
                     themeMode: themeMode,
-                    onSelectBranch: widget.navigationShell.goBranch,
+                    localePref: localePref,
+                    onSelectBranch: (idx) {
+                      if (idx == 0) {
+                        ref.read(selectedScopeFilterProvider.notifier).reset();
+                      }
+                      widget.navigationShell.goBranch(idx);
+                    },
                     onCreateScope: _openCreateScopeDialog,
                     onSelectScopeFilter: (filter) {
                       ref
@@ -349,6 +443,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                     },
                     onAccountAction: (action) =>
                         _handleAccountAction(action, context: context),
+                    onSelectThemeMode: (mode) =>
+                        ref.read(themeModeProvider.notifier).setThemeMode(mode),
+                    onSelectLocale: _selectLocale,
                   ),
                   Expanded(
                     child: Column(
@@ -356,11 +453,15 @@ class _AppShellState extends ConsumerState<AppShell> {
                         DesktopShellHeader(
                           title: titles[currentIdx],
                           headerSummary: headerSummary,
+                          showDateStamp: currentIdx != 4,
                           sseState: sseState,
                           sseNotice: sseNotice,
+                          unreadNotifs: unreadNotifs,
                           isMac: isMac,
                           availableWidth: constraints.maxWidth,
                           onOpenSearch: _openSearchDialog,
+                          onOpenNotifications: () =>
+                              widget.navigationShell.goBranch(3),
                           onReconnectSse: () =>
                               ref.read(sseClientProvider)?.reconnectNow(),
                           onShowShortcutsHelp: () =>

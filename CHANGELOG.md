@@ -6,6 +6,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Desktop Sidebar Render Crash**: Removed invalid `clipBehavior` on unselected sidebar navigation items that caused a grey error box in Release builds and hid navigation items, workspaces, Settings, and the account menu; clicking My Schedule now also resets active workspace filters.
+
+### Changed
+- **Desktop UI & Web Alignment**: Rebuilt the desktop header bar with a full-width command search trigger, notification bell with unread badge, bordered Help (`?`) button, and compact `MM/dd` date badge (hidden on Settings); upgraded the Help modal to the Web 2-tab walkthroughs & grouped keyboard shortcuts view with working single-key desktop shortcuts (`?`, `1/2/3`, `E`, `←/→/T`); unified global typography (`13px` form/dropdown inputs), hairline dividers, sleek switches, segmented controls, and inline theme/language switches inside the account popover.
+
 ## [0.3.2] - 2026-12-24
 
 Fixes desktop system tray right-click menu actions (including Quit OnCue) not responding on Windows, macOS, and Linux, and ensures clean app shutdown without lingering background processes. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).

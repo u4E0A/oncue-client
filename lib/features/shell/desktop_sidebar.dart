@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/app_locale.dart';
 import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/cue_mark.dart';
@@ -34,10 +35,13 @@ class DesktopSidebar extends StatelessWidget {
     required this.user,
     required this.billingEnabled,
     required this.themeMode,
+    required this.localePref,
     required this.onSelectBranch,
     required this.onCreateScope,
     required this.onSelectScopeFilter,
     required this.onAccountAction,
+    required this.onSelectThemeMode,
+    required this.onSelectLocale,
   });
 
   final String siteName;
@@ -52,10 +56,13 @@ class DesktopSidebar extends StatelessWidget {
   final User? user;
   final bool billingEnabled;
   final ThemeMode themeMode;
+  final AppLocalePreference localePref;
   final ValueChanged<int> onSelectBranch;
   final VoidCallback onCreateScope;
   final ValueChanged<String> onSelectScopeFilter;
   final ValueChanged<AccountMenuAction> onAccountAction;
+  final ValueChanged<ThemeMode> onSelectThemeMode;
+  final ValueChanged<AppLocalePreference> onSelectLocale;
 
   @override
   Widget build(BuildContext context) {
@@ -65,7 +72,7 @@ class DesktopSidebar extends StatelessWidget {
     final teamScopes = scopes.where((s) => !s.isPersonal).toList();
 
     return Container(
-      width: 236,
+      width: 232,
       decoration: BoxDecoration(
         color: c.sidebar,
         border: Border(right: BorderSide(color: c.hair)),
@@ -77,7 +84,7 @@ class DesktopSidebar extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 14, 14, 12),
+                padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
                 child: Row(
                   children: [
                     const CueMark(size: 24),
@@ -89,7 +96,7 @@ class DesktopSidebar extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w600,
                           color: c.ink,
                         ),
                       ),
@@ -98,7 +105,7 @@ class DesktopSidebar extends StatelessWidget {
                 ),
               ),
               SidebarNavTile(
-                selected: currentIdx == 0,
+                selected: currentIdx == 0 && scopeFilter == 'ALL',
                 icon: Icons.calendar_today_outlined,
                 label: l10n.navScheduleDesktop,
                 trailingText: '$scheduleCount',
@@ -163,12 +170,6 @@ class DesktopSidebar extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   children: [
-                    WorkspaceSidebarItem(
-                      selected: currentIdx == 0 && scopeFilter == 'ALL',
-                      dotColor: c.inkMuted,
-                      label: l10n.commonAllWorkspaces,
-                      onTap: () => onSelectScopeFilter('ALL'),
-                    ),
                     for (final p in personalScopes)
                       WorkspaceSidebarItem(
                         selected: currentIdx == 0 && scopeFilter == p.scopeId,
@@ -203,7 +204,10 @@ class DesktopSidebar extends StatelessWidget {
                   user: user!,
                   billingEnabled: billingEnabled,
                   themeMode: themeMode,
+                  localePref: localePref,
                   onSelected: onAccountAction,
+                  onSelectThemeMode: onSelectThemeMode,
+                  onSelectLocale: onSelectLocale,
                 ),
             ],
           ),
@@ -240,16 +244,23 @@ class SidebarNavTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
       child: Material(
         color: selected ? c.surface : Colors.transparent,
-        borderRadius: BorderRadius.circular(OnCueTokens.radiusMd),
+        borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(OnCueTokens.radiusMd),
+          borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
           child: Container(
-            clipBehavior: Clip.antiAlias,
             decoration: selected
                 ? BoxDecoration(
-                    borderRadius: BorderRadius.circular(OnCueTokens.radiusMd),
+                    borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
                     border: Border.all(color: c.hair),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0D0F172A),
+                        blurRadius: 2,
+                        offset: Offset(0, 1),
+                      ),
+                    ],
                   )
                 : null,
             child: Stack(

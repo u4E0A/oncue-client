@@ -58,6 +58,7 @@ class ScheduleScreen extends ConsumerWidget {
     final scopesAsync = ref.watch(scopesProvider);
     final membersAsync = ref.watch(membersByScopeProvider);
     final mode = ref.watch(scheduleViewModeProvider);
+    final weekOffset = ref.watch(weekOffsetProvider);
     final scopeFilter = ref.watch(selectedScopeFilterProvider);
     final showCompleted = ref.watch(showCompletedBoardProvider);
     final hideWaiting = ref.watch(hideWaitingProvider);
@@ -151,62 +152,49 @@ class ScheduleScreen extends ConsumerWidget {
                           cachedAt: cached.cachedAt,
                           onRetry: () => invalidateWorkspaceData(ref),
                         ),
-                      Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
-                        alignment: WrapAlignment.spaceBetween,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          SegmentedButton<ScheduleViewMode>(
-                            key: const ValueKey('schedule-mode-switcher'),
-                            segments: [
-                              ButtonSegment(
-                                value: ScheduleViewMode.timeline,
-                                label: Text(
-                                  l10n.schedModeTimeline,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                icon: const Icon(
-                                  Icons.view_agenda_outlined,
-                                  size: 16,
-                                ),
+                      LayoutBuilder(
+                        builder: (context, toolbarConstraints) {
+                          final showShortcutHint =
+                              toolbarConstraints.maxWidth >= 680;
+                          return Wrap(
+                            spacing: 10,
+                            runSpacing: 10,
+                            alignment: WrapAlignment.spaceBetween,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              OnCueSegmented<ScheduleViewMode>(
+                                key: const ValueKey('schedule-mode-switcher'),
+                                value: mode,
+                                tone: OnCueSegmentedTone.ink,
+                                options: [
+                                  OnCueSegmentedOption(
+                                    value: ScheduleViewMode.timeline,
+                                    label: l10n.schedModeTimeline,
+                                  ),
+                                  OnCueSegmentedOption(
+                                    value: ScheduleViewMode.week,
+                                    label: l10n.schedModeWeek,
+                                  ),
+                                  OnCueSegmentedOption(
+                                    value: ScheduleViewMode.board,
+                                    label: l10n.schedModeBoard,
+                                  ),
+                                ],
+                                onChanged: (next) => ref
+                                    .read(scheduleViewModeProvider.notifier)
+                                    .setMode(next),
                               ),
-                              ButtonSegment(
-                                value: ScheduleViewMode.week,
-                                label: Text(
-                                  l10n.schedModeWeek,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                icon: const Icon(
-                                  Icons.calendar_view_week_outlined,
-                                  size: 16,
-                                ),
-                              ),
-                              ButtonSegment(
-                                value: ScheduleViewMode.board,
-                                label: Text(
-                                  l10n.schedModeBoard,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                                icon: const Icon(
-                                  Icons.view_kanban_outlined,
-                                  size: 16,
-                                ),
+                              _ReadyOnlyToggleButton(
+                                selected: hideWaiting,
+                                label: l10n.schedHideWaiting,
+                                showShortcutHint: showShortcutHint,
+                                onTap: () => ref
+                                    .read(hideWaitingProvider.notifier)
+                                    .toggle(),
                               ),
                             ],
-                            selected: {mode},
-                            onSelectionChanged: (sel) => ref
-                                .read(scheduleViewModeProvider.notifier)
-                                .setMode(sel.first),
-                          ),
-                          FilterChip(
-                            label: Text(l10n.schedHideWaiting),
-                            selected: hideWaiting,
-                            onSelected: (v) => ref
-                                .read(hideWaitingProvider.notifier)
-                                .setValue(v),
-                          ),
-                        ],
+                          );
+                        },
                       ),
                       if (scopes.isNotEmpty) ...[
                         const SizedBox(height: 10),
@@ -216,10 +204,10 @@ class ScheduleScreen extends ConsumerWidget {
                             children: [
                               Padding(
                                 padding: const EdgeInsets.only(right: 6),
-                                child: ChoiceChip(
-                                  label: Text(l10n.commonAllWorkspaces),
+                                child: _ScopeFilterPill(
+                                  label: l10n.commonAllWorkspaces,
                                   selected: scopeFilter == 'ALL',
-                                  onSelected: (_) => ref
+                                  onTap: () => ref
                                       .read(
                                         selectedScopeFilterProvider.notifier,
                                       )
@@ -236,14 +224,11 @@ class ScheduleScreen extends ConsumerWidget {
                                 );
                                 return Padding(
                                   padding: const EdgeInsets.only(right: 6),
-                                  child: ChoiceChip(
-                                    avatar: CircleAvatar(
-                                      radius: 4,
-                                      backgroundColor: accent,
-                                    ),
-                                    label: Text(label),
+                                  child: _ScopeFilterPill(
+                                    label: label,
+                                    dotColor: accent,
                                     selected: scopeFilter == s.scopeId,
-                                    onSelected: (_) => ref
+                                    onTap: () => ref
                                         .read(
                                           selectedScopeFilterProvider.notifier,
                                         )
@@ -288,6 +273,10 @@ class ScheduleScreen extends ConsumerWidget {
                           tasks: visibleTasks,
                           scopesById: scopesById,
                           isReadOnly: isReadOnly,
+                          weekOffset: weekOffset,
+                          onWeekOffsetChanged: (next) => ref
+                              .read(weekOffsetProvider.notifier)
+                              .setOffset(next),
                           onCreateAtSlot: (slotLocal) => _openQuickCreate(
                             context,
                             ref,
@@ -327,6 +316,135 @@ class ScheduleScreen extends ConsumerWidget {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _ReadyOnlyToggleButton extends StatelessWidget {
+  const _ReadyOnlyToggleButton({
+    required this.selected,
+    required this.label,
+    required this.showShortcutHint,
+    required this.onTap,
+  });
+
+  final bool selected;
+  final String label;
+  final bool showShortcutHint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    return Material(
+      color: selected ? c.brandSoft : c.surface,
+      borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+        onTap: onTap,
+        child: Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+            border: Border.all(color: selected ? c.brandBorder : c.hair),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: selected ? c.brand : c.inkSec,
+                ),
+              ),
+              if (showShortcutHint) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.canvas,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: c.hairStrong),
+                  ),
+                  child: Text(
+                    'E',
+                    style: OnCueTextStyles.monoNum(
+                      TextStyle(fontSize: 10, color: c.inkMuted),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScopeFilterPill extends StatelessWidget {
+  const _ScopeFilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.dotColor,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? dotColor;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final activeBg = isDark ? c.brand : c.ink;
+    final activeFg = isDark ? c.canvas : c.surface;
+    return Material(
+      color: selected ? activeBg : c.surface,
+      borderRadius: BorderRadius.circular(OnCueTokens.radiusPill),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(OnCueTokens.radiusPill),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(OnCueTokens.radiusPill),
+            border: Border.all(color: selected ? activeBg : c.hair),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (dotColor != null) ...[
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: selected ? activeFg : dotColor,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                  color: selected ? activeFg : c.inkSec,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

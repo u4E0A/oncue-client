@@ -269,15 +269,78 @@ class OnCueTheme {
       onError: Colors.white,
       surface: c.surface,
       onSurface: c.ink,
+      onSurfaceVariant: c.inkSec,
+      outline: c.hairStrong,
+      outlineVariant: c.hair,
+      surfaceContainerLowest: c.surface,
+      surfaceContainerLow: c.canvas,
+      surfaceContainer: c.surfaceSubtle,
+      surfaceContainerHigh: c.sidebar,
+      surfaceContainerHighest: c.hair,
+    );
+
+    final textTheme = TextTheme(
+      headlineSmall: TextStyle(
+        fontSize: 20,
+        fontWeight: FontWeight.w700,
+        color: c.ink,
+      ),
+      titleLarge: TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: c.ink,
+      ),
+      titleMedium: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: c.ink,
+      ),
+      titleSmall: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: c.ink,
+      ),
+      bodyLarge: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w400,
+        color: c.ink,
+      ),
+      bodyMedium: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w400,
+        color: c.ink,
+      ),
+      bodySmall: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w400,
+        color: c.inkSec,
+      ),
+      labelLarge: TextStyle(
+        fontSize: 13,
+        fontWeight: FontWeight.w500,
+        color: c.ink,
+      ),
+      labelMedium: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w500,
+        color: c.inkSec,
+      ),
+      labelSmall: TextStyle(
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        color: c.inkMuted,
+      ),
     );
 
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
+      textTheme: textTheme,
       scaffoldBackgroundColor: c.canvas,
       canvasColor: c.canvas,
       dividerColor: c.hair,
+      dividerTheme: DividerThemeData(color: c.hair, thickness: 1, space: 1),
       extensions: [c],
       appBarTheme: AppBarTheme(
         backgroundColor: c.surface,
@@ -312,24 +375,82 @@ class OnCueTheme {
           side: BorderSide(color: c.hair),
         ),
       ),
+      switchTheme: SwitchThemeData(
+        trackOutlineColor: WidgetStateProperty.all(Colors.transparent),
+        trackOutlineWidth: WidgetStateProperty.all(0),
+        thumbColor: WidgetStateProperty.all(Colors.white),
+        trackColor: WidgetStateProperty.resolveWith((states) {
+          final selected = states.contains(WidgetState.selected);
+          final disabled = states.contains(WidgetState.disabled);
+          if (selected) {
+            return disabled ? c.brand.withValues(alpha: 0.45) : c.brand;
+          }
+          return isDark ? c.hairStrong : const Color(0xFFCBD5E1);
+        }),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          visualDensity: VisualDensity.compact,
+          padding: WidgetStateProperty.all(
+            const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          ),
+          textStyle: WidgetStateProperty.all(
+            const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+          ),
+          shape: WidgetStateProperty.all(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          ),
+          side: WidgetStateProperty.all(BorderSide(color: c.hairStrong)),
+          backgroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.selected)
+                ? c.brandSoft
+                : c.surface;
+          }),
+          foregroundColor: WidgetStateProperty.resolveWith((states) {
+            return states.contains(WidgetState.selected) ? c.brand : c.inkSec;
+          }),
+        ),
+      ),
+      listTileTheme: ListTileThemeData(
+        dense: true,
+        visualDensity: VisualDensity.compact,
+        titleTextStyle: TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: c.ink,
+        ),
+        subtitleTextStyle: TextStyle(fontSize: 11.5, color: c.inkMuted),
+      ),
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: c.brand,
+        foregroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
       inputDecorationTheme: InputDecorationTheme(
+        isDense: true,
         filled: true,
         fillColor: isDark ? c.sidebar : c.surface,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 12,
           vertical: 10,
         ),
-        hintStyle: TextStyle(color: c.inkFaint, fontSize: 13),
+        labelStyle: TextStyle(color: c.inkSec, fontSize: 12.5),
+        floatingLabelStyle: TextStyle(
+          color: c.brand,
+          fontSize: 12,
+          fontWeight: FontWeight.w500,
+        ),
+        hintStyle: TextStyle(color: c.inkFaint, fontSize: 12.5),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: c.hairStrong),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: c.hairStrong),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: c.brand, width: 1.5),
         ),
       ),
@@ -337,10 +458,9 @@ class OnCueTheme {
         style: FilledButton.styleFrom(
           backgroundColor: isDark ? const Color(0xFF0E7490) : c.brand,
           foregroundColor: Colors.white,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+          visualDensity: VisualDensity.compact,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
         ),
       ),
@@ -348,10 +468,9 @@ class OnCueTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: c.ink,
           side: BorderSide(color: c.hairStrong),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(10),
-          ),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          visualDensity: VisualDensity.compact,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
           textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
         ),
       ),

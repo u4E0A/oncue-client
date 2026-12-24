@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../l10n/app_locale.dart';
 import '../providers/core_providers.dart';
+import '../theme/oncue_theme.dart';
 
 /// Callback invoked after a locale change to optionally sync the resolved
 /// BCP-47 tag (e.g. `'en'` / `'zh-CN'`) with the server user preferences.
@@ -30,7 +31,9 @@ class LanguageSwitcherButton extends ConsumerWidget {
       icon: const Icon(Icons.language, size: 18),
       initialValue: pref,
       onSelected: (next) async {
-        await ref.read(appLocalePreferenceProvider.notifier).setPreference(next);
+        await ref
+            .read(appLocalePreferenceProvider.notifier)
+            .setPreference(next);
         if (onLocaleSynced != null) {
           final effective = ref.read(resolvedLocaleProvider);
           await onLocaleSynced!(toAcceptLanguageTag(effective));
@@ -40,7 +43,9 @@ class LanguageSwitcherButton extends ConsumerWidget {
         CheckedPopupMenuItem<AppLocalePreference>(
           value: AppLocalePreference.system,
           checked: pref == AppLocalePreference.system,
-          child: Text('${l10n.languageFollowSystem} (${localeEndonym(resolved)})'),
+          child: Text(
+            '${l10n.languageFollowSystem} (${localeEndonym(resolved)})',
+          ),
         ),
         CheckedPopupMenuItem<AppLocalePreference>(
           value: AppLocalePreference.en,
@@ -65,16 +70,27 @@ class LanguageSwitcherField extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.oncueColors;
     final pref = ref.watch(appLocalePreferenceProvider);
     final resolved = ref.watch(resolvedLocaleProvider);
     final l10n = AppLocalizations.of(context);
 
     return DropdownButtonFormField<AppLocalePreference>(
-      key: ValueKey('language-field-${pref.storageValue}-${resolved.languageCode}'),
+      key: ValueKey(
+        'language-field-${pref.storageValue}-${resolved.languageCode}',
+      ),
       isExpanded: true,
       initialValue: pref,
+      style: TextStyle(fontSize: 13, color: c.ink),
+      icon: Icon(Icons.keyboard_arrow_down, size: 18, color: c.inkMuted),
+      dropdownColor: c.surface,
       decoration: InputDecoration(
         labelText: l10n.languageLabel,
+        prefixIcon: Icon(Icons.language, size: 16, color: c.inkMuted),
+        prefixIconConstraints: const BoxConstraints(
+          minWidth: 36,
+          minHeight: 32,
+        ),
       ),
       items: <DropdownMenuItem<AppLocalePreference>>[
         DropdownMenuItem<AppLocalePreference>(

@@ -441,7 +441,9 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                           ),
                     icon: const Icon(Icons.bedtime_outlined, size: 15),
                     label: Text(
-                      l10n.settingsQuietStart(formatMinutesOfDay(_quietStartMin)),
+                      l10n.settingsQuietStart(
+                        formatMinutesOfDay(_quietStartMin),
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -477,6 +479,9 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
             key: ValueKey('cooldown-$_cooldownMinutes'),
             isExpanded: true,
             initialValue: _cooldownMinutes,
+            style: TextStyle(fontSize: 13, color: c.ink),
+            icon: Icon(Icons.keyboard_arrow_down, size: 18, color: c.inkMuted),
+            dropdownColor: c.surface,
             decoration: InputDecoration(labelText: l10n.settingsCooldownLabel),
             items: cooldownOptions.map((mins) {
               final label = switch (mins) {
@@ -504,6 +509,9 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
             key: ValueKey('tz-$_timezone'),
             isExpanded: true,
             initialValue: _timezone,
+            style: TextStyle(fontSize: 13, color: c.ink),
+            icon: Icon(Icons.keyboard_arrow_down, size: 18, color: c.inkMuted),
+            dropdownColor: c.surface,
             decoration: InputDecoration(labelText: l10n.settingsTimezoneLabel),
             items: timezoneOptions
                 .map(

@@ -126,15 +126,39 @@ void main() {
       expect(formatDiffFieldLabel('duration_minutes', l10n: zh), '预计耗时');
       expect(formatDiffFieldLabel('rigidity', l10n: zh), '日程锁定');
       expect(formatDiffFieldLabel('assignee_id', l10n: zh), '负责人');
-      expect(formatDiffFieldLabel('custom_unknown', l10n: zh), 'custom_unknown');
+      expect(
+        formatDiffFieldLabel('custom_unknown', l10n: zh),
+        'custom_unknown',
+      );
 
-      expect(formatDiffValue('time_mode', 'EXACT', l10n: zh, locale: zhLocale), '指定时间');
-      expect(formatDiffValue('time_mode', 'FLEXIBLE', l10n: zh, locale: zhLocale), '本周弹性');
-      expect(formatDiffValue('rigidity', 'HARD_LOCK', l10n: zh, locale: zhLocale), '已锁定');
-      expect(formatDiffValue('rigidity', 'NEGOTIABLE', l10n: zh, locale: zhLocale), '可协商');
-      expect(formatDiffValue('duration_minutes', 45, l10n: zh, locale: zhLocale), '45 分钟');
-      expect(formatDiffValue('deliverable', '', l10n: zh, locale: zhLocale), '无');
-      expect(formatDiffValue('deliverable', null, l10n: zh, locale: zhLocale), '无');
+      expect(
+        formatDiffValue('time_mode', 'EXACT', l10n: zh, locale: zhLocale),
+        '指定时间',
+      );
+      expect(
+        formatDiffValue('time_mode', 'FLEXIBLE', l10n: zh, locale: zhLocale),
+        '本周弹性',
+      );
+      expect(
+        formatDiffValue('rigidity', 'HARD_LOCK', l10n: zh, locale: zhLocale),
+        '已锁定',
+      );
+      expect(
+        formatDiffValue('rigidity', 'NEGOTIABLE', l10n: zh, locale: zhLocale),
+        '可协商',
+      );
+      expect(
+        formatDiffValue('duration_minutes', 45, l10n: zh, locale: zhLocale),
+        '45 分钟',
+      );
+      expect(
+        formatDiffValue('deliverable', '', l10n: zh, locale: zhLocale),
+        '无',
+      );
+      expect(
+        formatDiffValue('deliverable', null, l10n: zh, locale: zhLocale),
+        '无',
+      );
       expect(
         formatDiffValue(
           'due_at',
@@ -144,7 +168,15 @@ void main() {
         ),
         formatShortDateTime(DateTime(2026, 12, 3, 9, 5), locale: zhLocale),
       );
-      expect(formatDiffValue('assignee_id', 'UNASSIGNED', l10n: zh, locale: zhLocale), '待指派');
+      expect(
+        formatDiffValue(
+          'assignee_id',
+          'UNASSIGNED',
+          l10n: zh,
+          locale: zhLocale,
+        ),
+        '待指派',
+      );
       expect(
         formatDiffValue(
           'assignee_id',
@@ -161,7 +193,10 @@ void main() {
         ),
         'Alice',
       );
-      expect(formatDiffValue('assignee_id', 'u_missing', l10n: zh, locale: zhLocale), '协作者');
+      expect(
+        formatDiffValue('assignee_id', 'u_missing', l10n: zh, locale: zhLocale),
+        '协作者',
+      );
       expect(
         formatDiffValue(
           'depends_on',
@@ -181,8 +216,19 @@ void main() {
         ),
         '设计评审、前置任务',
       );
-      expect(formatDiffValue('checklist', [' A ', '', 'B'], l10n: zh, locale: zhLocale), 'A、B');
-      expect(formatDiffValue('depends_on', <String>[], l10n: zh, locale: zhLocale), '无');
+      expect(
+        formatDiffValue(
+          'checklist',
+          [' A ', '', 'B'],
+          l10n: zh,
+          locale: zhLocale,
+        ),
+        'A、B',
+      );
+      expect(
+        formatDiffValue('depends_on', <String>[], l10n: zh, locale: zhLocale),
+        '无',
+      );
 
       expect(formatBytes(512), '512 B');
       expect(formatBytes(1536), '1.5 KB');
@@ -190,8 +236,12 @@ void main() {
       expect(formatBytes(2 * 1024 * 1024, trimExactMb: true), '2 MB');
       expect(formatMinutesOfDay(545), '09:05');
       expect(
-        formatTodayStamp(now: DateTime(2026, 12, 22, 10, 0), locale: zhLocale, l10n: zh),
-        '今天 · 周二 · 12月22日',
+        formatTodayStamp(
+          now: DateTime(2026, 12, 22, 10, 0),
+          locale: zhLocale,
+          l10n: zh,
+        ),
+        '12/22 周二',
       );
     });
   });

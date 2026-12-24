@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/l10n_x.dart';
@@ -8,27 +7,35 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/widgets.dart';
 
+export 'shortcuts_help_dialog.dart' show showShortcutsHelpDialog;
+
 class DesktopShellHeader extends StatelessWidget {
   const DesktopShellHeader({
     super.key,
     required this.title,
     required this.headerSummary,
+    required this.showDateStamp,
     required this.sseState,
     required this.sseNotice,
+    required this.unreadNotifs,
     required this.isMac,
     required this.availableWidth,
     required this.onOpenSearch,
+    required this.onOpenNotifications,
     required this.onReconnectSse,
     required this.onShowShortcutsHelp,
   });
 
   final String title;
   final String? headerSummary;
+  final bool showDateStamp;
   final SseConnectionState sseState;
   final String? sseNotice;
+  final int unreadNotifs;
   final bool isMac;
   final double availableWidth;
   final VoidCallback onOpenSearch;
+  final VoidCallback onOpenNotifications;
   final VoidCallback onReconnectSse;
   final VoidCallback onShowShortcutsHelp;
 
@@ -37,109 +44,237 @@ class DesktopShellHeader extends StatelessWidget {
     final c = context.oncueColors;
     final l10n = context.l10n;
     final shortcutLabel = isMac ? '⌘K' : 'Ctrl+K';
+    final isAbnormalSse = sseState != SseConnectionState.connected;
+    final showSsePill = isAbnormalSse || availableWidth >= 980;
+    final searchMinWidth = availableWidth >= 1080 ? 248.0 : 204.0;
 
-    return AppBar(
-      title: Row(
-        children: [
-          Flexible(
-            child: Text(
-              title,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-            ),
-          ),
-          if (availableWidth >= 820) ...[
-            const SizedBox(width: 10),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: c.surface,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: c.hair),
-              ),
-              child: Text(
-                formatTodayStamp(locale: context.appLocale, l10n: l10n),
-                style: OnCueTextStyles.monoNum(
-                  TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: c.inkSec,
-                  ),
-                ),
-              ),
-            ),
-          ],
-          if (headerSummary != null &&
-              headerSummary!.isNotEmpty &&
-              availableWidth >= OnCueTokens.breakpointTablet) ...[
-            const SizedBox(width: 8),
-            OnCueBadge(
-              label: headerSummary!,
-              color: c.inkSec,
-              backgroundColor: c.sidebar,
-              borderColor: c.hair,
-              borderRadius: OnCueTokens.radiusPill,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-            ),
-          ],
-        ],
+    return Container(
+      height: 56,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: BoxDecoration(
+        color: c.canvas,
+        border: Border(bottom: BorderSide(color: c.hair)),
       ),
-      actions: [
-        Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: OutlinedButton.icon(
-            key: const ValueKey('shell-search-btn'),
-            onPressed: onOpenSearch,
-            style: OutlinedButton.styleFrom(
-              backgroundColor: c.surface,
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              minimumSize: Size.zero,
-            ),
-            icon: Icon(Icons.search, size: 15, color: c.inkMuted),
-            label: Row(
-              mainAxisSize: MainAxisSize.min,
+      child: Row(
+        children: [
+          Expanded(
+            child: Row(
               children: [
-                Text(
-                  l10n.navSearchPlaceholder,
-                  style: TextStyle(fontSize: 12, color: c.inkSec),
-                ),
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.sidebar,
-                    borderRadius: BorderRadius.circular(4),
-                    border: Border.all(color: c.hair),
-                  ),
+                Flexible(
                   child: Text(
-                    shortcutLabel,
-                    style: OnCueTextStyles.monoNum(
-                      TextStyle(fontSize: 10, color: c.inkMuted),
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: c.ink,
                     ),
                   ),
                 ),
+                if (showDateStamp && availableWidth >= 820) ...[
+                  const SizedBox(width: 10),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      borderRadius: BorderRadius.circular(6),
+                      border: Border.all(color: c.hair),
+                    ),
+                    child: Text(
+                      formatTodayStamp(locale: context.appLocale, l10n: l10n),
+                      style: OnCueTextStyles.monoNum(
+                        TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w500,
+                          color: c.inkSec,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                if (headerSummary != null &&
+                    headerSummary!.isNotEmpty &&
+                    availableWidth >= OnCueTokens.breakpointTablet) ...[
+                  const SizedBox(width: 8),
+                  OnCueBadge(
+                    label: headerSummary!,
+                    color: c.inkSec,
+                    backgroundColor: c.sidebar,
+                    borderColor: c.hair,
+                    borderRadius: OnCueTokens.radiusPill,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
+                  ),
+                ],
+                if (showSsePill) ...[
+                  const SizedBox(width: 8),
+                  SseStatusPill(
+                    state: sseState,
+                    tooltip: sseNotice,
+                    onTap: onReconnectSse,
+                  ),
+                ],
               ],
             ),
           ),
-        ),
-        Padding(
-          padding: const EdgeInsets.only(right: 4),
-          child: SseStatusPill(
-            state: sseState,
-            tooltip: sseNotice,
-            onTap: onReconnectSse,
+          const SizedBox(width: 12),
+          Material(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+            child: InkWell(
+              key: const ValueKey('shell-search-btn'),
+              borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+              onTap: onOpenSearch,
+              child: Container(
+                height: 34,
+                constraints: BoxConstraints(
+                  minWidth: searchMinWidth,
+                  maxWidth: 280,
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+                  border: Border.all(color: c.hairStrong),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x0A0F172A),
+                      blurRadius: 2,
+                      offset: Offset(0, 1),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.search, size: 15, color: c.inkMuted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.navSearchPlaceholder,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12.5, color: c.inkSec),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: c.sidebar,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: c.hair),
+                      ),
+                      child: Text(
+                        shortcutLabel,
+                        style: OnCueTextStyles.monoNum(
+                          TextStyle(fontSize: 10.5, color: c.inkMuted),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
-        ),
-        IconButton(
-          tooltip: l10n.navShortcutsTooltip,
-          onPressed: onShowShortcutsHelp,
-          icon: const Icon(Icons.help_outline, size: 18),
-        ),
-        const SizedBox(width: 6),
-      ],
+          const SizedBox(width: 8),
+          _HeaderIconButton(
+            key: const ValueKey('shell-notifications-btn'),
+            icon: Icons.notifications_none_outlined,
+            tooltip: l10n.navNotificationsDesktop,
+            badgeCount: unreadNotifs,
+            onTap: onOpenNotifications,
+          ),
+          const SizedBox(width: 8),
+          _HeaderIconButton(
+            key: const ValueKey('shell-help-btn'),
+            icon: Icons.help_outline,
+            tooltip: l10n.navShortcutsTooltip,
+            onTap: onShowShortcutsHelp,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HeaderIconButton extends StatelessWidget {
+  const _HeaderIconButton({
+    super.key,
+    required this.icon,
+    required this.tooltip,
+    required this.onTap,
+    this.badgeCount = 0,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback onTap;
+  final int badgeCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    return Tooltip(
+      message: tooltip,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Material(
+            color: c.surface,
+            borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+              onTap: onTap,
+              child: Container(
+                width: 34,
+                height: 34,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+                  border: Border.all(color: c.hairStrong),
+                ),
+                alignment: Alignment.center,
+                child: Icon(icon, size: 17, color: c.inkSec),
+              ),
+            ),
+          ),
+          if (badgeCount > 0)
+            Positioned(
+              right: -5,
+              top: -5,
+              child: Container(
+                constraints: const BoxConstraints(minWidth: 16),
+                height: 16,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                decoration: BoxDecoration(
+                  color: c.danger,
+                  borderRadius: BorderRadius.circular(99),
+                  border: Border.all(color: c.surface, width: 1.5),
+                ),
+                alignment: Alignment.center,
+                child: Text(
+                  badgeCount > 99 ? '99+' : '$badgeCount',
+                  style: OnCueTextStyles.monoNum(
+                    const TextStyle(
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      height: 1,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -230,78 +365,4 @@ class AnnouncementBanner extends StatelessWidget {
       ),
     );
   }
-}
-
-Future<void> showShortcutsHelpDialog(
-  BuildContext context, {
-  required bool isMac,
-}) {
-  final mod = (isMac && !kIsWeb) ? '⌘' : 'Ctrl+';
-  return showDialog<void>(
-    context: context,
-    builder: (ctx) {
-      final c = ctx.oncueColors;
-      final l10n = ctx.l10n;
-      final items = <(String, String)>[
-        ('${mod}K', l10n.navShortcutSearch),
-        ('${mod}N', l10n.navShortcutNew),
-        ('${mod}R', l10n.navShortcutRefresh),
-        ('${mod}1 / 2 / 3', l10n.navShortcutViews),
-      ];
-      return AlertDialog(
-        title: Text(l10n.navShortcutsTitle),
-        content: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 360),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: items
-                .map(
-                  (pair) => Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 6),
-                    child: Row(
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.surfaceSubtle,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: c.hairStrong),
-                          ),
-                          child: Text(
-                            pair.$1,
-                            style: OnCueTextStyles.monoNum(
-                              TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: c.ink,
-                              ),
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            pair.$2,
-                            style: TextStyle(fontSize: 12, color: c.inkSec),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-                .toList(),
-          ),
-        ),
-        actions: [
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(),
-            child: Text(l10n.commonGotIt),
-          ),
-        ],
-      );
-    },
-  );
 }

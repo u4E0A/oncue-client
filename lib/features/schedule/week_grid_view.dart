@@ -17,6 +17,8 @@ class WeekGridView extends StatefulWidget {
     required this.onOpenTask,
     this.isReadOnly = false,
     this.onCreateAtSlot,
+    this.weekOffset,
+    this.onWeekOffsetChanged,
   });
 
   final List<TaskCard> tasks;
@@ -24,14 +26,27 @@ class WeekGridView extends StatefulWidget {
   final void Function(String taskId) onOpenTask;
   final bool isReadOnly;
   final void Function(DateTime slotLocal)? onCreateAtSlot;
+  final int? weekOffset;
+  final ValueChanged<int>? onWeekOffsetChanged;
 
   @override
   State<WeekGridView> createState() => _WeekGridViewState();
 }
 
 class _WeekGridViewState extends State<WeekGridView> {
-  int _weekOffset = 0;
+  int _localWeekOffset = 0;
   int _mobileSpan = 3;
+
+  int get _activeWeekOffset => widget.weekOffset ?? _localWeekOffset;
+
+  void _updateWeekOffset(int next) {
+    final handler = widget.onWeekOffsetChanged;
+    if (handler != null) {
+      handler(next);
+    } else {
+      setState(() => _localWeekOffset = next);
+    }
+  }
 
   final _verticalCtrl = ScrollController();
   final _headerHorizCtrl = ScrollController();
@@ -116,7 +131,7 @@ class _WeekGridViewState extends State<WeekGridView> {
     final c = context.oncueColors;
     final now = DateTime.now();
     final days = getWeekDays(
-      _weekOffset,
+      _activeWeekOffset,
       now: now,
       locale: context.appLocale,
     );
@@ -162,9 +177,9 @@ class _WeekGridViewState extends State<WeekGridView> {
               rangeLabel: rangeLabel,
               isNarrow: isNarrow,
               mobileSpan: _mobileSpan,
-              onPrevWeek: () => setState(() => _weekOffset -= 1),
-              onResetWeek: () => setState(() => _weekOffset = 0),
-              onNextWeek: () => setState(() => _weekOffset += 1),
+              onPrevWeek: () => _updateWeekOffset(_activeWeekOffset - 1),
+              onResetWeek: () => _updateWeekOffset(0),
+              onNextWeek: () => _updateWeekOffset(_activeWeekOffset + 1),
               onMobileSpanChanged: (span) => setState(() => _mobileSpan = span),
             ),
             const SizedBox(height: 10),

@@ -679,28 +679,94 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get navSearchPlaceholder => 'Search tasks, facts...';
+  String get navSearchPlaceholder => 'Search tasks, facts, or commands...';
 
   @override
   String get navDismissAnnouncement => 'Dismiss announcement';
 
   @override
-  String get navShortcutsTooltip => 'Keyboard shortcuts';
+  String get navShortcutsTooltip => 'Walkthroughs and shortcuts (?)';
 
   @override
-  String get navShortcutsTitle => 'Keyboard shortcuts';
+  String get navShortcutsTitle => 'Walkthroughs and shortcuts';
 
   @override
-  String get navShortcutSearch => 'Open global search & quick commands';
+  String get navShortcutSearch => 'Command palette & search';
 
   @override
   String get navShortcutNew => 'Quick-create a task';
 
   @override
-  String get navShortcutRefresh => 'Refresh workspace data';
+  String get navShortcutRefresh => 'Refresh workspace';
 
   @override
-  String get navShortcutViews => 'Switch Timeline / 7-day / Board';
+  String get navShortcutViews => 'Timeline / Week / Board';
+
+  @override
+  String get navHelpTabDemos => 'Walkthroughs';
+
+  @override
+  String get navHelpTabKeys => 'Keyboard shortcuts';
+
+  @override
+  String get navShortcutGroupGlobal => 'Global & navigation';
+
+  @override
+  String get navShortcutGroupSchedule => 'Schedule & actions';
+
+  @override
+  String get navShortcutHelp => 'Open help';
+
+  @override
+  String get navShortcutClose => 'Close overlay';
+
+  @override
+  String get navShortcutShiftWeek => 'Previous / next / this week';
+
+  @override
+  String get navShortcutReadyOnly => 'Ready tasks only';
+
+  @override
+  String get navShortcutSave => 'Save task changes';
+
+  @override
+  String get navDemoSlotCreateTitle => 'Click an empty slot to quick-create';
+
+  @override
+  String get navDemoSlotCreateBadge => '+ New task';
+
+  @override
+  String get navDemoLockTitle => 'Lock important time blocks';
+
+  @override
+  String get navDemoLockTask => 'Clinic visit';
+
+  @override
+  String get navDemoLockBadge => 'Locked';
+
+  @override
+  String get navDemoNegotiateTitle => 'Reschedule & preview ripple impact';
+
+  @override
+  String get navDemoNegotiateTask => 'API sync';
+
+  @override
+  String get navDemoNegotiateFollowUp => 'Release prep';
+
+  @override
+  String get navDemoNegotiateShift => '-> Shifted';
+
+  @override
+  String get navDemoSearchTitle => 'Jump anywhere with Command Search';
+
+  @override
+  String get navDemoSearchResult => 'Jump to task / fact / workspace';
+
+  @override
+  String get navThemeLabel => 'Appearance';
+
+  @override
+  String get settingsThemeDesc => 'Switch light, dark, or follow system';
 
   @override
   String get sseLive => 'Live';
@@ -1113,7 +1179,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get schedModeBoard => 'Board';
 
   @override
-  String get schedHideWaiting => 'Hide waiting';
+  String get schedHideWaiting => 'Ready only';
 
   @override
   String get schedShowCompleted => 'Show completed';

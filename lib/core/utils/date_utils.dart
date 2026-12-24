@@ -177,9 +177,8 @@ String formatTodayStamp({
   Locale locale = const Locale('en'),
   AppLocalizations? l10n,
 }) {
-  final tr = l10n ?? lookupAppL10n(locale);
   final d = (now ?? DateTime.now()).toLocal();
-  return '${tr.dateToday} · ${_weekdayShort(d, locale)} · ${_monthDay(d, locale)}';
+  return '${_numericMonthDay(d, locale)} ${_weekdayShort(d, locale)}';
 }
 
 class DayTaskGroup {

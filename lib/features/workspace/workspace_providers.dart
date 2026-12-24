@@ -81,6 +81,23 @@ final hideWaitingProvider = NotifierProvider<HideWaitingNotifier, bool>(
   HideWaitingNotifier.new,
 );
 
+class WeekOffsetNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void prev() => state -= 1;
+
+  void next() => state += 1;
+
+  void resetToday() => state = 0;
+
+  void setOffset(int value) => state = value;
+}
+
+final weekOffsetProvider = NotifierProvider<WeekOffsetNotifier, int>(
+  WeekOffsetNotifier.new,
+);
+
 Future<CachedData<T>> _fetchWithOfflineCache<T>(
   Ref ref, {
   required T emptyValue,
@@ -372,7 +389,9 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
         expectedVersion: task.version,
       );
       if (action == TaskAction.complete || action == TaskAction.cancel) {
-        await container.read(reminderServiceProvider).cancelForTask(task.taskId);
+        await container
+            .read(reminderServiceProvider)
+            .cancelForTask(task.taskId);
       }
       invalidateWorkspaceFromContainer(container);
       container.invalidate(taskDetailProvider(task.taskId));
@@ -403,7 +422,10 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
                     messenger.showSnackBar(
                       SnackBar(
                         content: Text(
-                          localizeApiProblem(e, container.read(appL10nProvider)),
+                          localizeApiProblem(
+                            e,
+                            container.read(appL10nProvider),
+                          ),
                         ),
                       ),
                     );

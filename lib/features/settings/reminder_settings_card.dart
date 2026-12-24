@@ -87,24 +87,72 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
               ),
             ),
             const SizedBox(height: 10),
-            SegmentedButton<ThemeMode>(
-              segments: [
-                ButtonSegment(
-                  value: ThemeMode.system,
-                  label: Text(l10n.themeSystem, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.light,
-                  label: Text(l10n.themeLight, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-                ButtonSegment(
-                  value: ThemeMode.dark,
-                  label: Text(l10n.themeDark, maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-              ],
-              selected: {themeMode},
-              onSelectionChanged: (sel) =>
-                  ref.read(themeModeProvider.notifier).setThemeMode(sel.first),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: c.canvas,
+                borderRadius: BorderRadius.circular(OnCueTokens.radiusMd),
+                border: Border.all(color: c.hair),
+              ),
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final segmented = OnCueSegmented<ThemeMode>(
+                    value: themeMode,
+                    compact: true,
+                    options: [
+                      OnCueSegmentedOption(
+                        value: ThemeMode.light,
+                        label: l10n.themeLight,
+                      ),
+                      OnCueSegmentedOption(
+                        value: ThemeMode.dark,
+                        label: l10n.themeDark,
+                      ),
+                      OnCueSegmentedOption(
+                        value: ThemeMode.system,
+                        label: l10n.themeSystem,
+                      ),
+                    ],
+                    onChanged: (next) =>
+                        ref.read(themeModeProvider.notifier).setThemeMode(next),
+                  );
+                  final labelBlock = Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        l10n.navThemeLabel,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: c.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        l10n.settingsThemeDesc,
+                        style: TextStyle(fontSize: 11, color: c.inkMuted),
+                      ),
+                    ],
+                  );
+                  if (constraints.maxWidth < 460) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        labelBlock,
+                        const SizedBox(height: 10),
+                        segmented,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: labelBlock),
+                      const SizedBox(width: 12),
+                      segmented,
+                    ],
+                  );
+                },
+              ),
             ),
             const SizedBox(height: 14),
             LanguageSwitcherField(
@@ -117,7 +165,8 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
                         final updatedUser = await api.patchPreferences({
                           'locale': effectiveTag,
                         });
-                        if (mounted && identical(ref.read(apiClientProvider), api)) {
+                        if (mounted &&
+                            identical(ref.read(apiClientProvider), api)) {
                           ref
                               .read(authControllerProvider.notifier)
                               .updateUser(updatedUser);
@@ -134,14 +183,39 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
               initialValue: const [0, 15, 30, 60, 120, 240].contains(dueSoon)
                   ? dueSoon
                   : 120,
+              style: TextStyle(fontSize: 13, color: c.ink),
+              icon: Icon(
+                Icons.keyboard_arrow_down,
+                size: 18,
+                color: c.inkMuted,
+              ),
+              dropdownColor: c.surface,
               decoration: InputDecoration(labelText: l10n.settingsDueSoonLabel),
               items: [
-                DropdownMenuItem(value: 0, child: Text(l10n.settingsDueSoonOff)),
-                DropdownMenuItem(value: 15, child: Text(l10n.settingsDueSoon15)),
-                DropdownMenuItem(value: 30, child: Text(l10n.settingsDueSoon30)),
-                DropdownMenuItem(value: 60, child: Text(l10n.settingsDueSoon60)),
-                DropdownMenuItem(value: 120, child: Text(l10n.settingsDueSoon120)),
-                DropdownMenuItem(value: 240, child: Text(l10n.settingsDueSoon240)),
+                DropdownMenuItem(
+                  value: 0,
+                  child: Text(l10n.settingsDueSoonOff),
+                ),
+                DropdownMenuItem(
+                  value: 15,
+                  child: Text(l10n.settingsDueSoon15),
+                ),
+                DropdownMenuItem(
+                  value: 30,
+                  child: Text(l10n.settingsDueSoon30),
+                ),
+                DropdownMenuItem(
+                  value: 60,
+                  child: Text(l10n.settingsDueSoon60),
+                ),
+                DropdownMenuItem(
+                  value: 120,
+                  child: Text(l10n.settingsDueSoon120),
+                ),
+                DropdownMenuItem(
+                  value: 240,
+                  child: Text(l10n.settingsDueSoon240),
+                ),
               ],
               onChanged: _savingPrefs || isOfflineSession
                   ? null
@@ -152,6 +226,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
             const SizedBox(height: 8),
             SwitchListTile(
               key: const ValueKey('suppress-fg-notif-switch'),
+              dense: true,
               contentPadding: EdgeInsets.zero,
               title: Text(
                 l10n.settingsSuppressFgTitle,

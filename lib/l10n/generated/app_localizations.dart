@@ -1257,7 +1257,7 @@ abstract class AppLocalizations {
   /// No description provided for @navSearchPlaceholder.
   ///
   /// In en, this message translates to:
-  /// **'Search tasks, facts...'**
+  /// **'Search tasks, facts, or commands...'**
   String get navSearchPlaceholder;
 
   /// No description provided for @navDismissAnnouncement.
@@ -1269,19 +1269,19 @@ abstract class AppLocalizations {
   /// No description provided for @navShortcutsTooltip.
   ///
   /// In en, this message translates to:
-  /// **'Keyboard shortcuts'**
+  /// **'Walkthroughs and shortcuts (?)'**
   String get navShortcutsTooltip;
 
   /// No description provided for @navShortcutsTitle.
   ///
   /// In en, this message translates to:
-  /// **'Keyboard shortcuts'**
+  /// **'Walkthroughs and shortcuts'**
   String get navShortcutsTitle;
 
   /// No description provided for @navShortcutSearch.
   ///
   /// In en, this message translates to:
-  /// **'Open global search & quick commands'**
+  /// **'Command palette & search'**
   String get navShortcutSearch;
 
   /// No description provided for @navShortcutNew.
@@ -1293,14 +1293,146 @@ abstract class AppLocalizations {
   /// No description provided for @navShortcutRefresh.
   ///
   /// In en, this message translates to:
-  /// **'Refresh workspace data'**
+  /// **'Refresh workspace'**
   String get navShortcutRefresh;
 
   /// No description provided for @navShortcutViews.
   ///
   /// In en, this message translates to:
-  /// **'Switch Timeline / 7-day / Board'**
+  /// **'Timeline / Week / Board'**
   String get navShortcutViews;
+
+  /// No description provided for @navHelpTabDemos.
+  ///
+  /// In en, this message translates to:
+  /// **'Walkthroughs'**
+  String get navHelpTabDemos;
+
+  /// No description provided for @navHelpTabKeys.
+  ///
+  /// In en, this message translates to:
+  /// **'Keyboard shortcuts'**
+  String get navHelpTabKeys;
+
+  /// No description provided for @navShortcutGroupGlobal.
+  ///
+  /// In en, this message translates to:
+  /// **'Global & navigation'**
+  String get navShortcutGroupGlobal;
+
+  /// No description provided for @navShortcutGroupSchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule & actions'**
+  String get navShortcutGroupSchedule;
+
+  /// No description provided for @navShortcutHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Open help'**
+  String get navShortcutHelp;
+
+  /// No description provided for @navShortcutClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close overlay'**
+  String get navShortcutClose;
+
+  /// No description provided for @navShortcutShiftWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous / next / this week'**
+  String get navShortcutShiftWeek;
+
+  /// No description provided for @navShortcutReadyOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready tasks only'**
+  String get navShortcutReadyOnly;
+
+  /// No description provided for @navShortcutSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save task changes'**
+  String get navShortcutSave;
+
+  /// No description provided for @navDemoSlotCreateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Click an empty slot to quick-create'**
+  String get navDemoSlotCreateTitle;
+
+  /// No description provided for @navDemoSlotCreateBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'+ New task'**
+  String get navDemoSlotCreateBadge;
+
+  /// No description provided for @navDemoLockTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock important time blocks'**
+  String get navDemoLockTitle;
+
+  /// No description provided for @navDemoLockTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic visit'**
+  String get navDemoLockTask;
+
+  /// No description provided for @navDemoLockBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Locked'**
+  String get navDemoLockBadge;
+
+  /// No description provided for @navDemoNegotiateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reschedule & preview ripple impact'**
+  String get navDemoNegotiateTitle;
+
+  /// No description provided for @navDemoNegotiateTask.
+  ///
+  /// In en, this message translates to:
+  /// **'API sync'**
+  String get navDemoNegotiateTask;
+
+  /// No description provided for @navDemoNegotiateFollowUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Release prep'**
+  String get navDemoNegotiateFollowUp;
+
+  /// No description provided for @navDemoNegotiateShift.
+  ///
+  /// In en, this message translates to:
+  /// **'-> Shifted'**
+  String get navDemoNegotiateShift;
+
+  /// No description provided for @navDemoSearchTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump anywhere with Command Search'**
+  String get navDemoSearchTitle;
+
+  /// No description provided for @navDemoSearchResult.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to task / fact / workspace'**
+  String get navDemoSearchResult;
+
+  /// No description provided for @navThemeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Appearance'**
+  String get navThemeLabel;
+
+  /// No description provided for @settingsThemeDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch light, dark, or follow system'**
+  String get settingsThemeDesc;
 
   /// No description provided for @sseLive.
   ///
@@ -2007,7 +2139,7 @@ abstract class AppLocalizations {
   /// No description provided for @schedHideWaiting.
   ///
   /// In en, this message translates to:
-  /// **'Hide waiting'**
+  /// **'Ready only'**
   String get schedHideWaiting;
 
   /// No description provided for @schedShowCompleted.

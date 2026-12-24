@@ -39,9 +39,10 @@ class _DesktopTraySettingsState extends ConsumerState<DesktopTraySettings>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Divider(height: 20),
+        Divider(height: 16, color: c.hair),
         SwitchListTile(
           key: const ValueKey('desktop-tray-switch'),
+          dense: true,
           contentPadding: EdgeInsets.zero,
           title: Text(
             l10n.settingsTrayMinimizeTitle,
@@ -63,6 +64,7 @@ class _DesktopTraySettingsState extends ConsumerState<DesktopTraySettings>
         if (desktopTray.isAutostartSupported)
           SwitchListTile(
             key: const ValueKey('desktop-autostart-switch'),
+            dense: true,
             contentPadding: EdgeInsets.zero,
             title: Text(
               l10n.settingsTrayAutostartTitle,

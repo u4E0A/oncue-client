@@ -233,15 +233,15 @@ void main() {
       expect(find.text('架构评审会'), findsOneWidget);
       expect(find.textContaining('整理技术债'), findsOneWidget);
 
-      // Switch to 7-Day Week view.
-      await tester.tap(find.text('7日周视图'));
+      // Switch to Week view.
+      await tester.tap(find.text('周视图'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('本周'), findsOneWidget);
       expect(find.textContaining('架构评审会'), findsWidgets);
 
       // Switch to Status Board view.
-      await tester.tap(find.text('状态看板'));
+      await tester.tap(find.text('看板'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('待确认'), findsOneWidget);
@@ -264,7 +264,7 @@ void main() {
       expect(find.byKey(const ValueKey('quick-create-fab')), findsNothing);
       expect(find.text('架构评审会'), findsOneWidget);
 
-      await tester.tap(find.text('状态看板'));
+      await tester.tap(find.text('看板'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('待确认'), findsOneWidget);

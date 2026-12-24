@@ -630,28 +630,94 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String get navSearchPlaceholder => '搜索任务、资料…';
+  String get navSearchPlaceholder => '搜索任务、资料或命令…';
 
   @override
   String get navDismissAnnouncement => '关闭公告';
 
   @override
-  String get navShortcutsTooltip => '键盘快捷键';
+  String get navShortcutsTooltip => '操作演示与快捷键 (?)';
 
   @override
-  String get navShortcutsTitle => '键盘快捷键';
+  String get navShortcutsTitle => '操作演示与快捷键';
 
   @override
-  String get navShortcutSearch => '打开全局搜索与快速命令';
+  String get navShortcutSearch => '命令与搜索';
 
   @override
-  String get navShortcutNew => '快速新建日程任务';
+  String get navShortcutNew => '快速新建任务';
 
   @override
-  String get navShortcutRefresh => '刷新当前工作区数据';
+  String get navShortcutRefresh => '刷新当前工作区';
 
   @override
-  String get navShortcutViews => '切换时间轴 / 7日周视图 / 状态看板';
+  String get navShortcutViews => '时间轴 / 周视图 / 看板';
+
+  @override
+  String get navHelpTabDemos => '操作演示';
+
+  @override
+  String get navHelpTabKeys => '键盘快捷键';
+
+  @override
+  String get navShortcutGroupGlobal => '全局与导航';
+
+  @override
+  String get navShortcutGroupSchedule => '排期与操作';
+
+  @override
+  String get navShortcutHelp => '打开帮助';
+
+  @override
+  String get navShortcutClose => '关闭浮层';
+
+  @override
+  String get navShortcutShiftWeek => '切换上一周 / 下一周 / 本周';
+
+  @override
+  String get navShortcutReadyOnly => '仅看可执行';
+
+  @override
+  String get navShortcutSave => '保存任务详情更改';
+
+  @override
+  String get navDemoSlotCreateTitle => '点击周视图空白时段快速新建';
+
+  @override
+  String get navDemoSlotCreateBadge => '+ 快速新建';
+
+  @override
+  String get navDemoLockTitle => '锁定个人重要时段';
+
+  @override
+  String get navDemoLockTask => '医院复查';
+
+  @override
+  String get navDemoLockBadge => '已锁';
+
+  @override
+  String get navDemoNegotiateTitle => '协商改期 · 预览顺延影响';
+
+  @override
+  String get navDemoNegotiateTask => '联调接口';
+
+  @override
+  String get navDemoNegotiateFollowUp => '后续发布';
+
+  @override
+  String get navDemoNegotiateShift => '→ 顺延预览';
+
+  @override
+  String get navDemoSearchTitle => '全局搜索任务、资料与快捷命令';
+
+  @override
+  String get navDemoSearchResult => '直达任务、资料或工作区';
+
+  @override
+  String get navThemeLabel => '界面外观';
+
+  @override
+  String get settingsThemeDesc => '切换浅色、深色或跟随系统';
 
   @override
   String get sseLive => '实时同步';
@@ -1035,13 +1101,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get schedModeTimeline => '时间轴';
 
   @override
-  String get schedModeWeek => '7日周视图';
+  String get schedModeWeek => '周视图';
 
   @override
-  String get schedModeBoard => '状态看板';
+  String get schedModeBoard => '看板';
 
   @override
-  String get schedHideWaiting => '隐藏等待前置';
+  String get schedHideWaiting => '仅看可执行';
 
   @override
   String get schedShowCompleted => '显示已完成';

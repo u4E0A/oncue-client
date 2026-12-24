@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-24
+
+Fixes desktop system tray right-click menu actions (including Quit OnCue) not responding on Windows, macOS, and Linux, and ensures clean app shutdown without lingering background processes. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).
+
+### Fixed
+- **Desktop Tray Context Menu Actions**: Bound click listeners directly to each native tray menu item so right-click menu actions (Open OnCue, Unread, My Schedule, Inbox, Settings, and Quit OnCue) fire reliably across Windows, macOS, and Linux.
+- **Windows & Desktop Quit Lifecycle**: Deferred tray teardown past native menu callback delivery, stopped releasing the native window handle before `WM_CLOSE` finishes, added a fallback process exit so Windows never leaves a headless background process after quitting, and properly disposed tray menu item and icon handles.
+
 ## [0.3.1] - 2026-12-23
 
 Aligns the in-app language switcher dropdown appearance with other settings form fields across desktop and mobile. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).

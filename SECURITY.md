@@ -16,7 +16,7 @@ Report all security issues privately through **GitHub Private Vulnerability Repo
 
 Include:
 
-- Affected platform (`Android`, `iOS`, `Windows`, `macOS`) and app version (e.g., `0.3.1+9`).
+- Affected platform (`Android`, `iOS`, `Windows`, `macOS`) and app version (e.g., `0.3.2+10`).
 - Minimal reproduction steps or sanitized logs (redact all Bearer tokens and server credentials).
 - Expected security behavior versus observed behavior.
 

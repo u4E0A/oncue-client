@@ -20,6 +20,14 @@ bool canAcceptTask(
       membersMap[task.assigneeId]?.status == MemberStatus.shadow;
 }
 
+String taskOwnerLabel(
+  TaskCard task,
+  Map<String, ScopeMember> members,
+  AppLocalizations l10n,
+) => task.assigneeId == 'UNASSIGNED'
+    ? l10n.commonUnassigned
+    : members[task.assigneeId]?.displayName ?? task.assigneeId;
+
 enum TaskTimingKind { inProgress, overdue, dueSoon }
 
 class TaskTimingStatus {

@@ -8,10 +8,12 @@ import '../../core/utils/date_utils.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'task_time_menu.dart';
 
 class TimelineTaskCard extends StatelessWidget {
   const TimelineTaskCard({
     super.key,
+    this.showAssignee = false,
     required this.task,
     required this.scope,
     required this.allTasksById,
@@ -25,6 +27,7 @@ class TimelineTaskCard extends StatelessWidget {
     required this.onAction,
   });
 
+  final bool showAssignee;
   final TaskCard task;
   final Scope? scope;
   final Map<String, TaskCard> allTasksById;
@@ -83,105 +86,192 @@ class TimelineTaskCard extends StatelessWidget {
         task.missingSlots.isNotEmpty ||
         task.upstreamCancelled;
 
-    return Material(
-      color: task.state == TaskState.waiting ? c.surfaceSubtle : c.surface,
-      borderRadius: BorderRadius.circular(OnCueTokens.radiusLg),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(OnCueTokens.radiusLg),
-        child: Container(
-          decoration: BoxDecoration(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final wide = constraints.maxWidth >= 680;
+        final card = Material(
+          color: task.state == TaskState.waiting ? c.surfaceSubtle : c.surface,
+          borderRadius: BorderRadius.circular(OnCueTokens.radiusLg),
+          child: InkWell(
+            onTap: onTap,
             borderRadius: BorderRadius.circular(OnCueTokens.radiusLg),
-            border: Border.all(
-              color: timing?.kind == TaskTimingKind.inProgress
-                  ? c.ready.withValues(alpha: 0.45)
-                  : c.hair,
-            ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Stack(
-            children: [
-              if (isHardLocked)
-                Positioned.fill(
-                  child: IgnorePointer(
-                    child: HardLockStripeOverlay(
-                      stripeColor: c.ink.withValues(alpha: 0.045),
-                    ),
-                  ),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(OnCueTokens.radiusLg),
+                border: Border.all(
+                  color: timing?.kind == TaskTimingKind.inProgress
+                      ? c.ready.withValues(alpha: 0.45)
+                      : c.hair,
                 ),
-              IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(width: 4, color: accent),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 10,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildTopMetaRow(
-                              c: c,
-                              l10n: l10n,
-                              locale: locale,
-                              stateMeta: stateMeta,
-                              timing: timing,
-                              timingVisual: timingVisual,
-                              scopeLabel: scopeLabel,
-                              accent: accent,
-                              canToggleLock: canToggleLock,
-                            ),
-                            const SizedBox(height: 6),
-                            _buildTitleAndActionRow(
-                              c: c,
-                              l10n: l10n,
-                              canAccept: canAccept,
-                            ),
-                            if (task.checklist.isNotEmpty) ...[
-                              const SizedBox(height: 6),
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 4,
-                                children: task.checklist
-                                    .map(
-                                      (step) => Text(
-                                        '• $step',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: c.inkSec,
-                                        ),
-                                      ),
-                                    )
-                                    .toList(),
-                              ),
-                            ],
-                            if (hasMetaChips) ...[
-                              const SizedBox(height: 6),
-                              _buildMetaChips(
-                                c: c,
-                                l10n: l10n,
-                                doneDeps: doneDeps,
-                                pendingNames: pendingNames,
-                              ),
-                            ],
-                          ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  if (isHardLocked)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: HardLockStripeOverlay(
+                          stripeColor: c.ink.withValues(alpha: 0.045),
                         ),
                       ),
                     ),
-                  ],
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Container(width: 4, color: accent),
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 8,
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _buildTopMetaRow(
+                                  c: c,
+                                  l10n: l10n,
+                                  wide: wide,
+                                  locale: locale,
+                                  stateMeta: stateMeta,
+                                  timing: timing,
+                                  timingVisual: timingVisual,
+                                  scopeLabel: scopeLabel,
+                                  accent: accent,
+                                  canToggleLock: canToggleLock,
+                                ),
+                                const SizedBox(height: 2),
+                                _buildTitleAndActionRow(
+                                  c: c,
+                                  l10n: l10n,
+                                  canAccept: canAccept,
+                                  canMove: canToggleLock && !isHardLocked,
+                                ),
+                                if (showAssignee)
+                                  Text(
+                                    taskOwnerLabel(task, membersMap, l10n),
+                                    style: TextStyle(
+                                      color: c.inkSec,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                if (task.checklist.isNotEmpty) ...[
+                                  const SizedBox(height: 6),
+                                  Wrap(
+                                    spacing: 10,
+                                    runSpacing: 4,
+                                    children: task.checklist
+                                        .map(
+                                          (step) => Text(
+                                            '• $step',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: c.inkSec,
+                                            ),
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                ],
+                                if (hasMetaChips) ...[
+                                  const SizedBox(height: 6),
+                                  _buildMetaChips(
+                                    c: c,
+                                    l10n: l10n,
+                                    doneDeps: doneDeps,
+                                    pendingNames: pendingNames,
+                                  ),
+                                ],
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        final entry = Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: card,
+        );
+        if (!wide) return entry;
+        return Stack(
+          children: [
+            Positioned(
+              top: 0,
+              bottom: 0,
+              left: 111,
+              child: Container(width: 1, color: c.hairStrong),
+            ),
+            Positioned(
+              left: 107,
+              top: 22,
+              child: Container(
+                width: 9,
+                height: 9,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: stateMeta.color,
                 ),
               ),
-            ],
-          ),
-        ),
-      ),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 96,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            formatTimeRange(
+                              task.dueAt,
+                              task.durationMinutes,
+                              task.timeMode,
+                              locale: locale,
+                              l10n: l10n,
+                            ),
+                            style: OnCueTextStyles.monoNum(
+                              TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 14,
+                                color: c.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        OnCueBadge(
+                          label: stateMeta.label,
+                          color: stateMeta.color,
+                          backgroundColor: stateMeta.badgeBackground,
+                          fontSize: 11,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 32),
+                Expanded(child: entry),
+              ],
+            ),
+          ],
+        );
+      },
     );
   }
 
   Widget _buildTopMetaRow({
+    required bool wide,
     required OnCueColors c,
     required AppLocalizations l10n,
     required Locale locale,
@@ -194,31 +284,33 @@ class TimelineTaskCard extends StatelessWidget {
   }) {
     return Row(
       children: [
-        Text(
-          formatTimeRange(
-            task.dueAt,
-            task.durationMinutes,
-            task.timeMode,
-            locale: locale,
-            l10n: l10n,
-          ),
-          style: OnCueTextStyles.monoNum(
-            TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: c.inkSec,
+        if (!wide) ...[
+          Text(
+            formatTimeRange(
+              task.dueAt,
+              task.durationMinutes,
+              task.timeMode,
+              locale: locale,
+              l10n: l10n,
+            ),
+            style: OnCueTextStyles.monoNum(
+              TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: c.inkSec,
+              ),
             ),
           ),
-        ),
-        const SizedBox(width: 6),
-        OnCueBadge(
-          label: stateMeta.label,
-          color: stateMeta.color,
-          backgroundColor: stateMeta.badgeBackground,
-          fontSize: 10,
-          borderRadius: 5,
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-        ),
+          const SizedBox(width: 6),
+          OnCueBadge(
+            label: stateMeta.label,
+            color: stateMeta.color,
+            backgroundColor: stateMeta.badgeBackground,
+            fontSize: 10,
+            borderRadius: 5,
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+          ),
+        ],
         if (timing != null && timingVisual != null) ...[
           const SizedBox(width: 6),
           OnCueBadge(
@@ -235,7 +327,7 @@ class TimelineTaskCard extends StatelessWidget {
         Expanded(
           child: Text(
             scopeLabel,
-            textAlign: TextAlign.end,
+            textAlign: wide ? TextAlign.start : TextAlign.end,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
@@ -248,8 +340,11 @@ class TimelineTaskCard extends StatelessWidget {
         if (canToggleLock) ...[
           const SizedBox(width: 4),
           IconButton(
-            visualDensity: VisualDensity.compact,
-            constraints: const BoxConstraints(),
+            style: IconButton.styleFrom(
+              minimumSize: const Size.square(28),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              visualDensity: VisualDensity.standard,
+            ),
             padding: const EdgeInsets.all(4),
             tooltip: task.rigidity == Rigidity.hardLock
                 ? l10n.schedUnlockTooltip
@@ -272,6 +367,7 @@ class TimelineTaskCard extends StatelessWidget {
     required OnCueColors c,
     required AppLocalizations l10n,
     required bool canAccept,
+    required bool canMove,
   }) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
@@ -289,12 +385,18 @@ class TimelineTaskCard extends StatelessWidget {
             ),
           ),
         ),
+        if (canMove &&
+            task.state != TaskState.done &&
+            task.state != TaskState.cancelledNotice)
+          TaskTimeMenu(task: task, busy: busy),
         if (!isReadOnly && task.state == TaskState.pendingConfirm && canAccept)
           FilledButton(
             onPressed: busy ? null : () => onAction(TaskAction.accept),
             style: FilledButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              minimumSize: Size.zero,
+              minimumSize: const Size(0, 30),
+              visualDensity: VisualDensity.standard,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(l10n.schedAccept, style: const TextStyle(fontSize: 12)),
           )
@@ -308,7 +410,9 @@ class TimelineTaskCard extends StatelessWidget {
             ),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              minimumSize: Size.zero,
+              minimumSize: const Size(0, 30),
+              visualDensity: VisualDensity.standard,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
           )
         else if (!isReadOnly && task.state == TaskState.cancelledNotice)
@@ -317,7 +421,9 @@ class TimelineTaskCard extends StatelessWidget {
             style: FilledButton.styleFrom(
               backgroundColor: c.danger,
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              minimumSize: Size.zero,
+              minimumSize: const Size(0, 30),
+              visualDensity: VisualDensity.standard,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text(
               l10n.schedAckCancel,

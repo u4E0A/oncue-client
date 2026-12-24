@@ -45,6 +45,7 @@ class CommandSearchDialog extends ConsumerStatefulWidget {
 class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
   final _ctrl = TextEditingController();
   Timer? _debounce;
+  int _generation = 0;
   bool _includeArchive = false;
   bool _loading = false;
   String? _error;
@@ -57,8 +58,9 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
     super.dispose();
   }
 
-  void _triggerSearch() {
+  void _triggerSearch({bool immediate = false}) {
     _debounce?.cancel();
+    ++_generation;
     final q = _ctrl.text.trim();
     if (q.isEmpty) {
       setState(() {
@@ -68,26 +70,31 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
       });
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 180), _runSearch);
+    if (immediate) {
+      unawaited(_runSearch());
+    } else {
+      _debounce = Timer(const Duration(milliseconds: 180), _runSearch);
+    }
   }
 
   Future<void> _runSearch() async {
     final q = _ctrl.text.trim();
     final api = ref.read(apiClientProvider);
     if (q.isEmpty || api == null) return;
+    final generation = _generation;
     setState(() {
       _loading = true;
       _error = null;
     });
     try {
       final res = await api.globalSearch(q, includeArchive: _includeArchive);
-      if (!mounted || _ctrl.text.trim() != q) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _results = res;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       setState(() {
         _results = const GlobalSearchResponse();
         _loading = false;
@@ -227,7 +234,7 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
               run: () {
                 ref
                     .read(selectedScopeFilterProvider.notifier)
-                    .select(s.scopeId);
+                    .openTeam(s.scopeId);
                 Navigator.of(context).pop();
                 widget.onNavigateRoute('/schedule');
               },
@@ -291,7 +298,7 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                     onSelected: (v) {
                       setState(() => _includeArchive = v);
                       if (_ctrl.text.trim().isNotEmpty) {
-                        unawaited(_runSearch());
+                        _triggerSearch(immediate: true);
                       }
                     },
                   ),
@@ -405,7 +412,7 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                         onTap: () {
                           ref
                               .read(selectedScopeFilterProvider.notifier)
-                              .select(m.scopeId);
+                              .openTeam(m.scopeId, memberId: m.userId);
                           Navigator.of(context).pop();
                           widget.onNavigateRoute('/schedule');
                         },

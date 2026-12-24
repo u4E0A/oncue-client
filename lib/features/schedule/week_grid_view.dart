@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
@@ -6,6 +7,7 @@ import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/utils/task_rules.dart';
 import 'week_grid_header.dart';
 import 'week_task_block.dart';
 
@@ -13,6 +15,7 @@ class WeekGridView extends StatefulWidget {
   const WeekGridView({
     super.key,
     required this.tasks,
+    this.members,
     required this.scopesById,
     required this.onOpenTask,
     this.isReadOnly = false,
@@ -22,6 +25,7 @@ class WeekGridView extends StatefulWidget {
   });
 
   final List<TaskCard> tasks;
+  final Map<String, ScopeMember>? members;
   final Map<String, Scope> scopesById;
   final void Function(String taskId) onOpenTask;
   final bool isReadOnly;
@@ -34,6 +38,7 @@ class WeekGridView extends StatefulWidget {
 }
 
 class _WeekGridViewState extends State<WeekGridView> {
+  late final Timer _clock;
   int _localWeekOffset = 0;
   int _mobileSpan = 3;
 
@@ -62,6 +67,7 @@ class _WeekGridViewState extends State<WeekGridView> {
   @override
   void initState() {
     super.initState();
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
     _headerHorizCtrl.addListener(_syncFromHeader);
     _bodyHorizCtrl.addListener(_syncFromBody);
   }
@@ -82,6 +88,7 @@ class _WeekGridViewState extends State<WeekGridView> {
 
   @override
   void dispose() {
+    _clock.cancel();
     _headerHorizCtrl.removeListener(_syncFromHeader);
     _bodyHorizCtrl.removeListener(_syncFromBody);
     _headerHorizCtrl.dispose();
@@ -166,7 +173,27 @@ class _WeekGridViewState extends State<WeekGridView> {
         }
 
         final availGridW = max(180.0, constraints.maxWidth - _timeColWidth - 2);
-        final minColWidth = isNarrow && _mobileSpan == 7 ? 112.0 : 0.0;
+        final tasksByDay = <String, List<TaskCard>>{};
+        for (final task in widget.tasks) {
+          if (task.timeMode == TimeMode.flexible || task.dueAt == null) {
+            continue;
+          }
+          (tasksByDay[toLocalDateKey(task.dueAt!)] ??= []).add(task);
+        }
+        final lanesByDay = {
+          for (final d in visibleDays)
+            d.isoDate: computeDayLanes(
+              tasksByDay[d.isoDate] ?? const [],
+              minVisualMinutes: (46 * 60 / _hourHeight).ceil(),
+            ),
+        };
+        final maxLanes = lanesByDay.values
+            .expand((lanes) => lanes.values)
+            .fold<int>(1, (n, t) => max(n, t.laneCount));
+        final minColWidth = max(
+          isNarrow && _mobileSpan == 7 ? 112.0 : 0.0,
+          maxLanes * 54.0,
+        );
         final dayColWidth = max(minColWidth, availGridW / visibleDays.length);
         final columnsTotalWidth = dayColWidth * visibleDays.length;
 
@@ -221,21 +248,11 @@ class _WeekGridViewState extends State<WeekGridView> {
                                   width: columnsTotalWidth,
                                   child: Row(
                                     children: visibleDays.map((d) {
-                                      final dayTasks = widget.tasks
-                                          .where(
-                                            (t) =>
-                                                t.dueAt != null &&
-                                                t.timeMode !=
-                                                    TimeMode.flexible &&
-                                                toLocalDateKey(t.dueAt!) ==
-                                                    d.isoDate,
-                                          )
-                                          .toList();
-                                      final lanes = computeDayLanes(dayTasks);
                                       return _WeekDayColumn(
                                         day: d,
-                                        dayTasks: dayTasks,
-                                        lanes: lanes,
+                                        dayTasks:
+                                            tasksByDay[d.isoDate] ?? const [],
+                                        lanes: lanesByDay[d.isoDate]!,
                                         dayColWidth: dayColWidth,
                                         startHour: startHour,
                                         totalHours: totalHours,
@@ -243,6 +260,7 @@ class _WeekGridViewState extends State<WeekGridView> {
                                         hourHeight: _hourHeight,
                                         nowTop: nowTop,
                                         scopesById: widget.scopesById,
+                                        members: widget.members,
                                         isReadOnly: widget.isReadOnly,
                                         onCreateAtSlot: widget.onCreateAtSlot,
                                         onOpenTask: widget.onOpenTask,
@@ -316,6 +334,7 @@ class _WeekDayColumn extends StatelessWidget {
     required this.totalHeight,
     required this.hourHeight,
     required this.nowTop,
+    this.members,
     required this.scopesById,
     required this.isReadOnly,
     required this.onCreateAtSlot,
@@ -331,6 +350,7 @@ class _WeekDayColumn extends StatelessWidget {
   final double totalHeight;
   final double hourHeight;
   final double nowTop;
+  final Map<String, ScopeMember>? members;
   final Map<String, Scope> scopesById;
   final bool isReadOnly;
   final void Function(DateTime slotLocal)? onCreateAtSlot;
@@ -393,9 +413,12 @@ class _WeekDayColumn extends StatelessWidget {
                 lanes[t.taskId] ?? const DayLaneInfo(lane: 0, laneCount: 1);
             final slotW = dayColWidth / lane.laneCount;
             final left = lane.lane * slotW + 2;
-            final width = max(24.0, slotW - 4);
+            final width = max(1.0, slotW - 4);
             return WeekTaskBlock(
               task: t,
+              owner: members == null
+                  ? null
+                  : taskOwnerLabel(t, members!, context.l10n),
               scope: scopesById[t.scopeId],
               top: top,
               left: left,

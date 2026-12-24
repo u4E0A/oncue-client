@@ -168,7 +168,9 @@ class WeekGridDayHeaderRow extends StatelessWidget {
                                   fontWeight: d.isToday
                                       ? FontWeight.w600
                                       : FontWeight.w400,
-                                  color: d.isToday ? Colors.white : c.inkMuted,
+                                  color: d.isToday
+                                      ? Theme.of(context).colorScheme.onPrimary
+                                      : c.inkMuted,
                                 ),
                               ),
                             ),

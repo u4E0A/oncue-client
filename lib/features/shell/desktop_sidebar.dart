@@ -21,6 +21,7 @@ import 'account_menu_popover.dart';
 }
 
 class DesktopSidebar extends StatelessWidget {
+  static const double width = 232;
   const DesktopSidebar({
     super.key,
     required this.siteName,
@@ -72,7 +73,7 @@ class DesktopSidebar extends StatelessWidget {
     final teamScopes = scopes.where((s) => !s.isPersonal).toList();
 
     return Container(
-      width: 232,
+      width: width,
       decoration: BoxDecoration(
         color: c.sidebar,
         border: Border(right: BorderSide(color: c.hair)),

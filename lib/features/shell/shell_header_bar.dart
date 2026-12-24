@@ -45,8 +45,11 @@ class DesktopShellHeader extends StatelessWidget {
     final l10n = context.l10n;
     final shortcutLabel = isMac ? '⌘K' : 'Ctrl+K';
     final isAbnormalSse = sseState != SseConnectionState.connected;
-    final showSsePill = isAbnormalSse || availableWidth >= 980;
-    final searchMinWidth = availableWidth >= 1080 ? 248.0 : 204.0;
+    final showSsePill = isAbnormalSse;
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    final budget =
+        (availableWidth - (showSsePill ? 128 : 0)) / scale.clamp(1, 2);
+    final searchWidth = budget >= 820 ? 260.0 : 205.0;
 
     return Container(
       height: 56,
@@ -72,7 +75,7 @@ class DesktopShellHeader extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (showDateStamp && availableWidth >= 820) ...[
+                if (showDateStamp && budget >= 650) ...[
                   const SizedBox(width: 10),
                   Container(
                     padding: const EdgeInsets.symmetric(
@@ -98,7 +101,7 @@ class DesktopShellHeader extends StatelessWidget {
                 ],
                 if (headerSummary != null &&
                     headerSummary!.isNotEmpty &&
-                    availableWidth >= OnCueTokens.breakpointTablet) ...[
+                    budget >= 840) ...[
                   const SizedBox(width: 8),
                   OnCueBadge(
                     label: headerSummary!,
@@ -124,67 +127,72 @@ class DesktopShellHeader extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 12),
-          Material(
-            color: c.surface,
-            borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
-            child: InkWell(
+          if (budget < 580)
+            _HeaderIconButton(
               key: const ValueKey('shell-search-btn'),
-              borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+              icon: Icons.search,
+              tooltip: l10n.commonSearch,
               onTap: onOpenSearch,
-              child: Container(
-                height: 34,
-                constraints: BoxConstraints(
-                  minWidth: searchMinWidth,
-                  maxWidth: 280,
-                ),
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
-                  border: Border.all(color: c.hairStrong),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0A0F172A),
-                      blurRadius: 2,
-                      offset: Offset(0, 1),
-                    ),
-                  ],
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.search, size: 15, color: c.inkMuted),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        l10n.navSearchPlaceholder,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(fontSize: 12.5, color: c.inkSec),
+            )
+          else
+            Material(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+              child: InkWell(
+                key: const ValueKey('shell-search-btn'),
+                borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+                onTap: onOpenSearch,
+                child: Container(
+                  height: 34,
+                  width: searchWidth,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+                    border: Border.all(color: c.hairStrong),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x0A0F172A),
+                        blurRadius: 2,
+                        offset: Offset(0, 1),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: c.sidebar,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: c.hair),
-                      ),
-                      child: Text(
-                        shortcutLabel,
-                        style: OnCueTextStyles.monoNum(
-                          TextStyle(fontSize: 10.5, color: c.inkMuted),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.search, size: 15, color: c.inkMuted),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.navSearchPlaceholder,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12.5, color: c.inkSec),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: c.sidebar,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: c.hair),
+                        ),
+                        child: Text(
+                          shortcutLabel,
+                          style: OnCueTextStyles.monoNum(
+                            TextStyle(fontSize: 10.5, color: c.inkMuted),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
           const SizedBox(width: 8),
           _HeaderIconButton(
             key: const ValueKey('shell-notifications-btn'),

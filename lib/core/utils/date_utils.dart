@@ -223,14 +223,17 @@ class _Interval {
   final int endMin;
 }
 
-Map<String, DayLaneInfo> computeDayLanes(List<TaskCard> dayTasks) {
+Map<String, DayLaneInfo> computeDayLanes(
+  List<TaskCard> dayTasks, {
+  int minVisualMinutes = 15,
+}) {
   final result = <String, DayLaneInfo>{};
   final intervals =
       dayTasks.where((t) => t.dueAt != null).map((t) {
         final dt = t.dueAt!.toLocal();
         final startMin = dt.hour * 60 + dt.minute;
         final endMin = max<int>(
-          startMin + 15,
+          startMin + minVisualMinutes,
           startMin + max<int>(15, t.durationMinutes),
         );
         return _Interval(t.taskId, startMin, endMin);

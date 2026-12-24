@@ -139,7 +139,9 @@ class TaskScheduleSection extends ConsumerWidget {
                           : () => _pickDueDateTime(context, value),
                       icon: const Icon(Icons.calendar_today_outlined, size: 16),
                       label: Text(
-                        formatShortDateTime(dueLocal, locale: locale),
+                        dueLocal == null
+                            ? l10n.schedChooseStart
+                            : formatShortDateTime(dueLocal, locale: locale),
                         style: OnCueTextStyles.monoNum(
                           const TextStyle(fontSize: 12),
                         ),

@@ -78,7 +78,26 @@ class RealtimeCoordinator {
     }
   }
 
+  Future<void>? _recovering;
+  Future<void> _recoverOfflineSession() async {
+    if (!_ref.read(authControllerProvider).isOfflineSession) return;
+    final pending = _recovering;
+    if (pending != null) return pending;
+    final request = _ref.read(authControllerProvider.notifier).refresh();
+    _recovering = request;
+    try {
+      await request;
+      if (_ref.read(authControllerProvider).isAuthenticated) {
+        invalidateWorkspaceFromRef(_ref);
+        _ref.invalidate(taskDetailProvider);
+      }
+    } finally {
+      _recovering = null;
+    }
+  }
+
   Future<void> handleSseReconnected() async {
+    await _recoverOfflineSession();
     final auth = _ref.read(authControllerProvider);
     if (!auth.isAuthenticated) return;
     await catchUpUnread();
@@ -87,6 +106,7 @@ class RealtimeCoordinator {
 
   Future<void> onAppLifecycleChanged(AppLifecycleState state) async {
     _lifecycleState = state;
+    if (state == AppLifecycleState.resumed) await _recoverOfflineSession();
     final auth = _ref.read(authControllerProvider);
     if (state == AppLifecycleState.resumed) {
       if (auth.isAuthenticated) {
@@ -112,7 +132,8 @@ class RealtimeCoordinator {
       _wasOffline = true;
       return;
     }
-    if (_wasOffline) {
+    if (_wasOffline || _ref.read(authControllerProvider).isOfflineSession) {
+      await _recoverOfflineSession();
       _wasOffline = false;
       final auth = _ref.read(authControllerProvider);
       if (auth.isAuthenticated) {
@@ -173,6 +194,7 @@ class RealtimeCoordinator {
 
     if (t.startsWith('task.') || t.startsWith('rebalance.')) {
       _ref.invalidate(myScheduleProvider);
+      _ref.invalidate(teamScheduleProvider);
       _ref.invalidate(myInboxProvider);
       final taskId = ev.payload['task_id']?.toString();
       if (taskId != null && taskId.isNotEmpty) {
@@ -262,6 +284,13 @@ final realtimeCoordinatorProvider = Provider<RealtimeCoordinator>((ref) {
   return coordinator;
 });
 
+bool _refConnected(Ref ref) =>
+    ref
+        .read(connectivityStreamProvider)
+        .valueOrNull
+        ?.any((r) => r != ConnectivityResult.none) ??
+    false;
+
 /// Keeps the SSE stream lifecycle aligned with auth state, handles reconnect
 /// catch-up, and invalidates affected workspace caches on incoming events.
 final realtimeSyncProvider = Provider<void>((ref) {
@@ -270,6 +299,14 @@ final realtimeSyncProvider = Provider<void>((ref) {
   );
   final sse = ref.watch(sseClientProvider);
   final coordinator = ref.watch(realtimeCoordinatorProvider);
+  ref.listen<bool>(authControllerProvider.select((s) => s.isOfflineSession), (
+    _,
+    offline,
+  ) {
+    if (offline && _refConnected(ref)) {
+      unawaited(coordinator._recoverOfflineSession());
+    }
+  });
   if (sse == null) return;
 
   if (!auth) {

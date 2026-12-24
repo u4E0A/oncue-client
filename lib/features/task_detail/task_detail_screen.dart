@@ -22,6 +22,7 @@ import 'task_actions_card.dart';
 import 'task_attachments_section.dart';
 import 'task_checklist_section.dart';
 import 'task_dependencies_section.dart';
+import 'task_detail_providers.dart';
 import 'task_handoff_section.dart';
 import 'task_header_card.dart';
 import 'task_history_section.dart';
@@ -67,6 +68,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.taskId != widget.taskId) {
       _hydratedTask = null;
+      _saving = false;
+      _scheduleEdit = null;
+      _dependsOnEdit = null;
       _dirty = false;
       _externalUpdateAvailable = false;
       _subscribeToTask(widget.taskId);
@@ -99,7 +103,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
   void _onTaskReceived(TaskCard task) {
     if (_hydratedTask?.taskId == task.taskId) {
-      if (_hydratedTask?.version == task.version) return;
+      if (_hydratedTask!.version >= task.version) return;
       if (_dirty) {
         if (!_externalUpdateAvailable && mounted && _didInit) {
           setState(() => _externalUpdateAvailable = true);
@@ -257,7 +261,19 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
   }
 
+  bool _canSave(TaskCard task, {required bool scheduleBlocked}) =>
+      !_saving &&
+      !_externalUpdateAvailable &&
+      _dirty &&
+      !scheduleBlocked &&
+      _hydratedTask?.taskId == task.taskId &&
+      _hydratedTask?.version == task.version &&
+      task.state != TaskState.done &&
+      task.state != TaskState.cancelledNotice;
+
   Future<void> _saveEdits(TaskCard task) async {
+    final base = _hydratedTask;
+    if (base == null || !_canSave(task, scheduleBlocked: false)) return;
     final l10n = context.l10n;
     final title = _titleCtrl.text.trim();
     if (title.isEmpty || visualWidth(title) > kMaxTitleVisualUnits) {
@@ -281,37 +297,62 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       showOnCueSnackBar(context, l10n.qcDeliverableTooLong);
       return;
     }
-    final schedule = _scheduleEdit ?? scheduleForTask(task);
-    final dependsOn = _dependsOnEdit ?? task.dependsOn;
+    final edit = _scheduleEdit;
+    if (edit != null && edit.mode == TimeMode.exact && edit.dueLocal == null) {
+      return;
+    }
+    final original = scheduleForTask(base);
+    final patch = <String, dynamic>{
+      if (title != base.title) 'title': title,
+      if (!listEquals(allSteps, base.checklist)) 'checklist': allSteps,
+      if (deliverable != (base.deliverable ?? ''))
+        if (deliverable.isEmpty)
+          'clear_deliverable': true
+        else
+          'deliverable': deliverable,
+      if (edit != null) ...{
+        if (edit.mode != original.mode)
+          'time_mode': edit.mode.name.toUpperCase(),
+        if (edit.mode == TimeMode.exact &&
+            (edit.mode != original.mode || edit.dueLocal != original.dueLocal))
+          'due_at': edit.dueLocal!.toUtc().toIso8601String(),
+        if (edit.mode != TimeMode.exact && original.dueLocal != null)
+          'clear_due_at': true,
+        if (edit.durationMinutes != original.durationMinutes)
+          'duration_minutes': edit.durationMinutes,
+      },
+      if (_dependsOnEdit != null && !listEquals(_dependsOnEdit, base.dependsOn))
+        'depends_on': _dependsOnEdit,
+    };
+    if (patch.isEmpty) {
+      setState(() => _applyTaskToFields(base));
+      return;
+    }
     setState(() => _saving = true);
     try {
-      final updated = await api.patchTask(task.taskId, {
-        'title': title,
-        'checklist': allSteps,
-        'deliverable': deliverable.isEmpty ? null : deliverable,
-        'clear_deliverable': deliverable.isEmpty,
-        'time_mode': schedule.mode.name.toUpperCase(),
-        'due_at': schedule.mode == TimeMode.exact && schedule.dueLocal != null
-            ? schedule.dueLocal!.toUtc().toIso8601String()
-            : null,
-        'clear_due_at':
-            schedule.mode != TimeMode.exact || schedule.dueLocal == null,
-        'duration_minutes': schedule.durationMinutes,
-        'depends_on': dependsOn,
-      }, expectedVersion: task.version);
-      if (!mounted) return;
+      final updated = await api.patchTask(
+        base.taskId,
+        patch,
+        expectedVersion: base.version,
+      );
+      if (!mounted || widget.taskId != base.taskId) return;
+      final latest = ref
+          .read(taskDetailProvider(base.taskId))
+          .valueOrNull
+          ?.data;
       invalidateWorkspaceData(ref);
       ref.invalidate(taskDetailProvider(task.taskId));
-      setState(() {
-        _dirty = false;
-        _applyTaskToFields(updated);
-      });
+      setState(
+        () => _applyTaskToFields(
+          latest != null && latest.version > updated.version ? latest : updated,
+        ),
+      );
       if (mounted) {
         showOnCueSnackBar(context, context.l10n.taskSavedToast);
       }
     } on ApiProblemException catch (e) {
       if (!mounted) return;
-      if (e.status == 409) {
+      if (e.status == 409 || e.status == 412) {
         invalidateWorkspaceData(ref);
         ref.invalidate(taskDetailProvider(task.taskId));
       }
@@ -319,7 +360,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted && widget.taskId == base.taskId) {
+        setState(() => _saving = false);
+      }
     }
   }
 
@@ -335,19 +378,60 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         const <String, List<ScopeMember>>{};
     final membersById = ref.watch(membersByIdProvider);
     final scheduleData = ref.watch(myScheduleProvider).valueOrNull?.data;
-    final allTasksList = <TaskCard>[
+    final scopeId = detailAsync.valueOrNull?.data.scopeId;
+    final teamData =
+        scopeId != null &&
+            !scopeId.startsWith('personal/') &&
+            detailAsync.valueOrNull?.isFromOfflineCache == false
+        ? ref.watch(teamScheduleProvider(scopeId)).asData?.value.data
+        : null;
+    final personalTasks = <TaskCard>[
       ...?scheduleData?.scheduledTasks,
       ...?scheduleData?.flexTasks,
     ];
-    final tasksById = {for (final t in allTasksList) t.taskId: t};
+    final tasksById = {
+      for (final t in personalTasks) t.taskId: t,
+      for (final t in teamData?.scheduledTasks ?? const <TaskCard>[])
+        t.taskId: t,
+      for (final t in teamData?.flexTasks ?? const <TaskCard>[]) t.taskId: t,
+    };
+    final allTasksList = tasksById.values.toList();
 
     final loadedTask = detailAsync.asData?.value;
+    final offline = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
+    final edit = _scheduleEdit;
+    final checkTime = edit != null && edit.mode == TimeMode.exact;
+    final preview =
+        checkTime &&
+            edit.dueLocal != null &&
+            !offline &&
+            loadedTask != null &&
+            !loadedTask.isFromOfflineCache
+        ? ref.watch(
+            taskPreviewProvider((
+              taskId: widget.taskId,
+              dueAt: edit.dueLocal!,
+              durationMinutes: edit.durationMinutes,
+            )),
+          )
+        : null;
+    final scheduleBlocked =
+        checkTime &&
+        (edit.dueLocal == null ||
+            preview?.isLoading == true ||
+            preview?.valueOrNull?.hasHardConflict == true);
     final showSaveButton =
         loadedTask != null &&
         !loadedTask.isFromOfflineCache &&
+        !offline &&
         _dirty &&
+        loadedTask.data.state != TaskState.done &&
         loadedTask.data.state != TaskState.cancelledNotice;
-    final canSaveShortcut = showSaveButton && !_saving;
+    final canSaveShortcut =
+        showSaveButton &&
+        _canSave(loadedTask.data, scheduleBlocked: scheduleBlocked);
     final isMac = !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
 
     return PopScope(
@@ -398,7 +482,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   padding: const EdgeInsets.only(right: 8),
                   child: FilledButton(
                     key: const ValueKey('task-save-btn'),
-                    onPressed: _saving
+                    onPressed: !canSaveShortcut
                         ? null
                         : () => _saveEdits(loadedTask.data),
                     child: Text(
@@ -427,7 +511,12 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             data: (cached) {
               final task = cached.data;
               final revision = (taskId: task.taskId, version: task.version);
-              final isReadOnly = cached.isFromOfflineCache;
+              final offlineOnly = offline || cached.isFromOfflineCache;
+              final isReadOnly =
+                  offlineOnly ||
+                  _saving ||
+                  task.state == TaskState.done ||
+                  task.state == TaskState.cancelledNotice;
               final scope = scopesById[task.scopeId];
               final scopeMembers =
                   membersByScope[task.scopeId] ?? const <ScopeMember>[];
@@ -439,7 +528,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
                   children: [
-                    if (isReadOnly)
+                    if (cached.isFromOfflineCache)
                       OfflineCacheBanner(
                         cachedAt: cached.cachedAt,
                         onRetry: () =>
@@ -458,8 +547,29 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                         message: l10n.taskExternalUpdateBanner(task.version),
                         trailing: TextButton(
                           key: const ValueKey('task-reload-latest-btn'),
-                          onPressed: () =>
-                              setState(() => _applyTaskToFields(task)),
+                          onPressed: _saving
+                              ? null
+                              : () async {
+                                  final ok = await showConfirmDialog(
+                                    context: context,
+                                    title: l10n.taskDiscardTitle,
+                                    message: l10n.taskDiscardMsg,
+                                    confirmLabel: l10n.commonReload,
+                                    cancelLabel: l10n.taskDiscardCancel,
+                                    destructive: true,
+                                  );
+                                  if (ok && mounted) {
+                                    final current = ref
+                                        .read(taskDetailProvider(widget.taskId))
+                                        .valueOrNull
+                                        ?.data;
+                                    if (current != null) {
+                                      setState(
+                                        () => _applyTaskToFields(current),
+                                      );
+                                    }
+                                  }
+                                },
                           child: Text(l10n.commonReload),
                         ),
                       ),
@@ -471,7 +581,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       onTitleChanged: () => setState(() => _dirty = true),
                     ),
                     const SizedBox(height: 12),
-                    if (!isReadOnly) ...[
+                    if (!offlineOnly && !_saving && !_dirty) ...[
                       TaskActionsCard(
                         task: task,
                         currentUserId: currentUserId,

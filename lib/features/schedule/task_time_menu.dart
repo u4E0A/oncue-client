@@ -1,0 +1,123 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/l10n_x.dart';
+import '../../core/models/models.dart';
+import '../../core/network/api_problem.dart';
+import '../../core/providers/core_providers.dart';
+import '../../core/widgets/widgets.dart';
+import '../auth/auth_controller.dart';
+import '../workspace/api_error_feedback.dart';
+import '../workspace/workspace_providers.dart';
+
+enum _Move { nextHour, tomorrow, choose, flexible }
+
+class TaskTimeMenu extends ConsumerWidget {
+  const TaskTimeMenu({
+    super.key,
+    required this.task,
+    required this.busy,
+    this.inline = false,
+  });
+  final TaskCard task;
+  final bool busy;
+  final bool inline;
+
+  Future<void> _move(BuildContext context, WidgetRef ref, _Move move) async {
+    final now = DateTime.now();
+    final start = switch (move) {
+      _Move.nextHour => DateTime(now.year, now.month, now.day, now.hour + 1),
+      _Move.tomorrow => DateTime(now.year, now.month, now.day + 1, 10),
+      _Move.choose => await pickLocalDateTime(context, initial: task.dueAt),
+      _Move.flexible => null,
+    };
+    if (!context.mounted || (start == null && move != _Move.flexible)) return;
+    final api = ref.read(apiClientProvider);
+    if (api == null || ref.read(authControllerProvider).isOfflineSession) {
+      return;
+    }
+    final container = ProviderScope.containerOf(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    void refresh() {
+      invalidateWorkspaceFromContainer(container);
+      container.invalidate(taskDetailProvider(task.taskId));
+    }
+
+    await ref.read(inFlightTaskActionsProvider.notifier).runGuarded<void>(
+      task.taskId,
+      () async {
+        try {
+          if (start != null) {
+            final impact = await api.ripplePreview(
+              task.taskId,
+              proposedDueAt: start,
+              proposedDurationMinutes: task.durationMinutes,
+            );
+            if (!context.mounted) return;
+            if (impact.hasHardConflict) {
+              showOnCueSnackBar(context, l10n.errHardLockConflict);
+              return;
+            }
+          }
+          await api.patchTask(task.taskId, {
+            'time_mode': start == null ? 'FLEXIBLE' : 'EXACT',
+            if (start == null)
+              'clear_due_at': true
+            else
+              'due_at': start.toUtc().toIso8601String(),
+          }, expectedVersion: task.version);
+          refresh();
+          if (messenger.mounted) {
+            messenger.showSnackBar(SnackBar(content: Text(l10n.schedMoved)));
+          }
+        } on ApiProblemException catch (e) {
+          if (e.status == 409 || e.status == 412) refresh();
+          if (context.mounted) {
+            await showApiErrorOrQuotaDialog(
+              context: context,
+              ref: ref,
+              error: e,
+            );
+          }
+        }
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final options = {
+      _Move.nextHour: l10n.schedNextHour,
+      _Move.tomorrow: l10n.dateTomorrowChip,
+      _Move.choose: l10n.schedChooseStart,
+      if (task.timeMode != TimeMode.flexible)
+        _Move.flexible: l10n.schedMoveFlex,
+    };
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (inline)
+          for (final move in [_Move.nextHour, _Move.tomorrow])
+            TextButton(
+              onPressed: busy ? null : () => _move(context, ref, move),
+              child: Text(options[move]!, style: const TextStyle(fontSize: 12)),
+            ),
+        PopupMenuButton<_Move>(
+          tooltip: l10n.schedReschedule,
+          enabled: !busy,
+          onSelected: (move) => _move(context, ref, move),
+          itemBuilder: (_) => [
+            for (final option in options.entries)
+              PopupMenuItem(value: option.key, child: Text(option.value)),
+          ],
+          child: const SizedBox.square(
+            dimension: 34,
+            child: Icon(Icons.more_horiz, size: 18),
+          ),
+        ),
+      ],
+    );
+  }
+}

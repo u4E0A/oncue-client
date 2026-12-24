@@ -152,8 +152,10 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   void _openQuickCreateFromShortcut() {
     final auth = ref.read(authControllerProvider);
-    final schedule = ref.read(myScheduleProvider).valueOrNull;
-    if (auth.isOfflineSession || schedule?.isFromOfflineCache == true) {
+    final schedule = ref.read(displayedScheduleProvider).valueOrNull;
+    if (auth.isOfflineSession ||
+        schedule == null ||
+        schedule.isFromOfflineCache) {
       return;
     }
     final scopes =
@@ -207,7 +209,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       );
       if (!mounted) return;
       invalidateWorkspaceData(ref);
-      ref.read(selectedScopeFilterProvider.notifier).select(created.scopeId);
+      ref.read(selectedScopeFilterProvider.notifier).openTeam(created.scopeId);
       widget.navigationShell.goBranch(0);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.wsCreatedToast(created.name))),
@@ -258,7 +260,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       final todayKey = toLocalDateKey(DateTime.now());
       final visible = scheduledTasks.where((t) {
         if (scopeFilter != 'ALL' && t.scopeId != scopeFilter) return false;
-        if (hideWaiting && t.state == TaskState.waiting) return false;
+        if (hideWaiting && t.state != TaskState.ready) return false;
         return t.state != TaskState.done &&
             t.state != TaskState.cancelledNotice;
       }).toList();
@@ -315,10 +317,31 @@ class _AppShellState extends ConsumerState<AppShell> {
     final themeMode = ref.watch(themeModeProvider);
     final localePref = ref.watch(appLocalePreferenceProvider);
 
+    final team = ref.watch(teamSelectionProvider);
     final scheduledTasks =
-        ref.watch(myScheduleProvider).valueOrNull?.data.scheduledTasks ??
-        const <TaskCard>[];
-    final scheduleCount = scheduledTasks.length;
+        (ref
+                    .watch(displayedScheduleProvider)
+                    .valueOrNull
+                    ?.data
+                    .scheduledTasks ??
+                const <TaskCard>[])
+            .where(
+              (t) => team?.memberId == null || t.assigneeId == team!.memberId,
+            )
+            .toList();
+    final scheduleCount =
+        ref
+            .watch(myScheduleProvider)
+            .valueOrNull
+            ?.data
+            .scheduledTasks
+            .where(
+              (t) =>
+                  t.state != TaskState.done &&
+                  t.state != TaskState.cancelledNotice,
+            )
+            .length ??
+        0;
     final inboxCount = ref.watch(inboxActionableCountProvider);
     final factsCount = ref.watch(myFactsProvider).valueOrNull?.data.length ?? 0;
     final unreadNotifs =
@@ -340,7 +363,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     final matchedScope = scopes
         .where((s) => s.scopeId == scopeFilter)
         .firstOrNull;
-    final scheduleTitle = scopeFilter == 'ALL'
+    final scheduleTitle = team == null && !scopeFilter.startsWith('personal/')
         ? l10n.navScheduleDesktop
         : (matchedScope?.localizedLabel(l10n) ?? l10n.navScheduleDesktop);
     final titles = [
@@ -422,7 +445,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                     factsCount: factsCount,
                     unreadNotifs: unreadNotifs,
                     scopes: scopes,
-                    scopeFilter: scopeFilter,
+                    scopeFilter:
+                        team?.scopeId ??
+                        (scopeFilter.startsWith('personal/')
+                            ? scopeFilter
+                            : 'ALL'),
                     isOfflineSession: isOfflineSession,
                     user: user,
                     billingEnabled: billingEnabled,
@@ -438,7 +465,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                     onSelectScopeFilter: (filter) {
                       ref
                           .read(selectedScopeFilterProvider.notifier)
-                          .select(filter);
+                          .openTeam(filter);
                       widget.navigationShell.goBranch(0);
                     },
                     onAccountAction: (action) =>
@@ -458,7 +485,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                           sseNotice: sseNotice,
                           unreadNotifs: unreadNotifs,
                           isMac: isMac,
-                          availableWidth: constraints.maxWidth,
+                          availableWidth:
+                              constraints.maxWidth - DesktopSidebar.width,
                           onOpenSearch: _openSearchDialog,
                           onOpenNotifications: () =>
                               widget.navigationShell.goBranch(3),

@@ -7,6 +7,7 @@ import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/workspace_providers.dart';
@@ -18,16 +19,17 @@ import 'week_grid_view.dart';
 class ScheduleScreen extends ConsumerWidget {
   const ScheduleScreen({super.key});
 
-  Future<void> _openQuickCreate(
+  Future<bool?> _openQuickCreate(
     BuildContext context,
     WidgetRef ref,
     List<Scope> scopes,
     Map<String, List<ScopeMember>> membersByScope,
     String currentUserId, {
     DateTime? initialDueLocal,
+    String initialTitle = '',
   }) async {
     final selectedFilter = ref.read(selectedScopeFilterProvider);
-    await showModalBottomSheet<bool>(
+    return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
@@ -37,13 +39,13 @@ class ScheduleScreen extends ConsumerWidget {
         currentUserId: currentUserId,
         initialScopeId: selectedFilter == 'ALL' ? null : selectedFilter,
         initialDueLocal: initialDueLocal,
+        initialTitle: initialTitle,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final c = context.oncueColors;
     final l10n = context.l10n;
     final currentUserId = ref.watch(
       authControllerProvider.select((s) => s.user?.userId ?? ''),
@@ -54,7 +56,11 @@ class ScheduleScreen extends ConsumerWidget {
       ),
     );
 
-    final scheduleAsync = ref.watch(myScheduleProvider);
+    final team = ref.watch(teamSelectionProvider);
+    final offline = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
+    final scheduleAsync = ref.watch(displayedScheduleProvider);
     final scopesAsync = ref.watch(scopesProvider);
     final membersAsync = ref.watch(membersByScopeProvider);
     final mode = ref.watch(scheduleViewModeProvider);
@@ -69,78 +75,88 @@ class ScheduleScreen extends ConsumerWidget {
     final membersByScope =
         membersAsync.valueOrNull?.data ?? const <String, List<ScopeMember>>{};
     final membersMap = <String, ScopeMember>{
-      for (final list in membersByScope.values)
-        for (final m in list) m.userId: m,
+      if (team == null)
+        for (final list in membersByScope.values)
+          for (final m in list) m.userId: m
+      else
+        for (final m in membersByScope[team.scopeId] ?? const <ScopeMember>[])
+          m.userId: m,
     };
+
+    Future<void> retry() async {
+      if (offline) await ref.read(authControllerProvider.notifier).refresh();
+      if (context.mounted) invalidateWorkspaceData(ref);
+    }
 
     return Scaffold(
       backgroundColor: Colors.transparent,
-      floatingActionButton:
-          scheduleAsync.hasValue && !scheduleAsync.value!.isFromOfflineCache
-          ? FloatingActionButton.extended(
-              key: const ValueKey('quick-create-fab'),
-              onPressed: () => _openQuickCreate(
-                context,
-                ref,
-                scopes,
-                membersByScope,
-                currentUserId,
-              ),
-              icon: const Icon(Icons.add),
-              label: Text(l10n.schedQuickCreate),
-            )
-          : null,
       body: RefreshIndicator(
         onRefresh: () async {
-          invalidateWorkspaceData(ref);
-          await ref.read(myScheduleProvider.future);
+          await retry();
+          if (!context.mounted) return;
+          if (team == null) {
+            await ref.read(myScheduleProvider.future);
+          } else {
+            await ref.read(teamScheduleProvider(team.scopeId).future);
+          }
         },
         child: scheduleAsync.when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (err, _) => Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: ErrorRetryCard(
-                message: formatLocalizedError(
-                  err,
-                  l10n,
-                  fallback: l10n.schedLoadFailed,
-                ),
-                onRetry: () => ref.invalidate(myScheduleProvider),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ErrorRetryCard(
+                    message: formatLocalizedError(
+                      err,
+                      l10n,
+                      fallback: l10n.schedLoadFailed,
+                    ),
+                    onRetry: retry,
+                  ),
+                  if (team != null)
+                    TextButton(
+                      onPressed: ref
+                          .read(selectedScopeFilterProvider.notifier)
+                          .reset,
+                      child: Text(l10n.schedBack),
+                    ),
+                ],
               ),
             ),
           ),
           data: (cached) {
             final schedule = cached.data;
-            final isReadOnly = cached.isFromOfflineCache;
+            final isReadOnly = offline || cached.isFromOfflineCache;
             final allTasksById = <String, TaskCard>{
               for (final t in schedule.scheduledTasks) t.taskId: t,
               for (final t in schedule.flexTasks) t.taskId: t,
             };
 
-            final visibleTasks = schedule.scheduledTasks.where((t) {
-              if (scopeFilter != 'ALL' && t.scopeId != scopeFilter) {
+            bool visible(TaskCard task) {
+              if (scopeFilter != 'ALL' && task.scopeId != scopeFilter) {
                 return false;
               }
-              if (hideWaiting && t.state == TaskState.waiting) return false;
-              if (mode != ScheduleViewMode.board && t.state == TaskState.done) {
+              if (team?.memberId != null && team!.memberId != task.assigneeId) {
                 return false;
               }
-              if (t.state == TaskState.cancelledNotice) return false;
-              return true;
-            }).toList();
+              if (hideWaiting && task.state != TaskState.ready) return false;
+              if (task.state == TaskState.done &&
+                  mode != ScheduleViewMode.board) {
+                return false;
+              }
+              return task.state != TaskState.cancelledNotice;
+            }
 
-            final visibleFlex = schedule.flexTasks.where((t) {
-              if (scopeFilter != 'ALL' && t.scopeId != scopeFilter) {
-                return false;
-              }
-              if (hideWaiting && t.state == TaskState.waiting) return false;
-              return t.state != TaskState.done &&
-                  t.state != TaskState.cancelledNotice;
-            }).toList();
+            final visibleTasks = schedule.scheduledTasks
+                .where(visible)
+                .toList();
+            final visibleFlex = schedule.flexTasks.where(visible).toList();
 
             return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 88),
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
               children: [
                 OnCueContentContainer(
                   maxWidth: mode == ScheduleViewMode.week ? 1280 : 980,
@@ -150,15 +166,25 @@ class ScheduleScreen extends ConsumerWidget {
                       if (isReadOnly)
                         OfflineCacheBanner(
                           cachedAt: cached.cachedAt,
-                          onRetry: () => invalidateWorkspaceData(ref),
+                          onRetry: retry,
+                        ),
+                      if (!isReadOnly)
+                        _ScheduleComposer(
+                          onCreate: (title) => _openQuickCreate(
+                            context,
+                            ref,
+                            scopes,
+                            membersByScope,
+                            currentUserId,
+                            initialTitle: title,
+                          ),
                         ),
                       LayoutBuilder(
-                        builder: (context, toolbarConstraints) {
-                          final showShortcutHint =
-                              toolbarConstraints.maxWidth >= 680;
+                        builder: (context, constraints) {
+                          final wide = constraints.maxWidth >= 760;
                           return Wrap(
                             spacing: 10,
-                            runSpacing: 10,
+                            runSpacing: 6,
                             alignment: WrapAlignment.spaceBetween,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
@@ -180,69 +206,43 @@ class ScheduleScreen extends ConsumerWidget {
                                     label: l10n.schedModeBoard,
                                   ),
                                 ],
-                                onChanged: (next) => ref
+                                onChanged: ref
                                     .read(scheduleViewModeProvider.notifier)
-                                    .setMode(next),
+                                    .setMode,
                               ),
+                              if (scopes.isNotEmpty || team != null)
+                                _ScopeMenus(
+                                  scopes: scopes,
+                                  team: team,
+                                  members: membersMap,
+                                  scopeFilter: scopeFilter,
+                                  offline: isReadOnly,
+                                ),
+                              if (mode == ScheduleViewMode.board)
+                                FilterChip(
+                                  label: Text(l10n.schedShowCompleted),
+                                  selected: showCompleted,
+                                  onSelected: (_) => ref
+                                      .read(showCompletedBoardProvider.notifier)
+                                      .toggle(),
+                                ),
                               _ReadyOnlyToggleButton(
                                 selected: hideWaiting,
                                 label: l10n.schedHideWaiting,
-                                showShortcutHint: showShortcutHint,
-                                onTap: () => ref
+                                showShortcutHint:
+                                    wide && mode != ScheduleViewMode.board,
+                                onTap: ref
                                     .read(hideWaitingProvider.notifier)
-                                    .toggle(),
+                                    .toggle,
                               ),
                             ],
                           );
                         },
                       ),
-                      if (scopes.isNotEmpty) ...[
-                        const SizedBox(height: 10),
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              Padding(
-                                padding: const EdgeInsets.only(right: 6),
-                                child: _ScopeFilterPill(
-                                  label: l10n.commonAllWorkspaces,
-                                  selected: scopeFilter == 'ALL',
-                                  onTap: () => ref
-                                      .read(
-                                        selectedScopeFilterProvider.notifier,
-                                      )
-                                      .reset(),
-                                ),
-                              ),
-                              ...scopes.map((s) {
-                                final label = s.effectiveTier == 'PERSONAL'
-                                    ? l10n.commonPersonalSpace
-                                    : s.name;
-                                final accent = parseHexColor(
-                                  s.accentColor,
-                                  fallback: c.brand,
-                                );
-                                return Padding(
-                                  padding: const EdgeInsets.only(right: 6),
-                                  child: _ScopeFilterPill(
-                                    label: label,
-                                    dotColor: accent,
-                                    selected: scopeFilter == s.scopeId,
-                                    onTap: () => ref
-                                        .read(
-                                          selectedScopeFilterProvider.notifier,
-                                        )
-                                        .select(s.scopeId),
-                                  ),
-                                );
-                              }),
-                            ],
-                          ),
-                        ),
-                      ],
                       const SizedBox(height: 14),
                       switch (mode) {
                         ScheduleViewMode.timeline => TimelineView(
+                          showAssignee: team != null,
                           tasks: visibleTasks,
                           flexTasks: visibleFlex,
                           allTasksById: allTasksById,
@@ -270,6 +270,7 @@ class ScheduleScreen extends ConsumerWidget {
                           ),
                         ),
                         ScheduleViewMode.week => WeekGridView(
+                          members: team == null ? null : membersMap,
                           tasks: visibleTasks,
                           scopesById: scopesById,
                           isReadOnly: isReadOnly,
@@ -289,16 +290,17 @@ class ScheduleScreen extends ConsumerWidget {
                               GoRouter.maybeOf(context)?.push('/tasks/$tid'),
                         ),
                         ScheduleViewMode.board => StatusBoardView(
-                          tasks: visibleTasks,
+                          tasks: {
+                            for (final t in [...visibleTasks, ...visibleFlex])
+                              t.taskId: t,
+                          }.values.toList(),
+                          showAssignee: team != null,
                           scopesById: scopesById,
                           membersMap: membersMap,
                           currentUserId: currentUserId,
                           showCompleted: showCompleted,
                           isReadOnly: isReadOnly,
                           inFlightTaskIds: inFlightIds,
-                          onToggleShowCompleted: () => ref
-                              .read(showCompletedBoardProvider.notifier)
-                              .toggle(),
                           onOpenTask: (tid) =>
                               GoRouter.maybeOf(context)?.push('/tasks/$tid'),
                           onAction: (task, action) =>
@@ -390,62 +392,186 @@ class _ReadyOnlyToggleButton extends StatelessWidget {
   }
 }
 
-class _ScopeFilterPill extends StatelessWidget {
-  const _ScopeFilterPill({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-    this.dotColor,
+class _ScopeMenus extends ConsumerWidget {
+  const _ScopeMenus({
+    required this.scopes,
+    required this.scopeFilter,
+    required this.team,
+    required this.members,
+    required this.offline,
   });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-  final Color? dotColor;
+  final List<Scope> scopes;
+  final String scopeFilter;
+  final TeamSelection? team;
+  final Map<String, ScopeMember> members;
+  final bool offline;
 
   @override
-  Widget build(BuildContext context) {
-    final c = context.oncueColors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final activeBg = isDark ? c.brand : c.ink;
-    final activeFg = isDark ? c.canvas : c.surface;
-    return Material(
-      color: selected ? activeBg : c.surface,
-      borderRadius: BorderRadius.circular(OnCueTokens.radiusPill),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(OnCueTokens.radiusPill),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(OnCueTokens.radiusPill),
-            border: Border.all(color: selected ? activeBg : c.hair),
-          ),
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final filter = ref.read(selectedScopeFilterProvider.notifier);
+    final active = team;
+    final labels = {for (final s in scopes) s.scopeId: s.localizedLabel(l10n)};
+    final teams = scopes.where(
+      (s) =>
+          !s.scopeId.startsWith('personal/') && s.effectiveTier != 'PERSONAL',
+    );
+    final owners = {
+      'ALL': l10n.schedAllMembers,
+      'UNASSIGNED': l10n.commonUnassigned,
+      for (final m in members.values) m.userId: m.displayName,
+    };
+    Widget menu(
+      String tooltip,
+      IconData icon,
+      Map<String, String> choices,
+      ValueChanged<String> onSelected, {
+      String? selected,
+    }) {
+      return PopupMenuButton<String>(
+        tooltip: tooltip,
+        initialValue: selected,
+        onSelected: onSelected,
+        itemBuilder: (_) => [
+          for (final item in choices.entries)
+            PopupMenuItem(
+              value: item.key,
+              child: Text(
+                item.value,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+        ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (dotColor != null) ...[
-                Container(
-                  width: 7,
-                  height: 7,
-                  decoration: BoxDecoration(
-                    color: selected ? activeFg : dotColor,
-                    shape: BoxShape.circle,
+              Icon(icon, size: 16, color: context.oncueColors.brand),
+              const SizedBox(width: 5),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 120),
+                child: Text(
+                  choices[selected] ?? tooltip,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
                   ),
-                ),
-                const SizedBox(width: 6),
-              ],
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
-                  color: selected ? activeFg : c.inkSec,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
+              const Icon(Icons.expand_more, size: 16),
             ],
           ),
         ),
+      );
+    }
+
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      children: [
+        if (active == null)
+          menu(
+            l10n.schedMoreScopes,
+            Icons.filter_alt_outlined,
+            {'ALL': l10n.commonAllWorkspaces, ...labels},
+            filter.select,
+            selected: scopeFilter,
+          )
+        else
+          IconButton(
+            tooltip: l10n.schedBack,
+            onPressed: filter.reset,
+            icon: const Icon(Icons.arrow_back, size: 18),
+          ),
+        if (!offline && teams.isNotEmpty)
+          menu(
+            l10n.schedTeam,
+            Icons.groups_outlined,
+            {for (final s in teams) s.scopeId: s.name},
+            filter.openTeam,
+            selected: active?.scopeId,
+          ),
+        if (active != null)
+          menu(
+            l10n.schedAllMembers,
+            Icons.person_outline,
+            owners,
+            (id) => filter.openTeam(
+              active.scopeId,
+              memberId: id == 'ALL' ? null : id,
+            ),
+            selected: active.memberId ?? 'ALL',
+          ),
+      ],
+    );
+  }
+}
+
+class _ScheduleComposer extends StatefulWidget {
+  const _ScheduleComposer({required this.onCreate});
+  final Future<bool?> Function(String) onCreate;
+  @override
+  State<_ScheduleComposer> createState() => _ScheduleComposerState();
+}
+
+class _ScheduleComposerState extends State<_ScheduleComposer> {
+  final _title = TextEditingController();
+  @override
+  void dispose() {
+    _title.dispose();
+    super.dispose();
+  }
+
+  Future<void> _open() async {
+    final created = await widget.onCreate(_title.text.trim());
+    if (mounted && created == true) _title.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('schedule-draft-title'),
+              controller: _title,
+              textInputAction: TextInputAction.next,
+              onSubmitted: (_) => _open(),
+              decoration: InputDecoration(
+                hintText: l10n.schedDraftHint,
+                hintMaxLines: 1,
+                isDense: true,
+                prefixIcon: const Icon(Icons.edit_calendar_outlined, size: 18),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (MediaQuery.sizeOf(context).width < 720)
+            IconButton.filled(
+              key: const ValueKey('quick-create-fab'),
+              onPressed: _open,
+              tooltip: l10n.schedQuickCreate,
+              icon: const Icon(Icons.add),
+            )
+          else
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 48),
+                visualDensity: VisualDensity.standard,
+              ),
+              key: const ValueKey('quick-create-fab'),
+              onPressed: _open,
+              icon: const Icon(Icons.add, size: 18),
+              label: Text(l10n.schedQuickCreate),
+            ),
+        ],
       ),
     );
   }

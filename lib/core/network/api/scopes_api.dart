@@ -21,6 +21,14 @@ mixin _ScopesApiMixin on _OnCueApiBase {
     return _decodeItems(json, Scope.fromJson);
   }
 
+  Future<List<TaskCard>> scopeSchedule(String scopeId) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/schedule',
+      queryParameters: const {'include_done': true},
+    );
+    return _decodeItems(json, TaskCard.fromJson);
+  }
+
   Future<Scope> createScope({required String name, String? accentColor}) async {
     final json = await _http.postJson(
       '/api/v1/scopes',

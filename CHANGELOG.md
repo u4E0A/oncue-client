@@ -7,9 +7,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [Unreleased]
 
 ### Fixed
+- Task details preserve unsaved edits on remote changes, use the original version for partial saves, and prevent edits during submission or after closure.
+- Team schedules show other members and support filtering by assignee. Boards include flexible and conflicting tasks. The ready-only filter excludes pending items.
+- Unread notifications page independently, archive search ignores late responses, and offline sessions refresh on reconnection.
+- Fixed date selection outside the default range, missing start times, narrow headers, long names, overlapping short week entries, and dark theme contrast.
 - **Desktop Sidebar Render Crash**: Removed invalid `clipBehavior` on unselected sidebar navigation items that caused a grey error box in Release builds and hid navigation items, workspaces, Settings, and the account menu; clicking My Schedule now also resets active workspace filters.
 
 ### Changed
+- Added a schedule title input, inline rescheduling, a wide-screen timeline with a time column, and task details in a side panel on desktop.
 - **Desktop UI & Web Alignment**: Rebuilt the desktop header bar with a full-width command search trigger, notification bell with unread badge, bordered Help (`?`) button, and compact `MM/dd` date badge (hidden on Settings); upgraded the Help modal to the Web 2-tab walkthroughs & grouped keyboard shortcuts view with working single-key desktop shortcuts (`?`, `1/2/3`, `E`, `←/→/T`); unified global typography (`13px` form/dropdown inputs), hairline dividers, sleek switches, segmented controls, and inline theme/language switches inside the account popover.
 
 ## [0.3.2] - 2026-12-24

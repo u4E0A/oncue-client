@@ -19,6 +19,7 @@ class QuickCreateTaskSheet extends ConsumerStatefulWidget {
     required this.scopes,
     required this.membersByScope,
     required this.currentUserId,
+    this.initialTitle = '',
     this.initialScopeId,
     this.initialDueLocal,
   });
@@ -26,6 +27,7 @@ class QuickCreateTaskSheet extends ConsumerStatefulWidget {
   final List<Scope> scopes;
   final Map<String, List<ScopeMember>> membersByScope;
   final String currentUserId;
+  final String initialTitle;
   final String? initialScopeId;
   final DateTime? initialDueLocal;
 
@@ -51,6 +53,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
   @override
   void initState() {
     super.initState();
+    _titleCtrl.text = widget.initialTitle;
     _scopeId =
         widget.initialScopeId ??
         (widget.scopes.isNotEmpty
@@ -139,8 +142,9 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
     try {
       final api = ref.read(apiClientProvider);
       if (api == null) return;
+      final container = ProviderScope.containerOf(context, listen: false);
       await api.createTask(_scopeId, payload);
-      invalidateWorkspaceData(ref);
+      invalidateWorkspaceFromContainer(container);
       if (!mounted) return;
       Navigator.of(context).pop(true);
     } on ApiProblemException catch (e) {
@@ -196,75 +200,90 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
               ],
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    key: ValueKey('quick-scope-$_scopeId'),
-                    initialValue:
-                        widget.scopes.any((s) => s.scopeId == _scopeId)
-                        ? _scopeId
-                        : (widget.scopes.isNotEmpty
-                              ? widget.scopes.first.scopeId
-                              : null),
-                    decoration: InputDecoration(
-                      labelText: l10n.qcTargetWorkspace,
-                    ),
-                    items: widget.scopes
-                        .map(
-                          (s) => DropdownMenuItem(
-                            value: s.scopeId,
-                            child: Text(
-                              s.effectiveTier == 'PERSONAL'
-                                  ? l10n.commonPersonalSpace
-                                  : s.name,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v == null) return;
-                      setState(() {
-                        _scopeId = v;
-                        final list = widget.membersByScope[v] ?? const [];
-                        if (v.startsWith('personal/')) {
-                          _assigneeId = widget.currentUserId;
-                        } else if (!list.any((m) => m.userId == _assigneeId)) {
-                          _assigneeId = list.isNotEmpty
-                              ? list.first.userId
-                              : widget.currentUserId;
-                        }
-                      });
-                    },
-                  ),
-                ),
-                if (!isPersonal && scopeMembers.isNotEmpty) ...[
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: DropdownButtonFormField<String>(
-                      key: ValueKey('quick-assignee-$_scopeId-$_assigneeId'),
+            LayoutBuilder(
+              builder: (context, box) {
+                final stacked = box.maxWidth < 470;
+                Widget field(Widget child) =>
+                    stacked ? child : Expanded(child: child);
+                final fields = <Widget>[
+                  field(
+                    DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      key: ValueKey('quick-scope-$_scopeId'),
                       initialValue:
-                          scopeMembers.any((m) => m.userId == _assigneeId)
-                          ? _assigneeId
-                          : scopeMembers.first.userId,
-                      decoration: InputDecoration(labelText: l10n.qcAssignee),
-                      items: scopeMembers
+                          widget.scopes.any((s) => s.scopeId == _scopeId)
+                          ? _scopeId
+                          : (widget.scopes.isNotEmpty
+                                ? widget.scopes.first.scopeId
+                                : null),
+                      decoration: InputDecoration(
+                        labelText: l10n.qcTargetWorkspace,
+                      ),
+                      items: widget.scopes
                           .map(
-                            (m) => DropdownMenuItem(
-                              value: m.userId,
+                            (s) => DropdownMenuItem(
+                              value: s.scopeId,
                               child: Text(
-                                m.displayName,
+                                s.effectiveTier == 'PERSONAL'
+                                    ? l10n.commonPersonalSpace
+                                    : s.name,
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
                           )
                           .toList(),
-                      onChanged: (v) => setState(() => _assigneeId = v),
+                      onChanged: (v) {
+                        if (v == null) return;
+                        setState(() {
+                          _scopeId = v;
+                          final list = widget.membersByScope[v] ?? const [];
+                          if (v.startsWith('personal/')) {
+                            _assigneeId = widget.currentUserId;
+                          } else if (!list.any(
+                            (m) => m.userId == _assigneeId,
+                          )) {
+                            _assigneeId = list.isNotEmpty
+                                ? list.first.userId
+                                : widget.currentUserId;
+                          }
+                        });
+                      },
                     ),
                   ),
-                ],
-              ],
+                  if (!isPersonal && scopeMembers.isNotEmpty) ...[
+                    const SizedBox(width: 10, height: 12),
+                    field(
+                      DropdownButtonFormField<String>(
+                        isExpanded: true,
+                        key: ValueKey('quick-assignee-$_scopeId-$_assigneeId'),
+                        initialValue:
+                            scopeMembers.any((m) => m.userId == _assigneeId)
+                            ? _assigneeId
+                            : scopeMembers.first.userId,
+                        decoration: InputDecoration(labelText: l10n.qcAssignee),
+                        items: scopeMembers
+                            .map(
+                              (m) => DropdownMenuItem(
+                                value: m.userId,
+                                child: Text(
+                                  m.displayName,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (v) => setState(() => _assigneeId = v),
+                      ),
+                    ),
+                  ],
+                ];
+                return stacked
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: fields,
+                      )
+                    : Row(children: fields);
+              },
             ),
             const SizedBox(height: 12),
             Row(

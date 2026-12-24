@@ -1,8 +1,8 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -122,15 +122,15 @@ User _user() => const User(
 void main() {
   setUpAll(ensureTestDateFormatting);
 
-  testWidgets(
-    'TaskDetailScreen preserves custom duration, manages dependencies, guards unsaved pop, and maps unassign_member_removed',
-    (tester) async {
+  void detailCase(String scenario, String description) {
+    testWidgets(description, (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
       final db = AppDatabase(NativeDatabase.memory());
       addTearDown(db.close);
 
       final dueUtc = DateTime.now().toUtc().add(const Duration(hours: 3));
+      Object? lastVersion;
       Map<String, dynamic>? lastPatchBody;
       final taskJson = <String, dynamic>{
         'task_id': 't_main',
@@ -147,6 +147,11 @@ void main() {
         'depends_on': <String>[],
         'version': 2,
       };
+      if (scenario == 'done') taskJson['state'] = 'DONE';
+      if (scenario == 'exact') {
+        taskJson['time_mode'] = 'TBD';
+        taskJson['due_at'] = null;
+      }
       final depTaskJson = <String, dynamic>{
         'task_id': 't_dep_1',
         'scope_id': 'team_1',
@@ -203,9 +208,17 @@ void main() {
           return _json(<String, dynamic>{'task': taskJson});
         }
         if (opts.path == '/api/v1/tasks/t_main' && opts.method == 'PATCH') {
+          lastVersion = opts.headers['If-Match'];
+          if (scenario == 'typing') {
+            await Future<void>.delayed(const Duration(seconds: 2));
+          }
           lastPatchBody = Map<String, dynamic>.from(
             opts.data as Map<String, dynamic>,
           );
+          if (scenario == 'typing') {
+            taskJson.addAll(lastPatchBody!);
+            taskJson['version'] = 3;
+          }
           final updated = Map<String, dynamic>.from(taskJson)
             ..addAll(lastPatchBody!)
             ..['version'] = 3;
@@ -291,6 +304,56 @@ void main() {
       await tester.tap(find.text('OPEN_TASK'));
       await tester.pumpAndSettle();
 
+      final save = find.byKey(const ValueKey('task-save-btn'));
+      final title = find.byType(TextField).first;
+      if (scenario == 'done') {
+        expect(tester.widget<TextField>(title).enabled, isFalse);
+        expect(save, findsNothing);
+        return;
+      }
+      if (scenario == 'remote' || scenario == 'typing') {
+        await tester.enterText(title, '本地标题');
+        await tester.pumpAndSettle();
+      }
+      if (scenario == 'typing') {
+        await tester.tap(save);
+        await tester.pump(const Duration(milliseconds: 100));
+        expect(tester.widget<TextField>(title).enabled, isFalse);
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(lastVersion, '"v2"');
+        expect(lastPatchBody, {'title': '本地标题'});
+        expect(tester.widget<TextField>(title).enabled, isTrue);
+        expect(tester.widget<TextField>(title).controller!.text, '本地标题');
+        return;
+      }
+      if (scenario == 'exact' || scenario == 'remote') {
+        if (scenario == 'exact') {
+          await tester.ensureVisible(find.text('指定时间'));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('指定时间'));
+        } else {
+          taskJson['version'] = 3;
+          taskJson['checklist'] = ['远端新步骤'];
+          container.invalidate(taskDetailProvider('t_main'));
+          for (var i = 0; i < 12; i++) {
+            await tester.pump(const Duration(milliseconds: 50));
+          }
+          expect(
+            find.byKey(const ValueKey('task-external-update-banner')),
+            findsOneWidget,
+          );
+          expect(tester.widget<TextField>(title).controller!.text, '本地标题');
+        }
+        await tester.pumpAndSettle();
+        expect(tester.widget<FilledButton>(save).onPressed, isNull);
+        await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyS);
+        await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+        await tester.pumpAndSettle();
+        expect(lastVersion, isNull);
+        return;
+      }
       // Custom 45-minute duration stays preserved in dropdown.
       final detailScrollable = find
           .descendant(
@@ -341,8 +404,28 @@ void main() {
       // Saving persists depends_on in PATCH payload and clears dirty guard.
       await tester.tap(find.byKey(const ValueKey('task-save-btn')));
       await tester.pumpAndSettle();
-      expect(lastPatchBody?['depends_on'], <String>['t_dep_1']);
-    },
+      expect(lastPatchBody, {
+        'depends_on': <String>['t_dep_1'],
+      });
+    });
+  }
+
+  detailCase(
+    'dependencies',
+    'TaskDetailScreen preserves custom duration, manages dependencies and guards unsaved pop',
+  );
+  detailCase(
+    'remote',
+    'Remote changes block save and keyboard shortcuts without replacing the draft',
+  );
+  detailCase('done', 'Completed tasks are read only');
+  detailCase(
+    'exact',
+    'Exact scheduling requires a date before save or keyboard shortcuts',
+  );
+  detailCase(
+    'typing',
+    'Saving locks fields and submits only the title with the original version',
   );
 
   testWidgets(

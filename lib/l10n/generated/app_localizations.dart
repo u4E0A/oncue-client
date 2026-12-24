@@ -2100,6 +2100,66 @@ abstract class AppLocalizations {
   /// **'Linked facts'**
   String get fieldFactRefs;
 
+  /// No description provided for @schedChooseStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Select start time'**
+  String get schedChooseStart;
+
+  /// No description provided for @schedAllMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'All assignees'**
+  String get schedAllMembers;
+
+  /// No description provided for @schedTeam.
+  ///
+  /// In en, this message translates to:
+  /// **'Team schedule'**
+  String get schedTeam;
+
+  /// No description provided for @schedMoreScopes.
+  ///
+  /// In en, this message translates to:
+  /// **'More workspaces'**
+  String get schedMoreScopes;
+
+  /// No description provided for @schedDraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a task title, then press Enter to schedule'**
+  String get schedDraftHint;
+
+  /// No description provided for @schedNextHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Next hour'**
+  String get schedNextHour;
+
+  /// No description provided for @schedReschedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Reschedule'**
+  String get schedReschedule;
+
+  /// No description provided for @schedMoveFlex.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to flexible'**
+  String get schedMoveFlex;
+
+  /// No description provided for @schedMoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule updated'**
+  String get schedMoved;
+
+  /// No description provided for @schedBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to my schedule'**
+  String get schedBack;
+
   /// No description provided for @schedQuickCreate.
   ///
   /// In en, this message translates to:

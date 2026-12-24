@@ -2,7 +2,9 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oncue_client/app/app_router.dart';
 import 'package:oncue_client/core/models/models.dart';
+import 'package:oncue_client/core/network/sse_client.dart';
 import 'package:oncue_client/core/notifications/local_reminder_service.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
@@ -12,8 +14,13 @@ import 'package:oncue_client/core/widgets/widgets.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
 import 'package:oncue_client/features/schedule/quick_create_task_sheet.dart';
 import 'package:oncue_client/features/schedule/schedule_screen.dart';
+import 'package:oncue_client/features/schedule/status_board_view.dart';
 import 'package:oncue_client/features/schedule/timeline_task_card.dart';
 import 'package:oncue_client/features/schedule/week_grid_view.dart';
+import 'package:oncue_client/features/schedule/week_task_block.dart';
+import 'package:oncue_client/features/shell/desktop_sidebar.dart';
+import 'package:oncue_client/features/shell/shell_header_bar.dart';
+import 'package:oncue_client/features/task_detail/task_detail_screen.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -190,6 +197,11 @@ Future<void> _pumpScheduleScreen(
               'core-team': [
                 ScopeMember(
                   scopeId: 'core-team',
+                  userId: 'u_2',
+                  displayName: 'Bob',
+                ),
+                ScopeMember(
+                  scopeId: 'core-team',
                   userId: 'u_1',
                   username: 'alice',
                   displayName: 'Alice',
@@ -199,6 +211,45 @@ Future<void> _pumpScheduleScreen(
             isFromOfflineCache: false,
           ),
         ),
+        teamScheduleProvider.overrideWith((ref, scopeId) async {
+          final shared = schedule.scheduledTasks.first.copyWith(
+            taskId: 'u2-task',
+            title: '其他成员的任务',
+            assigneeId: 'u_2',
+          );
+          return CachedData(
+            isFromOfflineCache: false,
+            data: MyScheduleResponse(
+              scheduledTasks: [
+                shared,
+                shared.copyWith(
+                  taskId: 'conflict',
+                  state: TaskState.conflict,
+                  title: '需要重新安排',
+                  assigneeId: 'u_1',
+                ),
+                shared.copyWith(
+                  taskId: 'done',
+                  state: TaskState.done,
+                  title: '已完成事项',
+                ),
+                shared.copyWith(
+                  taskId: 'pending',
+                  state: TaskState.pendingConfirm,
+                  title: '待接受事项',
+                ),
+              ],
+              flexTasks: [
+                shared.copyWith(
+                  taskId: 'flex',
+                  title: '团队弹性事项',
+                  timeMode: TimeMode.flexible,
+                  dueAt: null,
+                ),
+              ],
+            ),
+          );
+        }),
         myScheduleProvider.overrideWith(
           (ref) async => CachedData(
             data: schedule,
@@ -218,6 +269,295 @@ Future<void> _pumpScheduleScreen(
 
 void main() {
   setUpAll(ensureTestDateFormatting);
+  testWidgets(
+    'Sidebar layout, task drawer and adjacent short week cards stay usable after resizing',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1280, 820);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final now = DateTime.now();
+      final sample = TaskCard(
+        taskId: 'a',
+        scopeId: 'team_red',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        title: '产品评审会',
+        state: TaskState.ready,
+        timeMode: TimeMode.exact,
+        dueAt: DateTime(now.year, now.month, now.day, 14),
+        durationMinutes: 15,
+      );
+      final response = MyScheduleResponse(
+        scheduledTasks: [
+          sample,
+          sample.copyWith(
+            taskId: 'b',
+            title: '回访客户',
+            dueAt: DateTime(now.year, now.month, now.day, 14, 15),
+          ),
+          sample.copyWith(
+            taskId: 'c',
+            title: '等待材料',
+            state: TaskState.waiting,
+            dueAt: DateTime(now.year, now.month, now.day, 16),
+          ),
+          sample.copyWith(
+            taskId: 'd',
+            title: '确认需求',
+            state: TaskState.pendingConfirm,
+            dueAt: DateTime(now.year, now.month, now.day, 17),
+          ),
+          sample.copyWith(taskId: 'e', title: '已完成事项', state: TaskState.done),
+        ],
+        flexTasks: [
+          sample.copyWith(
+            taskId: 'f',
+            title: '整理技术债',
+            timeMode: TimeMode.flexible,
+            dueAt: null,
+          ),
+        ],
+      );
+      const scopes = [
+        Scope(
+          scopeId: 'personal/u_1',
+          name: 'Personal',
+          liaisonUserId: 'u_1',
+          effectiveTier: 'PERSONAL',
+        ),
+        Scope(
+          scopeId: 'team_red',
+          name: '设计组',
+          liaisonUserId: 'u_1',
+          effectiveTier: 'SHARED',
+        ),
+      ];
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+          authControllerProvider.overrideWith(
+            () => _StubAuthController(
+              AuthState(
+                status: AuthStatus.authenticated,
+                user: _sampleUser(),
+                capabilities: const Capabilities(),
+              ),
+            ),
+          ),
+          scopesProvider.overrideWith(
+            (_) async =>
+                const CachedData(data: scopes, isFromOfflineCache: false),
+          ),
+          membersByScopeProvider.overrideWith(
+            (_) async => const CachedData(
+              data: <String, List<ScopeMember>>{},
+              isFromOfflineCache: false,
+            ),
+          ),
+          taskDetailProvider.overrideWith(
+            (ref, id) async =>
+                CachedData(data: sample, isFromOfflineCache: false),
+          ),
+          myScheduleProvider.overrideWith(
+            (_) async => CachedData(data: response, isFromOfflineCache: false),
+          ),
+          myInboxProvider.overrideWith(
+            (_) async => const CachedData(
+              data: MyInboxResponse(),
+              isFromOfflineCache: false,
+            ),
+          ),
+          myFactsProvider.overrideWith(
+            (_) async => const CachedData(
+              data: <CanonicalFact>[],
+              isFromOfflineCache: false,
+            ),
+          ),
+          notificationsProvider.overrideWith(
+            (_) async => const CachedData(
+              data: NotificationsResponse(),
+              isFromOfflineCache: false,
+            ),
+          ),
+          sseConnectionStateProvider.overrideWith(
+            (_) => Stream.value(SseConnectionState.connected),
+          ),
+          sseStatusNoticeProvider.overrideWith((_) => Stream.value(null)),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://example.com', name: 'OnCue');
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            routerConfig: container.read(appRouterProvider),
+            locale: const Locale('zh', 'CN'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
+            theme: OnCueTheme.light(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (final width in [720, 820, 900, 980, 1280]) {
+        tester.view.physicalSize = Size(width.toDouble(), 820);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        final title = find.descendant(
+          of: find.byType(DesktopShellHeader),
+          matching: find.text('我的排期'),
+        );
+        expect(tester.getSize(title).width, greaterThan(50));
+        expect(
+          tester
+              .widget<DesktopSidebar>(find.byType(DesktopSidebar))
+              .scheduleCount,
+          4,
+        );
+      }
+      final draft = find.byKey(const ValueKey('schedule-draft-title'));
+      await tester.enterText(draft, '输入框中的新任务');
+      await tester.tap(find.byKey(const ValueKey('quick-create-fab')));
+      await tester.pumpAndSettle();
+      final sheetTitle = find
+          .descendant(
+            of: find.byType(QuickCreateTaskSheet),
+            matching: find.byType(TextField),
+          )
+          .first;
+      expect(tester.widget<TextField>(sheetTitle).controller!.text, '输入框中的新任务');
+      await tester.tap(find.byIcon(Icons.close).last);
+      await tester.pumpAndSettle();
+      expect(tester.widget<TextField>(draft).controller!.text, '输入框中的新任务');
+      await tester.tap(find.text('产品评审会'));
+      await tester.pumpAndSettle();
+      expect(tester.getSize(find.byType(TaskDetailScreen)).width, 540);
+      await tester.tapAt(const Offset(150, 380));
+      await tester.pumpAndSettle();
+      expect(find.byType(TaskDetailScreen), findsNothing);
+      await tester.tap(find.text('周视图'));
+      await tester.pumpAndSettle();
+      final blocks = tester.widgetList<WeekTaskBlock>(
+        find.byType(WeekTaskBlock),
+      );
+      final first = blocks.firstWhere((b) => b.task.taskId == 'a');
+      final second = blocks.firstWhere((b) => b.task.taskId == 'b');
+      expect(first.left + first.width, lessThanOrEqualTo(second.left));
+    },
+  );
+
+  testWidgets(
+    'Team board uses team tasks, including flex and conflict, and filters by owner and state',
+    (tester) async {
+      await _pumpScheduleScreen(
+        tester,
+        viewportSize: const Size(1280, 900),
+        isFromOfflineCache: false,
+      );
+      await tester.tap(find.text('团队排期'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('核心组').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('看板'));
+      await tester.pumpAndSettle();
+      Iterable<String> ids() => tester
+          .widget<StatusBoardView>(find.byType(StatusBoardView))
+          .tasks
+          .map((e) => e.taskId);
+      expect(
+        ids(),
+        unorderedEquals(['u2-task', 'conflict', 'done', 'pending', 'flex']),
+      );
+      expect(find.text('需要重新安排'), findsOneWidget);
+      expect(find.text('已完成事项'), findsNothing);
+      await tester.tap(find.text('显示已完成'));
+      await tester.pumpAndSettle();
+      expect(find.text('已完成事项'), findsOneWidget);
+      await tester.tap(find.text('全部负责人'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Bob').last);
+      await tester.pumpAndSettle();
+      expect(ids(), isNot(contains('conflict')));
+      await tester.tap(find.text('仅看可执行'));
+      await tester.pumpAndSettle();
+      expect(ids(), unorderedEquals(['u2-task', 'flex']));
+      await tester.tap(find.byTooltip('返回我的排期'));
+      await tester.pumpAndSettle();
+      expect(ids(), unorderedEquals(['t_sched_1', 't_flex_1']));
+    },
+  );
+  testWidgets('long names quick create', (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(390, 844);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      ProviderScope(
+        child: buildLocalizedTestApp(
+          theme: OnCueTheme.light(),
+          home: const Scaffold(
+            body: QuickCreateTaskSheet(
+              scopes: [
+                Scope(
+                  scopeId: 'team_red',
+                  name: '移动端产品体验设计与研发组',
+                  liaisonUserId: 'u_1',
+                  effectiveTier: 'SHARED',
+                ),
+              ],
+              membersByScope: {
+                'team_red': [
+                  ScopeMember(
+                    scopeId: 'team_red',
+                    userId: 'u_1',
+                    displayName: '移动端产品体验设计与研发组负责人',
+                    username: 'alice',
+                  ),
+                ],
+              },
+              currentUserId: 'u_1',
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+  for (final days in [-31, 380]) {
+    testWidgets('Quick create accepts a date $days days from today', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: buildLocalizedTestApp(
+            theme: OnCueTheme.light(),
+            home: Scaffold(
+              body: QuickCreateTaskSheet(
+                initialDueLocal: DateTime.now().add(Duration(days: days)),
+                scopes: const [],
+                membersByScope: const {},
+                currentUserId: 'u_1',
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.event_outlined));
+      await tester.pump();
+      expect(tester.takeException(), isNull);
+    });
+  }
 
   testWidgets(
     'ScheduleScreen switches Timeline, 7-Day Week, and Status Board on mobile 390x844 without overflow',
@@ -246,6 +586,13 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('待确认'), findsOneWidget);
       expect(find.text('可执行'), findsOneWidget);
+      final board = tester.widget<StatusBoardView>(
+        find.byType(StatusBoardView),
+      );
+      expect(
+        board.tasks.map((t) => t.taskId),
+        unorderedEquals(['t_sched_1', 't_flex_1']),
+      );
       expect(find.text('架构评审会'), findsOneWidget);
     },
   );

@@ -192,8 +192,52 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/tasks/:taskId',
-        builder: (context, state) =>
-            TaskDetailScreen(taskId: state.pathParameters['taskId'] ?? ''),
+        pageBuilder: (context, state) => CustomTransitionPage<void>(
+          key: state.pageKey,
+          opaque: false,
+          barrierColor: const Color(0x44000000),
+          transitionDuration: const Duration(milliseconds: 200),
+          reverseTransitionDuration: const Duration(milliseconds: 160),
+          transitionsBuilder: (context, animation, secondary, child) =>
+              SlideTransition(
+                position: Tween(begin: const Offset(1, 0), end: Offset.zero)
+                    .animate(
+                      CurvedAnimation(
+                        parent: animation,
+                        curve: Curves.easeOutCubic,
+                      ),
+                    ),
+                child: child,
+              ),
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final side =
+                  constraints.maxWidth >= 1000 &&
+                  Navigator.of(context).canPop();
+              return Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: side
+                          ? () => Navigator.of(context).maybePop()
+                          : null,
+                    ),
+                  ),
+                  SizedBox(
+                    width: side ? 540 : constraints.maxWidth,
+                    child: Material(
+                      elevation: side ? 8 : 0,
+                      child: TaskDetailScreen(
+                        taskId: state.pathParameters['taskId'] ?? '',
+                      ),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+        ),
       ),
       GoRoute(
         path: '/billing',

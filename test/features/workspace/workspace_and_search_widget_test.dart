@@ -17,9 +17,11 @@ import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
 import 'package:oncue_client/features/notifications/notifications_screen.dart';
+import 'package:oncue_client/features/schedule/task_time_menu.dart';
 import 'package:oncue_client/features/search/command_search_dialog.dart';
 import 'package:oncue_client/features/settings/settings_screen.dart';
 import 'package:oncue_client/features/settings/workspaces_screen.dart';
+import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../helpers/localized_test_app.dart';
@@ -136,6 +138,246 @@ Capabilities _caps({required bool billingEnabled}) => Capabilities(
 
 void main() {
   setUpAll(ensureTestDateFormatting);
+  Widget themed(Widget home) =>
+      buildLocalizedTestApp(home: home, theme: OnCueTheme.light());
+  testWidgets(
+    'Inline scheduling checks hard conflicts before applying a versioned time-only patch',
+    (tester) async {
+      const task = TaskCard(
+        taskId: 't',
+        scopeId: 'team',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        title: '评审',
+        state: TaskState.ready,
+        timeMode: TimeMode.flexible,
+        version: 3,
+      );
+      final dio = Dio();
+      var blocked = true;
+      Object? version;
+      Map<String, dynamic>? patch;
+      final requests = <String>[];
+      dio.httpClientAdapter = _FakeHttpAdapter((opts) async {
+        requests.add(opts.path);
+        final body = opts.data as Map<String, dynamic>;
+        if (opts.path.endsWith('/ripple-preview')) {
+          return _json({
+            'task_id': task.taskId,
+            ...body,
+            'has_hard_conflict': blocked,
+          });
+        }
+        version = opts.headers['If-Match'];
+        patch = body;
+        return _json({'task': task.copyWith(version: 4).toJson()});
+      });
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://example.com',
+          tokenProvider: () async => 'test',
+          dioOverride: dio,
+        ),
+      );
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            apiClientProvider.overrideWithValue(api),
+            authControllerProvider.overrideWith(
+              () => _StaticAuth(
+                AuthState(
+                  status: AuthStatus.authenticated,
+                  user: _sampleUser(),
+                ),
+              ),
+            ),
+          ],
+          child: themed(
+            const Scaffold(
+              body: TaskTimeMenu(task: task, busy: false, inline: true),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('明天 10:00'));
+      await tester.pumpAndSettle();
+      expect(requests, ['/api/v1/tasks/t/ripple-preview']);
+      expect(patch, isNull);
+      expect(find.textContaining('与已锁定日程冲突'), findsOneWidget);
+      blocked = false;
+      await tester.tap(find.text('明天 10:00'));
+      await tester.pumpAndSettle();
+      expect(requests.last, '/api/v1/tasks/t');
+      expect(version, '"v3"');
+      expect(patch!.keys, unorderedEquals(['time_mode', 'due_at']));
+      expect(patch!['time_mode'], 'EXACT');
+      expect(DateTime.parse(patch!['due_at'] as String).toLocal().hour, 10);
+    },
+  );
+  testWidgets('Archive filter ignores a delayed result for the same query', (
+    tester,
+  ) async {
+    final dio = Dio();
+    dio.httpClientAdapter = _FakeHttpAdapter((opts) async {
+      final archive = opts.queryParameters['include_archive'] == true;
+      if (!archive) await Future<void>.delayed(const Duration(seconds: 2));
+      return _json({
+        'tasks': [
+          {
+            'task_id': 't1',
+            'scope_id': 's1',
+            'creator_id': 'u_1',
+            'assignee_id': 'u_1',
+            'title': archive ? '报告含归档' : '报告旧结果',
+            'state': 'READY',
+          },
+        ],
+      });
+    });
+    final api = OnCueApiClient(
+      OnCueHttpClient(
+        baseUrl: 'https://example.com',
+        tokenProvider: () async => 'test',
+        dioOverride: dio,
+      ),
+    );
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          apiClientProvider.overrideWithValue(api),
+          scopesProvider.overrideWith(
+            (_) async =>
+                const CachedData(data: <Scope>[], isFromOfflineCache: false),
+          ),
+        ],
+        child: themed(
+          Scaffold(
+            body: CommandSearchDialog(
+              onNavigateRoute: (_) {},
+              onOpenQuickCreate: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.byKey(const ValueKey('command-search-input')),
+      '报告',
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byType(FilterChip));
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump();
+    expect(find.text('报告含归档'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pump();
+    expect(find.text('报告含归档'), findsOneWidget);
+    expect(find.text('报告旧结果'), findsNothing);
+  });
+  testWidgets(
+    'Unread filter fetches beyond page one and clears loaded rows after mark all read',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1000, 820);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final dio = Dio();
+      var allRead = false;
+      const n = UserNotificationItem(
+        notifId: '51',
+        category: NotificationCategory.schedule,
+        kind: 'task',
+        title: '唯一未读项',
+        body: '',
+      );
+      dio.httpClientAdapter = _FakeHttpAdapter((opts) async {
+        if (opts.path.endsWith('/read-all')) {
+          allRead = true;
+          return _json({'unread_count': 0});
+        }
+        if (opts.queryParameters['unread_only'] == true) {
+          return _json({
+            'items': [if (!allRead) n.toJson()],
+            'total': allRead ? 0 : 1,
+            'unread_count': allRead ? 0 : 1,
+          });
+        }
+        if (opts.queryParameters['offset'] != 50) {
+          return _json({'items': [], 'total': 51, 'unread_count': 1});
+        }
+        return _json({
+          'items': [n.toJson()],
+          'total': 51,
+          'unread_count': 1,
+        });
+      });
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://example.com',
+          tokenProvider: () async => 'test',
+          dioOverride: dio,
+        ),
+      );
+      final c = ProviderContainer(
+        overrides: [
+          authControllerProvider.overrideWith(
+            () => _StaticAuth(
+              AuthState(
+                status: AuthStatus.authenticated,
+                user: _sampleUser(),
+                capabilities: const Capabilities(),
+              ),
+            ),
+          ),
+          apiClientProvider.overrideWithValue(api),
+          scopesProvider.overrideWith(
+            (_) async =>
+                const CachedData(data: <Scope>[], isFromOfflineCache: false),
+          ),
+          notificationsProvider.overrideWith(
+            (_) async => CachedData(
+              data: NotificationsResponse(
+                unreadCount: allRead ? 0 : 1,
+                total: 51,
+                items: List.generate(
+                  50,
+                  (i) => n.copyWith(notifId: '$i', title: '已读项 $i', read: true),
+                ),
+              ),
+              isFromOfflineCache: false,
+            ),
+          ),
+        ],
+      );
+      addTearDown(c.dispose);
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: c,
+          child: themed(const Scaffold(body: NotificationsScreen())),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('未读'));
+      await tester.pumpAndSettle();
+      final more = find.byKey(const ValueKey('notif-load-more-btn'));
+      expect(find.text('唯一未读项'), findsOneWidget);
+      await tester.tap(find.text('全部'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(more);
+      await tester.pumpAndSettle();
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('全部已读'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('全部已读'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('未读'));
+      await tester.pumpAndSettle();
+      expect(c.read(notificationsProvider).value!.data.unreadCount, 0);
+      expect(find.text('唯一未读项'), findsNothing);
+    },
+  );
 
   testWidgets(
     'NotificationsScreen keeps clicked unread items visible in-session, supports pagination, and gates billing routes',

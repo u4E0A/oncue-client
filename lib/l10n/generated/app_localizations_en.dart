@@ -1161,6 +1161,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get fieldFactRefs => 'Linked facts';
 
   @override
+  String get schedChooseStart => 'Select start time';
+
+  @override
+  String get schedAllMembers => 'All assignees';
+
+  @override
+  String get schedTeam => 'Team schedule';
+
+  @override
+  String get schedMoreScopes => 'More workspaces';
+
+  @override
+  String get schedDraftHint =>
+      'Enter a task title, then press Enter to schedule';
+
+  @override
+  String get schedNextHour => 'Next hour';
+
+  @override
+  String get schedReschedule => 'Reschedule';
+
+  @override
+  String get schedMoveFlex => 'Move to flexible';
+
+  @override
+  String get schedMoved => 'Schedule updated';
+
+  @override
+  String get schedBack => 'Back to my schedule';
+
+  @override
   String get schedQuickCreate => 'New task';
 
   @override

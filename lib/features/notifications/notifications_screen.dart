@@ -58,6 +58,17 @@ String _triggerKindLabel(String raw, AppLocalizations l10n) => switch (raw) {
   _ => raw,
 };
 
+final _unreadPageProvider =
+    FutureProvider.autoDispose<CachedData<NotificationsResponse>>((ref) async {
+      final api = ref.watch(apiClientProvider);
+      final first = await ref.watch(notificationsProvider.future);
+      if (first.isFromOfflineCache || api == null) return first;
+      return CachedData(
+        data: await api.listNotifications(unreadOnly: true, limit: 50),
+        isFromOfflineCache: false,
+      );
+    });
+
 class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
@@ -73,15 +84,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   final Set<String> _sessionReadIds = <String>{};
   final List<UserNotificationItem> _extraItems = <UserNotificationItem>[];
 
+  int _generation = 0;
+  final _opened = <String, UserNotificationItem>{};
+
+  void _resetPages() {
+    ++_generation;
+    _extraItems.clear();
+    _sessionReadIds.clear();
+    _opened.clear();
+    _loadingMore = false;
+  }
+
   Future<void> _markAllRead() async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
     setState(() => _markingAll = true);
     try {
       await api.markAllNotificationsRead();
-      if (mounted) {
-        setState(_sessionReadIds.clear);
-      }
+      if (!mounted) return;
+      setState(_resetPages);
       ref.invalidate(notificationsProvider);
     } on ApiProblemException catch (e) {
       if (mounted) {
@@ -97,41 +118,69 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   Future<void> _loadMore(int nextOffset) async {
     final api = ref.read(apiClientProvider);
     if (api == null || _loadingMore) return;
+    final generation = _generation;
     setState(() => _loadingMore = true);
     try {
-      final res = await api.listNotifications(limit: 50, offset: nextOffset);
-      if (!mounted) return;
+      final res = await api.listNotifications(
+        limit: 50,
+        offset: nextOffset,
+        unreadOnly: _filter == _NotifFilter.unread,
+      );
+      if (!mounted || generation != _generation) return;
       setState(() {
         final existingIds = _extraItems.map((e) => e.notifId).toSet();
         for (final item in res.items) {
-          if (!existingIds.contains(item.notifId)) {
+          if (existingIds.add(item.notifId)) {
             _extraItems.add(item);
           }
         }
       });
     } on ApiProblemException catch (e) {
-      if (mounted) {
+      if (mounted && generation == _generation) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(localizeApiProblem(e, context.l10n))),
         );
       }
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && generation == _generation) {
+        setState(() => _loadingMore = false);
+      }
     }
   }
 
   Future<void> _onTapNotification(UserNotificationItem item) async {
     final api = ref.read(apiClientProvider);
-    if (!item.read && !_sessionReadIds.contains(item.notifId)) {
-      setState(() => _sessionReadIds.add(item.notifId));
-      if (api != null) {
-        unawaited(
-          api
-              .markNotificationRead(item.notifId)
-              .then((_) => ref.invalidate(notificationsProvider))
-              .catchError((_) {}),
-        );
-      }
+    if (!item.read &&
+        api != null &&
+        !_sessionReadIds.contains(item.notifId) &&
+        ref.read(notificationsProvider).valueOrNull?.isFromOfflineCache ==
+            false) {
+      final generation = _generation;
+      setState(() {
+        _sessionReadIds.add(item.notifId);
+        if (_filter == _NotifFilter.unread) _opened[item.notifId] = item;
+      });
+      unawaited(() async {
+        try {
+          await api.markNotificationRead(item.notifId);
+          if (!mounted) return;
+          if (generation == _generation && _filter == _NotifFilter.unread) {
+            setState(() {
+              ++_generation;
+              _loadingMore = false;
+              _extraItems.clear();
+            });
+          }
+          ref.invalidate(notificationsProvider);
+        } on ApiProblemException catch (e) {
+          if (!mounted) return;
+          setState(() {
+            _sessionReadIds.remove(item.notifId);
+            _opened.remove(item.notifId);
+          });
+          showOnCueSnackBar(context, localizeApiProblem(e, context.l10n));
+        }
+      }());
     }
 
     var route = resolveNotificationRoute(
@@ -198,16 +247,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     final l10n = context.l10n;
     final locale = context.appLocale;
     final billingEnabled = ref.watch(isBillingEnabledProvider);
-    final notifAsync = ref.watch(notificationsProvider);
+    final notifAsync = _filter == _NotifFilter.unread
+        ? ref.watch(_unreadPageProvider)
+        : ref.watch(notificationsProvider);
+    ref.listen(apiClientProvider, (previous, next) {
+      if (previous != next) setState(_resetPages);
+    });
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
     final scopesById = {for (final s in scopes) s.scopeId: s};
 
     return RefreshIndicator(
       onRefresh: () async {
-        setState(() {
-          _sessionReadIds.clear();
-          _extraItems.clear();
-        });
+        setState(_resetPages);
         ref.invalidate(notificationsProvider);
         await ref.read(notificationsProvider.future);
       },
@@ -236,12 +287,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           final totalCount = cached.data.total;
           final unreadCount = cached.data.unreadCount;
 
+          final loadedIds = items.map((x) => x.notifId).toSet();
           final filtered = switch (_filter) {
             _NotifFilter.all => items,
-            _NotifFilter.unread =>
-              items
-                  .where((x) => !x.read || _sessionReadIds.contains(x.notifId))
-                  .toList(),
+            _NotifFilter.unread => [
+              ..._opened.values.where((x) => !loadedIds.contains(x.notifId)),
+              ...items.where(
+                (x) => !x.read || _sessionReadIds.contains(x.notifId),
+              ),
+            ],
             _NotifFilter.schedule =>
               items
                   .where((x) => x.category == NotificationCategory.schedule)
@@ -256,8 +310,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   .toList(),
           };
 
-          final hasMore =
-              !isReadOnly && totalCount > items.length && items.isNotEmpty;
+          final hasMore = !isReadOnly && totalCount > items.length;
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
@@ -299,7 +352,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           selected: {_filter},
                           onSelectionChanged: (s) => setState(() {
                             _filter = s.first;
-                            _sessionReadIds.clear();
+                            _resetPages();
                           }),
                         ),
                         if (!isReadOnly)
@@ -317,7 +370,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    if (filtered.isEmpty)
+                    if (filtered.isEmpty && !hasMore)
                       EmptyStateCard(
                         icon: Icons.notifications_none_outlined,
                         title: _filter == _NotifFilter.unread
@@ -468,7 +521,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           child: Center(
                             child: OutlinedButton(
                               key: const ValueKey('notif-load-more-btn'),
-                              onPressed: _loadingMore
+                              onPressed: _loadingMore || _markingAll
                                   ? null
                                   : () => _loadMore(items.length),
                               child: Text(

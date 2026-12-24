@@ -8,11 +8,13 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
+import 'task_time_menu.dart';
 import 'timeline_task_card.dart';
 
 class TimelineView extends StatefulWidget {
   const TimelineView({
     super.key,
+    this.showAssignee = false,
     required this.tasks,
     required this.flexTasks,
     required this.allTasksById,
@@ -27,6 +29,7 @@ class TimelineView extends StatefulWidget {
     this.inFlightTaskIds = const <String>{},
   });
 
+  final bool showAssignee;
   final List<TaskCard> tasks;
   final List<TaskCard> flexTasks;
   final Map<String, TaskCard> allTasksById;
@@ -76,6 +79,7 @@ class _TimelineViewState extends State<TimelineView> {
         if (widget.flexTasks.isNotEmpty) ...[
           _FlexibleBacklogDock(
             tasks: widget.flexTasks,
+            showAssignee: widget.showAssignee,
             scopesById: widget.scopesById,
             membersMap: widget.membersMap,
             currentUserId: widget.currentUserId,
@@ -166,21 +170,19 @@ class _TimelineViewState extends State<TimelineView> {
                       return _NowCueNeedle(now: now);
                     }
                     final t = entry.task!;
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: TimelineTaskCard(
-                        task: t,
-                        scope: widget.scopesById[t.scopeId],
-                        allTasksById: widget.allTasksById,
-                        membersMap: widget.membersMap,
-                        currentUserId: widget.currentUserId,
-                        isReadOnly: widget.isReadOnly,
-                        dueSoonMinutes: widget.dueSoonMinutes,
-                        now: now,
-                        busy: widget.inFlightTaskIds.contains(t.taskId),
-                        onTap: () => widget.onOpenTask(t.taskId),
-                        onAction: (action) => widget.onAction(t, action),
-                      ),
+                    return TimelineTaskCard(
+                      task: t,
+                      showAssignee: widget.showAssignee,
+                      scope: widget.scopesById[t.scopeId],
+                      allTasksById: widget.allTasksById,
+                      membersMap: widget.membersMap,
+                      currentUserId: widget.currentUserId,
+                      isReadOnly: widget.isReadOnly,
+                      dueSoonMinutes: widget.dueSoonMinutes,
+                      now: now,
+                      busy: widget.inFlightTaskIds.contains(t.taskId),
+                      onTap: () => widget.onOpenTask(t.taskId),
+                      onAction: (action) => widget.onAction(t, action),
                     );
                   }),
                 ],
@@ -242,6 +244,7 @@ class _NowCueNeedle extends StatelessWidget {
 
 class _FlexibleBacklogDock extends StatelessWidget {
   const _FlexibleBacklogDock({
+    this.showAssignee = false,
     required this.tasks,
     required this.scopesById,
     required this.membersMap,
@@ -254,6 +257,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
     this.inFlightTaskIds = const <String>{},
   });
 
+  final bool showAssignee;
   final List<TaskCard> tasks;
   final Map<String, Scope> scopesById;
   final Map<String, ScopeMember> membersMap;
@@ -284,42 +288,51 @@ class _FlexibleBacklogDock extends StatelessWidget {
             borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
             child: Row(
               children: [
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: c.brandSoft,
-                    borderRadius: BorderRadius.circular(6),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: c.brandSoft,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Icon(
+                          Icons.layers_outlined,
+                          size: 14,
+                          color: c.brand,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          l10n.schedFlexDockTitle,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: c.ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OnCueBadge(
+                        label: l10n.commonCountItems(tasks.length),
+                        color: c.brand,
+                        backgroundColor: c.brandSoft,
+                        borderColor: c.brandBorder,
+                        mono: true,
+                        fontSize: 10,
+                        borderRadius: OnCueTokens.radiusPill,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                      ),
+                    ],
                   ),
-                  child: Icon(Icons.layers_outlined, size: 14, color: c.brand),
                 ),
-                const SizedBox(width: 8),
-                Flexible(
-                  child: Text(
-                    l10n.schedFlexDockTitle,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: c.ink,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OnCueBadge(
-                  label: l10n.commonCountItems(tasks.length),
-                  color: c.brand,
-                  backgroundColor: c.brandSoft,
-                  borderColor: c.brandBorder,
-                  mono: true,
-                  fontSize: 10,
-                  borderRadius: OnCueTokens.radiusPill,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                ),
-                const Spacer(),
                 Icon(
                   expanded ? Icons.expand_less : Icons.expand_more,
                   size: 18,
@@ -339,7 +352,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
               return InkWell(
                 onTap: () => onOpenTask(t.taskId),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: 4),
                   child: Row(
                     children: [
                       Container(
@@ -353,7 +366,9 @@ class _FlexibleBacklogDock extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          t.title,
+                          showAssignee
+                              ? '${t.title} · ${taskOwnerLabel(t, membersMap, l10n)}'
+                              : t.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -370,6 +385,15 @@ class _FlexibleBacklogDock extends StatelessWidget {
                           TextStyle(fontSize: 11, color: c.inkMuted),
                         ),
                       ),
+                      if (!isReadOnly &&
+                          t.rigidity != Rigidity.hardLock &&
+                          (t.assigneeId == currentUserId ||
+                              t.scopeId.startsWith('personal/')))
+                        TaskTimeMenu(
+                          task: t,
+                          busy: busy,
+                          inline: MediaQuery.sizeOf(context).width >= 1040,
+                        ),
                       if (!isReadOnly && acceptOk) ...[
                         const SizedBox(width: 8),
                         FilledButton(
@@ -381,7 +405,9 @@ class _FlexibleBacklogDock extends StatelessWidget {
                               horizontal: 10,
                               vertical: 4,
                             ),
-                            minimumSize: Size.zero,
+                            minimumSize: const Size(0, 30),
+                            visualDensity: VisualDensity.standard,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: Text(
                             l10n.schedAccept,
@@ -399,7 +425,9 @@ class _FlexibleBacklogDock extends StatelessWidget {
                               horizontal: 10,
                               vertical: 4,
                             ),
-                            minimumSize: Size.zero,
+                            minimumSize: const Size(0, 30),
+                            visualDensity: VisualDensity.standard,
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: Text(
                             l10n.schedComplete,

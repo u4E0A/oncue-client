@@ -1089,6 +1089,36 @@ class AppLocalizationsZh extends AppLocalizations {
   String get fieldFactRefs => '关联项目资料';
 
   @override
+  String get schedChooseStart => '选择开始时间';
+
+  @override
+  String get schedAllMembers => '全部负责人';
+
+  @override
+  String get schedTeam => '团队排期';
+
+  @override
+  String get schedMoreScopes => '更多工作区';
+
+  @override
+  String get schedDraftHint => '输入任务标题，回车设置排期';
+
+  @override
+  String get schedNextHour => '安排到下个整点';
+
+  @override
+  String get schedReschedule => '调整时间';
+
+  @override
+  String get schedMoveFlex => '转为弹性任务';
+
+  @override
+  String get schedMoved => '已更新排期';
+
+  @override
+  String get schedBack => '返回我的排期';
+
+  @override
   String get schedQuickCreate => '快速创建';
 
   @override

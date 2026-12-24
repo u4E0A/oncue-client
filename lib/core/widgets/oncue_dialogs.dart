@@ -48,11 +48,13 @@ Future<DateTime?> pickLocalDateTime(
 }) async {
   final seed = (initial ?? DateTime.now().add(const Duration(hours: 2)))
       .toLocal();
+  final start = firstDate ?? DateTime(2020);
+  final end = lastDate ?? DateTime(2035);
   final pickedDate = await showDatePicker(
     context: context,
     initialDate: seed,
-    firstDate: firstDate ?? DateTime(2020),
-    lastDate: lastDate ?? DateTime(2035),
+    firstDate: seed.isBefore(start) ? seed : start,
+    lastDate: seed.isAfter(end) ? seed : end,
   );
   if (pickedDate == null || !context.mounted) return null;
 

@@ -40,13 +40,38 @@ final scheduleViewModeProvider =
       ScheduleViewModeNotifier.new,
     );
 
+typedef TeamSelection = ({String scopeId, String? memberId});
+
+class TeamSelectionNotifier extends Notifier<TeamSelection?> {
+  @override
+  TeamSelection? build() => null;
+  void update(TeamSelection? value) => state = value;
+}
+
+final teamSelectionProvider =
+    NotifierProvider<TeamSelectionNotifier, TeamSelection?>(
+      TeamSelectionNotifier.new,
+    );
+
 class SelectedScopeFilterNotifier extends Notifier<String> {
   @override
   String build() => 'ALL';
 
-  void select(String scopeId) => state = scopeId;
+  void select(String scopeId) {
+    ref.read(teamSelectionProvider.notifier).update(null);
+    state = scopeId;
+  }
 
-  void reset() => state = 'ALL';
+  void openTeam(String scopeId, {String? memberId}) {
+    if (scopeId.startsWith('personal/')) return select(scopeId);
+    ref.read(teamSelectionProvider.notifier).update((
+      scopeId: scopeId,
+      memberId: memberId,
+    ));
+    state = scopeId;
+  }
+
+  void reset() => select('ALL');
 }
 
 final selectedScopeFilterProvider =
@@ -247,6 +272,40 @@ final myScheduleProvider = FutureProvider<CachedData<MyScheduleResponse>>((
   );
 });
 
+// Team data is never persisted as personal tasks or scheduled as local reminders.
+final teamScheduleProvider = FutureProvider.autoDispose
+    .family<CachedData<MyScheduleResponse>, String>((ref, scopeId) async {
+      final api = ref.watch(apiClientProvider);
+      final user = ref.watch(
+        authControllerProvider.select((s) => s.user?.userId),
+      );
+      if (api == null || user == null) {
+        return const CachedData(
+          data: MyScheduleResponse(),
+          isFromOfflineCache: true,
+        );
+      }
+      final tasks = await api.scopeSchedule(scopeId);
+      return CachedData(
+        data: MyScheduleResponse(
+          scheduledTasks: tasks
+              .where((t) => t.timeMode != TimeMode.flexible)
+              .toList(),
+          flexTasks: tasks
+              .where((t) => t.timeMode == TimeMode.flexible)
+              .toList(),
+        ),
+        isFromOfflineCache: false,
+      );
+    });
+
+final displayedScheduleProvider =
+    Provider<AsyncValue<CachedData<MyScheduleResponse>>>((ref) {
+      final team = ref.watch(teamSelectionProvider);
+      if (team == null) return ref.watch(myScheduleProvider);
+      return ref.watch(teamScheduleProvider(team.scopeId));
+    });
+
 final myInboxProvider = FutureProvider<CachedData<MyInboxResponse>>((ref) {
   final db = ref.watch(appDatabaseProvider);
   return _fetchWithOfflineCache<MyInboxResponse>(
@@ -349,6 +408,7 @@ final inboxActionableCountProvider = Provider<int>((ref) {
 
 void _invalidateWorkspace(void Function(ProviderOrFamily) invalidate) {
   invalidate(myScheduleProvider);
+  invalidate(teamScheduleProvider);
   invalidate(myInboxProvider);
   invalidate(myFactsProvider);
   invalidate(notificationsProvider);

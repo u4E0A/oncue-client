@@ -105,6 +105,12 @@ class _StaticAuthController extends AuthController {
 
   @override
   AuthState build() => _state;
+  int refreshes = 0;
+  @override
+  Future<void> refresh() async {
+    refreshes++;
+    state = state.copyWith(isOfflineSession: false);
+  }
 }
 
 class _FakeHttpClientAdapter implements HttpClientAdapter {
@@ -378,6 +384,7 @@ void main() {
         authControllerProvider.overrideWith(
           () => _StaticAuthController(
             const AuthState(
+              isOfflineSession: true,
               status: AuthStatus.authenticated,
               user: User(
                 userId: 'u_1',
@@ -409,6 +416,11 @@ void main() {
       '/tasks/task_99',
     );
 
+    final auth = container.read(
+      authControllerProvider.notifier,
+    ) as _StaticAuthController;
+    expect(auth.refreshes, 1);
+    expect(container.read(authControllerProvider).isOfflineSession, isFalse);
     // Offline -> online transition triggers catch-up again, but deduplication prevents duplicate alert.
     await coord.handleConnectivityChanged([ConnectivityResult.none]);
     await coord.handleConnectivityChanged([ConnectivityResult.wifi]);

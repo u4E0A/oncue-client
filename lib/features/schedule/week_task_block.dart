@@ -10,6 +10,7 @@ import '../../core/widgets/widgets.dart';
 class WeekTaskBlock extends StatelessWidget {
   const WeekTaskBlock({
     super.key,
+    this.owner,
     required this.task,
     required this.scope,
     required this.top,
@@ -19,6 +20,7 @@ class WeekTaskBlock extends StatelessWidget {
     required this.onTap,
   });
 
+  final String? owner;
   final TaskCard task;
   final Scope? scope;
   final double top;
@@ -41,82 +43,94 @@ class WeekTaskBlock extends StatelessWidget {
       left: left,
       width: width,
       height: height,
-      child: Material(
-        color: task.state == TaskState.waiting ? c.surfaceSubtle : c.surface,
-        borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
-        child: InkWell(
-          onTap: onTap,
+      child: Tooltip(
+        message: owner == null ? task.title : '${task.title} · $owner',
+        child: Material(
+          color: task.state == TaskState.waiting ? c.surfaceSubtle : c.surface,
           borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
-              border: Border.all(color: c.hairStrong),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              children: [
-                if (isHardLocked)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: HardLockStripeOverlay(
-                        stripeColor: c.ink.withValues(alpha: 0.055),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+                border: Border.all(color: c.hairStrong),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  if (isHardLocked)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: HardLockStripeOverlay(
+                          stripeColor: c.ink.withValues(alpha: 0.055),
+                        ),
                       ),
                     ),
-                  ),
-                Row(
-                  children: [
-                    Container(width: 3, color: accent),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 3,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              task.title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: task.state == TaskState.waiting
-                                    ? c.inkMuted
-                                    : c.ink,
+                  Row(
+                    children: [
+                      Container(width: 3, color: accent),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 3,
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                owner == null
+                                    ? task.title
+                                    : '${task.title} · $owner',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: task.state == TaskState.waiting
+                                      ? c.inkMuted
+                                      : c.ink,
+                                ),
                               ),
-                            ),
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    formatTimeRange(
-                                      task.dueAt,
-                                      task.durationMinutes,
-                                      task.timeMode,
-                                      locale: locale,
-                                      l10n: l10n,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: OnCueTextStyles.monoNum(
-                                      TextStyle(fontSize: 9, color: c.inkMuted),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      formatTimeRange(
+                                        task.dueAt,
+                                        task.durationMinutes,
+                                        task.timeMode,
+                                        locale: locale,
+                                        l10n: l10n,
+                                      ),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: OnCueTextStyles.monoNum(
+                                        TextStyle(
+                                          fontSize: 9,
+                                          color: c.inkMuted,
+                                        ),
+                                      ),
                                     ),
                                   ),
-                                ),
-                                if (isHardLocked)
-                                  Icon(Icons.lock, size: 10, color: meta.color),
-                              ],
-                            ),
-                          ],
+                                  if (isHardLocked)
+                                    Icon(
+                                      Icons.lock,
+                                      size: 10,
+                                      color: meta.color,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),

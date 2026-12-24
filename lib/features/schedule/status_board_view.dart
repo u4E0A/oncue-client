@@ -9,25 +9,25 @@ import '../../core/utils/task_rules.dart';
 class StatusBoardView extends StatelessWidget {
   const StatusBoardView({
     super.key,
+    this.showAssignee = false,
     required this.tasks,
     required this.scopesById,
     required this.membersMap,
     required this.currentUserId,
     required this.showCompleted,
     required this.isReadOnly,
-    required this.onToggleShowCompleted,
     required this.onOpenTask,
     required this.onAction,
     this.inFlightTaskIds = const <String>{},
   });
 
+  final bool showAssignee;
   final List<TaskCard> tasks;
   final Map<String, Scope> scopesById;
   final Map<String, ScopeMember> membersMap;
   final String currentUserId;
   final bool showCompleted;
   final bool isReadOnly;
-  final VoidCallback onToggleShowCompleted;
   final void Function(String taskId) onOpenTask;
   final Future<void> Function(TaskCard task, TaskAction action) onAction;
   final Set<String> inFlightTaskIds;
@@ -37,6 +37,8 @@ class StatusBoardView extends StatelessWidget {
     final c = context.oncueColors;
     final l10n = context.l10n;
     final columns = <({TaskState state, String title, Color dot})>[
+      if (tasks.any((t) => t.state == TaskState.conflict))
+        (state: TaskState.conflict, title: l10n.stateConflict, dot: c.warn),
       (
         state: TaskState.pendingConfirm,
         title: l10n.statePending,
@@ -51,18 +53,9 @@ class StatusBoardView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: FilterChip(
-            label: Text(l10n.schedShowCompleted),
-            selected: showCompleted,
-            onSelected: (_) => onToggleShowCompleted(),
-          ),
-        ),
-        const SizedBox(height: 10),
         LayoutBuilder(
           builder: (context, constraints) {
-            final wide = constraints.maxWidth >= 780;
+            final wide = constraints.maxWidth >= columns.length * 186;
             if (wide) {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,6 +66,7 @@ class StatusBoardView extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(horizontal: 5),
                           child: _BoardColumn(
                             title: col.title,
+                            showAssignee: showAssignee,
                             dot: col.dot,
                             tasks: tasks
                                 .where((t) => t.state == col.state)
@@ -99,6 +93,7 @@ class StatusBoardView extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 12),
                       child: _BoardColumn(
                         title: col.title,
+                        showAssignee: showAssignee,
                         dot: col.dot,
                         tasks: tasks
                             .where((t) => t.state == col.state)
@@ -126,6 +121,7 @@ class _BoardColumn extends StatelessWidget {
   const _BoardColumn({
     required this.title,
     required this.dot,
+    this.showAssignee = false,
     required this.tasks,
     required this.scopesById,
     required this.membersMap,
@@ -138,6 +134,7 @@ class _BoardColumn extends StatelessWidget {
 
   final String title;
   final Color dot;
+  final bool showAssignee;
   final List<TaskCard> tasks;
   final Map<String, Scope> scopesById;
   final Map<String, ScopeMember> membersMap;
@@ -172,15 +169,18 @@ class _BoardColumn extends StatelessWidget {
                   decoration: BoxDecoration(color: dot, shape: BoxShape.circle),
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: c.ink,
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: c.ink,
+                    ),
                   ),
                 ),
-                const Spacer(),
                 Text(
                   '${tasks.length}',
                   style: OnCueTextStyles.monoNum(
@@ -249,16 +249,24 @@ class _BoardColumn extends StatelessWidget {
                                           ),
                                         ),
                                         const SizedBox(width: 6),
-                                        Text(
-                                          formatShortDateTime(
-                                            t.dueAt,
-                                            locale: locale,
-                                            l10n: l10n,
-                                          ),
-                                          style: OnCueTextStyles.monoNum(
-                                            TextStyle(
-                                              fontSize: 10,
-                                              color: c.inkMuted,
+                                        Expanded(
+                                          flex: 3,
+                                          child: Text(
+                                            t.timeMode == TimeMode.flexible
+                                                ? l10n.dateFlexible
+                                                : formatShortDateTime(
+                                                    t.dueAt,
+                                                    locale: locale,
+                                                    l10n: l10n,
+                                                  ),
+                                            textAlign: TextAlign.end,
+                                            overflow: TextOverflow.ellipsis,
+                                            maxLines: 1,
+                                            style: OnCueTextStyles.monoNum(
+                                              TextStyle(
+                                                fontSize: 10,
+                                                color: c.inkMuted,
+                                              ),
                                             ),
                                           ),
                                         ),
@@ -273,10 +281,20 @@ class _BoardColumn extends StatelessWidget {
                                         color: c.ink,
                                       ),
                                     ),
+                                    if (showAssignee)
+                                      Text(
+                                        taskOwnerLabel(t, membersMap, l10n),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: c.inkSec,
+                                        ),
+                                      ),
                                     const SizedBox(height: 6),
                                     Row(
                                       children: [
-                                        Flexible(
+                                        Expanded(
                                           child: Text(
                                             t.rigidity == Rigidity.hardLock
                                                 ? l10n.rigidityLocked
@@ -288,7 +306,6 @@ class _BoardColumn extends StatelessWidget {
                                             ),
                                           ),
                                         ),
-                                        const Spacer(),
                                         if (!isReadOnly &&
                                             t.state ==
                                                 TaskState.pendingConfirm &&
@@ -306,7 +323,12 @@ class _BoardColumn extends StatelessWidget {
                                                     horizontal: 8,
                                                     vertical: 3,
                                                   ),
-                                              minimumSize: Size.zero,
+                                              minimumSize: const Size(0, 30),
+                                              visualDensity:
+                                                  VisualDensity.standard,
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
                                             ),
                                             child: Text(
                                               l10n.schedAccept,
@@ -330,7 +352,12 @@ class _BoardColumn extends StatelessWidget {
                                                     horizontal: 8,
                                                     vertical: 3,
                                                   ),
-                                              minimumSize: Size.zero,
+                                              minimumSize: const Size(0, 30),
+                                              visualDensity:
+                                                  VisualDensity.standard,
+                                              tapTargetSize:
+                                                  MaterialTapTargetSize
+                                                      .shrinkWrap,
                                             ),
                                             child: Text(
                                               l10n.schedComplete,

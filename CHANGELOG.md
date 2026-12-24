@@ -6,16 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
-### Fixed
-- Task details preserve unsaved edits on remote changes, use the original version for partial saves, and prevent edits during submission or after closure.
-- Team schedules show other members and support filtering by assignee. Boards include flexible and conflicting tasks. The ready-only filter excludes pending items.
-- Unread notifications page independently, archive search ignores late responses, and offline sessions refresh on reconnection.
-- Fixed date selection outside the default range, missing start times, narrow headers, long names, overlapping short week entries, and dark theme contrast.
-- **Desktop Sidebar Render Crash**: Removed invalid `clipBehavior` on unselected sidebar navigation items that caused a grey error box in Release builds and hid navigation items, workspaces, Settings, and the account menu; clicking My Schedule now also resets active workspace filters.
+## [0.3.3] - 2026-12-24
+
+Fixes the Windows/desktop sidebar render crash, aligns desktop navigation, header bar, help modal, typography, and schedule views with the Web workspace, and hardens task detail draft protection, pagination, and offline recovery. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).
 
 ### Changed
-- Added a schedule title input, inline rescheduling, a wide-screen timeline with a time column, and task details in a side panel on desktop.
-- **Desktop UI & Web Alignment**: Rebuilt the desktop header bar with a full-width command search trigger, notification bell with unread badge, bordered Help (`?`) button, and compact `MM/dd` date badge (hidden on Settings); upgraded the Help modal to the Web 2-tab walkthroughs & grouped keyboard shortcuts view with working single-key desktop shortcuts (`?`, `1/2/3`, `E`, `←/→/T`); unified global typography (`13px` form/dropdown inputs), hairline dividers, sleek switches, segmented controls, and inline theme/language switches inside the account popover.
+- **Desktop Workspace & Schedule Alignment**: Added an inline schedule quick-title bar, inline rescheduling menus, a wide-screen timeline time column, and a desktop task detail side panel; rebuilt the desktop header bar with a full-width command search trigger, notification bell with unread badge, bordered Help (`?`) button, and compact `MM/dd` date badge (hidden on Settings); upgraded the Help modal to the 2-tab walkthroughs & grouped keyboard shortcuts dialog with single-key desktop shortcuts (`?`, `1/2/3`, `E`, `←/→/T`); unified `13px` form/dropdown typography, hairline dividers, switches, segmented controls, and inline theme/language switches in the account menu.
+
+### Fixed
+- **Desktop Sidebar Render Crash**: Removed invalid `clipBehavior` on unselected sidebar items that caused a grey error area in Release builds hiding navigation items, workspaces, Settings, and the account menu; clicking My Schedule now resets active workspace filters.
+- **Task Detail Draft Safety**: Preserved unsaved edits when remote updates arrive, submitted partial saves against the opened version, and blocked edits while saving or after task closure.
+- **Team Schedules, Boards & Filters**: Separated team schedules with assignee filtering, restored flexible and conflicting items on the Status Board, and excluded pending items from the ready-only filter.
+- **Notifications, Search, Offline Recovery & Layout**: Paginated unread notifications independently, ignored stale archive search responses, refreshed offline sessions upon reconnection, and fixed out-of-range date selection, missing start times, narrow headers, long display names, overlapping short week blocks, and dark-theme contrast.
 
 ## [0.3.2] - 2026-12-24
 

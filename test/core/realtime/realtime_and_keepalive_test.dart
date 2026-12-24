@@ -580,26 +580,106 @@ void main() {
     },
   );
 
-  test(
-    'DesktopTrayService.quitApp invokes exit handler only on macOS',
-    () async {
-      final macExitCodes = <int>[];
-      final macTray = DesktopTrayService(
-        platformOverride: TargetPlatform.macOS,
-        exitProcess: macExitCodes.add,
-      );
-      await macTray.quitApp();
-      expect(macExitCodes, [0]);
+  test('DesktopTrayService.quitApp handles macOS, Windows graceful/fallback exit, idempotency, and unsupported platforms', () async {
+    // macOS: closes main window and exits immediately.
+    var macCloseCalls = 0;
+    final macExitCodes = <int>[];
+    final macTray = DesktopTrayService(
+      platformOverride: TargetPlatform.macOS,
+      closeMainWindow: () {
+        macCloseCalls++;
+        return true;
+      },
+      exitProcess: macExitCodes.add,
+    );
+    await macTray.quitApp();
+    expect(macCloseCalls, 1);
+    expect(macExitCodes, [0]);
 
-      final winExitCodes = <int>[];
-      final winTray = DesktopTrayService(
-        platformOverride: TargetPlatform.windows,
-        exitProcess: winExitCodes.add,
-      );
-      await winTray.quitApp();
-      expect(winExitCodes, isEmpty);
-    },
-  );
+    // Windows when close request fails (or no main window): falls back immediately.
+    var winFailCloseCalls = 0;
+    final winFailExitCodes = <int>[];
+    final winFailTray = DesktopTrayService(
+      platformOverride: TargetPlatform.windows,
+      closeMainWindow: () {
+        winFailCloseCalls++;
+        return false;
+      },
+      exitProcess: winFailExitCodes.add,
+    );
+    await winFailTray.quitApp();
+    expect(winFailCloseCalls, 1);
+    expect(winFailExitCodes, [0]);
+
+    // Windows when close request succeeds: allows graceful close first, then falls back.
+    var winGracefulCloseCalls = 0;
+    final winGracefulExitCodes = <int>[];
+    final winGracefulTray = DesktopTrayService(
+      platformOverride: TargetPlatform.windows,
+      quitFallbackDelay: const Duration(milliseconds: 20),
+      closeMainWindow: () {
+        winGracefulCloseCalls++;
+        return true;
+      },
+      exitProcess: winGracefulExitCodes.add,
+    );
+    addTearDown(winGracefulTray.dispose);
+    await winGracefulTray.quitApp();
+    await winGracefulTray.quitApp();
+    expect(winGracefulCloseCalls, 1);
+    expect(winGracefulExitCodes, isEmpty);
+    await Future<void>.delayed(const Duration(milliseconds: 40));
+    expect(winGracefulExitCodes, [0]);
+
+    // dispose() cancels a pending Windows fallback exit timer.
+    final winCancelExitCodes = <int>[];
+    final winCancelTray = DesktopTrayService(
+      platformOverride: TargetPlatform.windows,
+      quitFallbackDelay: const Duration(milliseconds: 40),
+      closeMainWindow: () => true,
+      exitProcess: winCancelExitCodes.add,
+    );
+    await winCancelTray.quitApp();
+    await winCancelTray.dispose();
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    expect(winCancelExitCodes, isEmpty);
+
+    // Unsupported platform (Android): does not invoke exitProcess.
+    final androidExitCodes = <int>[];
+    final androidTray = DesktopTrayService(
+      platformOverride: TargetPlatform.android,
+      exitProcess: androidExitCodes.add,
+    );
+    await androidTray.quitApp();
+    expect(androidExitCodes, isEmpty);
+  });
+
+  test('DesktopTrayService.handleMenuItemAction dispatches navigation routes and defers quit', () async {
+    final routes = <String>[];
+    final routeTray = DesktopTrayService(
+      platformOverride: TargetPlatform.android,
+    );
+    await routeTray.initialize(
+      minimizeToTray: true,
+      onNavigateRoute: routes.add,
+    );
+    routeTray.handleMenuItemAction(TrayMenuAction.unread);
+    routeTray.handleMenuItemAction(TrayMenuAction.schedule);
+    routeTray.handleMenuItemAction(TrayMenuAction.inbox);
+    routeTray.handleMenuItemAction(TrayMenuAction.settings);
+    expect(routes, ['/notifications', '/schedule', '/inbox', '/settings']);
+
+    final exitCodes = <int>[];
+    final quitTray = DesktopTrayService(
+      platformOverride: TargetPlatform.windows,
+      closeMainWindow: () => false,
+      exitProcess: exitCodes.add,
+    );
+    quitTray.handleMenuItemAction(TrayMenuAction.quit);
+    expect(exitCodes, isEmpty);
+    await Future<void>.delayed(Duration.zero);
+    expect(exitCodes, [0]);
+  });
 
   test('RealtimeCoordinator suppresses foreground OS popups by default while saving seen IDs, and alerts when paused or tray-hidden', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{});

@@ -1,6 +1,6 @@
 import 'dart:async';
 import 'dart:io' as io;
-import 'dart:ui';
+import 'dart:ui' show Locale;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
@@ -263,12 +263,17 @@ class ProcessDesktopAutostartDriver implements DesktopAutostartDriver {
   }
 }
 
+@visibleForTesting
+enum TrayMenuAction { open, unread, schedule, inbox, settings, quit }
+
 /// Manages Desktop (Windows / macOS / Linux) system tray icon, minimize-to-tray
 /// close interception, unread count badge in menu, and autostart configuration.
 class DesktopTrayService {
   DesktopTrayService({
     DesktopAutostartDriver? autostartDriver,
     void Function(int code)? exitProcess,
+    this._closeMainWindow,
+    this._quitFallbackDelay = const Duration(milliseconds: 500),
     this.platformOverride,
     this._locale = const Locale('en'),
   }) : _autostart = autostartDriver ?? const ProcessDesktopAutostartDriver(),
@@ -276,6 +281,8 @@ class DesktopTrayService {
 
   final DesktopAutostartDriver _autostart;
   final void Function(int code) _exitProcess;
+  final bool Function()? _closeMainWindow;
+  final Duration _quitFallbackDelay;
   @visibleForTesting
   final TargetPlatform? platformOverride;
 
@@ -292,6 +299,7 @@ class DesktopTrayService {
   bool get isAutostartSupported => _autostart.isSupported;
 
   TrayIcon? _trayIcon;
+  Image? _trayImage;
   Menu? _menu;
   MenuItem? _openItem;
   MenuItem? _unreadItem;
@@ -301,8 +309,10 @@ class DesktopTrayService {
   MenuItem? _quitItem;
   Window? _mainWindow;
   ListenerId? _trayListener;
-  ListenerId? _menuListener;
+  final List<(MenuItem, ListenerId)> _itemListeners =
+      <(MenuItem, ListenerId)>[];
   ListenerId? _windowListener;
+  Timer? _quitFallbackTimer;
   void Function(String routePath)? _onNavigateRoute;
 
   bool _initialized = false;
@@ -310,6 +320,7 @@ class DesktopTrayService {
   bool _startMinimized = false;
   bool _isWindowHidden = false;
   bool _forceQuitting = false;
+  bool _quitting = false;
   bool _hasTrayIconImage = false;
   int _unreadCount = 0;
   SseConnectionState _connectionState = SseConnectionState.disconnected;
@@ -369,11 +380,15 @@ class DesktopTrayService {
 
   Window? _resolveMainWindow() {
     if (_mainWindow != null) return _mainWindow;
-    final win =
-        WindowManager.instance.getCurrent() ??
-        WindowManager.instance.getAll().firstOrNull;
-    _mainWindow = win;
-    return win;
+    try {
+      final win =
+          WindowManager.instance.getCurrent() ??
+          WindowManager.instance.getAll().firstOrNull;
+      _mainWindow = win;
+      return win;
+    } catch (_) {
+      return null;
+    }
   }
 
   bool _attachMainWindowCloseListener() {
@@ -414,6 +429,35 @@ class DesktopTrayService {
     }
   }
 
+  void _bindMenuItem(MenuItem? item, TrayMenuAction action) {
+    if (item == null) return;
+    final listenerId = item.addListener((event) {
+      if (event is MenuItemClickedEvent) {
+        handleMenuItemAction(action);
+      }
+    });
+    _itemListeners.add((item, listenerId));
+  }
+
+  @visibleForTesting
+  void handleMenuItemAction(TrayMenuAction action) {
+    switch (action) {
+      case TrayMenuAction.open:
+        showMainWindow();
+      case TrayMenuAction.unread:
+        _openRoute('/notifications');
+      case TrayMenuAction.schedule:
+        _openRoute('/schedule');
+      case TrayMenuAction.inbox:
+        _openRoute('/inbox');
+      case TrayMenuAction.settings:
+        _openRoute('/settings');
+      case TrayMenuAction.quit:
+        // Defer teardown until native event delivery and popup menu closing unwind.
+        Timer.run(() => unawaited(quitApp()));
+    }
+  }
+
   Future<void> initialize({
     required bool minimizeToTray,
     bool startMinimized = false,
@@ -438,6 +482,8 @@ class DesktopTrayService {
       try {
         final trayImage = ImageAsset.fromAsset('assets/icons/tray_icon.png');
         if (trayImage != null) {
+          _trayImage?.dispose();
+          _trayImage = trayImage;
           icon.icon = trayImage;
           loadedIcon = true;
         }
@@ -500,23 +546,12 @@ class DesktopTrayService {
               : ContextMenuTrigger.rightClicked,
         );
 
-        _menuListener = menu.addListener((event) {
-          if (event is MenuItemClickedEvent) {
-            if (event.itemId == _quitItem?.id) {
-              unawaited(quitApp());
-            } else if (event.itemId == _openItem?.id) {
-              showMainWindow();
-            } else if (event.itemId == _unreadItem?.id) {
-              _openRoute('/notifications');
-            } else if (event.itemId == _scheduleItem?.id) {
-              _openRoute('/schedule');
-            } else if (event.itemId == _inboxItem?.id) {
-              _openRoute('/inbox');
-            } else if (event.itemId == _settingsItem?.id) {
-              _openRoute('/settings');
-            }
-          }
-        });
+        _bindMenuItem(_openItem, TrayMenuAction.open);
+        _bindMenuItem(_unreadItem, TrayMenuAction.unread);
+        _bindMenuItem(_scheduleItem, TrayMenuAction.schedule);
+        _bindMenuItem(_inboxItem, TrayMenuAction.inbox);
+        _bindMenuItem(_settingsItem, TrayMenuAction.settings);
+        _bindMenuItem(_quitItem, TrayMenuAction.quit);
       }
 
       _trayListener = icon.addListener((event) {
@@ -582,42 +617,95 @@ class DesktopTrayService {
       _autostart.setEnabled(enabled);
 
   Future<void> quitApp() async {
+    if (_quitting) return;
+    _quitting = true;
     _forceQuitting = true;
     final win = _resolveMainWindow();
     await dispose();
-    if (isSupportedPlatform) {
-      try {
-        win?.close();
-        win?.dispose();
-        await SystemNavigator.pop();
-      } catch (_) {}
-      if (_isMacOs) {
-        _exitProcess(0);
-      }
+    if (!isSupportedPlatform) {
+      return;
     }
+
+    var closeRequested = false;
+    try {
+      final customCloser = _closeMainWindow;
+      if (customCloser != null) {
+        closeRequested = customCloser();
+      } else if (win != null) {
+        closeRequested = win.close();
+      }
+    } catch (_) {}
+
+    if (_isMacOs || !closeRequested) {
+      _exitProcess(0);
+      return;
+    }
+
+    _quitFallbackTimer?.cancel();
+    _quitFallbackTimer = Timer(_quitFallbackDelay, () => _exitProcess(0));
   }
 
   Future<void> dispose() async {
+    _quitFallbackTimer?.cancel();
+    _quitFallbackTimer = null;
     _initialized = false;
     try {
       if (_windowListener != null && _mainWindow != null) {
         _mainWindow!.removeListener(_windowListener!);
-        _windowListener = null;
       }
-      _mainWindow = null;
+    } catch (_) {}
+    _windowListener = null;
+    _mainWindow = null;
+
+    try {
       if (_trayListener != null && _trayIcon != null) {
         _trayIcon!.removeListener(_trayListener!);
-        _trayListener = null;
       }
-      if (_menuListener != null && _menu != null) {
-        _menu!.removeListener(_menuListener!);
-        _menuListener = null;
-      }
+    } catch (_) {}
+    _trayListener = null;
+
+    for (final (item, listenerId) in List<(MenuItem, ListenerId)>.of(
+      _itemListeners,
+    )) {
+      try {
+        item.removeListener(listenerId);
+      } catch (_) {}
+    }
+    _itemListeners.clear();
+
+    for (final item in <MenuItem?>[
+      _openItem,
+      _unreadItem,
+      _scheduleItem,
+      _inboxItem,
+      _settingsItem,
+      _quitItem,
+    ]) {
+      try {
+        item?.dispose();
+      } catch (_) {}
+    }
+    _openItem = null;
+    _unreadItem = null;
+    _scheduleItem = null;
+    _inboxItem = null;
+    _settingsItem = null;
+    _quitItem = null;
+
+    try {
       _menu?.dispose();
-      _menu = null;
+    } catch (_) {}
+    _menu = null;
+
+    try {
       _trayIcon?.setVisible(false);
       _trayIcon?.dispose();
-      _trayIcon = null;
     } catch (_) {}
+    _trayIcon = null;
+
+    try {
+      _trayImage?.dispose();
+    } catch (_) {}
+    _trayImage = null;
   }
 }

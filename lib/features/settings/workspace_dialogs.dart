@@ -106,9 +106,9 @@ class _WorkspaceEditorDialogState extends State<WorkspaceEditorDialog> {
               const SizedBox(height: 12),
               Text(
                 l10n.wsAccentLabel,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: OnCueTextStyles.emphasisWeight,
                 ),
               ),
               const SizedBox(height: 8),
@@ -268,11 +268,7 @@ class _JoinByInviteDialogState extends State<JoinByInviteDialog> {
                     children: [
                       Text(
                         _preview!.scopeName,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
-                        ),
+                        style: OnCueTextStyles.sectionTitle(c),
                       ),
                       const SizedBox(height: 2),
                       Text(

@@ -9,8 +9,11 @@ import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../billing/billing_providers.dart';
 import '../billing/billing_screen.dart';
-
+import '../workspace/desktop_navigation.dart';
 import 'account_settings_card.dart';
+import 'ai_service_settings.dart';
+import 'desktop_settings.dart';
+import 'developer_settings.dart';
 import 'reminder_settings_card.dart';
 import 'session_settings_card.dart';
 import 'sync_settings_card.dart';
@@ -33,7 +36,8 @@ class SettingsScreen extends ConsumerWidget {
     final externalCheckoutEnabled = ref.watch(
       inAppExternalCheckoutEnabledProvider,
     );
-    final sections = <Widget>[
+    final desktop = OnCueTextStyles.isDesktop;
+    final account = <Widget>[
       if (user != null)
         Card(
           child: Padding(
@@ -45,11 +49,11 @@ class SettingsScreen extends ConsumerWidget {
                   backgroundColor: c.ink,
                   child: Text(
                     user.displayName.isNotEmpty
-                        ? user.displayName.substring(0, 1)
+                        ? user.displayName.characters.first
                         : 'U',
                     style: TextStyle(
                       color: c.surface,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: OnCueTextStyles.headingWeight,
                     ),
                   ),
                 ),
@@ -60,11 +64,7 @@ class SettingsScreen extends ConsumerWidget {
                     children: [
                       Text(
                         user.displayName,
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
-                        ),
+                        style: OnCueTextStyles.cardTitle(c),
                       ),
                       Text(
                         '@${user.username}${user.email != null ? ' · ${user.email}' : ''}',
@@ -89,7 +89,7 @@ class SettingsScreen extends ConsumerWidget {
                       l10n.commonAdminBadge,
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: OnCueTextStyles.emphasisWeight,
                         color: c.brand,
                       ),
                     ),
@@ -98,6 +98,18 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
         ),
+      if (ref.watch(authControllerProvider.select((s) => s.canAdminister)))
+        Card(
+          child: ListTile(
+            key: const ValueKey('settings-admin'),
+            leading: const Icon(Icons.admin_panel_settings_outlined),
+            title: Text(l10n.admConsole),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => context.push('/admin'),
+          ),
+        ),
+    ];
+    final entries = <Widget>[
       if (billingEnabled)
         Card(
           key: const ValueKey('settings-billing-entry'),
@@ -115,11 +127,7 @@ class SettingsScreen extends ConsumerWidget {
               externalCheckoutEnabled
                   ? l10n.settingsBillingTitle
                   : l10n.settingsBillingReadOnlyTitle,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-              ),
+              style: OnCueTextStyles.sectionTitle(c),
             ),
             subtitle: Text(() {
               final tierLabel = switch (user?.planTier ?? 'free') {
@@ -156,11 +164,7 @@ class SettingsScreen extends ConsumerWidget {
           ),
           title: Text(
             l10n.settingsWorkspacesTitle,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: c.ink,
-            ),
+            style: OnCueTextStyles.sectionTitle(c),
           ),
           subtitle: Text(
             l10n.settingsWorkspacesSub,
@@ -181,46 +185,46 @@ class SettingsScreen extends ConsumerWidget {
           },
         ),
       ),
-      const SyncSettingsCard(key: ValueKey('sync-settings')),
-      const ReminderSettingsCard(key: ValueKey('reminder-settings')),
-      if (user != null)
-        const AccountSettingsCard(key: ValueKey('account-settings')),
-      Card(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
+    ];
+    const sync = SyncSettingsCard(key: ValueKey('sync-settings'));
+    const reminders = ReminderSettingsCard(key: ValueKey('reminder-settings'));
+    final profile = AccountSettingsCard(
+      key: const ValueKey('account-settings'),
+      section: desktop ? DesktopSettingsTab.account : null,
+    );
+    final server = Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              l10n.settingsCurrentServerTitle,
+              style: OnCueTextStyles.sectionTitle(c),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              active?.displayLabel ?? l10n.settingsNotConfigured,
+              style: TextStyle(fontSize: 13, color: c.inkSec),
+            ),
+            if (active != null)
               Text(
-                l10n.settingsCurrentServerTitle,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: c.ink,
+                active.baseUrl,
+                style: OnCueTextStyles.monoNum(
+                  TextStyle(fontSize: 11, color: c.inkMuted),
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                active?.displayLabel ?? l10n.settingsNotConfigured,
-                style: TextStyle(fontSize: 13, color: c.inkSec),
-              ),
-              if (active != null)
-                Text(
-                  active.baseUrl,
-                  style: OnCueTextStyles.monoNum(
-                    TextStyle(fontSize: 11, color: c.inkMuted),
-                  ),
-                ),
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () => GoRouter.maybeOf(context)?.go('/instances'),
-                icon: const Icon(Icons.dns_outlined, size: 16),
-                label: Text(l10n.settingsManageServersBtn),
-              ),
-            ],
-          ),
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: () => GoRouter.maybeOf(context)?.go('/instances'),
+              icon: const Icon(Icons.dns_outlined, size: 16),
+              label: Text(l10n.settingsManageServersBtn),
+            ),
+          ],
         ),
       ),
+    );
+    final sessions = <Widget>[
       const SessionSettingsCard(),
       Padding(
         padding: const EdgeInsets.only(top: 4),
@@ -278,12 +282,96 @@ class SettingsScreen extends ConsumerWidget {
       ),
     ];
 
+    if (desktop) {
+      return DesktopSettings(
+        key: ValueKey((active?.id, user?.userId)),
+        account: [...account, if (user != null) profile, ...sessions],
+        preferences: [
+          if (user != null)
+            const AccountSettingsCard(section: DesktopSettingsTab.preferences),
+          reminders,
+        ],
+        device: [sync, server],
+        billingEnabled: billingEnabled,
+      );
+    }
+    final sections = [
+      ...account,
+      ...entries,
+      if (user != null)
+        Card(
+          child: Column(
+            children: [
+              for (final ai in [true, false])
+                ListTile(
+                  key: ValueKey(
+                    ai ? 'settings-ai-entry' : 'settings-developer-entry',
+                  ),
+                  leading: Icon(
+                    ai ? Icons.auto_awesome_outlined : Icons.code,
+                    size: 20,
+                    color: c.brand,
+                  ),
+                  title: Text(
+                    ai ? l10n.desktopAI : l10n.desktopDeveloper,
+                    style: OnCueTextStyles.sectionTitle(c),
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    final router = GoRouter.maybeOf(context);
+                    if (router != null) {
+                      router.push(ai ? '/settings/ai' : '/settings/developer');
+                    } else {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => ServiceSettingsScreen(ai: ai),
+                        ),
+                      );
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+      sync,
+      reminders,
+      if (user != null) profile,
+      server,
+      ...sessions,
+    ];
     return ListView.separated(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
       itemCount: sections.length,
       separatorBuilder: (_, _) => const SizedBox(height: 12),
       itemBuilder: (_, idx) =>
           OnCueContentContainer(maxWidth: 980, child: sections[idx]),
+    );
+  }
+}
+
+class ServiceSettingsScreen extends ConsumerWidget {
+  const ServiceSettingsScreen({super.key, required this.ai});
+  final bool ai;
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l = context.l10n;
+    final auth = ref.watch(authControllerProvider);
+    final instance = ref.watch(
+      instanceRegistryProvider.select((s) => s.activeInstanceId),
+    );
+    return Scaffold(
+      appBar: AppBar(title: Text(ai ? l.desktopAI : l.desktopDeveloper)),
+      body: SafeArea(
+        child: Padding(
+          key: ValueKey((instance, auth.user?.userId)),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          child: auth.isOfflineSession || auth.user == null
+              ? Center(child: Text(l.commonOfflineReadOnlyBadge))
+              : ai
+              ? const AiServiceSettings()
+              : const DeveloperSettings(),
+        ),
+      ),
     );
   }
 }

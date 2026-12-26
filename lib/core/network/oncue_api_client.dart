@@ -8,8 +8,11 @@ import 'oncue_http_client.dart';
 
 part 'api/auth_api.dart';
 part 'api/billing_api.dart';
+part 'api/ingest_api.dart';
 part 'api/notifications_api.dart';
+part 'api/settings_api.dart';
 part 'api/scopes_api.dart';
+part 'api/suggestions_api.dart';
 part 'api/tasks_api.dart';
 
 abstract class _OnCueApiBase {
@@ -33,9 +36,12 @@ abstract class _OnCueApiBase {
 class OnCueApiClient extends _OnCueApiBase
     with
         _AuthApiMixin,
+        _IngestApiMixin,
         _ScopesApiMixin,
         _TasksApiMixin,
+        _SuggestionsApiMixin,
         _NotificationsApiMixin,
+        _SettingsApiMixin,
         _BillingApiMixin {
   const OnCueApiClient(super._http);
 }

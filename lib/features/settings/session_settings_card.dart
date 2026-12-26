@@ -13,11 +13,13 @@ import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
 
 final sessionsProvider = FutureProvider<List<AuthSessionInfo>>((ref) async {
-  final isAuthenticated = ref.watch(
-    authControllerProvider.select((s) => s.isAuthenticated),
+  final online = ref.watch(
+    authControllerProvider.select(
+      (s) => s.isAuthenticated && !s.isOfflineSession,
+    ),
   );
   final api = ref.watch(apiClientProvider);
-  if (!isAuthenticated || api == null) return const <AuthSessionInfo>[];
+  if (!online || api == null) return const <AuthSessionInfo>[];
   return api.listSessions();
 });
 
@@ -46,11 +48,7 @@ class SessionSettingsCard extends ConsumerWidget {
                     l10n.settingsSessionsTitle,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: c.ink,
-                    ),
+                    style: OnCueTextStyles.sectionTitle(c),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -130,7 +128,7 @@ class SessionSettingsCard extends ConsumerWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: OnCueTextStyles.emphasisWeight,
                                 color: c.ink,
                               ),
                             ),
@@ -151,7 +149,7 @@ class SessionSettingsCard extends ConsumerWidget {
                                 style: TextStyle(
                                   fontSize: 10,
                                   color: c.ready,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: OnCueTextStyles.emphasisWeight,
                                 ),
                               ),
                             ),

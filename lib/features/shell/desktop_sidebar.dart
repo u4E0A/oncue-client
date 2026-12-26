@@ -35,6 +35,7 @@ class DesktopSidebar extends StatelessWidget {
     required this.isOfflineSession,
     required this.user,
     required this.billingEnabled,
+    this.adminEnabled = false,
     required this.themeMode,
     required this.localePref,
     required this.onSelectBranch,
@@ -56,6 +57,7 @@ class DesktopSidebar extends StatelessWidget {
   final bool isOfflineSession;
   final User? user;
   final bool billingEnabled;
+  final bool adminEnabled;
   final ThemeMode themeMode;
   final AppLocalePreference localePref;
   final ValueChanged<int> onSelectBranch;
@@ -98,6 +100,9 @@ class DesktopSidebar extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
+                          letterSpacing: OnCueTextStyles.isDesktop
+                              ? -0.3
+                              : null,
                           color: c.ink,
                         ),
                       ),
@@ -150,7 +155,7 @@ class DesktopSidebar extends StatelessWidget {
                         l10n.navWorkspaces,
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: OnCueTextStyles.emphasisWeight,
                           color: c.inkMuted,
                         ),
                       ),
@@ -204,6 +209,7 @@ class DesktopSidebar extends StatelessWidget {
                 AccountMenuButton(
                   user: user!,
                   billingEnabled: billingEnabled,
+                  adminEnabled: adminEnabled,
                   themeMode: themeMode,
                   localePref: localePref,
                   onSelected: onAccountAction,
@@ -300,8 +306,8 @@ class SidebarNavTile extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: selected
-                                ? FontWeight.w600
-                                : FontWeight.w500,
+                                ? OnCueTextStyles.emphasisWeight
+                                : OnCueTextStyles.labelWeight,
                             color: selected ? c.ink : c.inkSec,
                           ),
                         ),
@@ -319,9 +325,9 @@ class SidebarNavTile extends StatelessWidget {
                           child: Text(
                             badgeCount > 99 ? '99+' : '$badgeCount',
                             style: OnCueTextStyles.monoNum(
-                              const TextStyle(
+                              TextStyle(
                                 fontSize: 10,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: OnCueTextStyles.headingWeight,
                                 color: Colors.white,
                               ),
                             ),
@@ -401,7 +407,9 @@ class WorkspaceSidebarItem extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: selected
+                          ? OnCueTextStyles.emphasisWeight
+                          : OnCueTextStyles.labelWeight,
                       color: selected ? c.ink : c.inkSec,
                     ),
                   ),

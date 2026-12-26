@@ -9,13 +9,13 @@ import '../billing/billing_providers.dart';
 
 Future<void> showApiErrorOrQuotaDialog({
   required BuildContext context,
-  required WidgetRef ref,
+  WidgetRef? ref,
   required ApiProblemException error,
 }) {
-  final billingEnabled = ref.read(isBillingEnabledProvider);
-  final externalCheckoutEnabled = ref.read(
-    inAppExternalCheckoutEnabledProvider,
-  );
+  final read =
+      ref?.read ?? ProviderScope.containerOf(context, listen: false).read;
+  final billingEnabled = read(isBillingEnabledProvider);
+  final externalCheckoutEnabled = read(inAppExternalCheckoutEnabledProvider);
   return showApiErrorDialog(
     context: context,
     error: error,

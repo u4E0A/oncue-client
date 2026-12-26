@@ -59,6 +59,12 @@ class _FakeNotificationDriver implements NotificationDriver {
 }
 
 void main() {
+  test('account notification actions open account settings', () {
+    for (final action in ['settings_account', 'open_settings_account']) {
+      expect(resolveNotificationRoute(actionType: action), '/settings');
+    }
+  });
+
   group('computeReminderSchedule', () {
     final now = DateTime(2026, 12, 3, 9, 0);
 

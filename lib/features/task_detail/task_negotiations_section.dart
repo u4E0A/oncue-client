@@ -164,7 +164,7 @@ class _TaskNegotiationsSectionState
                           '${neg.initiatorName ?? neg.initiatorId} · ${isDecline ? l10n.taskNegKindDecline : l10n.taskNegKindProposal}',
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: OnCueTextStyles.headingWeight,
                             color: c.ink,
                           ),
                         ),

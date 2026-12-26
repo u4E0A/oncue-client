@@ -141,7 +141,7 @@ class AuthRegisterForm extends StatelessWidget {
                 l10n.authPasswordStrength(strength.label),
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: OnCueTextStyles.labelWeight,
                   color: strength.color,
                 ),
               ),

@@ -1101,6 +1101,23 @@ class AppLocalizationsZh extends AppLocalizations {
   String get schedMoreScopes => '更多工作区';
 
   @override
+  String get schedMoreMembers => '更多负责人';
+
+  @override
+  String get schedAwaitingPeer => '等待对方确认';
+
+  @override
+  String get schedUnclaimed => '待认领';
+
+  @override
+  String schedHandoffPending(String name) {
+    return '待 $name 接手';
+  }
+
+  @override
+  String get schedSlotRequested => '已请求';
+
+  @override
   String get schedDraftHint => '输入任务标题，回车设置排期';
 
   @override
@@ -3050,4 +3067,1213 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get themeDark => '深色';
+
+  @override
+  String get desktopPrefs => '日程偏好';
+
+  @override
+  String get desktopAI => 'AI 模型服务';
+
+  @override
+  String get desktopDeveloper => '开发者';
+
+  @override
+  String get desktopAccount => '账号与安全';
+
+  @override
+  String get desktopDevice => '本机与同步';
+
+  @override
+  String desktopRound(Object count) {
+    return '第 $count 轮';
+  }
+
+  @override
+  String get desktopRebalancePrivacy => '仅交换空闲时段，对方不可见你的原任务详情';
+
+  @override
+  String desktopFeedback(Object reason) {
+    return '发起方反馈：$reason';
+  }
+
+  @override
+  String get desktopRebalancePending => '已提出顺延建议，等待发起团队确认…';
+
+  @override
+  String get desktopReason => '说明原因（选填）';
+
+  @override
+  String desktopAssignedBy(Object name) {
+    return '由 $name 指派';
+  }
+
+  @override
+  String desktopHandoffFrom(Object name) {
+    return '转派自 $name';
+  }
+
+  @override
+  String get desktopCategoryRead => '仅标本类已读';
+
+  @override
+  String desktopUnread(Object count) {
+    return '$count 未读';
+  }
+
+  @override
+  String get desktopSecurity => '安全提醒';
+
+  @override
+  String get desktopCategorySchedule => '日程任务';
+
+  @override
+  String get desktopCategorySystem => '系统通知';
+
+  @override
+  String get desktopOpenTask => '查看任务';
+
+  @override
+  String get desktopOpenInbox => '前往待处理';
+
+  @override
+  String get desktopOpenFacts => '查看项目资料';
+
+  @override
+  String get desktopOpenAccount => '查看账号安全';
+
+  @override
+  String desktopLocked(Object fields) {
+    return '已人工锁定：$fields';
+  }
+
+  @override
+  String get desktopUnlock => '解除锁定';
+
+  @override
+  String get desktopQuickTime => '快捷调整：';
+
+  @override
+  String get desktopPlusHour => '推迟 1 小时';
+
+  @override
+  String get desktopVerified => '邮箱已验证';
+
+  @override
+  String get desktopUnverified => '邮箱未验证';
+
+  @override
+  String get desktopProfile => '基本资料与账号标识';
+
+  @override
+  String desktopJoinLogin(Object scope) {
+    return '登录并加入「$scope」';
+  }
+
+  @override
+  String desktopJoinRegister(Object scope) {
+    return '注册并加入「$scope」';
+  }
+
+  @override
+  String get desktopVerifyNote => '注册后需先验证邮箱才能登录';
+
+  @override
+  String get notifKindDueSoonWorker => '定时提醒';
+
+  @override
+  String get notifKindDueSoon => '即将开始';
+
+  @override
+  String get notifKindTaskDueSoon => '即将开始';
+
+  @override
+  String get notifKindTaskCreated => '任务新建';
+
+  @override
+  String get notifKindTaskAssigned => '任务指派';
+
+  @override
+  String get notifKindTaskAccepted => '任务确认';
+
+  @override
+  String get notifKindTaskDeclined => '任务拒绝';
+
+  @override
+  String get notifKindTaskCompleted => '任务完成';
+
+  @override
+  String get notifKindTaskCancelled => '任务取消';
+
+  @override
+  String get notifKindTaskUnlocked => '任务解锁';
+
+  @override
+  String get notifKindTaskSlotRequested => '待补充信息';
+
+  @override
+  String get notifKindTaskNegotiationSubmitted => '协商调整';
+
+  @override
+  String get notifKindTaskNegotiationResolved => '协商处理';
+
+  @override
+  String get notifKindFactDefinitionChanged => '资料说明变更';
+
+  @override
+  String get notifKindRebalanceRequested => '排期协调';
+
+  @override
+  String get notifKindRebalanceResolved => '协调完成';
+
+  @override
+  String get notifKindPlatformNotice => '系统通知';
+
+  @override
+  String get notifKindTaskNegotiation => '协商更新';
+
+  @override
+  String get notifKindRebalance => '排期协调';
+
+  @override
+  String get notifKindFactUpdated => '项目资料更新';
+
+  @override
+  String get notifKindSlotRequest => '待补充信息';
+
+  @override
+  String get notifKindAnnouncement => '全站公告';
+
+  @override
+  String get wsActiveBadge => '已加入';
+
+  @override
+  String wsAliases(Object aliases) {
+    return '别名：$aliases';
+  }
+
+  @override
+  String get wsJoinNew => '直接作为新成员加入';
+
+  @override
+  String wsTakeOver(Object name) {
+    return '接管待认领成员「$name」';
+  }
+
+  @override
+  String get desktopOnce => '请立即保存，关闭后无法再次查看。';
+
+  @override
+  String get desktopEmpty => '暂无记录';
+
+  @override
+  String get desktopLoadError => '设置加载失败';
+
+  @override
+  String get desktopModel => '默认模型';
+
+  @override
+  String get desktopPlanningModel => '规划模型';
+
+  @override
+  String get desktopNegotiationModel => '协商模型';
+
+  @override
+  String get desktopKey => 'API 密钥';
+
+  @override
+  String desktopConnected(Object latency, Object model) {
+    return '已连接 $model，耗时 $latency ms';
+  }
+
+  @override
+  String get desktopResetConfirm => '清除个人模型配置并恢复站点默认服务？';
+
+  @override
+  String get desktopInactive => '未启用';
+
+  @override
+  String get desktopActive => '已启用';
+
+  @override
+  String get desktopRevoke => '吊销这枚访问令牌？使用它的客户端将无法继续访问。';
+
+  @override
+  String get desktopRemoveHook => '删除这条 Webhook 订阅？';
+
+  @override
+  String get desktopReplayConfirm => '将这条事件重新发送到订阅地址？';
+
+  @override
+  String get desktopAIQuota => 'AI 服务与额度';
+
+  @override
+  String get desktopPlan => '套餐与账单';
+
+  @override
+  String get desktopGovHeading => '成员权限设置';
+
+  @override
+  String get desktopGovReadonlyHint => '仅所有者 / 负责人可调整';
+
+  @override
+  String get desktopGovModeLabel => '协作结构模式';
+
+  @override
+  String get desktopGovModeFlat => '平级协作';
+
+  @override
+  String get desktopGovModeHierarchical => '上下级权责';
+
+  @override
+  String get desktopGovDeclineLabel => '允许成员直接拒绝上级指派的任务';
+
+  @override
+  String get desktopGovDeclineHint => '关闭后，成员不可直接拒绝，可通过「协商」说明原因或替代方案';
+
+  @override
+  String get desktopGovAssignLabel => '允许普通成员将任务委派或转派给他人';
+
+  @override
+  String get desktopGovAssignHint => '关闭后，普通成员仅可处理自己的任务，跨人指派需由管理员或所有者发起';
+
+  @override
+  String get desktopGovCancelLabel => '允许成员直接取消上级发起的任务';
+
+  @override
+  String get desktopGovCancelHint => '关闭后，仅任务发起人或管理员可取消，负责人可通过协商建议取消';
+
+  @override
+  String get desktopMembersShadowNamePlaceholder => '新成员名称';
+
+  @override
+  String get desktopMembersShadowAliasPlaceholder => '别名（逗号分隔，选填）';
+
+  @override
+  String get desktopMembersAddShadowBtn => '添加待认领成员';
+
+  @override
+  String get desktopMembersShadowAdded => '已添加待认领成员';
+
+  @override
+  String get desktopLinksHeading => '跨工作区可见范围';
+
+  @override
+  String get desktopLinksTierShared => '共享日程详情';
+
+  @override
+  String get desktopLinksTierScoped => '仅忙闲（隐藏详情）';
+
+  @override
+  String get desktopLinksTierFederated => '仅同步关键节点';
+
+  @override
+  String get desktopLinksTargetLabel => '对目标工作区';
+
+  @override
+  String get desktopLinksTargetPlaceholder => '选择工作区…';
+
+  @override
+  String get desktopLinksVisibilityAria => '可见范围';
+
+  @override
+  String get desktopLinksSaveRule => '保存规则';
+
+  @override
+  String get desktopLinksSaved => '跨工作区共享规则已更新';
+
+  @override
+  String get desktopLinksBridgesHeading => '外部协作链接';
+
+  @override
+  String get desktopLinksBridgePlaceholder => '例如：设计外包协作 - 视觉终稿交付';
+
+  @override
+  String get desktopLinksCreateBridge => '生成协作凭证';
+
+  @override
+  String desktopLinksBridgeSecretFmt(Object id, Object token) {
+    return '凭证编号: $id | 密钥: $token';
+  }
+
+  @override
+  String get desktopAiBadgeByok => '已就绪 · 自定义';
+
+  @override
+  String get desktopAiBadgeManaged => '已就绪 · 站点托管';
+
+  @override
+  String get desktopAiBadgeNotConfiguredServer => '站点尚未配置模型';
+
+  @override
+  String get desktopAiBadgeReady => '已就绪';
+
+  @override
+  String get desktopAiBadgeUnconfigured => '未配置';
+
+  @override
+  String get desktopAiBadgeCustom => '自定义接口';
+
+  @override
+  String get desktopAiSubtitle => '由服务端统一接入模型，密钥保存在后端';
+
+  @override
+  String get desktopAiConnectionMode => '接入方式';
+
+  @override
+  String get desktopAiServerDefault => '站点默认模型';
+
+  @override
+  String get desktopAiByokTitle => '自定义模型接口';
+
+  @override
+  String get desktopAiByokDesc => '当前站点允许使用个人模型接口，清除后将恢复使用站点默认模型';
+
+  @override
+  String get desktopAiUrlLabel => 'AI 模型接口地址';
+
+  @override
+  String get desktopAiApiKeyPlaceholderSaved => '已保存密钥（如需更换请重新输入）';
+
+  @override
+  String get desktopAiTestBtn => '发送测试请求';
+
+  @override
+  String get desktopAiSaveBtn => '保存配置';
+
+  @override
+  String get desktopAiSaved => '自定义模型配置已保存';
+
+  @override
+  String get desktopAiTestFailed => '连通性验证失败';
+
+  @override
+  String get desktopAiResetDefault => '恢复站点默认';
+
+  @override
+  String get desktopAiResetDone => '已清除个人配置，恢复使用站点默认模型';
+
+  @override
+  String get desktopAiQuotaHeading => '今日 AI 拆解与协商额度';
+
+  @override
+  String desktopAiQuotaUsed(Object limit, Object used) {
+    return '已用 $used / $limit 次';
+  }
+
+  @override
+  String desktopAiQuotaRemaining(Object remaining) {
+    return '剩余 $remaining 次';
+  }
+
+  @override
+  String get desktopAiCurrentPlan => '当前方案';
+
+  @override
+  String get desktopAiQuickAddHint => '确定性日程可直接使用「快速新建」，无需调用 AI';
+
+  @override
+  String get desktopDevTokensHeading => '个人访问令牌与机器人凭据（PAT / Bot Token）';
+
+  @override
+  String get desktopDevTokenTypePat => '个人 PAT';
+
+  @override
+  String get desktopDevTokenTypeBot => 'Webhook / IM Bot';
+
+  @override
+  String get desktopDevTokenNamePlaceholder => '用途名称，如 CLI / 飞书同步器';
+
+  @override
+  String get desktopDevExpiryNever => '永不过期';
+
+  @override
+  String desktopDevExpiryDays(Object days) {
+    return '$days 天';
+  }
+
+  @override
+  String get desktopDevIssueBtn => '签发令牌';
+
+  @override
+  String get desktopDevBotScopeLabel => '绑定工作区（Bot 必填，自动排除个人空间）：';
+
+  @override
+  String get desktopDevPatScopeLabel => '限制可用工作区（留空表示本人全部工作区）：';
+
+  @override
+  String desktopDevShowPerms(Object count) {
+    return '细粒度权限 ($count)';
+  }
+
+  @override
+  String get desktopDevNoTeamScopes => '暂无团队工作区，请先在工作区设置中创建';
+
+  @override
+  String get desktopDevTokenCopyLabel => '访问令牌';
+
+  @override
+  String desktopDevScopesPrefix(Object names) {
+    return '工作区：$names';
+  }
+
+  @override
+  String desktopDevExpiresPrefix(Object date) {
+    return '过期：$date';
+  }
+
+  @override
+  String get desktopDevNeverExpires => '永久有效';
+
+  @override
+  String desktopDevLastUsedPrefix(Object date) {
+    return '最近使用：$date';
+  }
+
+  @override
+  String get desktopDevRevoked => '已吊销';
+
+  @override
+  String get desktopDevRevokeBtn => '吊销';
+
+  @override
+  String get desktopDevRevokeConfirm => '确认吊销';
+
+  @override
+  String get desktopDevWebhooksHeading => '出站 Webhook 订阅（HMAC-SHA256 签名）';
+
+  @override
+  String get desktopDevWebhookUrlLabel => 'Webhook 地址';
+
+  @override
+  String get desktopDevWebhookAdd => '添加订阅';
+
+  @override
+  String get desktopDevWebhookSecretLabel => 'Webhook 签名密钥';
+
+  @override
+  String get desktopDevShowLogs => '投递记录';
+
+  @override
+  String get desktopDevLogsEmpty => '暂无投递记录';
+
+  @override
+  String desktopDevAttemptCount(Object count) {
+    return '尝试 $count 次';
+  }
+
+  @override
+  String get desktopDevReplay => '重放';
+
+  @override
+  String get desktopDevReplayed => '已加入重放队列';
+
+  @override
+  String get desktopDevIcsHeading => '日历订阅（.ics）';
+
+  @override
+  String get desktopDevIcsDesc =>
+      '可订阅到 Apple 日历 / Outlook / Google 日历。外部日历拉取需携带专属订阅令牌。';
+
+  @override
+  String get desktopDevIcsPrivacyFull => '含标题';
+
+  @override
+  String get desktopDevIcsPrivacyBusy => '仅忙闲';
+
+  @override
+  String get desktopDevIcsTokenName => '日历订阅 (ICS)';
+
+  @override
+  String get desktopDevIcsLinkLabel => '专属日历订阅链接';
+
+  @override
+  String get desktopDevIcsGenerate => '生成专属订阅链接';
+
+  @override
+  String get desktopDevMcpHeading => 'MCP 客户端接入';
+
+  @override
+  String get desktopDevMcpStdio => '本地 Stdio';
+
+  @override
+  String get desktopDevMcpHttp => '远程 HTTP';
+
+  @override
+  String get desktopDevMcpDesc =>
+      '通过桌面客户端 MCP 读写你的日程与任务（请将 ONCUE_TOKEN 替换为上方 PAT）。';
+
+  @override
+  String get desktopDevMcpTokenPlaceholder => '<在此粘贴你的 PAT 令牌>';
+
+  @override
+  String get desktopDevMcpCopyStdio => '复制 MCP JSON';
+
+  @override
+  String get desktopDevMcpCopyHttp => '复制远程 MCP 配置';
+
+  @override
+  String get desktopOrderId => '订单号';
+
+  @override
+  String get desktopOrderPlan => '方案';
+
+  @override
+  String get desktopOrderAmount => '金额';
+
+  @override
+  String get desktopOrderStatus => '状态';
+
+  @override
+  String get desktopOrderCreated => '创建时间';
+
+  @override
+  String get devGrantScheduleRead => '读取排期';
+
+  @override
+  String get devGrantTasksRead => '读取任务';
+
+  @override
+  String get devGrantTasksWrite => '编辑任务';
+
+  @override
+  String get devGrantTasksAct => '执行任务动作';
+
+  @override
+  String get devGrantFactsRead => '读取资料';
+
+  @override
+  String get devGrantFactsWrite => '编辑资料';
+
+  @override
+  String get devGrantIngestRun => '运行 AI 解析';
+
+  @override
+  String get devGrantRadarRead => '查看忙闲雷达';
+
+  @override
+  String get devGrantRebalanceAct => '跨组协调';
+
+  @override
+  String get devGrantWebhooksManage => '管理 Webhook';
+
+  @override
+  String get desktopFetchModels => '获取模型列表';
+
+  @override
+  String get desktopWebhookEvents => '订阅全部事件';
+
+  @override
+  String get desktopShowKey => '显示密钥';
+
+  @override
+  String get desktopRevokeInvite => '创建邀请';
+
+  @override
+  String get ingestTitle => 'AI 批量录入';
+
+  @override
+  String get ingestTasks => '任务';
+
+  @override
+  String get ingestFacts => '项目资料';
+
+  @override
+  String get ingestDone => '录入完成';
+
+  @override
+  String get ingestFailed => '处理未完成，请检查输入或稍后重试。';
+
+  @override
+  String get ingestInvalidFile => '文件为空或超过上传上限';
+
+  @override
+  String get ingestDeps => '前置任务';
+
+  @override
+  String get ingestMissing => '待补充';
+
+  @override
+  String get ingestDiscard => '放弃本次录入？';
+
+  @override
+  String get ingestDiscardHint => '将取消本次处理并丢弃尚未导入的草稿。';
+
+  @override
+  String get ingestStage => '批量录入审核';
+
+  @override
+  String get ingestReview => '审核草稿';
+
+  @override
+  String get ingestWorking => '正在整理任务和项目资料…';
+
+  @override
+  String get ingestMode => '录入方式';
+
+  @override
+  String get ingestAuto => '自动识别';
+
+  @override
+  String get ingestParse => '提取纪要';
+
+  @override
+  String get ingestPlan => '拆解计划';
+
+  @override
+  String get ingestSpeaker => '对话视角';
+
+  @override
+  String get ingestSelf => '我写的内容';
+
+  @override
+  String get ingestToMe => '对方发给我';
+
+  @override
+  String get ingestFromMe => '我发给对方';
+
+  @override
+  String get ingestGroup => '多人对话';
+
+  @override
+  String get ingestRecipient => '接收人';
+
+  @override
+  String get ingestHint => '粘贴聊天记录、会议纪要或任务清单，审核后再导入。';
+
+  @override
+  String get ingestTooLong => '内容超过单次录入上限，请分批处理。';
+
+  @override
+  String get ingestUpload => '导入文件';
+
+  @override
+  String get ingestPrivacy => '文件由当前服务器解析。生成草稿时，内容会发送到配置的 AI 模型。';
+
+  @override
+  String get ingestCheck => '核对导入状态';
+
+  @override
+  String get ingestCommit => '确认导入';
+
+  @override
+  String get ingestGenerate => '生成草稿';
+
+  @override
+  String get ingestObsolete => '可能已过时的信息';
+
+  @override
+  String get ingestConflicts => '排期冲突';
+
+  @override
+  String get ingestSource => '原文摘录';
+
+  @override
+  String get ingestAdd => '补充任务';
+
+  @override
+  String get ingestTiming => '排期方式';
+
+  @override
+  String get admConsole => '管理员控制台';
+
+  @override
+  String get admExpired => '管理会话已过期，请重新验证。';
+
+  @override
+  String get admBack => '返回工作区';
+
+  @override
+  String get admFailed => '请求未完成，请刷新后重试。';
+
+  @override
+  String get admSaved => '已保存';
+
+  @override
+  String get admProcessed => '已处理';
+
+  @override
+  String get admRequired => '请填写此项';
+
+  @override
+  String get admInteger => '请输入整数';
+
+  @override
+  String get admRefresh => '刷新';
+
+  @override
+  String get admAll => '全部';
+
+  @override
+  String get admName => '名称';
+
+  @override
+  String get admEnabled => '启用';
+
+  @override
+  String get admDisable => '停用';
+
+  @override
+  String get admStatus => '状态';
+
+  @override
+  String get admPrev => '上一页';
+
+  @override
+  String get admNext => '下一页';
+
+  @override
+  String get admRevoke => '撤销';
+
+  @override
+  String get admReset => '重置密码';
+
+  @override
+  String get admVerified => '邮箱已验证';
+
+  @override
+  String get admDisabled => '已停用';
+
+  @override
+  String get admActive => '正常';
+
+  @override
+  String get admUnverified => '邮箱未验证';
+
+  @override
+  String get admAction => '操作';
+
+  @override
+  String get admTime => '时间';
+
+  @override
+  String get admTier => '套餐等级';
+
+  @override
+  String get admUser => '用户';
+
+  @override
+  String get admActor => '操作人';
+
+  @override
+  String get admSavedSecret => '已设置，留空保留原值';
+
+  @override
+  String get admOverview => '概览';
+
+  @override
+  String get admSite => '站点设置';
+
+  @override
+  String get admUsers => '用户管理';
+
+  @override
+  String get admAuth => '注册与安全';
+
+  @override
+  String get admAI => 'AI 模型';
+
+  @override
+  String get admPrompts => '提示词管理';
+
+  @override
+  String get admMail => '邮件服务';
+
+  @override
+  String get admAudit => '审计日志';
+
+  @override
+  String get admVerifyHint => '请输入当前账号的密码，验证管理员身份。';
+
+  @override
+  String get admPassword => '当前密码';
+
+  @override
+  String get admVerify => '验证并进入';
+
+  @override
+  String get admLock => '退出管理会话';
+
+  @override
+  String get admTest => '测试';
+
+  @override
+  String get admEnvironment => '环境变量';
+
+  @override
+  String get admForget => '清除已保存的凭据？';
+
+  @override
+  String get admBroadcastConfirm => '发送通知给所有用户？';
+
+  @override
+  String get admReady => '已配置';
+
+  @override
+  String get admNotSet => '未配置';
+
+  @override
+  String get admChangeUser => '确认修改此用户的权限或状态？';
+
+  @override
+  String get admPasswordNew => '新密码（至少 6 位）';
+
+  @override
+  String get admSignOutAll => '退出该用户的所有设备';
+
+  @override
+  String get admEmpty => '暂无记录';
+
+  @override
+  String get admBackup => '下载数据库备份';
+
+  @override
+  String get admExternalBackup => '请使用数据库的备份工具。';
+
+  @override
+  String get admRollback => '回滚到此版本';
+
+  @override
+  String get admVariables => '可用变量';
+
+  @override
+  String get admDefault => '内置默认值';
+
+  @override
+  String get admTotalUsers => '用户总数';
+
+  @override
+  String get admTotalScopes => '工作区';
+
+  @override
+  String get admTotalTasks => '任务总数';
+
+  @override
+  String get admSessions => '活跃会话';
+
+  @override
+  String get admActiveUsers => '正常用户';
+
+  @override
+  String get admAdminSessions => '管理会话';
+
+  @override
+  String get admPending => '待发送通知';
+
+  @override
+  String get admAttachments => '附件数量';
+
+  @override
+  String get admStorage => '附件占用';
+
+  @override
+  String get admInstance => '实例状态';
+
+  @override
+  String get admRecent => '最近操作';
+
+  @override
+  String get admOpen => '开放注册';
+
+  @override
+  String get admInvite => '仅限邀请';
+
+  @override
+  String get admClosed => '关闭注册';
+
+  @override
+  String get admBackupHint => '数据库包含所有用户的数据，请将备份保存到安全位置。';
+
+  @override
+  String get admBrand => '站点名称';
+
+  @override
+  String get admSubtitle => '站点副标题';
+
+  @override
+  String get admUrl => '公开访问地址';
+
+  @override
+  String get admZone => '默认时区';
+
+  @override
+  String get admLocale => '默认语言';
+
+  @override
+  String get admIcp => '备案号';
+
+  @override
+  String get admIcpLink => '备案链接';
+
+  @override
+  String get admFooter => '页脚';
+
+  @override
+  String get admBanner => '站点公告';
+
+  @override
+  String get admNotify => '同时通知所有用户';
+
+  @override
+  String get admRegistration => '注册方式';
+
+  @override
+  String get admVerifyMail => '要求验证邮箱';
+
+  @override
+  String get admSmtp => 'SMTP 服务器';
+
+  @override
+  String get admPort => '端口';
+
+  @override
+  String get admLogin => '用户名';
+
+  @override
+  String get admSmtpPassword => 'SMTP 密码';
+
+  @override
+  String get admSender => '发件地址';
+
+  @override
+  String get admTls => '使用 TLS';
+
+  @override
+  String get admClearMail => '清除已保存的邮件密码';
+
+  @override
+  String get admKey => 'API 密钥';
+
+  @override
+  String get admClearKey => '清除已保存的 API 密钥';
+
+  @override
+  String get admByok => '允许用户配置个人模型';
+
+  @override
+  String get admDailyFree => '免费用户每日 AI 额度';
+
+  @override
+  String get admDailyPro => '专业版每日 AI 额度';
+
+  @override
+  String get admTestRecipient => '测试收件地址';
+
+  @override
+  String get admSendTest => '发送测试邮件';
+
+  @override
+  String get admBroadcast => '全站通知';
+
+  @override
+  String get admTitle => '标题';
+
+  @override
+  String get admCategory => '分类';
+
+  @override
+  String get admContent => '内容';
+
+  @override
+  String get admChangeNote => '修改说明';
+
+  @override
+  String get admHistory => '版本历史';
+
+  @override
+  String get admCurrency => '币种';
+
+  @override
+  String get admClear => '清除';
+
+  @override
+  String get admStorageLimit => '总存储上限（字节）';
+
+  @override
+  String get admChannels => '支付渠道';
+
+  @override
+  String get admPlans => '套餐管理';
+
+  @override
+  String get admCurrencies => '币种与规则';
+
+  @override
+  String get admOrders => '订单';
+
+  @override
+  String get admSubscriptions => '订阅';
+
+  @override
+  String get admPaid => '已支付';
+
+  @override
+  String get admPendingOrder => '待支付';
+
+  @override
+  String get admCallbacks => '最近的支付回调';
+
+  @override
+  String get admEnv => '运行环境';
+
+  @override
+  String get admSandbox => '沙箱';
+
+  @override
+  String get admLive => '生产';
+
+  @override
+  String get admExpire => '订单有效期（分钟）';
+
+  @override
+  String get admGrace => '宽限期（天）';
+
+  @override
+  String get admContact => '联系邮箱';
+
+  @override
+  String get admInvoice => '发票说明';
+
+  @override
+  String get admEnforce => '启用额度限制';
+
+  @override
+  String get admSymbol => '货币符号';
+
+  @override
+  String get admPrecision => '小数位数';
+
+  @override
+  String get admPriceHint => '请输入非负金额，小数位数需符合对应币种。额度留空表示不设上限。';
+
+  @override
+  String get admPlanId => '套餐标识';
+
+  @override
+  String get admDescription => '说明';
+
+  @override
+  String get admFeatures => '套餐权益（每行一项）';
+
+  @override
+  String get admGateway => '渠道价格映射（每行一个键值对，使用等号分隔）';
+
+  @override
+  String get admSort => '排序';
+
+  @override
+  String get admDefaultFree => '默认免费套餐';
+
+  @override
+  String get admGrant => '调整订阅';
+
+  @override
+  String get admIssue => '开通';
+
+  @override
+  String get admDays => '时长（天）';
+
+  @override
+  String get admExtensions => '扩展';
+
+  @override
+  String get admLocal => '本地存储';
+
+  @override
+  String get admDatabase => '数据库大小';
+
+  @override
+  String get admConfigure => '配置';
+
+  @override
+  String get admUpdate => '有新数据，刷新查看';
+
+  @override
+  String get ingestReading => '正在读取上下文';
+
+  @override
+  String get ingestPlanning => '正在拆解计划';
+
+  @override
+  String get ingestChecking => '正在检查冲突';
+
+  @override
+  String get ingestExtracting => '正在提取任务';
+
+  @override
+  String get ingestNoModel => '当前没有可用的 AI 模型，请在设置中配置，或使用快速新建。';
+
+  @override
+  String get assignHelp => '分配建议';
+
+  @override
+  String get draftSuggestions => 'AI 建议';
+
+  @override
+  String get assignRetry => '获取分配建议失败，重试';
+
+  @override
+  String get assignLoad => '在办任务';
+
+  @override
+  String get assignSlots => '可用时段';
+
+  @override
+  String get assignTemplates => '任务草稿';
+
+  @override
+  String get draftEmpty => '暂无建议';
+
+  @override
+  String get negParse => '解析协商内容';
+
+  @override
+  String get negParsed => '已填入建议，请核对后发送';
+
+  @override
+  String get negStale => '内容已更改，请重新解析';
+
+  @override
+  String get negMoreFields => '调整交付物、步骤和负责人';
+
+  @override
+  String get weekMoveHint => '拖动调整时间，拖动底边更改时长';
+
+  @override
+  String get weekTouchHint => '长按任务拖动改期';
+
+  @override
+  String get weekGrip => '调整时长';
+
+  @override
+  String get batchNext => '安排到最近空档';
+
+  @override
+  String get batchTomorrow => '从明天起安排';
+
+  @override
+  String get batchUpdated => '已调整';
+
+  @override
+  String get batchSkipped => '未调整';
+
+  @override
+  String get navFocusInput => '聚焦日程输入框';
+
+  @override
+  String get navCycleTasks => '下一项 / 上一项';
+
+  @override
+  String get navOpenTask => '打开选中任务';
+
+  @override
+  String get navToggleLock => '锁定或解锁任务时间';
+
+  @override
+  String get keepSource => '随任务保存原始输入';
+
+  @override
+  String get rippleNegotiable => '目标时段有其他可调整的任务';
+
+  @override
+  String get taskAttReadError => '无法读取所选文件，请重新选择';
 }

@@ -68,7 +68,7 @@ class OnCueBanner extends StatelessWidget {
                   message!,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: OnCueTextStyles.labelWeight,
                     color: colors.fg,
                   ),
                 ),

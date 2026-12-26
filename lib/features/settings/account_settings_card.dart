@@ -10,12 +10,15 @@ import '../../core/utils/date_utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
+import '../workspace/desktop_navigation.dart';
 import 'profile_editor_section.dart';
 import 'security_password_section.dart';
 import 'session_settings_card.dart';
+import 'setting_toggle.dart';
 
 class AccountSettingsCard extends ConsumerStatefulWidget {
-  const AccountSettingsCard({super.key});
+  const AccountSettingsCard({super.key, this.section});
+  final DesktopSettingsTab? section;
 
   @override
   ConsumerState<AccountSettingsCard> createState() =>
@@ -37,6 +40,23 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
 
   bool _showPasswordForm = false;
   bool _revokeOtherSessions = true;
+
+  bool _resending = false;
+  Future<void> _resend(String username) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null || _resending) return;
+    setState(() => _resending = true);
+    try {
+      final result = await api.resendVerification(username);
+      if (mounted) _showSnack(result.message);
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    } finally {
+      if (mounted) setState(() => _resending = false);
+    }
+  }
 
   bool _savingProfile = false;
   bool _changingPassword = false;
@@ -269,7 +289,11 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
     ];
 
     return OnCueSectionCard(
-      title: l10n.settingsAccountCardTitle,
+      title: switch (widget.section) {
+        DesktopSettingsTab.account => l10n.desktopProfile,
+        DesktopSettingsTab.preferences => l10n.desktopPrefs,
+        _ => l10n.settingsAccountCardTitle,
+      },
       trailing: isOffline
           ? OnCueBadge(
               label: l10n.commonOfflineReadOnlyBadge,
@@ -280,170 +304,133 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ProfileEditorSection(
-            displayNameController: _displayNameCtrl,
-            usernameController: _usernameCtrl,
-            emailController: _emailCtrl,
-            isOffline: isOffline,
-            saving: _savingProfile,
-            onChanged: () => _profileDirty = true,
-            onSave: () => _saveProfile(user),
-          ),
-          Divider(height: 24, color: c.hair),
-          SecurityPasswordSection(
-            currentPasswordController: _currentPwCtrl,
-            newPasswordController: _newPwCtrl,
-            confirmPasswordController: _confirmPwCtrl,
-            isOffline: isOffline,
-            changingPassword: _changingPassword,
-            expanded: _showPasswordForm,
-            revokeOtherSessions: _revokeOtherSessions,
-            onToggleExpanded: () =>
-                setState(() => _showPasswordForm = !_showPasswordForm),
-            onRevokeOtherSessionsChanged: (v) =>
-                setState(() => _revokeOtherSessions = v),
-            onSubmit: _submitChangePassword,
-          ),
-          Divider(height: 24, color: c.hair),
-          Text(
-            l10n.settingsWorkHoursTitle,
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: c.ink,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              ChoiceChip(
-                label: Text(l10n.settingsPresetStandard),
-                selected: _workPreset == 'STANDARD_9_18',
-                onSelected: isOffline || _savingPrefs
-                    ? null
-                    : (_) => setState(() {
-                        _prefsDirty = true;
-                        _workPreset = 'STANDARD_9_18';
-                        _workStartMin = 540;
-                        _workEndMin = 1080;
-                      }),
-              ),
-              ChoiceChip(
-                label: Text(l10n.settingsPresetDev),
-                selected: _workPreset == 'DEV_10_20',
-                onSelected: isOffline || _savingPrefs
-                    ? null
-                    : (_) => setState(() {
-                        _prefsDirty = true;
-                        _workPreset = 'DEV_10_20';
-                        _workStartMin = 600;
-                        _workEndMin = 1200;
-                      }),
-              ),
-              ChoiceChip(
-                label: Text(l10n.settingsPresetCustom),
-                selected: _workPreset == 'CUSTOM',
-                onSelected: isOffline || _savingPrefs
-                    ? null
-                    : (_) => setState(() {
-                        _prefsDirty = true;
-                        _workPreset = 'CUSTOM';
-                      }),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const ValueKey('work-start-time-btn'),
-                  onPressed: isOffline || _savingPrefs
-                      ? null
-                      : () => _pickMinutes(
-                          currentMinutes: _workStartMin,
-                          onPicked: (m) => setState(() {
-                            _prefsDirty = true;
-                            _workPreset = 'CUSTOM';
-                            _workStartMin = m;
-                          }),
+          if (widget.section != DesktopSettingsTab.preferences) ...[
+            if (widget.section == DesktopSettingsTab.account &&
+                user.email?.isNotEmpty == true)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    OnCueBadge(
+                      label: user.emailVerified
+                          ? l10n.desktopVerified
+                          : l10n.desktopUnverified,
+                      color: user.emailVerified ? c.ready : c.warn,
+                      backgroundColor: user.emailVerified
+                          ? c.readySoft
+                          : c.warnSoft,
+                    ),
+                    if (!user.emailVerified && !isOffline)
+                      TextButton(
+                        onPressed: _resending
+                            ? null
+                            : () => _resend(user.username),
+                        child: Text(
+                          _resending
+                              ? l10n.authResendingVerify
+                              : l10n.authResendVerifyBtn,
                         ),
-                  icon: const Icon(Icons.wb_sunny_outlined, size: 15),
-                  label: Text(
-                    l10n.settingsWorkStart(formatMinutesOfDay(_workStartMin)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  key: const ValueKey('work-end-time-btn'),
-                  onPressed: isOffline || _savingPrefs
-                      ? null
-                      : () => _pickMinutes(
-                          currentMinutes: _workEndMin,
-                          onPicked: (m) => setState(() {
-                            _prefsDirty = true;
-                            _workPreset = 'CUSTOM';
-                            _workEndMin = m;
-                          }),
-                        ),
-                  icon: const Icon(Icons.nights_stay_outlined, size: 15),
-                  label: Text(
-                    l10n.settingsWorkEnd(formatMinutesOfDay(_workEndMin)),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+            ProfileEditorSection(
+              displayNameController: _displayNameCtrl,
+              usernameController: _usernameCtrl,
+              emailController: _emailCtrl,
+              isOffline: isOffline,
+              saving: _savingProfile,
+              onChanged: () => _profileDirty = true,
+              onSave: () => _saveProfile(user),
+            ),
+            Divider(height: 24, color: c.hair),
+            SecurityPasswordSection(
+              currentPasswordController: _currentPwCtrl,
+              newPasswordController: _newPwCtrl,
+              confirmPasswordController: _confirmPwCtrl,
+              isOffline: isOffline,
+              changingPassword: _changingPassword,
+              expanded: _showPasswordForm,
+              revokeOtherSessions: _revokeOtherSessions,
+              onToggleExpanded: () =>
+                  setState(() => _showPasswordForm = !_showPasswordForm),
+              onRevokeOtherSessionsChanged: (v) =>
+                  setState(() => _revokeOtherSessions = v),
+              onSubmit: _submitChangePassword,
+            ),
+          ],
+          if (widget.section == null) Divider(height: 24, color: c.hair),
+          if (widget.section != DesktopSettingsTab.account) ...[
+            Text(
+              l10n.settingsWorkHoursTitle,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: OnCueTextStyles.emphasisWeight,
+                color: c.ink,
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          SwitchListTile(
-            key: const ValueKey('quiet-hours-switch'),
-            contentPadding: EdgeInsets.zero,
-            title: Text(
-              l10n.settingsQuietTitle,
-              style: const TextStyle(fontSize: 13),
             ),
-            subtitle: Text(
-              _quietHoursEnabled
-                  ? l10n.settingsQuietSubOn
-                  : l10n.settingsQuietSubOff,
-              style: OnCueTextStyles.bodyMuted(c),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  label: Text(l10n.settingsPresetStandard),
+                  selected: _workPreset == 'STANDARD_9_18',
+                  onSelected: isOffline || _savingPrefs
+                      ? null
+                      : (_) => setState(() {
+                          _prefsDirty = true;
+                          _workPreset = 'STANDARD_9_18';
+                          _workStartMin = 540;
+                          _workEndMin = 1080;
+                        }),
+                ),
+                ChoiceChip(
+                  label: Text(l10n.settingsPresetDev),
+                  selected: _workPreset == 'DEV_10_20',
+                  onSelected: isOffline || _savingPrefs
+                      ? null
+                      : (_) => setState(() {
+                          _prefsDirty = true;
+                          _workPreset = 'DEV_10_20';
+                          _workStartMin = 600;
+                          _workEndMin = 1200;
+                        }),
+                ),
+                ChoiceChip(
+                  label: Text(l10n.settingsPresetCustom),
+                  selected: _workPreset == 'CUSTOM',
+                  onSelected: isOffline || _savingPrefs
+                      ? null
+                      : (_) => setState(() {
+                          _prefsDirty = true;
+                          _workPreset = 'CUSTOM';
+                        }),
+                ),
+              ],
             ),
-            value: _quietHoursEnabled,
-            onChanged: isOffline || _savingPrefs
-                ? null
-                : (v) => setState(() {
-                    _prefsDirty = true;
-                    _quietHoursEnabled = v;
-                  }),
-          ),
-          if (_quietHoursEnabled) ...[
+            const SizedBox(height: 8),
             Row(
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    key: const ValueKey('quiet-start-time-btn'),
+                    key: const ValueKey('work-start-time-btn'),
                     onPressed: isOffline || _savingPrefs
                         ? null
                         : () => _pickMinutes(
-                            currentMinutes: _quietStartMin,
+                            currentMinutes: _workStartMin,
                             onPicked: (m) => setState(() {
                               _prefsDirty = true;
-                              _quietStartMin = m;
+                              _workPreset = 'CUSTOM';
+                              _workStartMin = m;
                             }),
                           ),
-                    icon: const Icon(Icons.bedtime_outlined, size: 15),
+                    icon: const Icon(Icons.wb_sunny_outlined, size: 15),
                     label: Text(
-                      l10n.settingsQuietStart(
-                        formatMinutesOfDay(_quietStartMin),
-                      ),
+                      l10n.settingsWorkStart(formatMinutesOfDay(_workStartMin)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -452,19 +439,20 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                    key: const ValueKey('quiet-end-time-btn'),
+                    key: const ValueKey('work-end-time-btn'),
                     onPressed: isOffline || _savingPrefs
                         ? null
                         : () => _pickMinutes(
-                            currentMinutes: _quietEndMin,
+                            currentMinutes: _workEndMin,
                             onPicked: (m) => setState(() {
                               _prefsDirty = true;
-                              _quietEndMin = m;
+                              _workPreset = 'CUSTOM';
+                              _workEndMin = m;
                             }),
                           ),
-                    icon: const Icon(Icons.alarm_outlined, size: 15),
+                    icon: const Icon(Icons.nights_stay_outlined, size: 15),
                     label: Text(
-                      l10n.settingsQuietEnd(formatMinutesOfDay(_quietEndMin)),
+                      l10n.settingsWorkEnd(formatMinutesOfDay(_workEndMin)),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -472,73 +460,156 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                 ),
               ],
             ),
+            const SizedBox(height: 6),
+            SettingToggle(
+              key: const ValueKey('quiet-hours-switch'),
+              title: Text(
+                l10n.settingsQuietTitle,
+                style: const TextStyle(fontSize: 13),
+              ),
+              subtitle: Text(
+                _quietHoursEnabled
+                    ? l10n.settingsQuietSubOn
+                    : l10n.settingsQuietSubOff,
+                style: OnCueTextStyles.bodyMuted(c),
+              ),
+              value: _quietHoursEnabled,
+              onChanged: isOffline || _savingPrefs
+                  ? null
+                  : (v) => setState(() {
+                      _prefsDirty = true;
+                      _quietHoursEnabled = v;
+                    }),
+            ),
+            if (_quietHoursEnabled) ...[
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('quiet-start-time-btn'),
+                      onPressed: isOffline || _savingPrefs
+                          ? null
+                          : () => _pickMinutes(
+                              currentMinutes: _quietStartMin,
+                              onPicked: (m) => setState(() {
+                                _prefsDirty = true;
+                                _quietStartMin = m;
+                              }),
+                            ),
+                      icon: const Icon(Icons.bedtime_outlined, size: 15),
+                      label: Text(
+                        l10n.settingsQuietStart(
+                          formatMinutesOfDay(_quietStartMin),
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('quiet-end-time-btn'),
+                      onPressed: isOffline || _savingPrefs
+                          ? null
+                          : () => _pickMinutes(
+                              currentMinutes: _quietEndMin,
+                              onPicked: (m) => setState(() {
+                                _prefsDirty = true;
+                                _quietEndMin = m;
+                              }),
+                            ),
+                      icon: const Icon(Icons.alarm_outlined, size: 15),
+                      label: Text(
+                        l10n.settingsQuietEnd(formatMinutesOfDay(_quietEndMin)),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+            ],
+            const SizedBox(height: 6),
+            DropdownButtonFormField<int>(
+              key: ValueKey('cooldown-$_cooldownMinutes'),
+              isExpanded: true,
+              initialValue: _cooldownMinutes,
+              style: Theme.of(context).textTheme.bodyLarge,
+              icon: Icon(
+                Icons.keyboard_arrow_down,
+                size: 18,
+                color: c.inkMuted,
+              ),
+              dropdownColor: c.surface,
+              decoration: InputDecoration(
+                labelText: l10n.settingsCooldownLabel,
+              ),
+              items: cooldownOptions.map((mins) {
+                final label = switch (mins) {
+                  0 => l10n.settingsCooldownNone,
+                  60 => l10n.settingsCooldown60,
+                  120 => l10n.settingsCooldown120,
+                  240 => l10n.settingsCooldown240,
+                  480 => l10n.settingsCooldown480,
+                  _ => l10n.settingsCooldownOther(mins),
+                };
+                return DropdownMenuItem<int>(value: mins, child: Text(label));
+              }).toList(),
+              onChanged: isOffline || _savingPrefs
+                  ? null
+                  : (v) {
+                      if (v == null) return;
+                      setState(() {
+                        _prefsDirty = true;
+                        _cooldownMinutes = v;
+                      });
+                    },
+            ),
             const SizedBox(height: 10),
-          ],
-          const SizedBox(height: 6),
-          DropdownButtonFormField<int>(
-            key: ValueKey('cooldown-$_cooldownMinutes'),
-            isExpanded: true,
-            initialValue: _cooldownMinutes,
-            style: TextStyle(fontSize: 13, color: c.ink),
-            icon: Icon(Icons.keyboard_arrow_down, size: 18, color: c.inkMuted),
-            dropdownColor: c.surface,
-            decoration: InputDecoration(labelText: l10n.settingsCooldownLabel),
-            items: cooldownOptions.map((mins) {
-              final label = switch (mins) {
-                0 => l10n.settingsCooldownNone,
-                60 => l10n.settingsCooldown60,
-                120 => l10n.settingsCooldown120,
-                240 => l10n.settingsCooldown240,
-                480 => l10n.settingsCooldown480,
-                _ => l10n.settingsCooldownOther(mins),
-              };
-              return DropdownMenuItem<int>(value: mins, child: Text(label));
-            }).toList(),
-            onChanged: isOffline || _savingPrefs
-                ? null
-                : (v) {
-                    if (v == null) return;
-                    setState(() {
-                      _prefsDirty = true;
-                      _cooldownMinutes = v;
-                    });
-                  },
-          ),
-          const SizedBox(height: 10),
-          DropdownButtonFormField<String>(
-            key: ValueKey('tz-$_timezone'),
-            isExpanded: true,
-            initialValue: _timezone,
-            style: TextStyle(fontSize: 13, color: c.ink),
-            icon: Icon(Icons.keyboard_arrow_down, size: 18, color: c.inkMuted),
-            dropdownColor: c.surface,
-            decoration: InputDecoration(labelText: l10n.settingsTimezoneLabel),
-            items: timezoneOptions
-                .map(
-                  (tz) => DropdownMenuItem<String>(value: tz, child: Text(tz)),
-                )
-                .toList(),
-            onChanged: isOffline || _savingPrefs
-                ? null
-                : (v) {
-                    if (v == null) return;
-                    setState(() {
-                      _prefsDirty = true;
-                      _timezone = v;
-                    });
-                  },
-          ),
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.tonal(
-              key: const ValueKey('save-preferences-btn'),
-              onPressed: isOffline || _savingPrefs ? null : _savePreferences,
-              child: Text(
-                _savingPrefs ? l10n.commonSaving : l10n.settingsPrefsSaveBtn,
+            DropdownButtonFormField<String>(
+              key: ValueKey('tz-$_timezone'),
+              isExpanded: true,
+              initialValue: _timezone,
+              style: Theme.of(context).textTheme.bodyLarge,
+              icon: Icon(
+                Icons.keyboard_arrow_down,
+                size: 18,
+                color: c.inkMuted,
+              ),
+              dropdownColor: c.surface,
+              decoration: InputDecoration(
+                labelText: l10n.settingsTimezoneLabel,
+              ),
+              items: timezoneOptions
+                  .map(
+                    (tz) =>
+                        DropdownMenuItem<String>(value: tz, child: Text(tz)),
+                  )
+                  .toList(),
+              onChanged: isOffline || _savingPrefs
+                  ? null
+                  : (v) {
+                      if (v == null) return;
+                      setState(() {
+                        _prefsDirty = true;
+                        _timezone = v;
+                      });
+                    },
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerRight,
+              child: FilledButton.tonal(
+                key: const ValueKey('save-preferences-btn'),
+                onPressed: isOffline || _savingPrefs ? null : _savePreferences,
+                child: Text(
+                  _savingPrefs ? l10n.commonSaving : l10n.settingsPrefsSaveBtn,
+                ),
               ),
             ),
-          ),
+          ],
         ],
       ),
     );

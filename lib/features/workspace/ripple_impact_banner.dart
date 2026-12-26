@@ -18,7 +18,10 @@ class RippleImpactBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     final l10n = context.l10n;
-    final hasIssue = impact.hasHardConflict || impact.causesCascade;
+    final hasIssue =
+        impact.hasHardConflict ||
+        impact.causesCascade ||
+        impact.hasNegotiableConflict;
     final shiftCount = impact.downstreamImpacts
         .where((d) => d.requiresShift)
         .length;
@@ -30,6 +33,8 @@ class RippleImpactBanner extends StatelessWidget {
         ? (isProposal
               ? l10n.rippleProposalCascade(shiftCount)
               : l10n.rippleCascade(shiftCount))
+        : impact.hasNegotiableConflict
+        ? l10n.rippleNegotiable
         : (isProposal ? l10n.rippleProposalClear : l10n.rippleClear);
 
     return Container(

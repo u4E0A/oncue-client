@@ -15,7 +15,9 @@ import '../../core/utils/date_utils.dart';
 import '../../core/widgets/widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../billing/billing_providers.dart';
+import '../workspace/desktop_navigation.dart';
 import '../workspace/workspace_providers.dart';
+import 'desktop_notification.dart';
 
 enum _NotifFilter { all, unread, schedule, platform }
 
@@ -84,26 +86,33 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   final Set<String> _sessionReadIds = <String>{};
   final List<UserNotificationItem> _extraItems = <UserNotificationItem>[];
 
+  String? _expanded;
   int _generation = 0;
   final _opened = <String, UserNotificationItem>{};
 
   void _resetPages() {
     ++_generation;
+    _expanded = null;
     _extraItems.clear();
     _sessionReadIds.clear();
     _opened.clear();
     _loadingMore = false;
   }
 
-  Future<void> _markAllRead() async {
+  Future<void> _markAllRead({bool categoryOnly = false}) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
     setState(() => _markingAll = true);
     try {
-      await api.markAllNotificationsRead();
-      if (!mounted) return;
-      setState(_resetPages);
-      ref.invalidate(notificationsProvider);
+      final categories = !categoryOnly
+          ? <NotificationCategory?>[null]
+          : _filter == _NotifFilter.schedule
+          ? [NotificationCategory.schedule]
+          : [NotificationCategory.platform, NotificationCategory.security];
+      for (final category in categories) {
+        if (!mounted || api != ref.read(apiClientProvider)) return;
+        await api.markAllNotificationsRead(category: category);
+      }
     } on ApiProblemException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -111,7 +120,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         );
       }
     } finally {
-      if (mounted) setState(() => _markingAll = false);
+      if (mounted) {
+        setState(() {
+          _markingAll = false;
+          _resetPages();
+        });
+        ref.invalidate(notificationsProvider);
+      }
     }
   }
 
@@ -148,7 +163,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
   }
 
-  Future<void> _onTapNotification(UserNotificationItem item) async {
+  Future<void> _onTapNotification(
+    UserNotificationItem item, {
+    bool expand = false,
+  }) async {
+    if (expand) {
+      setState(
+        () => _expanded = _expanded == item.notifId ? null : item.notifId,
+      );
+    }
     final api = ref.read(apiClientProvider);
     if (!item.read &&
         api != null &&
@@ -183,6 +206,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       }());
     }
 
+    if (expand) return;
     var route = resolveNotificationRoute(
       actionType: item.actionType,
       actionTargetId: item.actionTargetId,
@@ -198,6 +222,16 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (route.startsWith('/tasks/') || route == '/billing') {
       await router.push(route);
     } else if (route != '/notifications') {
+      if (route == '/settings' && OnCueTextStyles.isDesktop) {
+        ref.read(desktopSettingsTabProvider.notifier).state =
+            DesktopSettingsTab.account;
+      }
+      if (route == '/facts' && item.actionTargetId?.isNotEmpty == true) {
+        ref.read(factFocusProvider.notifier).state = (
+          factId: item.actionTargetId!,
+          request: Object(),
+        );
+      }
       router.go(route);
     }
   }
@@ -214,6 +248,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       if (!_kAllowedDetailKeys.contains(entry.key) || entry.value == null) {
         continue;
       }
+      if (entry.value is Map || entry.value is List) continue;
       final raw = entry.value.toString().trim();
       if (raw.isEmpty) continue;
       final label = _detailKeyLabel(entry.key, l10n);
@@ -310,10 +345,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   .toList(),
           };
 
+          final desktop = OnCueTextStyles.isDesktop;
           final hasMore = !isReadOnly && totalCount > items.length;
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+            padding: desktop
+                ? const EdgeInsets.fromLTRB(24, 18, 24, 32)
+                : const EdgeInsets.fromLTRB(16, 14, 16, 32),
             children: [
               OnCueContentContainer(
                 child: Column(
@@ -330,42 +368,101 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                       alignment: WrapAlignment.spaceBetween,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
-                        SegmentedButton<_NotifFilter>(
-                          segments: [
-                            ButtonSegment(
-                              value: _NotifFilter.all,
-                              label: Text(l10n.notifFilterAll),
+                        if (desktop)
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: OnCueSegmented(
+                              tone: OnCueSegmentedTone.ink,
+                              value: _filter,
+                              onChanged: (value) => setState(() {
+                                _filter = value;
+                                _resetPages();
+                              }),
+                              options: [
+                                OnCueSegmentedOption(
+                                  value: _NotifFilter.all,
+                                  label: l10n.notifFilterAll,
+                                ),
+                                OnCueSegmentedOption(
+                                  value: _NotifFilter.unread,
+                                  label: unreadCount == 0
+                                      ? l10n.notifFilterUnread
+                                      : l10n.desktopUnread(
+                                          unreadCount.toString(),
+                                        ),
+                                ),
+                                OnCueSegmentedOption(
+                                  value: _NotifFilter.schedule,
+                                  label: l10n.desktopCategorySchedule,
+                                ),
+                                OnCueSegmentedOption(
+                                  value: _NotifFilter.platform,
+                                  label: l10n.desktopCategorySystem,
+                                ),
+                              ],
                             ),
-                            ButtonSegment(
-                              value: _NotifFilter.unread,
-                              label: Text(l10n.notifFilterUnread),
+                          )
+                        else
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: SegmentedButton<_NotifFilter>(
+                              showSelectedIcon: false,
+                              segments: [
+                                ButtonSegment(
+                                  value: _NotifFilter.all,
+                                  label: Text(l10n.notifFilterAll),
+                                ),
+                                ButtonSegment(
+                                  value: _NotifFilter.unread,
+                                  label: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(l10n.notifFilterUnread),
+                                      if (unreadCount > 0)
+                                        Text(' $unreadCount'),
+                                    ],
+                                  ),
+                                ),
+                                ButtonSegment(
+                                  value: _NotifFilter.schedule,
+                                  label: Text(l10n.notifFilterSchedule),
+                                ),
+                                ButtonSegment(
+                                  value: _NotifFilter.platform,
+                                  label: Text(l10n.notifFilterSystem),
+                                ),
+                              ],
+                              selected: {_filter},
+                              onSelectionChanged: (s) => setState(() {
+                                _filter = s.first;
+                                _resetPages();
+                              }),
                             ),
-                            ButtonSegment(
-                              value: _NotifFilter.schedule,
-                              label: Text(l10n.notifFilterSchedule),
-                            ),
-                            ButtonSegment(
-                              value: _NotifFilter.platform,
-                              label: Text(l10n.notifFilterSystem),
-                            ),
-                          ],
-                          selected: {_filter},
-                          onSelectionChanged: (s) => setState(() {
-                            _filter = s.first;
-                            _resetPages();
-                          }),
-                        ),
+                          ),
                         if (!isReadOnly)
-                          TextButton.icon(
-                            onPressed: (_markingAll || unreadCount == 0)
-                                ? null
-                                : _markAllRead,
-                            icon: const Icon(Icons.done_all, size: 16),
-                            label: Text(
-                              _markingAll
-                                  ? l10n.notifMarking
-                                  : l10n.notifMarkAllRead,
-                            ),
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              if ((_filter == _NotifFilter.schedule ||
+                                  _filter == _NotifFilter.platform))
+                                TextButton(
+                                  onPressed: _markingAll || unreadCount == 0
+                                      ? null
+                                      : () => _markAllRead(categoryOnly: true),
+                                  child: Text(l10n.desktopCategoryRead),
+                                ),
+                              TextButton.icon(
+                                onPressed: (_markingAll || unreadCount == 0)
+                                    ? null
+                                    : _markAllRead,
+                                icon: const Icon(Icons.done_all, size: 16),
+                                label: Text(
+                                  _markingAll
+                                      ? l10n.notifMarking
+                                      : l10n.notifMarkAllRead,
+                                ),
+                              ),
+                            ],
                           ),
                       ],
                     ),
@@ -406,6 +503,19 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             targetRoute != '/notifications' &&
                             (targetRoute != '/billing' || billingEnabled);
 
+                        if (desktop) {
+                          return DesktopNotification(
+                            item: item,
+                            icon: catIcon,
+                            meta: metaChips,
+                            read: isVisuallyRead,
+                            expanded: _expanded == item.notifId,
+                            onToggle: () =>
+                                _onTapNotification(item, expand: true),
+                            actionRoute: hasAction ? targetRoute : null,
+                            onOpen: () => _onTapNotification(item),
+                          );
+                        }
                         return Card(
                           margin: const EdgeInsets.only(bottom: 8),
                           child: ListTile(
@@ -438,8 +548,8 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: isVisuallyRead
-                                          ? FontWeight.w500
-                                          : FontWeight.w700,
+                                          ? OnCueTextStyles.labelWeight
+                                          : OnCueTextStyles.headingWeight,
                                       color: c.ink,
                                     ),
                                   ),

@@ -17,7 +17,8 @@ import 'billing_providers.dart';
 import 'billing_summary_cards.dart';
 
 class BillingScreen extends ConsumerStatefulWidget {
-  const BillingScreen({super.key, this.initialOrderId});
+  const BillingScreen({super.key, this.initialOrderId, this.embedded = false});
+  final bool embedded;
 
   final String? initialOrderId;
 
@@ -71,6 +72,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
 
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: !widget.embedded,
+        toolbarHeight: widget.embedded ? 40 : null,
         title: Text(l10n.settingsBillingTitle),
         actions: [
           IconButton(
@@ -180,11 +183,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                                   const SizedBox(width: 8),
                                   Text(
                                     l10n.billingReadOnlyTitle,
-                                    style: TextStyle(
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      color: c.ink,
-                                    ),
+                                    style: OnCueTextStyles.sectionTitle(c),
                                   ),
                                 ],
                               ),

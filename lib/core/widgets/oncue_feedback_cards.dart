@@ -35,7 +35,7 @@ class OfflineCacheBanner extends StatelessWidget {
               l10n.commonOfflineCacheBanner(stamp),
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w500,
+                fontWeight: OnCueTextStyles.labelWeight,
                 color: c.warn,
               ),
             ),
@@ -86,7 +86,7 @@ class EmptyStateCard extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontWeight: OnCueTextStyles.emphasisWeight,
               color: c.ink,
             ),
           ),
@@ -219,7 +219,9 @@ class SseStatusPill extends StatelessWidget {
             text,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: canTapReconnect ? FontWeight.w600 : FontWeight.w500,
+              fontWeight: canTapReconnect
+                  ? OnCueTextStyles.emphasisWeight
+                  : OnCueTextStyles.labelWeight,
               color: textColor,
             ),
           ),

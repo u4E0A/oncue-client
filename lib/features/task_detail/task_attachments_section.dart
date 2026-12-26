@@ -132,97 +132,135 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
       return;
     }
 
+    final taskId = widget.revision.taskId;
+    final user = ref.read(authControllerProvider).user?.userId;
+    bool active() =>
+        mounted &&
+        !widget.isReadOnly &&
+        widget.revision.taskId == taskId &&
+        ref.read(apiClientProvider) == api &&
+        ref.read(authControllerProvider).user?.userId == user &&
+        !ref.read(authControllerProvider).isOfflineSession;
+    if (!active()) return;
+    var used = limits.usedStorage;
+    final uploaded = <String>[];
     setState(() => _uploadingAttachment = true);
     try {
-      final picked = await FilePicker.pickFile();
-      if (!mounted || picked == null) return;
-      final bytes = await picked.readAsBytes();
-      if (!mounted) return;
+      final files = await FilePicker.pickFiles();
+      if (!mounted || !active() || files.isEmpty) return;
       final l10n = context.l10n;
-      if (bytes.isEmpty) {
-        showOnCueSnackBar(context, l10n.taskAttEmptyFileToast);
+      if (files.length + attachments.length > limits.maxCount) {
+        showOnCueSnackBar(context, l10n.taskAttMaxCountToast(limits.maxCount));
         return;
       }
-      final planMaxBytes = limits.planMaxBytes;
-      if (planMaxBytes != null &&
-          bytes.length > planMaxBytes &&
-          bytes.length <= limits.serverMaxBytes) {
-        await showApiErrorOrQuotaDialog(
-          context: context,
-          ref: ref,
-          error: ApiProblemException(
-            status: 413,
-            code: 'PLAN_LIMIT_EXCEEDED',
-            title: 'Subscription plan limit exceeded',
-            detail: l10n.taskAttPlanFileLimitDetail(formatBytes(planMaxBytes)),
-            meta: <String, dynamic>{
-              'limit_kind': 'max_attachment_bytes',
-              'limit': planMaxBytes,
-              'actual_bytes': bytes.length,
-            },
-          ),
-        );
-        return;
-      }
-      if (bytes.length > limits.serverMaxBytes) {
-        await showApiErrorOrQuotaDialog(
-          context: context,
-          ref: ref,
-          error: ApiProblemException(
-            status: 413,
-            code: 'ATTACHMENT_TOO_LARGE',
-            title: 'Attachment exceeds maximum allowed size',
-            detail: l10n.errAttachmentTooLargeBytes(
-              formatBytes(limits.serverMaxBytes),
+      for (final picked in files) {
+        final length = await picked.length();
+        if (!mounted || !active()) return;
+        if (length != null && length > limits.serverMaxBytes) {
+          showOnCueSnackBar(
+            context,
+            l10n.errAttachmentTooLargeBytes(formatBytes(limits.serverMaxBytes)),
+          );
+          return;
+        }
+        final bytes = await picked.readAsBytes();
+        if (!mounted || !active()) return;
+        if (bytes.isEmpty) {
+          showOnCueSnackBar(context, l10n.taskAttEmptyFileToast);
+          return;
+        }
+        final planMaxBytes = limits.planMaxBytes;
+        if (planMaxBytes != null &&
+            bytes.length > planMaxBytes &&
+            bytes.length <= limits.serverMaxBytes) {
+          await showApiErrorOrQuotaDialog(
+            context: context,
+            ref: ref,
+            error: ApiProblemException(
+              status: 413,
+              code: 'PLAN_LIMIT_EXCEEDED',
+              title: 'Subscription plan limit exceeded',
+              detail: l10n.taskAttPlanFileLimitDetail(
+                formatBytes(planMaxBytes),
+              ),
+              meta: <String, dynamic>{
+                'limit_kind': 'max_attachment_bytes',
+                'limit': planMaxBytes,
+                'actual_bytes': bytes.length,
+              },
             ),
-            meta: <String, dynamic>{
-              'max_file_bytes': limits.serverMaxBytes,
-              'actual_bytes': bytes.length,
-            },
-          ),
-        );
-        return;
-      }
-      final planMaxStorage = limits.planMaxStorage;
-      if (planMaxStorage != null &&
-          limits.usedStorage + bytes.length > planMaxStorage) {
-        await showApiErrorOrQuotaDialog(
-          context: context,
-          ref: ref,
-          error: ApiProblemException(
-            status: 403,
-            code: 'PLAN_LIMIT_EXCEEDED',
-            title: 'Subscription plan limit exceeded',
-            detail: l10n.taskAttPlanStorageLimitDetail(
-              formatBytes(planMaxStorage),
+          );
+          return;
+        }
+        if (bytes.length > limits.serverMaxBytes) {
+          await showApiErrorOrQuotaDialog(
+            context: context,
+            ref: ref,
+            error: ApiProblemException(
+              status: 413,
+              code: 'ATTACHMENT_TOO_LARGE',
+              title: 'Attachment exceeds maximum allowed size',
+              detail: l10n.errAttachmentTooLargeBytes(
+                formatBytes(limits.serverMaxBytes),
+              ),
+              meta: <String, dynamic>{
+                'max_file_bytes': limits.serverMaxBytes,
+                'actual_bytes': bytes.length,
+              },
             ),
-            meta: <String, dynamic>{
-              'limit_kind': 'max_storage_bytes',
-              'used_bytes': limits.usedStorage,
-              'incoming_bytes': bytes.length,
-              'limit': planMaxStorage,
-            },
-          ),
-        );
-        return;
-      }
+          );
+          return;
+        }
+        final planMaxStorage = limits.planMaxStorage;
+        if (planMaxStorage != null && used + bytes.length > planMaxStorage) {
+          await showApiErrorOrQuotaDialog(
+            context: context,
+            ref: ref,
+            error: ApiProblemException(
+              status: 403,
+              code: 'PLAN_LIMIT_EXCEEDED',
+              title: 'Subscription plan limit exceeded',
+              detail: l10n.taskAttPlanStorageLimitDetail(
+                formatBytes(planMaxStorage),
+              ),
+              meta: <String, dynamic>{
+                'limit_kind': 'max_storage_bytes',
+                'used_bytes': used,
+                'incoming_bytes': bytes.length,
+                'limit': planMaxStorage,
+              },
+            ),
+          );
+          return;
+        }
 
-      await api.uploadTaskAttachment(
-        widget.revision.taskId,
-        filename: picked.name,
-        bytes: bytes,
-      );
-      if (!mounted) return;
-      _refreshAfterChange();
+        await api.uploadTaskAttachment(
+          taskId,
+          filename: picked.name,
+          bytes: bytes,
+        );
+        used += bytes.length;
+        uploaded.add(picked.name);
+        if (!mounted || !active()) return;
+      }
       showOnCueSnackBar(
         context,
-        context.l10n.taskAttUploadedToast(picked.name),
+        l10n.taskAttUploadedToast(
+          uploaded.length == 1
+              ? uploaded.first
+              : l10n.commonCountItems(uploaded.length),
+        ),
       );
     } on ApiProblemException catch (e) {
-      if (mounted) {
+      if (mounted && active()) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
+    } on Exception {
+      if (mounted && active()) {
+        showOnCueSnackBar(context, context.l10n.taskAttReadError);
+      }
     } finally {
+      if (uploaded.isNotEmpty && active()) _refreshAfterChange();
       if (mounted) setState(() => _uploadingAttachment = false);
     }
   }
@@ -351,11 +389,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                           attachments.length,
                           attachmentLimits.maxCount,
                         ),
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
-                        ),
+                        style: OnCueTextStyles.sectionTitle(c),
                       ),
                       const SizedBox(height: 2),
                       Text(

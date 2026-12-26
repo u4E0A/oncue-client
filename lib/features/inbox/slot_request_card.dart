@@ -31,14 +31,7 @@ class SlotRequestCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(
-                    t.title,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: c.ink,
-                    ),
-                  ),
+                  child: Text(t.title, style: OnCueTextStyles.listTitle(c)),
                 ),
                 TextButton(
                   onPressed: () => context.push('/tasks/${t.taskId}'),

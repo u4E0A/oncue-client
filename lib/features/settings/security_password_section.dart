@@ -62,7 +62,7 @@ class _SecurityPasswordSectionState extends State<SecurityPasswordSection> {
                     l10n.settingsPwHeader,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: OnCueTextStyles.emphasisWeight,
                       color: c.ink,
                     ),
                   ),

@@ -12,6 +12,27 @@ import '../../core/utils/text_width.dart';
 import '../../core/widgets/widgets.dart';
 import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
+import 'assignment_suggestions.dart';
+
+Future<bool?> showQuickCreate(BuildContext context, QuickCreateTaskSheet form) {
+  if (OnCueTextStyles.isDesktop) {
+    return showDialog<bool>(
+      context: context,
+      builder: (_) => Dialog(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620, maxHeight: 800),
+          child: form,
+        ),
+      ),
+    );
+  }
+  return showModalBottomSheet<bool>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    builder: (_) => SafeArea(child: form),
+  );
+}
 
 class QuickCreateTaskSheet extends ConsumerStatefulWidget {
   const QuickCreateTaskSheet({
@@ -20,6 +41,7 @@ class QuickCreateTaskSheet extends ConsumerStatefulWidget {
     required this.membersByScope,
     required this.currentUserId,
     this.initialTitle = '',
+    this.withSuggestions = false,
     this.initialScopeId,
     this.initialDueLocal,
   });
@@ -28,6 +50,7 @@ class QuickCreateTaskSheet extends ConsumerStatefulWidget {
   final Map<String, List<ScopeMember>> membersByScope;
   final String currentUserId;
   final String initialTitle;
+  final bool withSuggestions;
   final String? initialScopeId;
   final DateTime? initialDueLocal;
 
@@ -42,6 +65,12 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
   final _checklistCtrl = TextEditingController();
 
   late String _scopeId;
+  late final String _initialScope;
+  bool _keepSource = false;
+  bool get _hasSource =>
+      widget.initialTitle.trim().isNotEmpty &&
+      widget.initialTitle.trim().length <= 4000 &&
+      _initialScope == _scopeId;
   String? _assigneeId;
   TimeMode _timeMode = TimeMode.tbd;
   DateTime _dueLocal = DateTime.now().add(const Duration(hours: 2));
@@ -59,7 +88,19 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
         (widget.scopes.isNotEmpty
             ? widget.scopes.first.scopeId
             : 'personal/${widget.currentUserId}');
+    if (widget.scopes.isNotEmpty &&
+        !widget.scopes.any((s) => s.scopeId == _scopeId)) {
+      _scopeId = widget.scopes.first.scopeId;
+    }
+    _initialScope = _scopeId;
     _assigneeId = widget.currentUserId;
+    final members = widget.membersByScope[_scopeId];
+    if (!_scopeId.startsWith('personal/') &&
+        members != null &&
+        members.isNotEmpty &&
+        !members.any((m) => m.userId == _assigneeId)) {
+      _assigneeId = members.first.userId;
+    }
     if (widget.initialDueLocal != null) {
       _timeMode = TimeMode.exact;
       _dueLocal = widget.initialDueLocal!.toLocal();
@@ -125,6 +166,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
     final isPersonal = _scopeId.startsWith('personal/');
     final payload = <String, dynamic>{
       'title': title,
+      if (_keepSource && _hasSource) 'source_text': widget.initialTitle.trim(),
       'checklist': rawLines,
       if (deliverable.isNotEmpty) 'deliverable': deliverable,
       'assignee_id': isPersonal ? widget.currentUserId : _assigneeId,
@@ -175,284 +217,384 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
         left: 18,
         right: 18,
         top: 16,
-        bottom: MediaQuery.of(context).viewInsets.bottom + 18,
+        bottom: OnCueTextStyles.isDesktop
+            ? 18
+            : MediaQuery.of(context).viewInsets.bottom + 18,
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Text(
-                  l10n.schedQuickCreateTitle,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: c.ink,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text(
+                l10n.schedQuickCreateTitle,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: OnCueTextStyles.headingWeight,
+                  color: c.ink,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close, size: 18),
+              ),
+            ],
+          ),
+          Flexible(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 10),
+                  LayoutBuilder(
+                    builder: (context, box) {
+                      final stacked = box.maxWidth < 470;
+                      Widget field(Widget child) =>
+                          stacked ? child : Expanded(child: child);
+                      final fields = <Widget>[
+                        field(
+                          DropdownButtonFormField<String>(
+                            isExpanded: true,
+                            key: ValueKey('quick-scope-$_scopeId'),
+                            initialValue:
+                                widget.scopes.any((s) => s.scopeId == _scopeId)
+                                ? _scopeId
+                                : (widget.scopes.isNotEmpty
+                                      ? widget.scopes.first.scopeId
+                                      : null),
+                            decoration: InputDecoration(
+                              labelText: l10n.qcTargetWorkspace,
+                            ),
+                            items: widget.scopes
+                                .map(
+                                  (s) => DropdownMenuItem(
+                                    value: s.scopeId,
+                                    child: Text(
+                                      s.effectiveTier == 'PERSONAL'
+                                          ? l10n.commonPersonalSpace
+                                          : s.name,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v == null) return;
+                              setState(() {
+                                _scopeId = v;
+                                _keepSource = false;
+                                final list =
+                                    widget.membersByScope[v] ?? const [];
+                                if (v.startsWith('personal/')) {
+                                  _assigneeId = widget.currentUserId;
+                                } else if (!list.any(
+                                  (m) => m.userId == _assigneeId,
+                                )) {
+                                  _assigneeId = list.isNotEmpty
+                                      ? list.first.userId
+                                      : widget.currentUserId;
+                                }
+                              });
+                            },
+                          ),
+                        ),
+                        if (!isPersonal && scopeMembers.isNotEmpty) ...[
+                          const SizedBox(width: 10, height: 12),
+                          field(
+                            DropdownButtonFormField<String>(
+                              isExpanded: true,
+                              key: ValueKey(
+                                'quick-assignee-$_scopeId-$_assigneeId',
+                              ),
+                              initialValue:
+                                  scopeMembers.any(
+                                    (m) => m.userId == _assigneeId,
+                                  )
+                                  ? _assigneeId
+                                  : scopeMembers.first.userId,
+                              decoration: InputDecoration(
+                                labelText: l10n.qcAssignee,
+                              ),
+                              items: scopeMembers
+                                  .map(
+                                    (m) => DropdownMenuItem(
+                                      value: m.userId,
+                                      child: Text(
+                                        m.displayName,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: (v) => setState(() => _assigneeId = v),
+                            ),
+                          ),
+                        ],
+                      ];
+                      return stacked
+                          ? Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: fields,
+                            )
+                          : Row(children: fields);
+                    },
                   ),
-                ),
-                const Spacer(),
-                IconButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  icon: const Icon(Icons.close, size: 18),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            LayoutBuilder(
-              builder: (context, box) {
-                final stacked = box.maxWidth < 470;
-                Widget field(Widget child) =>
-                    stacked ? child : Expanded(child: child);
-                final fields = <Widget>[
-                  field(
-                    DropdownButtonFormField<String>(
-                      isExpanded: true,
-                      key: ValueKey('quick-scope-$_scopeId'),
-                      initialValue:
-                          widget.scopes.any((s) => s.scopeId == _scopeId)
-                          ? _scopeId
-                          : (widget.scopes.isNotEmpty
-                                ? widget.scopes.first.scopeId
-                                : null),
-                      decoration: InputDecoration(
-                        labelText: l10n.qcTargetWorkspace,
+                  const SizedBox(height: 12),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        l10n.qcTitleLabel,
+                        style: TextStyle(fontSize: 12, color: c.inkSec),
                       ),
-                      items: widget.scopes
-                          .map(
-                            (s) => DropdownMenuItem(
-                              value: s.scopeId,
-                              child: Text(
-                                s.effectiveTier == 'PERSONAL'
-                                    ? l10n.commonPersonalSpace
-                                    : s.name,
-                                overflow: TextOverflow.ellipsis,
+                      Text(
+                        '$titleUnits/$kMaxTitleVisualUnits',
+                        style: OnCueTextStyles.monoNum(
+                          TextStyle(
+                            fontSize: 11,
+                            fontWeight: titleUnits > kMaxTitleVisualUnits
+                                ? OnCueTextStyles.headingWeight
+                                : OnCueTextStyles.labelWeight,
+                            color: titleUnits > kMaxTitleVisualUnits
+                                ? c.danger
+                                : c.inkMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 6),
+                  TextField(
+                    controller: _titleCtrl,
+                    maxLength: 30,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: l10n.qcTitleHint,
+                      counterText: '',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (widget.withSuggestions) ...[
+                    AssignmentSuggestions(
+                      key: ValueKey((_scopeId, _assigneeId)),
+                      target: (_scopeId, _assigneeId ?? widget.currentUserId),
+                      title: _titleCtrl,
+                      onMember: (id) {
+                        if (scopeMembers.any((m) => m.userId == id)) {
+                          setState(() => _assigneeId = id);
+                        }
+                      },
+                      onSlot: (date) => setState(() {
+                        _timeMode = TimeMode.exact;
+                        _dueLocal = date;
+                      }),
+                      onApply: (draft) => setState(() {
+                        _titleCtrl.text = draft.title;
+                        _deliverableCtrl.text = draft.deliverable;
+                        _checklistCtrl.text = draft.checklist.join('\n');
+                        _timeMode = draft.mode;
+                        if (draft.dueAt != null) _dueLocal = draft.dueAt!;
+                        _durationMinutes = draft.duration;
+                        if (scopeMembers.any(
+                          (m) => m.userId == draft.assigneeId,
+                        )) {
+                          _assigneeId = draft.assigneeId;
+                        }
+                        _errorText = null;
+                      }),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  SegmentedButton<TimeMode>(
+                    style: OnCueTextStyles.isDesktop
+                        ? null
+                        : const ButtonStyle(
+                            minimumSize: WidgetStatePropertyAll(Size(0, 44)),
+                          ),
+                    showSelectedIcon: false,
+                    segments: [
+                      ButtonSegment(
+                        value: TimeMode.exact,
+                        label: Text(
+                          l10n.timeModeExact,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: TimeMode.flexible,
+                        label: Text(
+                          l10n.timeModeFlexible,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: TimeMode.tbd,
+                        label: Text(
+                          l10n.timeModeTbd,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                    selected: {_timeMode},
+                    onSelectionChanged: (sel) =>
+                        setState(() => _timeMode = sel.first),
+                  ),
+                  ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        if (_timeMode == TimeMode.exact)
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _pickDateTime,
+                              icon: const Icon(Icons.event_outlined, size: 16),
+                              label: Text(
+                                formatShortDateTime(
+                                  _dueLocal,
+                                  locale: locale,
+                                  l10n: l10n,
+                                ),
+                                style: OnCueTextStyles.monoNum(
+                                  const TextStyle(fontSize: 12),
+                                ),
                               ),
                             ),
                           )
-                          .toList(),
-                      onChanged: (v) {
-                        if (v == null) return;
-                        setState(() {
-                          _scopeId = v;
-                          final list = widget.membersByScope[v] ?? const [];
-                          if (v.startsWith('personal/')) {
-                            _assigneeId = widget.currentUserId;
-                          } else if (!list.any(
-                            (m) => m.userId == _assigneeId,
-                          )) {
-                            _assigneeId = list.isNotEmpty
-                                ? list.first.userId
-                                : widget.currentUserId;
-                          }
-                        });
-                      },
+                        else
+                          Expanded(child: Text(l10n.fieldDurationMinutes)),
+                        const SizedBox(width: 8),
+                        DropdownButton<int>(
+                          value: _durationMinutes,
+                          items:
+                              (<int>{
+                                    15,
+                                    30,
+                                    45,
+                                    60,
+                                    90,
+                                    120,
+                                    180,
+                                    240,
+                                    480,
+                                    _durationMinutes,
+                                  }.toList()..sort())
+                                  .map(
+                                    (m) => DropdownMenuItem(
+                                      value: m,
+                                      child: Text(l10n.commonMinutesShort(m)),
+                                    ),
+                                  )
+                                  .toList(),
+                          onChanged: (v) {
+                            if (v != null) setState(() => _durationMinutes = v);
+                          },
+                        ),
+                      ],
                     ),
-                  ),
-                  if (!isPersonal && scopeMembers.isNotEmpty) ...[
-                    const SizedBox(width: 10, height: 12),
-                    field(
-                      DropdownButtonFormField<String>(
-                        isExpanded: true,
-                        key: ValueKey('quick-assignee-$_scopeId-$_assigneeId'),
-                        initialValue:
-                            scopeMembers.any((m) => m.userId == _assigneeId)
-                            ? _assigneeId
-                            : scopeMembers.first.userId,
-                        decoration: InputDecoration(labelText: l10n.qcAssignee),
-                        items: scopeMembers
-                            .map(
-                              (m) => DropdownMenuItem(
-                                value: m.userId,
-                                child: Text(
-                                  m.displayName,
-                                  overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: 6),
+                    if (_timeMode == TimeMode.exact)
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          ActionChip(
+                            label: Text(l10n.dateTodayChip),
+                            onPressed: () {
+                              final n = DateTime.now();
+                              setState(
+                                () => _dueLocal = DateTime(
+                                  n.year,
+                                  n.month,
+                                  n.day,
+                                  18,
                                 ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) => setState(() => _assigneeId = v),
-                      ),
-                    ),
-                  ],
-                ];
-                return stacked
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: fields,
-                      )
-                    : Row(children: fields);
-              },
-            ),
-            const SizedBox(height: 12),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text(
-                  l10n.qcTitleLabel,
-                  style: TextStyle(fontSize: 12, color: c.inkSec),
-                ),
-                Text(
-                  '$titleUnits/$kMaxTitleVisualUnits',
-                  style: OnCueTextStyles.monoNum(
-                    TextStyle(
-                      fontSize: 11,
-                      fontWeight: titleUnits > kMaxTitleVisualUnits
-                          ? FontWeight.w700
-                          : FontWeight.w500,
-                      color: titleUnits > kMaxTitleVisualUnits
-                          ? c.danger
-                          : c.inkMuted,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            TextField(
-              controller: _titleCtrl,
-              maxLength: 30,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: l10n.qcTitleHint,
-                counterText: '',
-              ),
-            ),
-            const SizedBox(height: 12),
-            SegmentedButton<TimeMode>(
-              segments: [
-                ButtonSegment(
-                  value: TimeMode.exact,
-                  label: Text(
-                    l10n.timeModeExact,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                ButtonSegment(
-                  value: TimeMode.flexible,
-                  label: Text(
-                    l10n.timeModeFlexible,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                ButtonSegment(
-                  value: TimeMode.tbd,
-                  label: Text(
-                    l10n.timeModeTbd,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-              selected: {_timeMode},
-              onSelectionChanged: (sel) =>
-                  setState(() => _timeMode = sel.first),
-            ),
-            if (_timeMode == TimeMode.exact) ...[
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: _pickDateTime,
-                      icon: const Icon(Icons.event_outlined, size: 16),
-                      label: Text(
-                        formatShortDateTime(
-                          _dueLocal,
-                          locale: locale,
-                          l10n: l10n,
-                        ),
-                        style: OnCueTextStyles.monoNum(
-                          const TextStyle(fontSize: 12),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  DropdownButton<int>(
-                    value: _durationMinutes,
-                    items: const [15, 30, 45, 60, 90, 120, 180]
-                        .map(
-                          (m) => DropdownMenuItem(
-                            value: m,
-                            child: Text(l10n.commonMinutesShort(m)),
+                              );
+                            },
                           ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _durationMinutes = v);
-                    },
+                          ActionChip(
+                            label: Text(l10n.dateTomorrowChip),
+                            onPressed: () {
+                              final t = DateTime.now().add(
+                                const Duration(days: 1),
+                              );
+                              setState(
+                                () => _dueLocal = DateTime(
+                                  t.year,
+                                  t.month,
+                                  t.day,
+                                  10,
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                  ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _checklistCtrl,
+                    maxLines: 3,
+                    minLines: 2,
+                    decoration: InputDecoration(labelText: l10n.qcStepsLabel),
                   ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _deliverableCtrl,
+                    maxLength: 500,
+                    decoration: InputDecoration(
+                      labelText: l10n.qcDeliverableLabel,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      l10n.qcLockTitle,
+                      style: const TextStyle(fontSize: 13),
+                    ),
+                    subtitle: Text(
+                      l10n.qcLockSubtitle,
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    value: _rigidity == Rigidity.hardLock,
+                    onChanged: (v) => setState(
+                      () => _rigidity = v
+                          ? Rigidity.hardLock
+                          : Rigidity.negotiable,
+                    ),
+                  ),
+                  if (_hasSource)
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      value: _keepSource,
+                      onChanged: (v) => setState(() => _keepSource = v == true),
+                      title: Text(l10n.keepSource),
+                      subtitle: Text(
+                        widget.initialTitle.trim(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
                 ],
               ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                children: [
-                  ActionChip(
-                    label: Text(l10n.dateTodayChip),
-                    onPressed: () {
-                      final n = DateTime.now();
-                      setState(
-                        () => _dueLocal = DateTime(n.year, n.month, n.day, 18),
-                      );
-                    },
-                  ),
-                  ActionChip(
-                    label: Text(l10n.dateTomorrowChip),
-                    onPressed: () {
-                      final t = DateTime.now().add(const Duration(days: 1));
-                      setState(
-                        () => _dueLocal = DateTime(t.year, t.month, t.day, 10),
-                      );
-                    },
-                  ),
-                ],
-              ),
-            ],
-            const SizedBox(height: 12),
-            TextField(
-              controller: _checklistCtrl,
-              maxLines: 3,
-              minLines: 2,
-              decoration: InputDecoration(labelText: l10n.qcStepsLabel),
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _deliverableCtrl,
-              maxLength: 500,
-              decoration: InputDecoration(labelText: l10n.qcDeliverableLabel),
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(
-                l10n.qcLockTitle,
-                style: const TextStyle(fontSize: 13),
-              ),
-              subtitle: Text(
-                l10n.qcLockSubtitle,
-                style: const TextStyle(fontSize: 11),
-              ),
-              value: _rigidity == Rigidity.hardLock,
-              onChanged: (v) => setState(
-                () => _rigidity = v ? Rigidity.hardLock : Rigidity.negotiable,
-              ),
-            ),
-            if (_errorText != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                _errorText!,
-                style: TextStyle(fontSize: 12, color: c.danger),
-              ),
-            ],
-            const SizedBox(height: 12),
-            FilledButton(
-              onPressed: _submitting ? null : _submit,
-              child: Text(_submitting ? l10n.commonCreating : l10n.qcCreateBtn),
-            ),
+          ),
+          if (_errorText != null) ...[
+            const SizedBox(height: 6),
+            Text(_errorText!, style: TextStyle(fontSize: 12, color: c.danger)),
           ],
-        ),
+          const SizedBox(height: 12),
+          FilledButton(
+            style: OnCueTextStyles.isDesktop
+                ? null
+                : FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: _submitting ? null : _submit,
+            child: Text(_submitting ? l10n.commonCreating : l10n.qcCreateBtn),
+          ),
+        ],
       ),
     );
   }

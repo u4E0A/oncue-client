@@ -91,6 +91,58 @@ mixin _ScopesApiMixin on _OnCueApiBase {
     );
   }
 
+  Future<ScopeMember> addShadowMember(
+    String scopeId,
+    String displayName,
+    List<String> aliases,
+  ) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/members',
+      data: {'display_name': displayName, 'unique_aliases': aliases},
+      useIdempotency: true,
+    );
+    return ScopeMember.fromJson(json['member'] as Map<String, dynamic>);
+  }
+
+  Future<List<({String source, String target, String tier})>> listScopeLinks(
+    String scopeId,
+  ) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/links',
+    );
+    return _decodeItems(
+      json,
+      (item) => (
+        source: item['source_scope_id'] as String,
+        target: item['target_scope_id'] as String,
+        tier: item['tier'] as String,
+      ),
+    );
+  }
+
+  Future<void> setScopeLink(String scopeId, String target, String tier) async {
+    await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/links',
+      data: {'target_scope_id': target, 'tier': tier},
+      useIdempotency: true,
+    );
+  }
+
+  Future<({String id, String token})> createBridge(
+    String scopeId,
+    String title,
+  ) async {
+    final json = await _http.postJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/bridges',
+      data: {'contract_title': title},
+      useIdempotency: true,
+    );
+    return (
+      id: json['bridge']['bridge_id'] as String,
+      token: json['bridge_token'] as String,
+    );
+  }
+
   Future<ScopeInviteResponse> createInvite(
     String scopeId, {
     String? shadowUserId,

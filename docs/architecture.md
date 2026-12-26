@@ -7,7 +7,7 @@
 
 ## 1. Current Capabilities & Roadmap
 
-### Current (`v0.2.1` + `main`)
+### Current (`main`)
 
 - **Foundation & Localization**:
   - Cross-platform Flutter shell for Android, iOS, Windows, and macOS with Light/Dark/System themes aligned to the Web Slate + `#0E7490` palette (`CueMark`, tabular numerals).
@@ -18,17 +18,23 @@
   - Welcome onboarding (supporting optional build-time `DEFAULT_SERVER_URL` / `DEFAULT_SERVER_NAME`), multi-server probing, auth, invitation preview, email verification, and self-service password reset (`oncue://reset-password?token=...`).
   - My Schedule (Timeline, adaptive 7-Day Week Grid with `1 / 3 / 7`-day mobile view and empty-slot quick add, Status Board, zero-LLM Quick Create), Global Search & Command Bar (`Ctrl+K` / `Cmd+K`), and Workspace & Member management.
   - Pending Inbox (confirmations, conflicts, declines/negotiations, cancellations, missing info requests, cross-team rebalances), Project Facts, Notification Center, and Settings.
+  - AI batch import accepts pasted text and documents parsed by the current server. The client displays the server's staging, review or planning drafts and sends only approved tasks and facts to the resume endpoint. If the response is lost, the client checks the run status before offering another submission.
+  - Online instance administrators can open the console from their account when the server enables it. The console owns a separate, in-memory step-up session. Expiration locks the console and preserves edits. Leaving the console clears the token and requests revocation.
   - Task Detail Inspector with inline editing, live `ripple-preview`, dependency management, structured task negotiations with deterministic presets, 12 permission-gated actions, 5-second `undo_complete`, linked fact confirmation, attachments (pre-validation, safe image lightbox previews, redirect-safe downloads, delete), and history.
 - **Sync, Reminders & Capability-Gated Billing**:
   - Complete-frame-only `Last-Event-ID` persistence, lifecycle/connectivity unread catch-up, foreground OS notification suppression (configurable in Settings), test-notification trigger, and automatic reminder cancellation on completion, cancellation, sign-out, or server switch/removal.
   - Desktop system tray with unread menu shortcuts, macOS menu bar badge, silent `--minimized` autostart (hidden in Windows Portable mode), opt-in Android `OnCueSyncForegroundService` + WorkManager catch-up (R8 keep rules + `allowBackup="false"`), iOS `BGAppRefreshTask`, and pluggable `PushTransport`.
   - Structured limit/rate-limit dialogs (`413`/`429`) and capability-gated `/api/v1/billing/*` views with downgrade guards, pending-order notices, partial refund display, and `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance flag.
 
+### Schedule and workflow parity
+
+- The week grid shows the flexible backlog, snaps moves and resizes to 15-minute increments, and debounces ripple previews. A drop checks the proposed time again. Undo uses the version returned by the write. Batch moves use server-provided slots and skip conflicting tasks.
+- Quick Create and negotiations request deterministic suggestions first. AI actions and natural-language parsing fill editable drafts only when requested. Extraction and negotiation use their respective model capabilities.
+- [Web and native client comparison (Chinese)](web-client-parity.zh-CN.md) covers the interaction differences, display constraints and verification scenarios.
+
 ### Planned (`v0.3+`)
 
-- Week-grid drag-and-drop move/resize with debounced ripple preview.
-- Natural-language task negotiation parsing (`POST /api/v1/tasks/{id}/negotiations/parse`) and two-tier assignment/negotiation suggestions.
-- AI Ingest & Planner draft review (`POST /api/v1/scopes/{id}/ingest` -> `/runs/{id}/resume`), BYOK LLM config, and external calendar sync.
+- External calendar sync.
 - Signed App Store / Google Play distribution, Apple notarization for macOS DMGs, and Windows Authenticode code signing (automated GitHub Releases builds already ship in `.github/workflows/release.yml`).
 
 ---
@@ -55,6 +61,7 @@ lib/
 │   │   └── l10n_x.dart              # BuildContext.l10n convenience extension
 │   ├── models/                      # Freezed + json_serializable DTOs
 │   ├── network/
+│   │   ├── admin_session.dart       # Route-scoped step-up, expiry and logout
 │   │   ├── api/                     # Modular OnCueApiClient mixins (auth, scopes, tasks, notifications, billing)
 │   │   ├── api_problem.dart         # Language-neutral RFC 7807 parser, Retry-After hints & error codes
 │   │   ├── oncue_http_client.dart   # Dio wrapper: Bearer auth, Accept-Language, If-Match, Idempotency-Key, safe redirects
@@ -88,6 +95,8 @@ lib/
 │   │   └── text_width.dart          # Pure-Dart 30-visual-unit CJK/ASCII title width validation
 │   └── widgets/                     # Reusable atoms (`OnCueBadge`, `OnCueBanner`, `OnCueSectionCard`, `LanguageSwitcher`, `oncue_dialogs`, `oncue_feedback_cards`, `HardLockStripeOverlay`)
 └── features/
+    ├── admin/                       # Instance console, audit and optional billing management
+    ├── ingest/                      # Document input, source-linked review and approval
     ├── auth/                        # AuthController (generation-guarded) + Login/Register/Reset/Verify views
     ├── billing/                     # Capability-gated BillingScreen, cached SVG QR painter, polling & plan cards
     ├── facts/                       # CanonicalFact search, create & edit dialogs

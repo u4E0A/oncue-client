@@ -9,6 +9,7 @@ import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
+import 'setting_toggle.dart';
 
 class ReminderSettingsCard extends ConsumerStatefulWidget {
   const ReminderSettingsCard({super.key});
@@ -80,11 +81,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
           children: [
             Text(
               l10n.settingsAppearanceTitle,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-              ),
+              style: OnCueTextStyles.sectionTitle(c),
             ),
             const SizedBox(height: 10),
             Container(
@@ -123,7 +120,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
                         l10n.navThemeLabel,
                         style: TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: OnCueTextStyles.emphasisWeight,
                           color: c.ink,
                         ),
                       ),
@@ -183,7 +180,7 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
               initialValue: const [0, 15, 30, 60, 120, 240].contains(dueSoon)
                   ? dueSoon
                   : 120,
-              style: TextStyle(fontSize: 13, color: c.ink),
+              style: Theme.of(context).textTheme.bodyLarge,
               icon: Icon(
                 Icons.keyboard_arrow_down,
                 size: 18,
@@ -224,10 +221,9 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
                     },
             ),
             const SizedBox(height: 8),
-            SwitchListTile(
+            SettingToggle(
               key: const ValueKey('suppress-fg-notif-switch'),
               dense: true,
-              contentPadding: EdgeInsets.zero,
               title: Text(
                 l10n.settingsSuppressFgTitle,
                 style: const TextStyle(fontSize: 13),

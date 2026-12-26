@@ -401,7 +401,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     siteName,
                     style: TextStyle(
                       fontSize: 16,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: OnCueTextStyles.headingWeight,
                       color: c.ink,
                     ),
                   ),
@@ -638,6 +638,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             isRateLimitError: _isRateLimitError,
                           ),
                         ],
+                        if (OnCueTextStyles.isDesktop &&
+                            effectiveRegister &&
+                            !regBlocked &&
+                            caps?.emailVerificationRequired == true)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 10),
+                            child: Text(
+                              l10n.desktopVerifyNote,
+                              style: OnCueTextStyles.bodyMuted(c),
+                            ),
+                          ),
                         if (regBlocked) ...[
                           const SizedBox(height: 10),
                           Text(
@@ -656,6 +667,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           child: Text(
                             _submitting
                                 ? l10n.commonSubmitting
+                                : OnCueTextStyles.isDesktop &&
+                                      _invitePreview != null
+                                ? (effectiveRegister
+                                      ? l10n.desktopJoinRegister(
+                                          _invitePreview!.scopeName,
+                                        )
+                                      : l10n.desktopJoinLogin(
+                                          _invitePreview!.scopeName,
+                                        ))
                                 : (effectiveRegister
                                       ? l10n.authCreateAccountBtn
                                       : l10n.authSignInBtn),
@@ -704,7 +724,7 @@ class _PendingVerificationBox extends StatelessWidget {
             context.l10n.authPendingVerifyTitle,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: OnCueTextStyles.headingWeight,
               color: c.warn,
             ),
           ),

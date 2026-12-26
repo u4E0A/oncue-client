@@ -10,6 +10,7 @@ import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/theme/task_state_meta.dart';
 import '../../core/utils/date_utils.dart';
+import '../workspace/desktop_navigation.dart';
 import '../workspace/workspace_providers.dart';
 
 Future<void> showCommandSearchDialog({
@@ -116,6 +117,10 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
     final scopesById = {for (final s in scopes) s.scopeId: s};
     final q = _ctrl.text.trim().toLowerCase();
 
+    final desktop = OnCueTextStyles.isDesktop;
+    String scopeName(String id) => id.startsWith('personal/')
+        ? l10n.commonPersonalSpace
+        : scopesById[id]?.name ?? id;
     final quickCommands =
         <
           ({
@@ -222,9 +227,42 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
             icon: Icons.settings_outlined,
             run: () {
               Navigator.of(context).pop();
+              if (desktop) {
+                ref.read(desktopSettingsTabProvider.notifier).state =
+                    DesktopSettingsTab.account;
+              }
               widget.onNavigateRoute('/settings');
             },
           ),
+          for (final (tab, label, icon) in [
+            if (desktop)
+              (
+                DesktopSettingsTab.preferences,
+                l10n.desktopPrefs,
+                Icons.tune_outlined,
+              ),
+            (
+              DesktopSettingsTab.ai,
+              l10n.desktopAI,
+              Icons.auto_awesome_outlined,
+            ),
+            (DesktopSettingsTab.developer, l10n.desktopDeveloper, Icons.code),
+          ])
+            (
+              group: l10n.searchCmdSettingsTitle,
+              title: label,
+              sub: null,
+              icon: icon,
+              run: () {
+                if (desktop) {
+                  ref.read(desktopSettingsTabProvider.notifier).state = tab;
+                }
+                Navigator.of(context).pop();
+                widget.onNavigateRoute(
+                  desktop ? '/settings' : '/settings/${tab.name}',
+                );
+              },
+            ),
           for (final s in scopes.where((s) => s.effectiveTier != 'PERSONAL'))
             (
               group: l10n.searchGroupWorkspaces,
@@ -345,7 +383,25 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(
-                          '${formatTimeRange(t.dueAt, t.durationMinutes, t.timeMode, locale: locale, l10n: l10n)} · ${meta.label}',
+                          desktop
+                              ? [
+                                  scopeName(t.scopeId),
+                                  t.timeMode == TimeMode.exact
+                                      ? formatShortDateTime(
+                                          t.dueAt,
+                                          locale: locale,
+                                          l10n: l10n,
+                                        )
+                                      : formatTimeRange(
+                                          t.dueAt,
+                                          t.durationMinutes,
+                                          t.timeMode,
+                                          l10n: l10n,
+                                        ),
+                                  l10n.commonMinutesShort(t.durationMinutes),
+                                  meta.label,
+                                ].join(' · ')
+                              : '${formatTimeRange(t.dueAt, t.durationMinutes, t.timeMode, locale: locale, l10n: l10n)} · ${meta.label}',
                           style: OnCueTextStyles.monoNum(
                             TextStyle(fontSize: 11, color: c.inkMuted),
                           ),
@@ -368,20 +424,22 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                           color: c.brand,
                         ),
                         title: Text(
-                          locale.languageCode == 'zh'
-                              ? '${f.label}: ${f.value}'
-                              : '${f.label}: ${f.value}',
+                          '${f.label}: ${f.value}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         subtitle: Text(
-                          f.definition,
+                          '${scopeName(f.scopeId)} · v${f.version} · ${f.definition}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(fontSize: 11, color: c.inkMuted),
                         ),
                         onTap: () {
                           Navigator.of(context).pop();
+                          ref.read(factFocusProvider.notifier).state = (
+                            factId: f.factId,
+                            request: Object(),
+                          );
                           widget.onNavigateRoute('/facts');
                         },
                       );
@@ -426,6 +484,12 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
                         dense: true,
                         leading: Icon(cmd.icon, size: 18, color: c.inkMuted),
                         title: Text(cmd.title),
+                        trailing: desktop
+                            ? Text(
+                                cmd.group,
+                                style: OnCueTextStyles.bodyMuted(c),
+                              )
+                            : null,
                         subtitle: cmd.sub != null
                             ? Text(
                                 cmd.sub!,
@@ -477,7 +541,7 @@ class _SectionTitle extends StatelessWidget {
         text,
         style: TextStyle(
           fontSize: 11,
-          fontWeight: FontWeight.w600,
+          fontWeight: OnCueTextStyles.emphasisWeight,
           color: c.inkMuted,
         ),
       ),

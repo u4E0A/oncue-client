@@ -2124,6 +2124,36 @@ abstract class AppLocalizations {
   /// **'More workspaces'**
   String get schedMoreScopes;
 
+  /// No description provided for @schedMoreMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'More assignees'**
+  String get schedMoreMembers;
+
+  /// No description provided for @schedAwaitingPeer.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for confirmation'**
+  String get schedAwaitingPeer;
+
+  /// No description provided for @schedUnclaimed.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclaimed'**
+  String get schedUnclaimed;
+
+  /// No description provided for @schedHandoffPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Handoff to {name} pending'**
+  String schedHandoffPending(String name);
+
+  /// No description provided for @schedSlotRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Requested'**
+  String get schedSlotRequested;
+
   /// No description provided for @schedDraftHint.
   ///
   /// In en, this message translates to:
@@ -5615,6 +5645,2340 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get themeDark;
+
+  /// No description provided for @desktopPrefs.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule preferences'**
+  String get desktopPrefs;
+
+  /// No description provided for @desktopAI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI service'**
+  String get desktopAI;
+
+  /// No description provided for @desktopDeveloper.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer'**
+  String get desktopDeveloper;
+
+  /// No description provided for @desktopAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & security'**
+  String get desktopAccount;
+
+  /// No description provided for @desktopDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Device & sync'**
+  String get desktopDevice;
+
+  /// No description provided for @desktopRound.
+  ///
+  /// In en, this message translates to:
+  /// **'Round {count}'**
+  String desktopRound(Object count);
+
+  /// No description provided for @desktopRebalancePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Only free/busy slots are shared; details stay private.'**
+  String get desktopRebalancePrivacy;
+
+  /// No description provided for @desktopFeedback.
+  ///
+  /// In en, this message translates to:
+  /// **'Feedback: {reason}'**
+  String desktopFeedback(Object reason);
+
+  /// No description provided for @desktopRebalancePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposal sent. Waiting for the requesting team...'**
+  String get desktopRebalancePending;
+
+  /// No description provided for @desktopReason.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get desktopReason;
+
+  /// No description provided for @desktopAssignedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Assigned by {name}'**
+  String desktopAssignedBy(Object name);
+
+  /// No description provided for @desktopHandoffFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Handed off by {name}'**
+  String desktopHandoffFrom(Object name);
+
+  /// No description provided for @desktopCategoryRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark tab read'**
+  String get desktopCategoryRead;
+
+  /// No description provided for @desktopUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} unread'**
+  String desktopUnread(Object count);
+
+  /// No description provided for @desktopSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Security'**
+  String get desktopSecurity;
+
+  /// No description provided for @desktopCategorySchedule.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get desktopCategorySchedule;
+
+  /// No description provided for @desktopCategorySystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System'**
+  String get desktopCategorySystem;
+
+  /// No description provided for @desktopOpenTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Open task'**
+  String get desktopOpenTask;
+
+  /// No description provided for @desktopOpenInbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Inbox'**
+  String get desktopOpenInbox;
+
+  /// No description provided for @desktopOpenFacts.
+  ///
+  /// In en, this message translates to:
+  /// **'View Project Facts'**
+  String get desktopOpenFacts;
+
+  /// No description provided for @desktopOpenAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Account & security'**
+  String get desktopOpenAccount;
+
+  /// No description provided for @desktopLocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Manually locked: {fields}'**
+  String desktopLocked(Object fields);
+
+  /// No description provided for @desktopUnlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock'**
+  String get desktopUnlock;
+
+  /// No description provided for @desktopQuickTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick:'**
+  String get desktopQuickTime;
+
+  /// No description provided for @desktopPlusHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Push +1h'**
+  String get desktopPlusHour;
+
+  /// No description provided for @desktopVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Email verified'**
+  String get desktopVerified;
+
+  /// No description provided for @desktopUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Email unverified'**
+  String get desktopUnverified;
+
+  /// No description provided for @desktopProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile & account'**
+  String get desktopProfile;
+
+  /// No description provided for @desktopJoinLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in and join \"{scope}\"'**
+  String desktopJoinLogin(Object scope);
+
+  /// No description provided for @desktopJoinRegister.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account and join \"{scope}\"'**
+  String desktopJoinRegister(Object scope);
+
+  /// No description provided for @desktopVerifyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Email verification is required after signing up.'**
+  String get desktopVerifyNote;
+
+  /// No description provided for @notifKindDueSoonWorker.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder'**
+  String get notifKindDueSoonWorker;
+
+  /// No description provided for @notifKindDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting soon'**
+  String get notifKindDueSoon;
+
+  /// No description provided for @notifKindTaskDueSoon.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting soon'**
+  String get notifKindTaskDueSoon;
+
+  /// No description provided for @notifKindTaskCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Task created'**
+  String get notifKindTaskCreated;
+
+  /// No description provided for @notifKindTaskAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'Task assigned'**
+  String get notifKindTaskAssigned;
+
+  /// No description provided for @notifKindTaskAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'Task accepted'**
+  String get notifKindTaskAccepted;
+
+  /// No description provided for @notifKindTaskDeclined.
+  ///
+  /// In en, this message translates to:
+  /// **'Task declined'**
+  String get notifKindTaskDeclined;
+
+  /// No description provided for @notifKindTaskCompleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Task completed'**
+  String get notifKindTaskCompleted;
+
+  /// No description provided for @notifKindTaskCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Task cancelled'**
+  String get notifKindTaskCancelled;
+
+  /// No description provided for @notifKindTaskUnlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Task unlocked'**
+  String get notifKindTaskUnlocked;
+
+  /// No description provided for @notifKindTaskSlotRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Info requested'**
+  String get notifKindTaskSlotRequested;
+
+  /// No description provided for @notifKindTaskNegotiationSubmitted.
+  ///
+  /// In en, this message translates to:
+  /// **'Change proposed'**
+  String get notifKindTaskNegotiationSubmitted;
+
+  /// No description provided for @notifKindTaskNegotiationResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Proposal resolved'**
+  String get notifKindTaskNegotiationResolved;
+
+  /// No description provided for @notifKindFactDefinitionChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'Fact definition updated'**
+  String get notifKindFactDefinitionChanged;
+
+  /// No description provided for @notifKindRebalanceRequested.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule rebalance'**
+  String get notifKindRebalanceRequested;
+
+  /// No description provided for @notifKindRebalanceResolved.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebalance resolved'**
+  String get notifKindRebalanceResolved;
+
+  /// No description provided for @notifKindPlatformNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'System notice'**
+  String get notifKindPlatformNotice;
+
+  /// No description provided for @notifKindTaskNegotiation.
+  ///
+  /// In en, this message translates to:
+  /// **'Negotiation update'**
+  String get notifKindTaskNegotiation;
+
+  /// No description provided for @notifKindRebalance.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule rebalance'**
+  String get notifKindRebalance;
+
+  /// No description provided for @notifKindFactUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Project facts updated'**
+  String get notifKindFactUpdated;
+
+  /// No description provided for @notifKindSlotRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'Info requested'**
+  String get notifKindSlotRequest;
+
+  /// No description provided for @notifKindAnnouncement.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement'**
+  String get notifKindAnnouncement;
+
+  /// No description provided for @wsActiveBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get wsActiveBadge;
+
+  /// No description provided for @wsAliases.
+  ///
+  /// In en, this message translates to:
+  /// **'Aliases: {aliases}'**
+  String wsAliases(Object aliases);
+
+  /// No description provided for @wsJoinNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Add as new member'**
+  String get wsJoinNew;
+
+  /// No description provided for @wsTakeOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace unclaimed \"{name}\"'**
+  String wsTakeOver(Object name);
+
+  /// No description provided for @desktopOnce.
+  ///
+  /// In en, this message translates to:
+  /// **'Save this now. It will only be shown once.'**
+  String get desktopOnce;
+
+  /// No description provided for @desktopEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No records yet'**
+  String get desktopEmpty;
+
+  /// No description provided for @desktopLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load settings'**
+  String get desktopLoadError;
+
+  /// No description provided for @desktopModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Default model'**
+  String get desktopModel;
+
+  /// No description provided for @desktopPlanningModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Planning model'**
+  String get desktopPlanningModel;
+
+  /// No description provided for @desktopNegotiationModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Negotiation model'**
+  String get desktopNegotiationModel;
+
+  /// No description provided for @desktopKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get desktopKey;
+
+  /// No description provided for @desktopConnected.
+  ///
+  /// In en, this message translates to:
+  /// **'Connected to {model} in {latency} ms'**
+  String desktopConnected(Object latency, Object model);
+
+  /// No description provided for @desktopResetConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the personal connection and restore the server default?'**
+  String get desktopResetConfirm;
+
+  /// No description provided for @desktopInactive.
+  ///
+  /// In en, this message translates to:
+  /// **'Inactive'**
+  String get desktopInactive;
+
+  /// No description provided for @desktopActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get desktopActive;
+
+  /// No description provided for @desktopRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke this token? Clients using it will lose access.'**
+  String get desktopRevoke;
+
+  /// No description provided for @desktopRemoveHook.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this webhook subscription?'**
+  String get desktopRemoveHook;
+
+  /// No description provided for @desktopReplayConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend this event to the subscribed endpoint?'**
+  String get desktopReplayConfirm;
+
+  /// No description provided for @desktopAIQuota.
+  ///
+  /// In en, this message translates to:
+  /// **'AI & quota'**
+  String get desktopAIQuota;
+
+  /// No description provided for @desktopPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans & billing'**
+  String get desktopPlan;
+
+  /// No description provided for @desktopGovHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Member permissions'**
+  String get desktopGovHeading;
+
+  /// No description provided for @desktopGovReadonlyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Only owners and admins can edit'**
+  String get desktopGovReadonlyHint;
+
+  /// No description provided for @desktopGovModeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Collaboration structure'**
+  String get desktopGovModeLabel;
+
+  /// No description provided for @desktopGovModeFlat.
+  ///
+  /// In en, this message translates to:
+  /// **'Flat team'**
+  String get desktopGovModeFlat;
+
+  /// No description provided for @desktopGovModeHierarchical.
+  ///
+  /// In en, this message translates to:
+  /// **'Hierarchical'**
+  String get desktopGovModeHierarchical;
+
+  /// No description provided for @desktopGovDeclineLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow members to decline tasks assigned by leads'**
+  String get desktopGovDeclineLabel;
+
+  /// No description provided for @desktopGovDeclineHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, members must use Propose Change instead of declining directly.'**
+  String get desktopGovDeclineHint;
+
+  /// No description provided for @desktopGovAssignLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow members to assign or hand off tasks to others'**
+  String get desktopGovAssignLabel;
+
+  /// No description provided for @desktopGovAssignHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, only owners and admins can assign tasks to other members.'**
+  String get desktopGovAssignHint;
+
+  /// No description provided for @desktopGovCancelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow members to cancel tasks created by leads'**
+  String get desktopGovCancelLabel;
+
+  /// No description provided for @desktopGovCancelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, only the creator or admins can cancel; assignees can propose cancelling.'**
+  String get desktopGovCancelHint;
+
+  /// No description provided for @desktopMembersShadowNamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'New member name'**
+  String get desktopMembersShadowNamePlaceholder;
+
+  /// No description provided for @desktopMembersShadowAliasPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Aliases (comma-separated, optional)'**
+  String get desktopMembersShadowAliasPlaceholder;
+
+  /// No description provided for @desktopMembersAddShadowBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add unclaimed'**
+  String get desktopMembersAddShadowBtn;
+
+  /// No description provided for @desktopMembersShadowAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclaimed member added.'**
+  String get desktopMembersShadowAdded;
+
+  /// No description provided for @desktopLinksHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Cross-workspace visibility'**
+  String get desktopLinksHeading;
+
+  /// No description provided for @desktopLinksTierShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Full schedule details'**
+  String get desktopLinksTierShared;
+
+  /// No description provided for @desktopLinksTierScoped.
+  ///
+  /// In en, this message translates to:
+  /// **'Free/busy only (hidden details)'**
+  String get desktopLinksTierScoped;
+
+  /// No description provided for @desktopLinksTierFederated.
+  ///
+  /// In en, this message translates to:
+  /// **'Key milestones only'**
+  String get desktopLinksTierFederated;
+
+  /// No description provided for @desktopLinksTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'To workspace'**
+  String get desktopLinksTargetLabel;
+
+  /// No description provided for @desktopLinksTargetPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose workspace...'**
+  String get desktopLinksTargetPlaceholder;
+
+  /// No description provided for @desktopLinksVisibilityAria.
+  ///
+  /// In en, this message translates to:
+  /// **'Visibility tier'**
+  String get desktopLinksVisibilityAria;
+
+  /// No description provided for @desktopLinksSaveRule.
+  ///
+  /// In en, this message translates to:
+  /// **'Save rule'**
+  String get desktopLinksSaveRule;
+
+  /// No description provided for @desktopLinksSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing rule updated.'**
+  String get desktopLinksSaved;
+
+  /// No description provided for @desktopLinksBridgesHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'External collaboration links'**
+  String get desktopLinksBridgesHeading;
+
+  /// No description provided for @desktopLinksBridgePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Design agency - final handoff'**
+  String get desktopLinksBridgePlaceholder;
+
+  /// No description provided for @desktopLinksCreateBridge.
+  ///
+  /// In en, this message translates to:
+  /// **'Create token'**
+  String get desktopLinksCreateBridge;
+
+  /// No description provided for @desktopLinksBridgeSecretFmt.
+  ///
+  /// In en, this message translates to:
+  /// **'Bridge ID: {id} | Token: {token}'**
+  String desktopLinksBridgeSecretFmt(Object id, Object token);
+
+  /// No description provided for @desktopAiBadgeByok.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready · Custom'**
+  String get desktopAiBadgeByok;
+
+  /// No description provided for @desktopAiBadgeManaged.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready · Server'**
+  String get desktopAiBadgeManaged;
+
+  /// No description provided for @desktopAiBadgeNotConfiguredServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server not configured'**
+  String get desktopAiBadgeNotConfiguredServer;
+
+  /// No description provided for @desktopAiBadgeReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get desktopAiBadgeReady;
+
+  /// No description provided for @desktopAiBadgeUnconfigured.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured'**
+  String get desktopAiBadgeUnconfigured;
+
+  /// No description provided for @desktopAiBadgeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom endpoint'**
+  String get desktopAiBadgeCustom;
+
+  /// No description provided for @desktopAiSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Model requests run through the server; keys stay encrypted on the backend.'**
+  String get desktopAiSubtitle;
+
+  /// No description provided for @desktopAiConnectionMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection'**
+  String get desktopAiConnectionMode;
+
+  /// No description provided for @desktopAiServerDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Server default'**
+  String get desktopAiServerDefault;
+
+  /// No description provided for @desktopAiByokTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom model endpoint'**
+  String get desktopAiByokTitle;
+
+  /// No description provided for @desktopAiByokDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your own provider key. Clearing it restores the server default.'**
+  String get desktopAiByokDesc;
+
+  /// No description provided for @desktopAiUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'AI API base URL'**
+  String get desktopAiUrlLabel;
+
+  /// No description provided for @desktopAiApiKeyPlaceholderSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved (enter a new key to replace)'**
+  String get desktopAiApiKeyPlaceholderSaved;
+
+  /// No description provided for @desktopAiTestBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get desktopAiTestBtn;
+
+  /// No description provided for @desktopAiSaveBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Save config'**
+  String get desktopAiSaveBtn;
+
+  /// No description provided for @desktopAiSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom model config saved.'**
+  String get desktopAiSaved;
+
+  /// No description provided for @desktopAiTestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Connection test failed.'**
+  String get desktopAiTestFailed;
+
+  /// No description provided for @desktopAiResetDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Use server default'**
+  String get desktopAiResetDefault;
+
+  /// No description provided for @desktopAiResetDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleared custom config. Using server default.'**
+  String get desktopAiResetDone;
+
+  /// No description provided for @desktopAiQuotaHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s AI usage'**
+  String get desktopAiQuotaHeading;
+
+  /// No description provided for @desktopAiQuotaUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} / {limit} used'**
+  String desktopAiQuotaUsed(Object limit, Object used);
+
+  /// No description provided for @desktopAiQuotaRemaining.
+  ///
+  /// In en, this message translates to:
+  /// **'{remaining} left'**
+  String desktopAiQuotaRemaining(Object remaining);
+
+  /// No description provided for @desktopAiCurrentPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Current plan'**
+  String get desktopAiCurrentPlan;
+
+  /// No description provided for @desktopAiQuickAddHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Use Quick add for deterministic scheduling without AI.'**
+  String get desktopAiQuickAddHint;
+
+  /// No description provided for @desktopDevTokensHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal access & bot tokens (PAT / Bot)'**
+  String get desktopDevTokensHeading;
+
+  /// No description provided for @desktopDevTokenTypePat.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal PAT'**
+  String get desktopDevTokenTypePat;
+
+  /// No description provided for @desktopDevTokenTypeBot.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook / IM Bot'**
+  String get desktopDevTokenTypeBot;
+
+  /// No description provided for @desktopDevTokenNamePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Label, e.g. CLI or sync script'**
+  String get desktopDevTokenNamePlaceholder;
+
+  /// No description provided for @desktopDevExpiryNever.
+  ///
+  /// In en, this message translates to:
+  /// **'Never'**
+  String get desktopDevExpiryNever;
+
+  /// No description provided for @desktopDevExpiryDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} days'**
+  String desktopDevExpiryDays(Object days);
+
+  /// No description provided for @desktopDevIssueBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Create token'**
+  String get desktopDevIssueBtn;
+
+  /// No description provided for @desktopDevBotScopeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspaces (required for Bot; Personal Space excluded):'**
+  String get desktopDevBotScopeLabel;
+
+  /// No description provided for @desktopDevPatScopeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Limit workspaces (leave empty for all your workspaces):'**
+  String get desktopDevPatScopeLabel;
+
+  /// No description provided for @desktopDevShowPerms.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions ({count})'**
+  String desktopDevShowPerms(Object count);
+
+  /// No description provided for @desktopDevNoTeamScopes.
+  ///
+  /// In en, this message translates to:
+  /// **'No team workspaces yet. Create one first.'**
+  String get desktopDevNoTeamScopes;
+
+  /// No description provided for @desktopDevTokenCopyLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'access token'**
+  String get desktopDevTokenCopyLabel;
+
+  /// No description provided for @desktopDevScopesPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspaces: {names}'**
+  String desktopDevScopesPrefix(Object names);
+
+  /// No description provided for @desktopDevExpiresPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires: {date}'**
+  String desktopDevExpiresPrefix(Object date);
+
+  /// No description provided for @desktopDevNeverExpires.
+  ///
+  /// In en, this message translates to:
+  /// **'No expiry'**
+  String get desktopDevNeverExpires;
+
+  /// No description provided for @desktopDevLastUsedPrefix.
+  ///
+  /// In en, this message translates to:
+  /// **'Last used: {date}'**
+  String desktopDevLastUsedPrefix(Object date);
+
+  /// No description provided for @desktopDevRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get desktopDevRevoked;
+
+  /// No description provided for @desktopDevRevokeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get desktopDevRevokeBtn;
+
+  /// No description provided for @desktopDevRevokeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get desktopDevRevokeConfirm;
+
+  /// No description provided for @desktopDevWebhooksHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Outbound webhooks (HMAC-SHA256)'**
+  String get desktopDevWebhooksHeading;
+
+  /// No description provided for @desktopDevWebhookUrlLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook URL'**
+  String get desktopDevWebhookUrlLabel;
+
+  /// No description provided for @desktopDevWebhookAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add webhook'**
+  String get desktopDevWebhookAdd;
+
+  /// No description provided for @desktopDevWebhookSecretLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'webhook signing secret'**
+  String get desktopDevWebhookSecretLabel;
+
+  /// No description provided for @desktopDevShowLogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliveries'**
+  String get desktopDevShowLogs;
+
+  /// No description provided for @desktopDevLogsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No deliveries yet.'**
+  String get desktopDevLogsEmpty;
+
+  /// No description provided for @desktopDevAttemptCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} attempts'**
+  String desktopDevAttemptCount(Object count);
+
+  /// No description provided for @desktopDevReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get desktopDevReplay;
+
+  /// No description provided for @desktopDevReplayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Queued for replay.'**
+  String get desktopDevReplayed;
+
+  /// No description provided for @desktopDevIcsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar feed (.ics)'**
+  String get desktopDevIcsHeading;
+
+  /// No description provided for @desktopDevIcsDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe from Apple Calendar, Outlook, or Google Calendar using a dedicated feed token.'**
+  String get desktopDevIcsDesc;
+
+  /// No description provided for @desktopDevIcsPrivacyFull.
+  ///
+  /// In en, this message translates to:
+  /// **'With titles'**
+  String get desktopDevIcsPrivacyFull;
+
+  /// No description provided for @desktopDevIcsPrivacyBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Busy only'**
+  String get desktopDevIcsPrivacyBusy;
+
+  /// No description provided for @desktopDevIcsTokenName.
+  ///
+  /// In en, this message translates to:
+  /// **'Calendar feed (ICS)'**
+  String get desktopDevIcsTokenName;
+
+  /// No description provided for @desktopDevIcsLinkLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'calendar feed link'**
+  String get desktopDevIcsLinkLabel;
+
+  /// No description provided for @desktopDevIcsGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate feed link'**
+  String get desktopDevIcsGenerate;
+
+  /// No description provided for @desktopDevMcpHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'MCP client setup'**
+  String get desktopDevMcpHeading;
+
+  /// No description provided for @desktopDevMcpStdio.
+  ///
+  /// In en, this message translates to:
+  /// **'Local Stdio'**
+  String get desktopDevMcpStdio;
+
+  /// No description provided for @desktopDevMcpHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'Remote HTTP'**
+  String get desktopDevMcpHttp;
+
+  /// No description provided for @desktopDevMcpDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Read and update tasks via MCP. Replace the placeholder with a PAT above.'**
+  String get desktopDevMcpDesc;
+
+  /// No description provided for @desktopDevMcpTokenPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'<paste your PAT here>'**
+  String get desktopDevMcpTokenPlaceholder;
+
+  /// No description provided for @desktopDevMcpCopyStdio.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy Stdio JSON'**
+  String get desktopDevMcpCopyStdio;
+
+  /// No description provided for @desktopDevMcpCopyHttp.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy HTTP JSON'**
+  String get desktopDevMcpCopyHttp;
+
+  /// No description provided for @desktopOrderId.
+  ///
+  /// In en, this message translates to:
+  /// **'Order ID'**
+  String get desktopOrderId;
+
+  /// No description provided for @desktopOrderPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan'**
+  String get desktopOrderPlan;
+
+  /// No description provided for @desktopOrderAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get desktopOrderAmount;
+
+  /// No description provided for @desktopOrderStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get desktopOrderStatus;
+
+  /// No description provided for @desktopOrderCreated.
+  ///
+  /// In en, this message translates to:
+  /// **'Created'**
+  String get desktopOrderCreated;
+
+  /// No description provided for @devGrantScheduleRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read schedule'**
+  String get devGrantScheduleRead;
+
+  /// No description provided for @devGrantTasksRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read tasks'**
+  String get devGrantTasksRead;
+
+  /// No description provided for @devGrantTasksWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit tasks'**
+  String get devGrantTasksWrite;
+
+  /// No description provided for @devGrantTasksAct.
+  ///
+  /// In en, this message translates to:
+  /// **'Task actions'**
+  String get devGrantTasksAct;
+
+  /// No description provided for @devGrantFactsRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read facts'**
+  String get devGrantFactsRead;
+
+  /// No description provided for @devGrantFactsWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit facts'**
+  String get devGrantFactsWrite;
+
+  /// No description provided for @devGrantIngestRun.
+  ///
+  /// In en, this message translates to:
+  /// **'Run AI parsing'**
+  String get devGrantIngestRun;
+
+  /// No description provided for @devGrantRadarRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read availability'**
+  String get devGrantRadarRead;
+
+  /// No description provided for @devGrantRebalanceAct.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebalance'**
+  String get devGrantRebalanceAct;
+
+  /// No description provided for @devGrantWebhooksManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage webhooks'**
+  String get devGrantWebhooksManage;
+
+  /// No description provided for @desktopFetchModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch models'**
+  String get desktopFetchModels;
+
+  /// No description provided for @desktopWebhookEvents.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscribe to all events'**
+  String get desktopWebhookEvents;
+
+  /// No description provided for @desktopShowKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Show key'**
+  String get desktopShowKey;
+
+  /// No description provided for @desktopRevokeInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an invitation'**
+  String get desktopRevokeInvite;
+
+  /// No description provided for @ingestTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AI batch import'**
+  String get ingestTitle;
+
+  /// No description provided for @ingestTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks'**
+  String get ingestTasks;
+
+  /// No description provided for @ingestFacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Project facts'**
+  String get ingestFacts;
+
+  /// No description provided for @ingestDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Import complete'**
+  String get ingestDone;
+
+  /// No description provided for @ingestFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not finish. Check the input or try again later.'**
+  String get ingestFailed;
+
+  /// No description provided for @ingestInvalidFile.
+  ///
+  /// In en, this message translates to:
+  /// **'File is empty or exceeds the upload limit'**
+  String get ingestInvalidFile;
+
+  /// No description provided for @ingestDeps.
+  ///
+  /// In en, this message translates to:
+  /// **'Prerequisites'**
+  String get ingestDeps;
+
+  /// No description provided for @ingestMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'Missing details'**
+  String get ingestMissing;
+
+  /// No description provided for @ingestDiscard.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard this import?'**
+  String get ingestDiscard;
+
+  /// No description provided for @ingestDiscardHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This cancels the run and discards uncommitted drafts.'**
+  String get ingestDiscardHint;
+
+  /// No description provided for @ingestStage.
+  ///
+  /// In en, this message translates to:
+  /// **'Review batch import'**
+  String get ingestStage;
+
+  /// No description provided for @ingestReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Review drafts'**
+  String get ingestReview;
+
+  /// No description provided for @ingestWorking.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing tasks and project facts...'**
+  String get ingestWorking;
+
+  /// No description provided for @ingestMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Mode'**
+  String get ingestMode;
+
+  /// No description provided for @ingestAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get ingestAuto;
+
+  /// No description provided for @ingestParse.
+  ///
+  /// In en, this message translates to:
+  /// **'Meeting notes'**
+  String get ingestParse;
+
+  /// No description provided for @ingestPlan.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan tasks'**
+  String get ingestPlan;
+
+  /// No description provided for @ingestSpeaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Perspective'**
+  String get ingestSpeaker;
+
+  /// No description provided for @ingestSelf.
+  ///
+  /// In en, this message translates to:
+  /// **'My own notes'**
+  String get ingestSelf;
+
+  /// No description provided for @ingestToMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to me'**
+  String get ingestToMe;
+
+  /// No description provided for @ingestFromMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent by me'**
+  String get ingestFromMe;
+
+  /// No description provided for @ingestGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chat'**
+  String get ingestGroup;
+
+  /// No description provided for @ingestRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient'**
+  String get ingestRecipient;
+
+  /// No description provided for @ingestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a conversation, meeting notes or a task list. Review before importing.'**
+  String get ingestHint;
+
+  /// No description provided for @ingestTooLong.
+  ///
+  /// In en, this message translates to:
+  /// **'Split the text into smaller batches.'**
+  String get ingestTooLong;
+
+  /// No description provided for @ingestUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Add files'**
+  String get ingestUpload;
+
+  /// No description provided for @ingestPrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server parses files. Generating drafts sends the text to the configured AI model.'**
+  String get ingestPrivacy;
+
+  /// No description provided for @ingestCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'Check import status'**
+  String get ingestCheck;
+
+  /// No description provided for @ingestCommit.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm import'**
+  String get ingestCommit;
+
+  /// No description provided for @ingestGenerate.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate drafts'**
+  String get ingestGenerate;
+
+  /// No description provided for @ingestObsolete.
+  ///
+  /// In en, this message translates to:
+  /// **'Possibly outdated notes'**
+  String get ingestObsolete;
+
+  /// No description provided for @ingestConflicts.
+  ///
+  /// In en, this message translates to:
+  /// **'Planning conflicts'**
+  String get ingestConflicts;
+
+  /// No description provided for @ingestSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Source excerpts'**
+  String get ingestSource;
+
+  /// No description provided for @ingestAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a task'**
+  String get ingestAdd;
+
+  /// No description provided for @ingestTiming.
+  ///
+  /// In en, this message translates to:
+  /// **'Schedule'**
+  String get ingestTiming;
+
+  /// No description provided for @admConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin console'**
+  String get admConsole;
+
+  /// No description provided for @admExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Your admin session expired. Verify again.'**
+  String get admExpired;
+
+  /// No description provided for @admBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to workspace'**
+  String get admBack;
+
+  /// No description provided for @admFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Request failed. Refresh and try again.'**
+  String get admFailed;
+
+  /// No description provided for @admSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved'**
+  String get admSaved;
+
+  /// No description provided for @admProcessed.
+  ///
+  /// In en, this message translates to:
+  /// **'Processed'**
+  String get admProcessed;
+
+  /// No description provided for @admRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Required'**
+  String get admRequired;
+
+  /// No description provided for @admInteger.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a whole number'**
+  String get admInteger;
+
+  /// No description provided for @admRefresh.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get admRefresh;
+
+  /// No description provided for @admAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get admAll;
+
+  /// No description provided for @admName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get admName;
+
+  /// No description provided for @admEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enabled'**
+  String get admEnabled;
+
+  /// No description provided for @admDisable.
+  ///
+  /// In en, this message translates to:
+  /// **'Disable'**
+  String get admDisable;
+
+  /// No description provided for @admStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Status'**
+  String get admStatus;
+
+  /// No description provided for @admPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get admPrev;
+
+  /// No description provided for @admNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get admNext;
+
+  /// No description provided for @admRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get admRevoke;
+
+  /// No description provided for @admReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset password'**
+  String get admReset;
+
+  /// No description provided for @admVerified.
+  ///
+  /// In en, this message translates to:
+  /// **'Verified email'**
+  String get admVerified;
+
+  /// No description provided for @admDisabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Disabled'**
+  String get admDisabled;
+
+  /// No description provided for @admActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get admActive;
+
+  /// No description provided for @admUnverified.
+  ///
+  /// In en, this message translates to:
+  /// **'Unverified email'**
+  String get admUnverified;
+
+  /// No description provided for @admAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Action'**
+  String get admAction;
+
+  /// No description provided for @admTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get admTime;
+
+  /// No description provided for @admTier.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan tier'**
+  String get admTier;
+
+  /// No description provided for @admUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get admUser;
+
+  /// No description provided for @admActor.
+  ///
+  /// In en, this message translates to:
+  /// **'Actor'**
+  String get admActor;
+
+  /// No description provided for @admSavedSecret.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured. Leave empty to keep the current value.'**
+  String get admSavedSecret;
+
+  /// No description provided for @admOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get admOverview;
+
+  /// No description provided for @admSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Site settings'**
+  String get admSite;
+
+  /// No description provided for @admUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Users'**
+  String get admUsers;
+
+  /// No description provided for @admAuth.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration & security'**
+  String get admAuth;
+
+  /// No description provided for @admAI.
+  ///
+  /// In en, this message translates to:
+  /// **'AI models'**
+  String get admAI;
+
+  /// No description provided for @admPrompts.
+  ///
+  /// In en, this message translates to:
+  /// **'Prompts'**
+  String get admPrompts;
+
+  /// No description provided for @admMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Mail delivery'**
+  String get admMail;
+
+  /// No description provided for @admAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit log'**
+  String get admAudit;
+
+  /// No description provided for @admVerifyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your account password to verify administrator access.'**
+  String get admVerifyHint;
+
+  /// No description provided for @admPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get admPassword;
+
+  /// No description provided for @admVerify.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify and continue'**
+  String get admVerify;
+
+  /// No description provided for @admLock.
+  ///
+  /// In en, this message translates to:
+  /// **'End admin session'**
+  String get admLock;
+
+  /// No description provided for @admTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test'**
+  String get admTest;
+
+  /// No description provided for @admEnvironment.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get admEnvironment;
+
+  /// No description provided for @admForget.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear the stored credentials?'**
+  String get admForget;
+
+  /// No description provided for @admBroadcastConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Send this notification to all users?'**
+  String get admBroadcastConfirm;
+
+  /// No description provided for @admReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Configured'**
+  String get admReady;
+
+  /// No description provided for @admNotSet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not configured'**
+  String get admNotSet;
+
+  /// No description provided for @admChangeUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Change permissions or status for this user?'**
+  String get admChangeUser;
+
+  /// No description provided for @admPasswordNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New password (6 characters or more)'**
+  String get admPasswordNew;
+
+  /// No description provided for @admSignOutAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out all devices for this user'**
+  String get admSignOutAll;
+
+  /// No description provided for @admEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No records'**
+  String get admEmpty;
+
+  /// No description provided for @admBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Download database backup'**
+  String get admBackup;
+
+  /// No description provided for @admExternalBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Use your database backup tools.'**
+  String get admExternalBackup;
+
+  /// No description provided for @admRollback.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore this version'**
+  String get admRollback;
+
+  /// No description provided for @admVariables.
+  ///
+  /// In en, this message translates to:
+  /// **'Available variables'**
+  String get admVariables;
+
+  /// No description provided for @admDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in default'**
+  String get admDefault;
+
+  /// No description provided for @admTotalUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Total users'**
+  String get admTotalUsers;
+
+  /// No description provided for @admTotalScopes.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspaces'**
+  String get admTotalScopes;
+
+  /// No description provided for @admTotalTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Total tasks'**
+  String get admTotalTasks;
+
+  /// No description provided for @admSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Active sessions'**
+  String get admSessions;
+
+  /// No description provided for @admActiveUsers.
+  ///
+  /// In en, this message translates to:
+  /// **'Active users'**
+  String get admActiveUsers;
+
+  /// No description provided for @admAdminSessions.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin sessions'**
+  String get admAdminSessions;
+
+  /// No description provided for @admPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending notifications'**
+  String get admPending;
+
+  /// No description provided for @admAttachments.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachments'**
+  String get admAttachments;
+
+  /// No description provided for @admStorage.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment storage'**
+  String get admStorage;
+
+  /// No description provided for @admInstance.
+  ///
+  /// In en, this message translates to:
+  /// **'Instance status'**
+  String get admInstance;
+
+  /// No description provided for @admRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent activity'**
+  String get admRecent;
+
+  /// No description provided for @admOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open registration'**
+  String get admOpen;
+
+  /// No description provided for @admInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite only'**
+  String get admInvite;
+
+  /// No description provided for @admClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get admClosed;
+
+  /// No description provided for @admBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'This backup contains every user\'s data. Save it in a secure location.'**
+  String get admBackupHint;
+
+  /// No description provided for @admBrand.
+  ///
+  /// In en, this message translates to:
+  /// **'Site name'**
+  String get admBrand;
+
+  /// No description provided for @admSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle'**
+  String get admSubtitle;
+
+  /// No description provided for @admUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Public base URL'**
+  String get admUrl;
+
+  /// No description provided for @admZone.
+  ///
+  /// In en, this message translates to:
+  /// **'Default timezone'**
+  String get admZone;
+
+  /// No description provided for @admLocale.
+  ///
+  /// In en, this message translates to:
+  /// **'Default language'**
+  String get admLocale;
+
+  /// No description provided for @admIcp.
+  ///
+  /// In en, this message translates to:
+  /// **'ICP registration'**
+  String get admIcp;
+
+  /// No description provided for @admIcpLink.
+  ///
+  /// In en, this message translates to:
+  /// **'ICP URL'**
+  String get admIcpLink;
+
+  /// No description provided for @admFooter.
+  ///
+  /// In en, this message translates to:
+  /// **'Footer'**
+  String get admFooter;
+
+  /// No description provided for @admBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Announcement banner'**
+  String get admBanner;
+
+  /// No description provided for @admNotify.
+  ///
+  /// In en, this message translates to:
+  /// **'Notify all users as well'**
+  String get admNotify;
+
+  /// No description provided for @admRegistration.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration mode'**
+  String get admRegistration;
+
+  /// No description provided for @admVerifyMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Require verified email'**
+  String get admVerifyMail;
+
+  /// No description provided for @admSmtp.
+  ///
+  /// In en, this message translates to:
+  /// **'SMTP host'**
+  String get admSmtp;
+
+  /// No description provided for @admPort.
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get admPort;
+
+  /// No description provided for @admLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get admLogin;
+
+  /// No description provided for @admSmtpPassword.
+  ///
+  /// In en, this message translates to:
+  /// **'SMTP password'**
+  String get admSmtpPassword;
+
+  /// No description provided for @admSender.
+  ///
+  /// In en, this message translates to:
+  /// **'From address'**
+  String get admSender;
+
+  /// No description provided for @admTls.
+  ///
+  /// In en, this message translates to:
+  /// **'Use TLS'**
+  String get admTls;
+
+  /// No description provided for @admClearMail.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear stored SMTP password'**
+  String get admClearMail;
+
+  /// No description provided for @admKey.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get admKey;
+
+  /// No description provided for @admClearKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear stored API key'**
+  String get admClearKey;
+
+  /// No description provided for @admByok.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow personal model connections'**
+  String get admByok;
+
+  /// No description provided for @admDailyFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Free daily AI quota'**
+  String get admDailyFree;
+
+  /// No description provided for @admDailyPro.
+  ///
+  /// In en, this message translates to:
+  /// **'Pro daily AI quota'**
+  String get admDailyPro;
+
+  /// No description provided for @admTestRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Test recipient'**
+  String get admTestRecipient;
+
+  /// No description provided for @admSendTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test email'**
+  String get admSendTest;
+
+  /// No description provided for @admBroadcast.
+  ///
+  /// In en, this message translates to:
+  /// **'Broadcast notification'**
+  String get admBroadcast;
+
+  /// No description provided for @admTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get admTitle;
+
+  /// No description provided for @admCategory.
+  ///
+  /// In en, this message translates to:
+  /// **'Category'**
+  String get admCategory;
+
+  /// No description provided for @admContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Content'**
+  String get admContent;
+
+  /// No description provided for @admChangeNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Change note'**
+  String get admChangeNote;
+
+  /// No description provided for @admHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Version history'**
+  String get admHistory;
+
+  /// No description provided for @admCurrency.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency'**
+  String get admCurrency;
+
+  /// No description provided for @admClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get admClear;
+
+  /// No description provided for @admStorageLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage limit (bytes)'**
+  String get admStorageLimit;
+
+  /// No description provided for @admChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment channels'**
+  String get admChannels;
+
+  /// No description provided for @admPlans.
+  ///
+  /// In en, this message translates to:
+  /// **'Plans'**
+  String get admPlans;
+
+  /// No description provided for @admCurrencies.
+  ///
+  /// In en, this message translates to:
+  /// **'Currencies & rules'**
+  String get admCurrencies;
+
+  /// No description provided for @admOrders.
+  ///
+  /// In en, this message translates to:
+  /// **'Orders'**
+  String get admOrders;
+
+  /// No description provided for @admSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Subscriptions'**
+  String get admSubscriptions;
+
+  /// No description provided for @admPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid'**
+  String get admPaid;
+
+  /// No description provided for @admPendingOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get admPendingOrder;
+
+  /// No description provided for @admCallbacks.
+  ///
+  /// In en, this message translates to:
+  /// **'Recent payment events'**
+  String get admCallbacks;
+
+  /// No description provided for @admEnv.
+  ///
+  /// In en, this message translates to:
+  /// **'Environment'**
+  String get admEnv;
+
+  /// No description provided for @admSandbox.
+  ///
+  /// In en, this message translates to:
+  /// **'Sandbox'**
+  String get admSandbox;
+
+  /// No description provided for @admLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Production'**
+  String get admLive;
+
+  /// No description provided for @admExpire.
+  ///
+  /// In en, this message translates to:
+  /// **'Order timeout (minutes)'**
+  String get admExpire;
+
+  /// No description provided for @admGrace.
+  ///
+  /// In en, this message translates to:
+  /// **'Grace period (days)'**
+  String get admGrace;
+
+  /// No description provided for @admContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact email'**
+  String get admContact;
+
+  /// No description provided for @admInvoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Invoice note'**
+  String get admInvoice;
+
+  /// No description provided for @admEnforce.
+  ///
+  /// In en, this message translates to:
+  /// **'Enforce quotas'**
+  String get admEnforce;
+
+  /// No description provided for @admSymbol.
+  ///
+  /// In en, this message translates to:
+  /// **'Currency symbol'**
+  String get admSymbol;
+
+  /// No description provided for @admPrecision.
+  ///
+  /// In en, this message translates to:
+  /// **'Decimal places'**
+  String get admPrecision;
+
+  /// No description provided for @admPriceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter non-negative prices with the correct number of decimal places for each currency. Leave limits blank for unlimited.'**
+  String get admPriceHint;
+
+  /// No description provided for @admPlanId.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan ID'**
+  String get admPlanId;
+
+  /// No description provided for @admDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get admDescription;
+
+  /// No description provided for @admFeatures.
+  ///
+  /// In en, this message translates to:
+  /// **'Features (one per line)'**
+  String get admFeatures;
+
+  /// No description provided for @admGateway.
+  ///
+  /// In en, this message translates to:
+  /// **'Gateway price IDs (one key=value per line)'**
+  String get admGateway;
+
+  /// No description provided for @admSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Display order'**
+  String get admSort;
+
+  /// No description provided for @admDefaultFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Default free plan'**
+  String get admDefaultFree;
+
+  /// No description provided for @admGrant.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust subscription'**
+  String get admGrant;
+
+  /// No description provided for @admIssue.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant'**
+  String get admIssue;
+
+  /// No description provided for @admDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration (days)'**
+  String get admDays;
+
+  /// No description provided for @admExtensions.
+  ///
+  /// In en, this message translates to:
+  /// **'Extensions'**
+  String get admExtensions;
+
+  /// No description provided for @admLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Local storage'**
+  String get admLocal;
+
+  /// No description provided for @admDatabase.
+  ///
+  /// In en, this message translates to:
+  /// **'Database size'**
+  String get admDatabase;
+
+  /// No description provided for @admConfigure.
+  ///
+  /// In en, this message translates to:
+  /// **'Configure'**
+  String get admConfigure;
+
+  /// No description provided for @admUpdate.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates available'**
+  String get admUpdate;
+
+  /// No description provided for @ingestReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading context'**
+  String get ingestReading;
+
+  /// No description provided for @ingestPlanning.
+  ///
+  /// In en, this message translates to:
+  /// **'Planning tasks'**
+  String get ingestPlanning;
+
+  /// No description provided for @ingestChecking.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking conflicts'**
+  String get ingestChecking;
+
+  /// No description provided for @ingestExtracting.
+  ///
+  /// In en, this message translates to:
+  /// **'Extracting tasks'**
+  String get ingestExtracting;
+
+  /// No description provided for @ingestNoModel.
+  ///
+  /// In en, this message translates to:
+  /// **'No AI model is available. Configure one in Settings or use Quick create.'**
+  String get ingestNoModel;
+
+  /// No description provided for @assignHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Assignment suggestions'**
+  String get assignHelp;
+
+  /// No description provided for @draftSuggestions.
+  ///
+  /// In en, this message translates to:
+  /// **'AI suggestions'**
+  String get draftSuggestions;
+
+  /// No description provided for @assignRetry.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load suggestions. Retry'**
+  String get assignRetry;
+
+  /// No description provided for @assignLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'Active tasks'**
+  String get assignLoad;
+
+  /// No description provided for @assignSlots.
+  ///
+  /// In en, this message translates to:
+  /// **'Free slots'**
+  String get assignSlots;
+
+  /// No description provided for @assignTemplates.
+  ///
+  /// In en, this message translates to:
+  /// **'Task drafts'**
+  String get assignTemplates;
+
+  /// No description provided for @draftEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No suggestions available'**
+  String get draftEmpty;
+
+  /// No description provided for @negParse.
+  ///
+  /// In en, this message translates to:
+  /// **'Parse message'**
+  String get negParse;
+
+  /// No description provided for @negParsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Review the suggested changes before sending.'**
+  String get negParsed;
+
+  /// No description provided for @negStale.
+  ///
+  /// In en, this message translates to:
+  /// **'The draft changed. Parse the new message again.'**
+  String get negStale;
+
+  /// No description provided for @negMoreFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliverable, steps and assignee'**
+  String get negMoreFields;
+
+  /// No description provided for @weekMoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Drag to move. Drag the bottom edge to resize.'**
+  String get weekMoveHint;
+
+  /// No description provided for @weekTouchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Touch and hold a task to move it.'**
+  String get weekTouchHint;
+
+  /// No description provided for @weekGrip.
+  ///
+  /// In en, this message translates to:
+  /// **'Resize task'**
+  String get weekGrip;
+
+  /// No description provided for @batchNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next available slots'**
+  String get batchNext;
+
+  /// No description provided for @batchTomorrow.
+  ///
+  /// In en, this message translates to:
+  /// **'From tomorrow'**
+  String get batchTomorrow;
+
+  /// No description provided for @batchUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Updated'**
+  String get batchUpdated;
+
+  /// No description provided for @batchSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped'**
+  String get batchSkipped;
+
+  /// No description provided for @navFocusInput.
+  ///
+  /// In en, this message translates to:
+  /// **'Focus the schedule composer'**
+  String get navFocusInput;
+
+  /// No description provided for @navCycleTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Next / previous task'**
+  String get navCycleTasks;
+
+  /// No description provided for @navOpenTask.
+  ///
+  /// In en, this message translates to:
+  /// **'Open focused task'**
+  String get navOpenTask;
+
+  /// No description provided for @navToggleLock.
+  ///
+  /// In en, this message translates to:
+  /// **'Lock or unlock the task time'**
+  String get navToggleLock;
+
+  /// No description provided for @keepSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Save original text with task'**
+  String get keepSource;
+
+  /// No description provided for @rippleNegotiable.
+  ///
+  /// In en, this message translates to:
+  /// **'Other flexible tasks overlap this time.'**
+  String get rippleNegotiable;
+
+  /// No description provided for @taskAttReadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the selected file. Choose it again.'**
+  String get taskAttReadError;
 }
 
 class _AppLocalizationsDelegate

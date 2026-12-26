@@ -32,6 +32,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
   @override
   bool get wantKeepAlive => true;
   String? _target;
+  String _reason = '';
   bool _busy = false;
   Future<void> _runRebalance(Future<void> Function() op) async {
     if (_busy || widget.isReadOnly) return;
@@ -75,15 +76,15 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
                     l10n: l10n,
                   ),
                 ),
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: c.ink,
-                ),
+                style: OnCueTextStyles.listTitle(c),
               ),
               const SizedBox(height: 4),
               Text(
-                rb.sanitizedReason ?? rb.slackSummary,
+                [
+                  if (rb.sanitizedReason?.isNotEmpty == true)
+                    rb.sanitizedReason!,
+                  rb.slackSummary,
+                ].join(' · '),
                 style: TextStyle(fontSize: 12, color: c.inkSec),
               ),
               if (!isReadOnly && api != null) ...[
@@ -134,12 +135,12 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
+              l10n.desktopRound(rb.attemptCount.toString()),
+              style: OnCueTextStyles.pillLabel(c.warn),
+            ),
+            Text(
               rb.teamBTitle ?? l10n.inboxRebalanceCrossTeamTitle,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-              ),
+              style: OnCueTextStyles.listTitle(c),
             ),
             const SizedBox(height: 4),
             Text(
@@ -156,6 +157,31 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
             ),
             if (!isReadOnly && api != null) ...[
               const SizedBox(height: 10),
+              ...[
+                Text(
+                  l10n.desktopRebalancePrivacy,
+                  style: OnCueTextStyles.bodyMuted(c),
+                ),
+                if (rb.lastRejectionReason?.isNotEmpty == true)
+                  Text(
+                    l10n.desktopFeedback(rb.lastRejectionReason!),
+                    style: TextStyle(fontSize: 12, color: c.warn),
+                  ),
+                if (rb.status == 'AWAITING_TEAM_A')
+                  Text(
+                    l10n.desktopRebalancePending,
+                    style: OnCueTextStyles.bodyMuted(c),
+                  )
+                else
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: TextField(
+                      enabled: !busy,
+                      onChanged: (v) => _reason = v,
+                      decoration: InputDecoration(hintText: l10n.desktopReason),
+                    ),
+                  ),
+              ],
               if (rb.status == 'AWAITING_TEAM_A')
                 OutlinedButton(
                   onPressed: busy
@@ -216,6 +242,7 @@ class _RebalanceCardState extends ConsumerState<RebalanceCard>
                               () => api.rebalanceDecide(
                                 rb.rebalanceId,
                                 decision: 'decline',
+                                reason: _reason,
                               ),
                             ),
                       style: TextButton.styleFrom(foregroundColor: c.danger),

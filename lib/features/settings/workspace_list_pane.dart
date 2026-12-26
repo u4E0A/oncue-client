@@ -74,6 +74,14 @@ class WorkspaceListPane extends StatelessWidget {
             final label = isPersonal ? l10n.commonPersonalSpace : s.name;
             final selected = selectedScopeId == s.scopeId;
             return ChoiceChip(
+              showCheckmark: OnCueTextStyles.isDesktop ? false : null,
+              selectedColor: OnCueTextStyles.isDesktop
+                  ? context.oncueColors.ink
+                  : null,
+              labelStyle: OnCueTextStyles.isDesktop && selected
+                  ? Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: context.oncueColors.surface)
+                  : null,
               avatar: Container(
                 width: 8,
                 height: 8,
@@ -123,11 +131,7 @@ class PersonalWorkspaceCard extends StatelessWidget {
                     children: [
                       Text(
                         l10n.commonPersonalSpace,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
-                        ),
+                        style: OnCueTextStyles.listTitle(c),
                       ),
                       OnCueBadge(
                         label: l10n.wsPersonalOnlyMe,

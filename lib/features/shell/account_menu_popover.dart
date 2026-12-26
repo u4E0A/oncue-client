@@ -7,13 +7,14 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/widgets.dart';
 
-enum AccountMenuAction { settings, workspaces, billing, logout }
+enum AccountMenuAction { settings, workspaces, billing, admin, logout }
 
 class AccountMenuButton extends StatelessWidget {
   const AccountMenuButton({
     super.key,
     required this.user,
     required this.billingEnabled,
+    this.adminEnabled = false,
     required this.themeMode,
     required this.localePref,
     required this.onSelected,
@@ -23,6 +24,7 @@ class AccountMenuButton extends StatelessWidget {
 
   final User user;
   final bool billingEnabled;
+  final bool adminEnabled;
   final ThemeMode themeMode;
   final AppLocalePreference localePref;
   final ValueChanged<AccountMenuAction> onSelected;
@@ -66,7 +68,7 @@ class AccountMenuButton extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: OnCueTextStyles.headingWeight,
                           color: c.ink,
                         ),
                       ),
@@ -125,6 +127,25 @@ class AccountMenuButton extends StatelessWidget {
               ],
             ),
           ),
+          if (adminEnabled && user.isInstanceAdmin)
+            PopupMenuItem(
+              value: AccountMenuAction.admin,
+              height: 36,
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.admin_panel_settings_outlined,
+                    size: 15,
+                    color: c.inkMuted,
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    l10n.admConsole,
+                    style: TextStyle(fontSize: 12.5, color: c.ink),
+                  ),
+                ],
+              ),
+            ),
           if (billingEnabled)
             PopupMenuItem(
               value: AccountMenuAction.billing,
@@ -188,7 +209,7 @@ class AccountMenuButton extends StatelessWidget {
                     avatarChar,
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: OnCueTextStyles.emphasisWeight,
                       color: c.surface,
                     ),
                   ),
@@ -204,7 +225,7 @@ class AccountMenuButton extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: OnCueTextStyles.emphasisWeight,
                           color: c.ink,
                         ),
                       ),
@@ -262,7 +283,7 @@ class _AccountInlineControlsState extends State<_AccountInlineControls> {
           l10n.navThemeLabel,
           style: TextStyle(
             fontSize: 10.5,
-            fontWeight: FontWeight.w500,
+            fontWeight: OnCueTextStyles.labelWeight,
             color: c.inkMuted,
           ),
         ),
@@ -292,7 +313,7 @@ class _AccountInlineControlsState extends State<_AccountInlineControls> {
           l10n.languageLabel,
           style: TextStyle(
             fontSize: 10.5,
-            fontWeight: FontWeight.w500,
+            fontWeight: OnCueTextStyles.labelWeight,
             color: c.inkMuted,
           ),
         ),

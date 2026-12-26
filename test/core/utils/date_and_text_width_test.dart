@@ -24,6 +24,19 @@ void main() {
   });
 
   group('date_utils', () {
+    test('short ranges are optional, including across midnight', () {
+      final start = DateTime(2026, 12, 25, 23, 45);
+      expect(formatTimeRange(start, 30, TimeMode.exact), '23:45');
+      expect(
+        formatTimeRange(start, 30, TimeMode.exact, showShortRanges: true),
+        '23:45–00:15',
+      );
+      expect(
+        formatTimeRange(start, 60, TimeMode.exact, showShortRanges: true),
+        '23:45',
+      );
+    });
+
     test('groups tasks by local date and TBD bucket', () {
       final t1 = TaskCard(
         taskId: 't_1',

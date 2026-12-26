@@ -10,6 +10,7 @@ class WorkspaceMembersCard extends StatelessWidget {
   const WorkspaceMembersCard({
     super.key,
     required this.members,
+    this.onInviteShadow,
     required this.membersLoading,
     required this.currentUserId,
     required this.isOwner,
@@ -21,6 +22,7 @@ class WorkspaceMembersCard extends StatelessWidget {
   });
 
   final List<ScopeMember> members;
+  final ValueChanged<ScopeMember>? onInviteShadow;
   final bool membersLoading;
   final String? currentUserId;
   final bool isOwner;
@@ -69,6 +71,13 @@ class WorkspaceMembersCard extends StatelessWidget {
                     m.role != ScopeRole.owner &&
                     (isOwner || isShadow || m.role == ScopeRole.member);
 
+                final details = [
+                  if (m.username?.isNotEmpty == true) '@${m.username}',
+                  if (OnCueTextStyles.isDesktop && !isShadow)
+                    l10n.wsActiveBadge,
+                  if (m.uniqueAliases.isNotEmpty)
+                    l10n.wsAliases(m.uniqueAliases.join(', ')),
+                ];
                 return ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
@@ -80,7 +89,7 @@ class WorkspaceMembersCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: OnCueTextStyles.emphasisWeight,
                             color: c.ink,
                           ),
                         ),
@@ -107,9 +116,9 @@ class WorkspaceMembersCard extends StatelessWidget {
                       ),
                     ],
                   ),
-                  subtitle: m.username != null && m.username!.isNotEmpty
+                  subtitle: details.isNotEmpty
                       ? Text(
-                          '@${m.username}',
+                          details.join(' · '),
                           style: OnCueTextStyles.monoNum(
                             TextStyle(fontSize: 11, color: c.inkMuted),
                           ),
@@ -118,6 +127,17 @@ class WorkspaceMembersCard extends StatelessWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (isShadow &&
+                          onInviteShadow != null &&
+                          canManage &&
+                          !isOffline)
+                        IconButton(
+                          tooltip: l10n.wsCreateInviteBtn,
+                          onPressed: busyMutation
+                              ? null
+                              : () => onInviteShadow!(m),
+                          icon: Icon(Icons.link, size: 16, color: c.brand),
+                        ),
                       if (canChangeRole)
                         PopupMenuButton<ScopeRole>(
                           key: ValueKey('role-menu-${m.userId}'),

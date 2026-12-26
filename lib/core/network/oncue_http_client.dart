@@ -78,7 +78,9 @@ class OnCueHttpClient {
         onError: (err, handler) {
           final problem = ApiProblemException.fromDioException(err);
           final sentBearer = err.requestOptions.extra['_sentBearer'] == true;
-          if (problem.status == 401 && sentBearer) {
+          if (problem.status == 401 &&
+              sentBearer &&
+              !err.requestOptions.path.startsWith('/api/v1/admin/')) {
             _onUnauthorized?.call();
           }
           handler.next(
@@ -140,6 +142,8 @@ class OnCueHttpClient {
     String? idempotencyKey,
     String? contentType,
     bool allowEmpty204 = false,
+    Duration? receiveTimeout,
+    CancelToken? cancelToken,
   }) async {
     try {
       final headers = method == 'GET'
@@ -151,12 +155,14 @@ class OnCueHttpClient {
             );
       final resp = await _dio.request<dynamic>(
         path,
+        cancelToken: cancelToken,
         data: data,
         queryParameters: queryParameters,
         options: Options(
           method: method,
           headers: headers.isEmpty ? null : headers,
           contentType: contentType,
+          receiveTimeout: receiveTimeout,
         ),
       );
       if (allowEmpty204 && (resp.statusCode == 204 || resp.data == null)) {
@@ -182,10 +188,14 @@ class OnCueHttpClient {
     int? expectedVersion,
     bool useIdempotency = false,
     String? idempotencyKey,
+    Duration? receiveTimeout,
+    CancelToken? cancelToken,
   }) {
     return _requestJson(
       'POST',
       path,
+      receiveTimeout: receiveTimeout,
+      cancelToken: cancelToken,
       data: data,
       queryParameters: queryParameters,
       expectedVersion: expectedVersion,
@@ -194,6 +204,14 @@ class OnCueHttpClient {
       contentType: Headers.jsonContentType,
     );
   }
+
+  Future<Map<String, dynamic>> putJson(String path, {required Object data}) =>
+      _requestJson(
+        'PUT',
+        path,
+        data: data,
+        contentType: Headers.jsonContentType,
+      );
 
   Future<Map<String, dynamic>> patchJson(
     String path, {

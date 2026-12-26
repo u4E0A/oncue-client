@@ -98,11 +98,7 @@ class _SyncSettingsCardState extends ConsumerState<SyncSettingsCard>
                 Expanded(
                   child: Text(
                     l10n.settingsSyncTitle,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: c.ink,
-                    ),
+                    style: OnCueTextStyles.sectionTitle(c),
                   ),
                 ),
                 SseStatusPill(state: sseState, tooltip: sseNotice),

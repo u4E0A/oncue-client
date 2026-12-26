@@ -60,6 +60,31 @@ Widget _host(_PreviewApi api, Widget child) => ProviderScope(
 void main() {
   setUpAll(ensureTestDateFormatting);
 
+  testWidgets(
+    'desktop delay keeps the existing future start time as its base',
+    (tester) async {
+      final due = DateTime(DateTime.now().year + 1, 1, 2, 12, 30);
+      DateTime? actual;
+      await tester.pumpWidget(
+        _host(
+          _PreviewApi(),
+          TaskScheduleSection(
+            task: _task.copyWith(timeMode: TimeMode.exact, dueAt: due),
+            draft: null,
+            isReadOnly: false,
+            onChanged: (draft) => actual = draft.dueLocal,
+          ),
+        ),
+      );
+      await tester.tap(find.text('推迟 1 小时'));
+      expect(actual, due.add(const Duration(hours: 1)));
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.windows,
+      TargetPlatform.macOS,
+    }),
+  );
+
   testWidgets('schedule preview ignores superseded drafts and late responses', (
     tester,
   ) async {

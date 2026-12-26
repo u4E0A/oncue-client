@@ -33,16 +33,14 @@ class InboxScreen extends ConsumerWidget {
     final membersByScope =
         ref.watch(membersByScopeProvider).valueOrNull?.data ??
         const <String, List<ScopeMember>>{};
-    final membersMap = <String, ScopeMember>{
-      for (final list in membersByScope.values)
-        for (final m in list) m.userId: m,
-    };
     final inFlightIds = ref.watch(inFlightTaskActionsProvider);
-
-    String memberName(String uid) => uid == currentUserId
+    String memberName(TaskCard task) => task.assigneeId == currentUserId
         ? l10n.commonMe
-        : (membersMap[uid]?.displayName ?? uid);
-
+        : membersByScope[task.scopeId]
+                  ?.where((m) => m.userId == task.assigneeId)
+                  .firstOrNull
+                  ?.displayName ??
+              l10n.commonUnknown;
     return RefreshIndicator(
       onRefresh: () async {
         invalidateWorkspaceData(ref);
@@ -69,7 +67,9 @@ class InboxScreen extends ConsumerWidget {
           final total = inbox.totalCount;
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
+            padding: OnCueTextStyles.isDesktop
+                ? const EdgeInsets.fromLTRB(24, 18, 24, 32)
+                : const EdgeInsets.fromLTRB(16, 14, 16, 32),
             children: [
               OnCueContentContainer(
                 child: Column(
@@ -119,10 +119,21 @@ class InboxScreen extends ConsumerWidget {
                             margin: const EdgeInsets.only(bottom: 8),
                             child: ListTile(
                               title: Text(t.title),
+                              leading: OnCueTextStyles.isDesktop
+                                  ? Icon(
+                                      Icons.cancel_outlined,
+                                      color: c.danger,
+                                      size: 16,
+                                    )
+                                  : null,
                               subtitle: Text(
-                                t.upstreamCancelled
-                                    ? l10n.inboxUpstreamCancelledHint
-                                    : l10n.inboxTaskCancelledHint,
+                                [
+                                  if (OnCueTextStyles.isDesktop)
+                                    scopesById[t.scopeId]?.name ?? t.scopeId,
+                                  t.upstreamCancelled
+                                      ? l10n.inboxUpstreamCancelledHint
+                                      : l10n.inboxTaskCancelledHint,
+                                ].join(' · '),
                               ),
                               onTap: () =>
                                   GoRouter.maybeOf(context)
@@ -171,6 +182,8 @@ class InboxScreen extends ConsumerWidget {
                           ),
                         for (final task in inbox.conflicts)
                           ConflictCard(
+                            currentUserId: currentUserId,
+                            members: membersByScope[task.scopeId] ?? const [],
                             task: task,
                             scopeName:
                                 scopesById[task.scopeId]?.name ?? task.scopeId,
@@ -198,11 +211,12 @@ class InboxScreen extends ConsumerWidget {
                           ),
                         for (final task in inbox.pendingConfirm)
                           PendingTaskCard(
+                            members: membersByScope[task.scopeId] ?? const [],
                             task: task,
                             scopeName:
                                 scopesById[task.scopeId]?.name ?? task.scopeId,
                             currentUserId: currentUserId,
-                            assigneeName: memberName(task.assigneeId),
+                            assigneeName: memberName(task),
                             isReadOnly: isReadOnly,
                           ),
                         const SizedBox(height: 12),
@@ -257,7 +271,7 @@ class _SectionHeader extends StatelessWidget {
             title,
             style: TextStyle(
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: OnCueTextStyles.headingWeight,
               color: color,
             ),
           ),

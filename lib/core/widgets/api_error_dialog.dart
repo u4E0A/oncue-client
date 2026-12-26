@@ -45,7 +45,7 @@ Future<void> showApiErrorDialog({
                   title,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: OnCueTextStyles.headingWeight,
                     color: c.ink,
                   ),
                 ),
@@ -104,7 +104,7 @@ Future<void> showApiErrorDialog({
                   title,
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: OnCueTextStyles.headingWeight,
                     color: c.ink,
                   ),
                 ),
@@ -169,7 +169,7 @@ Future<void> showApiErrorDialog({
                 title,
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: OnCueTextStyles.headingWeight,
                   color: c.ink,
                 ),
               ),

@@ -43,6 +43,7 @@ class DesktopShellHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     final l10n = context.l10n;
+    final desktop = OnCueTextStyles.isDesktop;
     final shortcutLabel = isMac ? '⌘K' : 'Ctrl+K';
     final isAbnormalSse = sseState != SseConnectionState.connected;
     final showSsePill = isAbnormalSse;
@@ -71,6 +72,7 @@ class DesktopShellHeader extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
+                      letterSpacing: desktop ? -0.3 : null,
                       color: c.ink,
                     ),
                   ),
@@ -92,7 +94,7 @@ class DesktopShellHeader extends StatelessWidget {
                       style: OnCueTextStyles.monoNum(
                         TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: OnCueTextStyles.labelWeight,
                           color: c.inkSec,
                         ),
                       ),
@@ -107,7 +109,7 @@ class DesktopShellHeader extends StatelessWidget {
                     label: headerSummary!,
                     color: c.inkSec,
                     backgroundColor: c.sidebar,
-                    borderColor: c.hair,
+                    borderColor: desktop ? null : c.hair,
                     borderRadius: OnCueTokens.radiusPill,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
@@ -148,7 +150,7 @@ class DesktopShellHeader extends StatelessWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
-                    border: Border.all(color: c.hairStrong),
+                    border: Border.all(color: desktop ? c.hair : c.hairStrong),
                     boxShadow: const [
                       BoxShadow(
                         color: Color(0x0A0F172A),
@@ -167,7 +169,10 @@ class DesktopShellHeader extends StatelessWidget {
                           l10n.navSearchPlaceholder,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(fontSize: 12.5, color: c.inkSec),
+                          style: TextStyle(
+                            fontSize: desktop ? 12 : 12.5,
+                            color: c.inkSec,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -247,10 +252,16 @@ class _HeaderIconButton extends StatelessWidget {
                 height: 34,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
-                  border: Border.all(color: c.hairStrong),
+                  border: Border.all(
+                    color: OnCueTextStyles.isDesktop ? c.hair : c.hairStrong,
+                  ),
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, size: 17, color: c.inkSec),
+                child: Icon(
+                  icon,
+                  size: OnCueTextStyles.isDesktop ? 16 : 17,
+                  color: c.inkSec,
+                ),
               ),
             ),
           ),
@@ -271,9 +282,9 @@ class _HeaderIconButton extends StatelessWidget {
                 child: Text(
                   badgeCount > 99 ? '99+' : '$badgeCount',
                   style: OnCueTextStyles.monoNum(
-                    const TextStyle(
+                    TextStyle(
                       fontSize: 9.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: OnCueTextStyles.headingWeight,
                       color: Colors.white,
                       height: 1,
                     ),
@@ -319,7 +330,10 @@ class MobileShellAppBar extends StatelessWidget implements PreferredSizeWidget {
               title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: OnCueTextStyles.headingWeight,
+              ),
             ),
           ),
         ],

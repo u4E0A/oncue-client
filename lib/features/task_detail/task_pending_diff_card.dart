@@ -37,7 +37,7 @@ class TaskPendingDiffCard extends StatelessWidget {
             l10n.taskPendingDiffTitle,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w700,
+              fontWeight: OnCueTextStyles.headingWeight,
               color: c.confirm,
             ),
           ),

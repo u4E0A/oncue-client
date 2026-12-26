@@ -31,11 +31,7 @@ class MissingSlotsSection extends ConsumerWidget {
           children: [
             Text(
               l10n.taskMissingSlotsTitle,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-              ),
+              style: OnCueTextStyles.sectionTitle(c),
             ),
             const SizedBox(height: 8),
             ...task.missingSlots.map(
@@ -125,11 +121,7 @@ class LinkedFactsSection extends ConsumerWidget {
           children: [
             Text(
               l10n.taskLinkedFactsTitle,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-              ),
+              style: OnCueTextStyles.sectionTitle(c),
             ),
             const SizedBox(height: 8),
             ...task.linkedFacts.map((f) {
@@ -155,7 +147,7 @@ class LinkedFactsSection extends ConsumerWidget {
                             '${f.label} (v${f.version})',
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: OnCueTextStyles.headingWeight,
                               color: c.ink,
                             ),
                           ),

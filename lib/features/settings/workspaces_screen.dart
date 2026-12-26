@@ -17,6 +17,7 @@ import 'workspace_governance_card.dart';
 import 'workspace_invites_card.dart';
 import 'workspace_list_pane.dart';
 import 'workspace_members_card.dart';
+import 'workspace_policy_sections.dart';
 
 int _roleRank(ScopeMember member) {
   if (member.status == MemberStatus.shadow) return 3;
@@ -28,7 +29,12 @@ int _roleRank(ScopeMember member) {
 }
 
 class WorkspacesSettingsScreen extends ConsumerStatefulWidget {
-  const WorkspacesSettingsScreen({super.key, this.initialScopeId});
+  const WorkspacesSettingsScreen({
+    super.key,
+    this.initialScopeId,
+    this.embedded = false,
+  });
+  final bool embedded;
 
   final String? initialScopeId;
 
@@ -41,6 +47,8 @@ class _WorkspacesSettingsScreenState
     extends ConsumerState<WorkspacesSettingsScreen> {
   String? _selectedScopeId;
   final _searchCtrl = TextEditingController();
+  String? _shadowId;
+  int _searchRequest = 0;
   bool _searchingUsers = false;
   String? _searchError;
   List<DirectoryUser> _searchResults = const <DirectoryUser>[];
@@ -63,6 +71,9 @@ class _WorkspacesSettingsScreenState
   void _selectScope(String scopeId) {
     setState(() {
       _selectedScopeId = scopeId;
+      ++_searchRequest;
+      _searchingUsers = false;
+      _shadowId = null;
       _latestInvite = null;
       _searchResults = const <DirectoryUser>[];
       _searchError = null;
@@ -172,12 +183,18 @@ class _WorkspacesSettingsScreenState
     }
   }
 
-  Future<void> _generateInvite(Scope scope) async {
+  Future<void> _generateInvite(Scope scope, {String? shadowId}) async {
+    final selection = _selectedScopeId;
     final api = ref.read(apiClientProvider);
     if (api == null) return;
     setState(() => _creatingInvite = true);
     try {
-      final inv = await api.createInvite(scope.scopeId);
+      final inv = await api.createInvite(scope.scopeId, shadowUserId: shadowId);
+      if (!mounted ||
+          selection != _selectedScopeId ||
+          api != ref.read(apiClientProvider)) {
+        return;
+      }
       if (mounted) setState(() => _latestInvite = inv);
     } on ApiProblemException catch (e) {
       if (mounted) {
@@ -191,9 +208,11 @@ class _WorkspacesSettingsScreenState
   Future<void> _searchUsers(Scope scope) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
+    final request = ++_searchRequest;
     final query = _searchCtrl.text.trim();
     if (query.isEmpty) {
       setState(() {
+        _searchingUsers = false;
         _searchResults = const <DirectoryUser>[];
         _searchError = null;
       });
@@ -205,17 +224,26 @@ class _WorkspacesSettingsScreenState
     });
     try {
       final items = await api.searchUsers(query, scopeId: scope.scopeId);
-      if (mounted) setState(() => _searchResults = items);
+      if (mounted && request == _searchRequest) {
+        setState(() => _searchResults = items);
+      }
     } on ApiProblemException catch (e) {
-      if (mounted) {
+      if (mounted && request == _searchRequest) {
         setState(() => _searchError = localizeApiProblem(e, context.l10n));
       }
     } finally {
-      if (mounted) setState(() => _searchingUsers = false);
+      if (mounted && request == _searchRequest) {
+        setState(() => _searchingUsers = false);
+      }
     }
   }
 
-  Future<void> _addMember(Scope scope, DirectoryUser target) async {
+  Future<void> _addMember(
+    Scope scope,
+    DirectoryUser target, {
+    String? claim,
+  }) async {
+    final selection = _selectedScopeId;
     final api = ref.read(apiClientProvider);
     if (api == null) return;
     setState(() => _busyMutation = true);
@@ -223,8 +251,12 @@ class _WorkspacesSettingsScreenState
       final res = await api.addRegisteredMember(
         scope.scopeId,
         targetUsername: target.username,
+        claimShadowUserId: claim,
       );
+      if (!mounted || api != ref.read(apiClientProvider)) return;
       invalidateWorkspaceData(ref);
+      if (selection != _selectedScopeId) return;
+      setState(() => _shadowId = null);
       await _searchUsers(scope);
       if (mounted) {
         final l10n = context.l10n;
@@ -362,7 +394,9 @@ class _WorkspacesSettingsScreenState
     final scopesData = scopesAsync.valueOrNull;
     final scopes = scopesData?.data ?? const <Scope>[];
     final isOffline =
-        isOfflineSession || scopesData?.isFromOfflineCache == true;
+        isOfflineSession ||
+        scopesData?.isFromOfflineCache == true ||
+        membersAsync.valueOrNull?.isFromOfflineCache == true;
 
     final sortedScopes = [...scopes]
       ..sort((a, b) {
@@ -380,15 +414,18 @@ class _WorkspacesSettingsScreenState
           );
 
     return Scaffold(
-      appBar: AppBar(
-        leading: Navigator.of(context).canPop()
-            ? null
-            : IconButton(
-                icon: const Icon(Icons.arrow_back),
-                onPressed: () => GoRouter.maybeOf(context)?.go('/settings'),
-              ),
-        title: Text(l10n.settingsWorkspacesTitle),
-      ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              leading: Navigator.of(context).canPop()
+                  ? null
+                  : IconButton(
+                      icon: const Icon(Icons.arrow_back),
+                      onPressed: () =>
+                          GoRouter.maybeOf(context)?.go('/settings'),
+                    ),
+              title: Text(l10n.settingsWorkspacesTitle),
+            ),
       body: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(scopesProvider);
@@ -396,7 +433,9 @@ class _WorkspacesSettingsScreenState
           await ref.read(scopesProvider.future);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
+          padding: widget.embedded
+              ? const EdgeInsets.symmetric(vertical: 14)
+              : const EdgeInsets.fromLTRB(16, 14, 16, 36),
           children: [
             if (scopesData?.isFromOfflineCache == true)
               OnCueContentContainer(
@@ -490,6 +529,10 @@ class _WorkspacesSettingsScreenState
             ? ScopeRole.owner
             : ScopeRole.member);
     final isOwner = myRole == ScopeRole.owner;
+    final shadows = members
+        .where((m) => m.status == MemberStatus.shadow)
+        .toList();
+    final claim = shadows.any((m) => m.userId == _shadowId) ? _shadowId : null;
     final canManage = isOwner || myRole == ScopeRole.admin;
 
     return [
@@ -502,6 +545,29 @@ class _WorkspacesSettingsScreenState
         onEdit: () => _openEditScopeDialog(scope),
       ),
       if (canManage) ...[
+        if (shadows.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: DropdownButtonFormField<String>(
+              key: ValueKey((scope.scopeId, claim)),
+              isExpanded: true,
+              initialValue: claim ?? '',
+              items: [
+                DropdownMenuItem(
+                  value: '',
+                  child: Text(context.l10n.wsJoinNew),
+                ),
+                for (final m in shadows)
+                  DropdownMenuItem(
+                    value: m.userId,
+                    child: Text(context.l10n.wsTakeOver(m.displayName)),
+                  ),
+              ],
+              onChanged: isOffline || _busyMutation
+                  ? null
+                  : (v) => setState(() => _shadowId = v),
+            ),
+          ),
         const SizedBox(height: 12),
         WorkspaceInvitesCard(
           latestInvite: _latestInvite,
@@ -513,7 +579,7 @@ class _WorkspacesSettingsScreenState
           searchResults: _searchResults,
           onGenerateInvite: () => _generateInvite(scope),
           onSearchUsers: () => _searchUsers(scope),
-          onAddMember: (u) => _addMember(scope, u),
+          onAddMember: (u) => _addMember(scope, u, claim: claim),
           onCopiedInvite: () => _showSnack(context.l10n.wsInviteCopied),
         ),
       ],
@@ -528,7 +594,25 @@ class _WorkspacesSettingsScreenState
         busyMutation: _busyMutation,
         onChangeRole: (m, nextRole) => _changeMemberRole(scope, m, nextRole),
         onRemoveMember: (m) => _removeMember(scope, m),
+        onInviteShadow: !_creatingInvite
+            ? (m) => _generateInvite(scope, shadowId: m.userId)
+            : null,
       ),
+      const SizedBox(height: 12),
+      WorkspacePolicySections(
+        key: ValueKey(scope.scopeId),
+        scope: scope,
+        canManage: canManage,
+        offline: isOffline,
+      ),
+      if (!isOffline) ...[
+        const SizedBox(height: 12),
+        WorkspaceLinkSection(
+          key: ValueKey(('links', scope.scopeId)),
+          scope: scope,
+          canManage: canManage,
+        ),
+      ],
       if (!isOwner && user != null) ...[
         const SizedBox(height: 16),
         Align(

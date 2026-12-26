@@ -151,6 +151,8 @@ Future<void> _pumpScheduleScreen(
   WidgetTester tester, {
   required Size viewportSize,
   required bool isFromOfflineCache,
+  Locale locale = const Locale('zh', 'CN'),
+  List<Scope> extraScopes = const [],
 }) async {
   tester.view.physicalSize = viewportSize;
   tester.view.devicePixelRatio = 1.0;
@@ -163,7 +165,7 @@ Future<void> _pumpScheduleScreen(
   addTearDown(db.close);
 
   final user = _sampleUser();
-  final scopes = _sampleScopes();
+  final scopes = [..._sampleScopes(), ...extraScopes];
   final schedule = _sampleSchedule();
   final cachedAt = isFromOfflineCache ? DateTime(2026, 12, 3, 9, 30) : null;
 
@@ -259,6 +261,7 @@ Future<void> _pumpScheduleScreen(
         ),
       ],
       child: buildLocalizedTestApp(
+        locale: locale,
         theme: OnCueTheme.light(),
         home: const ScheduleScreen(),
       ),
@@ -269,6 +272,214 @@ Future<void> _pumpScheduleScreen(
 
 void main() {
   setUpAll(ensureTestDateFormatting);
+  const desktopPlatforms = TargetPlatformVariant({
+    TargetPlatform.windows,
+    TargetPlatform.macOS,
+  });
+
+  testWidgets(
+    'The selected workspace stays visible after overflow selection and resizing',
+    (tester) async {
+      await _pumpScheduleScreen(
+        tester,
+        viewportSize: const Size(1280, 900),
+        isFromOfflineCache: true,
+        locale: const Locale('en'),
+        extraScopes: [
+          for (var i = 1; i <= 7; i++)
+            Scope(
+              scopeId: 'other-$i',
+              name: 'Workspace $i',
+              liaisonUserId: 'u_1',
+            ),
+        ],
+      );
+      expect(find.text('Workspace 7'), findsNothing);
+      await tester.tap(find.byTooltip('More workspaces'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Workspace 7'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Workspace 7'), findsOneWidget);
+      expect(find.byKey(const ValueKey('quick-create-fab')), findsNothing);
+      tester.view.physicalSize = const Size(560, 900);
+      await tester.pumpAndSettle();
+      expect(find.text('Workspace 7'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: desktopPlatforms,
+  );
+
+  testWidgets(
+    'Desktop filters distinguish personal workspace tasks from team workload',
+    (tester) async {
+      await _pumpScheduleScreen(
+        tester,
+        viewportSize: const Size(1280, 900),
+        isFromOfflineCache: false,
+      );
+      expect(find.byTooltip('全部工作区'), findsOneWidget);
+      await tester.tap(find.byTooltip('个人空间'));
+      await tester.pumpAndSettle();
+      expect(find.text('整理技术债'), findsOneWidget);
+      expect(find.text('架构评审会'), findsNothing);
+      await tester.tap(find.byTooltip('全部工作区'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('schedule-draft-scope')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('个人空间').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('quick-create-fab')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<QuickCreateTaskSheet>(find.byType(QuickCreateTaskSheet))
+            .initialScopeId,
+        'personal/u_1',
+      );
+      await tester.tap(find.byIcon(Icons.close).last);
+      await tester.pumpAndSettle();
+      expect(find.text('架构评审会'), findsOneWidget);
+
+      await tester.tap(find.text('团队排期'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('核心组').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Bob (3)'), findsOneWidget);
+      expect(find.text('Alice (1)'), findsOneWidget);
+      await tester.tap(find.text('Bob (3)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('看板'));
+      await tester.pumpAndSettle();
+      expect(find.text('需要重新安排'), findsNothing);
+      expect(find.text('团队弹性事项'), findsOneWidget);
+      expect(find.textContaining('等待对方确认'), findsOneWidget);
+      expect(find.textContaining('交付：输出端到端评审纪要'), findsWidgets);
+      expect(tester.takeException(), isNull);
+    },
+    variant: desktopPlatforms,
+  );
+
+  testWidgets(
+    'Desktop timeline shows handoff, dependency owners, requested fields and fact previews',
+    (tester) async {
+      final task = _sampleSchedule().scheduledTasks.first.copyWith(
+        dueAt: DateTime(2026, 12, 25, 14),
+        durationMinutes: 15,
+        pendingHandoffTo: 'bob',
+        assigneeId: 'shadow',
+        state: TaskState.waiting,
+        dependsOn: ['previous'],
+        missingSlots: const [
+          MissingSlot(slotId: 'url', label: '文档地址', requested: true),
+        ],
+        linkedFacts: const [
+          LinkedFactSnapshot(
+            factId: 'version',
+            label: '版本',
+            value: '2.1',
+            definition: '发布版本',
+          ),
+        ],
+      );
+      final previous = task.copyWith(
+        taskId: 'previous',
+        title: '提交需求',
+        state: TaskState.ready,
+        assigneeId: 'bob',
+        pendingHandoffTo: null,
+      );
+      await tester.pumpWidget(
+        buildLocalizedTestApp(
+          theme: OnCueTheme.dark(),
+          home: Scaffold(
+            body: TimelineTaskCard(
+              task: task,
+              scope: _sampleScopes().first,
+              allTasksById: {'previous': previous},
+              membersMap: const {
+                'bob': ScopeMember(
+                  scopeId: 'core-team',
+                  userId: 'bob',
+                  displayName: 'Bob',
+                ),
+                'shadow': ScopeMember(
+                  scopeId: 'core-team',
+                  userId: 'shadow',
+                  displayName: '小王',
+                  status: MemberStatus.shadow,
+                ),
+              },
+              currentUserId: 'u_1',
+              isReadOnly: true,
+              dueSoonMinutes: 60,
+              now: DateTime(2026, 12, 25, 10),
+              onTap: () {},
+              onAction: (_) async {},
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('14:00–14:15'), findsOneWidget);
+      expect(find.textContaining('小王 · 待认领 · 待 Bob 接手'), findsOneWidget);
+      expect(find.text('等待 Bob (0/1)'), findsOneWidget);
+      expect(find.byTooltip('提交需求 · Bob · 可执行'), findsOneWidget);
+      expect(find.byTooltip('版本 · v1\n2.1\n发布版本'), findsOneWidget);
+      expect(find.text('文档地址 · 已请求'), findsOneWidget);
+      expect(find.text('接受'), findsNothing);
+      expect(find.text('完成'), findsNothing);
+    },
+    variant: desktopPlatforms,
+  );
+
+  testWidgets(
+    'Desktop week shows context when space permits and full details on hover',
+    (tester) async {
+      final task = _sampleSchedule().scheduledTasks.first.copyWith(
+        dueAt: DateTime(2026, 12, 25, 14),
+        durationMinutes: 30,
+      );
+      for (final width in [160.0, 60.0]) {
+        await tester.pumpWidget(
+          buildLocalizedTestApp(
+            theme: OnCueTheme.light(),
+            home: Scaffold(
+              body: Stack(
+                children: [
+                  WeekTaskBlock(
+                    task: task,
+                    scope: _sampleScopes().first,
+                    owner: 'Alice',
+                    top: 0,
+                    left: 0,
+                    width: width,
+                    height: 44,
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+        expect(find.text('核心组 · Alice'), findsOneWidget);
+        expect(
+          find.text(width > 100 ? '14:00–14:30' : '14:00'),
+          findsOneWidget,
+        );
+        expect(find.text('可执行'), width > 100 ? findsOneWidget : findsNothing);
+        expect(
+          find.byTooltip(
+            RegExp('架构评审会.*核心组 · Alice.*14:00–14:30 · 可执行', dotAll: true),
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    },
+    variant: desktopPlatforms,
+  );
+
   testWidgets(
     'Sidebar layout, task drawer and adjacent short week cards stay usable after resizing',
     (tester) async {

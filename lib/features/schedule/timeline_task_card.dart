@@ -8,6 +8,8 @@ import '../../core/utils/date_utils.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
 import '../../l10n/generated/app_localizations.dart';
+import 'schedule_focus.dart';
+import 'schedule_people.dart';
 import 'task_time_menu.dart';
 
 class TimelineTaskCard extends StatelessWidget {
@@ -43,6 +45,7 @@ class TimelineTaskCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
+    final desktop = OnCueTextStyles.isDesktop;
     final l10n = context.l10n;
     final locale = context.appLocale;
     final stateMeta = TaskStateMeta.of(task.state, c, l10n: l10n);
@@ -65,6 +68,13 @@ class TimelineTaskCard extends StatelessWidget {
     final canToggleLock =
         !isReadOnly && (task.assigneeId == currentUserId || isPersonal);
     final canAccept = canAcceptTask(task, currentUserId, membersMap);
+    final people = schedulePeopleLabel(
+      task,
+      membersMap,
+      l10n,
+      currentUserId: currentUserId,
+      showAssignee: showAssignee,
+    );
 
     final upstreamTasks = task.dependsOn
         .map((id) => allTasksById[id])
@@ -75,7 +85,11 @@ class TimelineTaskCard extends StatelessWidget {
         .length;
     final pendingNames = upstreamTasks
         .where((u) => u.state != TaskState.done)
-        .map((u) => u.title)
+        .map(
+          (u) => desktop && u.scopeId == task.scopeId
+              ? membersMap[u.assigneeId]?.displayName ?? u.title
+              : u.title,
+        )
         .take(2)
         .toList();
 
@@ -119,7 +133,7 @@ class TimelineTaskCard extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Container(width: 4, color: accent),
+                        Container(width: desktop ? 3 : 4, color: accent),
                         Expanded(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(
@@ -138,6 +152,7 @@ class TimelineTaskCard extends StatelessWidget {
                                   timing: timing,
                                   timingVisual: timingVisual,
                                   scopeLabel: scopeLabel,
+                                  people: desktop ? people : null,
                                   accent: accent,
                                   canToggleLock: canToggleLock,
                                 ),
@@ -146,11 +161,16 @@ class TimelineTaskCard extends StatelessWidget {
                                   c: c,
                                   l10n: l10n,
                                   canAccept: canAccept,
-                                  canMove: canToggleLock && !isHardLocked,
+                                  canMove:
+                                      !isReadOnly &&
+                                      (canToggleLock ||
+                                          membersMap[task.assigneeId]?.status ==
+                                              MemberStatus.shadow) &&
+                                      !isHardLocked,
                                 ),
-                                if (showAssignee)
+                                if (!desktop && people != null)
                                   Text(
-                                    taskOwnerLabel(task, membersMap, l10n),
+                                    people,
                                     style: TextStyle(
                                       color: c.inkSec,
                                       fontSize: 11,
@@ -181,6 +201,7 @@ class TimelineTaskCard extends StatelessWidget {
                                     l10n: l10n,
                                     doneDeps: doneDeps,
                                     pendingNames: pendingNames,
+                                    upstreamTasks: upstreamTasks,
                                   ),
                                 ],
                               ],
@@ -197,7 +218,7 @@ class TimelineTaskCard extends StatelessWidget {
         );
         final entry = Padding(
           padding: const EdgeInsets.only(bottom: 8),
-          child: card,
+          child: ScheduleFocus(task: task, onOpen: onTap, child: card),
         );
         if (!wide) return entry;
         return Stack(
@@ -206,14 +227,17 @@ class TimelineTaskCard extends StatelessWidget {
               top: 0,
               bottom: 0,
               left: 111,
-              child: Container(width: 1, color: c.hairStrong),
+              child: Container(
+                width: 1,
+                color: desktop ? c.hair : c.hairStrong,
+              ),
             ),
             Positioned(
-              left: 107,
-              top: 22,
+              left: desktop ? 108 : 107,
+              top: desktop ? 23 : 22,
               child: Container(
-                width: 9,
-                height: 9,
+                width: desktop ? 7 : 9,
+                height: desktop ? 7 : 9,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: stateMeta.color,
@@ -237,25 +261,36 @@ class TimelineTaskCard extends StatelessWidget {
                               task.dueAt,
                               task.durationMinutes,
                               task.timeMode,
+                              showShortRanges: desktop,
                               locale: locale,
                               l10n: l10n,
                             ),
                             style: OnCueTextStyles.monoNum(
                               TextStyle(
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                                color: c.ink,
+                                fontWeight: OnCueTextStyles.emphasisWeight,
+                                fontSize: desktop ? 12 : 14,
+                                color: desktop ? c.inkSec : c.ink,
                               ),
                             ),
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        OnCueBadge(
-                          label: stateMeta.label,
-                          color: stateMeta.color,
-                          backgroundColor: stateMeta.badgeBackground,
-                          fontSize: 11,
-                        ),
+                        SizedBox(height: desktop ? 2 : 6),
+                        if (desktop)
+                          Text(
+                            task.state == TaskState.waiting &&
+                                    task.dependsOn.isNotEmpty
+                                ? '${stateMeta.label} $doneDeps/${task.dependsOn.length}'
+                                : stateMeta.label,
+                            textAlign: TextAlign.end,
+                            style: OnCueTextStyles.pillLabel(stateMeta.color),
+                          )
+                        else
+                          OnCueBadge(
+                            label: stateMeta.label,
+                            color: stateMeta.color,
+                            backgroundColor: stateMeta.badgeBackground,
+                            fontSize: 11,
+                          ),
                       ],
                     ),
                   ),
@@ -279,64 +314,103 @@ class TimelineTaskCard extends StatelessWidget {
     required TaskTimingStatus? timing,
     required TaskTimingVisual? timingVisual,
     required String scopeLabel,
+    required String? people,
     required Color accent,
     required bool canToggleLock,
   }) {
-    return Row(
-      children: [
-        if (!wide) ...[
-          Text(
-            formatTimeRange(
-              task.dueAt,
-              task.durationMinutes,
-              task.timeMode,
-              locale: locale,
-              l10n: l10n,
-            ),
-            style: OnCueTextStyles.monoNum(
-              TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: c.inkSec,
-              ),
-            ),
+    final desktop = OnCueTextStyles.isDesktop;
+    final scopeText = Text(
+      scopeLabel,
+      maxLines: 1,
+      textAlign: wide || desktop ? TextAlign.start : TextAlign.end,
+      overflow: TextOverflow.ellipsis,
+      style: OnCueTextStyles.pillLabel(c.accentText(accent)),
+    );
+    final timingLabels = <Widget>[
+      if (!wide) ...[
+        Text(
+          formatTimeRange(
+            task.dueAt,
+            task.durationMinutes,
+            task.timeMode,
+            showShortRanges: desktop,
+            locale: locale,
+            l10n: l10n,
           ),
-          const SizedBox(width: 6),
-          OnCueBadge(
-            label: stateMeta.label,
-            color: stateMeta.color,
-            backgroundColor: stateMeta.badgeBackground,
-            fontSize: 10,
-            borderRadius: 5,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          ),
-        ],
-        if (timing != null && timingVisual != null) ...[
-          const SizedBox(width: 6),
-          OnCueBadge(
-            label: timing.label,
-            color: timingVisual.color,
-            backgroundColor: timingVisual.background,
-            borderColor: timingVisual.border,
-            fontSize: 10,
-            borderRadius: 5,
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-          ),
-        ],
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            scopeLabel,
-            textAlign: wide ? TextAlign.start : TextAlign.end,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w600,
-              color: accent,
+          style: OnCueTextStyles.monoNum(
+            TextStyle(
+              fontSize: 12,
+              fontWeight: OnCueTextStyles.emphasisWeight,
+              color: c.inkSec,
             ),
           ),
         ),
+        if (!desktop) const SizedBox(width: 6),
+        OnCueBadge(
+          label: stateMeta.label,
+          color: stateMeta.color,
+          backgroundColor: stateMeta.badgeBackground,
+          fontSize: 10,
+          borderRadius: 5,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        ),
+      ],
+      if (timing != null && timingVisual != null) ...[
+        if (!desktop) const SizedBox(width: 6),
+        OnCueBadge(
+          label: timing.label,
+          color: timingVisual.color,
+          backgroundColor: timingVisual.background,
+          borderColor: timingVisual.border,
+          fontSize: 10,
+          borderRadius: 5,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        ),
+      ],
+    ];
+    return Row(
+      children: [
+        if (desktop)
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 3,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              alignment: wide
+                  ? WrapAlignment.spaceBetween
+                  : WrapAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 3,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    scopeText,
+                    if (people != null)
+                      Text(
+                        '· $people',
+                        style: TextStyle(fontSize: 11, color: c.inkSec),
+                      ),
+                    if (!canToggleLock && task.rigidity == Rigidity.hardLock)
+                      Tooltip(
+                        message: l10n.rigidityLocked,
+                        child: Icon(
+                          Icons.lock_outline,
+                          size: 13,
+                          color: c.inkMuted,
+                        ),
+                      ),
+                  ],
+                ),
+                ...timingLabels,
+              ],
+            ),
+          )
+        else ...[
+          ...timingLabels,
+          const SizedBox(width: 6),
+          Expanded(child: scopeText),
+        ],
         if (canToggleLock) ...[
           const SizedBox(width: 4),
           IconButton(
@@ -376,8 +450,8 @@ class TimelineTaskCard extends StatelessWidget {
           child: Text(
             task.title,
             style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+              fontSize: OnCueTextStyles.isDesktop ? 13 : 14,
+              fontWeight: OnCueTextStyles.emphasisWeight,
               color: c.ink,
               decoration: task.state == TaskState.done
                   ? TextDecoration.lineThrough
@@ -439,7 +513,11 @@ class TimelineTaskCard extends StatelessWidget {
     required AppLocalizations l10n,
     required int doneDeps,
     required List<String> pendingNames,
+    required List<TaskCard> upstreamTasks,
   }) {
+    final desktop = OnCueTextStyles.isDesktop;
+    Widget preview(String message, Widget child) =>
+        message.isNotEmpty ? Tooltip(message: message, child: child) : child;
     final waitText = pendingNames.isNotEmpty
         ? l10n.schedWaitingDepsNamed(
             pendingNames.join(l10n.commonListSeparator),
@@ -452,13 +530,16 @@ class TimelineTaskCard extends StatelessWidget {
       runSpacing: 4,
       children: [
         if (task.deliverable != null && task.deliverable!.isNotEmpty)
-          OnCueBadge(
-            icon: Icons.description_outlined,
-            label: l10n.schedDeliverablePrefix(task.deliverable!),
-            color: c.inkSec,
-            backgroundColor: c.surfaceSubtle,
-            borderRadius: 6,
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          preview(
+            task.deliverable!,
+            OnCueBadge(
+              icon: Icons.description_outlined,
+              label: l10n.schedDeliverablePrefix(task.deliverable!),
+              color: c.inkSec,
+              backgroundColor: c.surfaceSubtle,
+              borderRadius: 6,
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            ),
           ),
         if (task.upstreamCancelled)
           OnCueBadge(
@@ -470,13 +551,24 @@ class TimelineTaskCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           ),
         if (task.state == TaskState.waiting && task.dependsOn.isNotEmpty)
-          OnCueBadge(
-            icon: Icons.hourglass_top_rounded,
-            label: waitText,
-            color: c.inkMuted,
-            backgroundColor: c.surfaceSubtle,
-            borderRadius: 6,
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          preview(
+            upstreamTasks
+                .map((u) {
+                  final state = TaskStateMeta.of(u.state, c, l10n: l10n);
+                  final name = u.scopeId == task.scopeId
+                      ? membersMap[u.assigneeId]?.displayName
+                      : null;
+                  return [u.title, ?name, state.label].join(' · ');
+                })
+                .join('\n'),
+            OnCueBadge(
+              icon: Icons.hourglass_top_rounded,
+              label: waitText,
+              color: c.inkMuted,
+              backgroundColor: c.surfaceSubtle,
+              borderRadius: 6,
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            ),
           )
         else if (task.dependsOn.isNotEmpty)
           OnCueBadge(
@@ -488,23 +580,38 @@ class TimelineTaskCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           ),
         for (final fact in task.linkedFacts)
-          OnCueBadge(
-            icon: Icons.link,
-            label: fact.semanticChangePending
-                ? l10n.schedFactSemanticChanged(fact.label)
-                : (fact.recentlyUpdated
-                      ? l10n.schedFactUpdated(fact.label)
-                      : fact.label),
-            color: fact.semanticChangePending
-                ? c.warn
-                : (fact.recentlyUpdated ? c.ready : c.inkSec),
-            backgroundColor: fact.semanticChangePending
-                ? c.warnSoft
-                : (fact.recentlyUpdated ? c.readySoft : c.surfaceSubtle),
-            borderRadius: 6,
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          preview(
+            '${fact.label} · ${l10n.commonVersionTag(fact.version)}\n${fact.value}\n${fact.definition}',
+            OnCueBadge(
+              icon: Icons.link,
+              label: fact.semanticChangePending
+                  ? l10n.schedFactSemanticChanged(fact.label)
+                  : (fact.recentlyUpdated
+                        ? l10n.schedFactUpdated(fact.label)
+                        : fact.label),
+              color: fact.semanticChangePending
+                  ? c.warn
+                  : (fact.recentlyUpdated ? c.ready : c.inkSec),
+              backgroundColor: fact.semanticChangePending
+                  ? c.warnSoft
+                  : (fact.recentlyUpdated ? c.readySoft : c.surfaceSubtle),
+              borderRadius: 6,
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            ),
           ),
-        if (task.missingSlots.isNotEmpty)
+        if (desktop || task.missingSlots.any((s) => s.requested))
+          for (final slot in task.missingSlots)
+            OnCueBadge(
+              icon: slot.requested ? Icons.schedule : Icons.help_outline,
+              label: slot.requested
+                  ? '${slot.label} · ${l10n.schedSlotRequested}'
+                  : l10n.schedMissingSlotsBadge(slot.label),
+              color: c.brand,
+              backgroundColor: c.brandSoft,
+              borderRadius: 6,
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            )
+        else if (task.missingSlots.isNotEmpty)
           OnCueBadge(
             icon: Icons.help_outline,
             label: l10n.schedMissingSlotsBadge(

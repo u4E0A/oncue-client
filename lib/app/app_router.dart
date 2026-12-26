@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../core/l10n/l10n_x.dart';
 import '../core/providers/core_providers.dart';
 import '../core/routing/deep_link_handler.dart';
+import '../core/theme/oncue_theme.dart';
+import '../features/admin/admin_console.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/auth_screen.dart';
 import '../features/billing/billing_screen.dart';
@@ -61,6 +63,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     (_, _) => refreshNotifier.trigger(),
   );
 
+  ref.listen<bool>(
+    authControllerProvider.select((s) => s.canAdminister),
+    (_, _) => refreshNotifier.trigger(),
+  );
+
   return GoRouter(
     initialLocation: '/schedule',
     refreshListenable: refreshNotifier,
@@ -98,6 +105,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       if (normalizedDeepLink != null) {
         return normalizedDeepLink;
       }
+      if (loc == '/admin' && !auth.canAdminister) return '/schedule';
       if (loc == '/billing' &&
           auth.capabilities?.commercial?.billingEnabled != true) {
         return '/schedule';
@@ -184,6 +192,15 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      GoRoute(path: '/admin', builder: (_, _) => const AdminConsole()),
+      GoRoute(
+        path: '/settings/ai',
+        builder: (context, state) => const ServiceSettingsScreen(ai: true),
+      ),
+      GoRoute(
+        path: '/settings/developer',
+        builder: (context, state) => const ServiceSettingsScreen(ai: false),
+      ),
       GoRoute(
         path: '/settings/workspaces',
         builder: (context, state) => WorkspacesSettingsScreen(
@@ -214,6 +231,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               final side =
                   constraints.maxWidth >= 1000 &&
                   Navigator.of(context).canPop();
+              final compact =
+                  OnCueTextStyles.isDesktop &&
+                  MediaQuery.textScalerOf(context).scale(13) <= 14;
               return Row(
                 children: [
                   Expanded(
@@ -225,7 +245,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   SizedBox(
-                    width: side ? 540 : constraints.maxWidth,
+                    width: side ? (compact ? 436 : 540) : constraints.maxWidth,
                     child: Material(
                       elevation: side ? 8 : 0,
                       child: TaskDetailScreen(

@@ -49,7 +49,7 @@ class BillingSummaryCard extends StatelessWidget {
                 ent.planName ?? l10n.billingCurrentPlanBadge,
                 style: TextStyle(
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: OnCueTextStyles.headingWeight,
                   color: c.ink,
                 ),
               ),
@@ -63,7 +63,7 @@ class BillingSummaryCard extends StatelessWidget {
                   _subscriptionStatusLabel(sub.status, l10n),
                   style: TextStyle(
                     fontSize: 11,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: OnCueTextStyles.emphasisWeight,
                     color: c.brand,
                   ),
                 ),
@@ -160,60 +160,146 @@ class BillingOrderHistory extends StatelessWidget {
           children: [
             Text(
               l10n.billingOrderHistory(orders.length),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-              ),
+              style: OnCueTextStyles.sectionTitle(c),
             ),
             const SizedBox(height: 8),
-            ...orders.map(
-              (o) => ListTile(
-                dense: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  '${o.planNameSnapshot} · ${o.billingCycle == 'yearly' ? l10n.billingCycleYearly : l10n.billingCycleMonthly}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: c.ink,
-                  ),
+            if (OnCueTextStyles.isDesktop &&
+                MediaQuery.sizeOf(context).width >= 1000)
+              Table(
+                columnWidths: const {
+                  0: FlexColumnWidth(1.65),
+                  1: FlexColumnWidth(1.4),
+                  4: FlexColumnWidth(1.2),
+                },
+                defaultVerticalAlignment: TableCellVerticalAlignment.middle,
+                border: TableBorder(
+                  horizontalInside: BorderSide(color: c.hair),
                 ),
-                subtitle: Text(
-                  '${o.orderId} · ${formatShortDateTime(o.createdAt, locale: locale, l10n: l10n)}',
-                  style: OnCueTextStyles.monoNum(
-                    TextStyle(fontSize: 11, color: c.inkMuted),
+                children: [
+                  TableRow(
+                    decoration: BoxDecoration(color: c.canvas),
+                    children: [
+                      for (final name in [
+                        l10n.desktopOrderId,
+                        l10n.desktopOrderPlan,
+                        l10n.desktopOrderAmount,
+                        l10n.desktopOrderStatus,
+                        l10n.desktopOrderCreated,
+                      ])
+                        Padding(
+                          padding: const EdgeInsets.all(8),
+                          child: Text(
+                            name,
+                            style: OnCueTextStyles.bodyMuted(c),
+                          ),
+                        ),
+                    ],
                   ),
-                ),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      formatBillingPrice(o.amountCents, o.currency, currencies),
-                      style: OnCueTextStyles.monoNum(
-                        TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: c.ink,
+                  for (final o in orders)
+                    TableRow(
+                      children: [
+                        for (final (value, color) in [
+                          (o.orderId, c.inkSec),
+                          (
+                            '${o.planNameSnapshot} · ${o.billingCycle == 'yearly' ? l10n.billingCycleYearly : l10n.billingCycleMonthly}',
+                            c.ink,
+                          ),
+                          (
+                            formatBillingPrice(
+                              o.amountCents,
+                              o.currency,
+                              currencies,
+                            ),
+                            c.ink,
+                          ),
+                          (
+                            [
+                              localizedOrderStatusLabel(o.status, l10n),
+                              if (o.refundedAmountCents > 0)
+                                l10n.billingRefundedAmount(
+                                  formatBillingPrice(
+                                    o.refundedAmountCents,
+                                    o.currency,
+                                    currencies,
+                                  ),
+                                ),
+                            ].join(' · '),
+                            o.refundedAmountCents > 0
+                                ? c.warn
+                                : (o.status == 'paid' ? c.ready : c.inkSec),
+                          ),
+                          (
+                            formatShortDateTime(
+                              o.createdAt,
+                              locale: locale,
+                              l10n: l10n,
+                            ),
+                            c.inkSec,
+                          ),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.all(8),
+                            child: SelectableText(
+                              value,
+                              style: TextStyle(color: color, fontSize: 12),
+                            ),
+                          ),
+                      ],
+                    ),
+                ],
+              )
+            else
+              ...orders.map(
+                (o) => ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    '${o.planNameSnapshot} · ${o.billingCycle == 'yearly' ? l10n.billingCycleYearly : l10n.billingCycleMonthly}',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: OnCueTextStyles.emphasisWeight,
+                      color: c.ink,
+                    ),
+                  ),
+                  subtitle: Text(
+                    '${o.orderId} · ${formatShortDateTime(o.createdAt, locale: locale, l10n: l10n)}',
+                    style: OnCueTextStyles.monoNum(
+                      TextStyle(fontSize: 11, color: c.inkMuted),
+                    ),
+                  ),
+                  trailing: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        formatBillingPrice(
+                          o.amountCents,
+                          o.currency,
+                          currencies,
+                        ),
+                        style: OnCueTextStyles.monoNum(
+                          TextStyle(
+                            fontSize: 12,
+                            fontWeight: OnCueTextStyles.headingWeight,
+                            color: c.ink,
+                          ),
                         ),
                       ),
-                    ),
-                    Text(
-                      o.refundedAmountCents > 0
-                          ? '${localizedOrderStatusLabel(o.status, l10n)} · ${l10n.billingRefundedAmount(formatBillingPrice(o.refundedAmountCents, o.currency, currencies))}'
-                          : localizedOrderStatusLabel(o.status, l10n),
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: o.refundedAmountCents > 0
-                            ? c.warn
-                            : (o.status == 'paid' ? c.ready : c.inkMuted),
+                      Text(
+                        o.refundedAmountCents > 0
+                            ? '${localizedOrderStatusLabel(o.status, l10n)} · ${l10n.billingRefundedAmount(formatBillingPrice(o.refundedAmountCents, o.currency, currencies))}'
+                            : localizedOrderStatusLabel(o.status, l10n),
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: o.refundedAmountCents > 0
+                              ? c.warn
+                              : (o.status == 'paid' ? c.ready : c.inkMuted),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
-            ),
           ],
         ),
       ),
@@ -251,13 +337,7 @@ class _QuotaStatCard extends StatelessWidget {
             const SizedBox(height: 3),
             Text(
               value,
-              style: OnCueTextStyles.monoNum(
-                TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w700,
-                  color: c.ink,
-                ),
-              ),
+              style: OnCueTextStyles.monoNum(OnCueTextStyles.sectionTitle(c)),
             ),
           ],
         ),

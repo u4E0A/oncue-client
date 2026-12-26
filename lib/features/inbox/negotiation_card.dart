@@ -38,6 +38,7 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
   final _reply = TextEditingController();
   String? _selected;
   bool _busy = false;
+  bool _showOriginal = false;
 
   @override
   void dispose() {
@@ -128,11 +129,7 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
               onTap: () => context.push('/tasks/${neg.taskId}'),
               child: Text(
                 neg.taskTitle ?? neg.taskId,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: c.ink,
-                ),
+                style: OnCueTextStyles.listTitle(c),
               ),
             ),
             const SizedBox(height: 4),
@@ -145,6 +142,35 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
               impactSummary: neg.impactSummary,
               suggestedAssigneeName: neg.suggestedAssigneeName,
             ),
+            ...[
+              Wrap(
+                spacing: 6,
+                children: [
+                  TextButton.icon(
+                    onPressed: () =>
+                        GoRouter.maybeOf(context)?.push('/tasks/${neg.taskId}'),
+                    icon: const Icon(Icons.open_in_new, size: 14),
+                    label: Text(l10n.inboxDetails),
+                  ),
+                  if (neg.rawMessage.trim().isNotEmpty &&
+                      neg.rawMessage != neg.summaryForRecipient)
+                    TextButton.icon(
+                      onPressed: () =>
+                          setState(() => _showOriginal = !_showOriginal),
+                      icon: Icon(
+                        _showOriginal ? Icons.expand_less : Icons.expand_more,
+                        size: 15,
+                      ),
+                      label: Text(l10n.taskNegRawLabel),
+                    ),
+                ],
+              ),
+              if (_showOriginal && neg.rawMessage != neg.summaryForRecipient)
+                SelectableText(
+                  neg.rawMessage,
+                  style: OnCueTextStyles.bodyMuted(c),
+                ),
+            ],
             if (!widget.isReadOnly)
               NegotiationLeaderActions(
                 replyController: _reply,

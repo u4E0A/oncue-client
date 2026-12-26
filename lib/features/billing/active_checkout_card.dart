@@ -64,11 +64,7 @@ class ActiveCheckoutCard extends StatelessWidget {
                               checkout.planName,
                               checkout.amountLabel,
                             ),
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: c.ink,
-                      ),
+                      style: OnCueTextStyles.sectionTitle(c),
                     ),
                     Text(
                       l10n.billingCheckoutOrderLine(
@@ -91,7 +87,7 @@ class ActiveCheckoutCard extends StatelessWidget {
               checkout.statusMessage!,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontWeight: OnCueTextStyles.emphasisWeight,
                 color: checkout.paid ? c.ready : c.brandHover,
               ),
             ),

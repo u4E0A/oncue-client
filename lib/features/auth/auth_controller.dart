@@ -38,6 +38,12 @@ class AuthState {
   bool get isAuthenticated =>
       status == AuthStatus.authenticated && user != null;
 
+  bool get canAdminister =>
+      isAuthenticated &&
+      !isOfflineSession &&
+      user!.isInstanceAdmin &&
+      capabilities?.adminEnabled == true;
+
   AuthState copyWith({
     AuthStatus? status,
     User? user,

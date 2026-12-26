@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:material_ui/material_ui.dart';
 
 /// Semantic color tokens aligned with `oncue-core/core/clients/web/src/index.css`.
@@ -79,6 +80,16 @@ class OnCueColors extends ThemeExtension<OnCueColors> {
   Color get confirmBorder => confirm.withValues(alpha: 0.3);
   Color get readyBorder => ready.withValues(alpha: 0.35);
   Color get personalBorder => personal.withValues(alpha: 0.35);
+
+  /// Keep small workspace labels readable without changing their color markers.
+  Color accentText(Color accent) {
+    if (!OnCueTextStyles.isDesktop) return accent;
+    final dark = surface.computeLuminance() < 0.5;
+    final luminance = accent.computeLuminance();
+    if (dark && luminance < 0.24) return Color.lerp(accent, ink, 0.5)!;
+    if (!dark && luminance > 0.18) return Color.lerp(accent, ink, 0.6)!;
+    return accent;
+  }
 
   static const light = OnCueColors(
     sidebar: Color(0xFFF1F5F9),
@@ -226,28 +237,55 @@ extension OnCueThemeContext on BuildContext {
       Theme.of(this).extension<OnCueColors>() ?? OnCueColors.light;
 }
 
-class OnCueTextStyles {
+abstract final class OnCueTextStyles {
+  // Keep typography stable when a desktop window narrows or a tablet rotates.
+  static bool get isDesktop =>
+      defaultTargetPlatform == TargetPlatform.windows ||
+      defaultTargetPlatform == TargetPlatform.macOS;
+
+  static FontWeight get headingWeight =>
+      isDesktop ? FontWeight.w600 : FontWeight.w700;
+  static FontWeight get emphasisWeight =>
+      isDesktop ? FontWeight.w500 : FontWeight.w600;
+  static FontWeight get labelWeight =>
+      isDesktop ? FontWeight.w400 : FontWeight.w500;
+
+  static const _desktopFallback = [
+    'Noto Sans SC',
+    'PingFang SC',
+    'Hiragino Sans GB',
+    'Microsoft YaHei',
+  ];
+
   static TextStyle monoNum(TextStyle base) => base.copyWith(
     fontFeatures: const [FontFeature.tabularFigures()],
-    fontFamilyFallback: const [
-      'JetBrains Mono',
-      'SF Mono',
-      'Consolas',
-      'monospace',
-    ],
+    fontFamily: switch (defaultTargetPlatform) {
+      TargetPlatform.windows => 'Consolas',
+      TargetPlatform.macOS => 'Menlo',
+      _ => null,
+    },
+    fontFamilyFallback: isDesktop
+        ? _desktopFallback
+        : const ['JetBrains Mono', 'SF Mono', 'Consolas', 'monospace'],
   );
 
   static TextStyle sectionTitle(OnCueColors c) =>
-      TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: c.ink);
+      TextStyle(fontSize: 13, fontWeight: headingWeight, color: c.ink);
+
+  static TextStyle listTitle(OnCueColors c) => TextStyle(
+    fontSize: isDesktop ? 13 : 14,
+    fontWeight: headingWeight,
+    color: c.ink,
+  );
 
   static TextStyle cardTitle(OnCueColors c) =>
-      TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.ink);
+      TextStyle(fontSize: 15, fontWeight: headingWeight, color: c.ink);
 
   static TextStyle bodyMuted(OnCueColors c) =>
       TextStyle(fontSize: 12, color: c.inkMuted);
 
   static TextStyle pillLabel(Color color) =>
-      TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: color);
+      TextStyle(fontSize: 11, fontWeight: emphasisWeight, color: color);
 }
 
 class OnCueTheme {
@@ -257,6 +295,23 @@ class OnCueTheme {
 
   static ThemeData _buildTheme(Brightness brightness, OnCueColors c) {
     final isDark = brightness == Brightness.dark;
+    final desktop = OnCueTextStyles.isDesktop;
+    final family = switch (defaultTargetPlatform) {
+      TargetPlatform.windows => 'Segoe UI',
+      TargetPlatform.macOS => '.AppleSystemUIFont',
+      _ => null,
+    };
+    final fallback = desktop ? OnCueTextStyles._desktopFallback : null;
+    // Material buttons and list tiles can replace the inherited text style.
+    TextStyle controlStyle(double size, FontWeight? weight, [Color? color]) =>
+        TextStyle(
+          fontFamily: family,
+          fontFamilyFallback: fallback,
+          fontSize: size,
+          fontWeight: weight,
+          color: color,
+        );
+
     final colorScheme = ColorScheme(
       brightness: brightness,
       primary: c.brand,
@@ -282,22 +337,22 @@ class OnCueTheme {
     final textTheme = TextTheme(
       headlineSmall: TextStyle(
         fontSize: 20,
-        fontWeight: FontWeight.w700,
+        fontWeight: OnCueTextStyles.headingWeight,
         color: c.ink,
       ),
       titleLarge: TextStyle(
         fontSize: 18,
-        fontWeight: FontWeight.w700,
+        fontWeight: OnCueTextStyles.headingWeight,
         color: c.ink,
       ),
       titleMedium: TextStyle(
         fontSize: 13,
-        fontWeight: FontWeight.w500,
+        fontWeight: OnCueTextStyles.labelWeight,
         color: c.ink,
       ),
       titleSmall: TextStyle(
         fontSize: 13,
-        fontWeight: FontWeight.w600,
+        fontWeight: OnCueTextStyles.emphasisWeight,
         color: c.ink,
       ),
       bodyLarge: TextStyle(
@@ -317,17 +372,17 @@ class OnCueTheme {
       ),
       labelLarge: TextStyle(
         fontSize: 13,
-        fontWeight: FontWeight.w500,
+        fontWeight: OnCueTextStyles.labelWeight,
         color: c.ink,
       ),
       labelMedium: TextStyle(
         fontSize: 12,
-        fontWeight: FontWeight.w500,
+        fontWeight: OnCueTextStyles.labelWeight,
         color: c.inkSec,
       ),
       labelSmall: TextStyle(
         fontSize: 11,
-        fontWeight: FontWeight.w500,
+        fontWeight: OnCueTextStyles.labelWeight,
         color: c.inkMuted,
       ),
     );
@@ -336,6 +391,8 @@ class OnCueTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
+      fontFamily: family,
+      fontFamilyFallback: fallback,
       textTheme: textTheme,
       scaffoldBackgroundColor: c.canvas,
       canvasColor: c.canvas,
@@ -343,6 +400,11 @@ class OnCueTheme {
       dividerTheme: DividerThemeData(color: c.hair, thickness: 1, space: 1),
       extensions: [c],
       appBarTheme: AppBarTheme(
+        toolbarHeight: desktop ? 50 : null,
+        titleTextStyle: desktop
+            ? controlStyle(15, OnCueTextStyles.headingWeight, c.ink)
+            : null,
+        centerTitle: desktop ? false : null,
         backgroundColor: c.surface,
         foregroundColor: c.ink,
         elevation: 0,
@@ -360,6 +422,12 @@ class OnCueTheme {
         ),
       ),
       dialogTheme: DialogThemeData(
+        titleTextStyle: desktop
+            ? controlStyle(15, OnCueTextStyles.headingWeight, c.ink)
+            : null,
+        contentTextStyle: desktop
+            ? controlStyle(13, OnCueTextStyles.labelWeight, c.inkSec)
+            : null,
         backgroundColor: c.surface,
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
@@ -395,7 +463,7 @@ class OnCueTheme {
             const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           ),
           textStyle: WidgetStateProperty.all(
-            const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+            controlStyle(12, OnCueTextStyles.labelWeight),
           ),
           shape: WidgetStateProperty.all(
             RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
@@ -414,12 +482,8 @@ class OnCueTheme {
       listTileTheme: ListTileThemeData(
         dense: true,
         visualDensity: VisualDensity.compact,
-        titleTextStyle: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w600,
-          color: c.ink,
-        ),
-        subtitleTextStyle: TextStyle(fontSize: 11.5, color: c.inkMuted),
+        titleTextStyle: controlStyle(13, OnCueTextStyles.emphasisWeight, c.ink),
+        subtitleTextStyle: controlStyle(11.5, null, c.inkMuted),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: c.brand,
@@ -430,15 +494,15 @@ class OnCueTheme {
         isDense: true,
         filled: true,
         fillColor: isDark ? c.sidebar : c.surface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 10,
+        contentPadding: EdgeInsets.symmetric(
+          horizontal: desktop ? 10 : 12,
+          vertical: desktop ? 8 : 10,
         ),
         labelStyle: TextStyle(color: c.inkSec, fontSize: 12.5),
         floatingLabelStyle: TextStyle(
           color: c.brand,
           fontSize: 12,
-          fontWeight: FontWeight.w500,
+          fontWeight: OnCueTextStyles.labelWeight,
         ),
         hintStyle: TextStyle(color: c.inkFaint, fontSize: 12.5),
         border: OutlineInputBorder(
@@ -447,13 +511,28 @@ class OnCueTheme {
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: BorderSide(color: c.hairStrong),
+          borderSide: BorderSide(color: desktop ? c.hair : c.hairStrong),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
           borderSide: BorderSide(color: c.brand, width: 1.5),
         ),
       ),
+      textButtonTheme: desktop
+          ? TextButtonThemeData(
+              style: TextButton.styleFrom(
+                textStyle: controlStyle(12, OnCueTextStyles.emphasisWeight),
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+              ),
+            )
+          : null,
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: isDark ? const Color(0xFF0E7490) : c.brand,
@@ -461,17 +540,23 @@ class OnCueTheme {
           visualDensity: VisualDensity.compact,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          textStyle: controlStyle(
+            desktop ? 12 : 13,
+            OnCueTextStyles.emphasisWeight,
+          ),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: c.ink,
-          side: BorderSide(color: c.hairStrong),
+          side: BorderSide(color: desktop ? c.hair : c.hairStrong),
           visualDensity: VisualDensity.compact,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+          textStyle: controlStyle(
+            desktop ? 12 : 13,
+            OnCueTextStyles.labelWeight,
+          ),
         ),
       ),
       chipTheme: ChipThemeData(
@@ -479,7 +564,7 @@ class OnCueTheme {
         selectedColor: c.brandSoft,
         checkmarkColor: c.brand,
         side: BorderSide(color: c.hair),
-        labelStyle: TextStyle(fontSize: 12, color: c.inkSec),
+        labelStyle: controlStyle(12, null, c.inkSec),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -493,7 +578,9 @@ class OnCueTheme {
           final active = states.contains(WidgetState.selected);
           return TextStyle(
             fontSize: 11,
-            fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+            fontWeight: active
+                ? OnCueTextStyles.emphasisWeight
+                : OnCueTextStyles.labelWeight,
             color: active ? c.brand : c.inkMuted,
           );
         }),

@@ -85,11 +85,7 @@ class TaskScheduleSection extends ConsumerWidget {
           children: [
             Text(
               l10n.taskScheduleSection,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-              ),
+              style: OnCueTextStyles.sectionTitle(c),
             ),
             const SizedBox(height: 10),
             SegmentedButton<TimeMode>(
@@ -190,6 +186,42 @@ class TaskScheduleSection extends ConsumerWidget {
                 ],
               ),
             ],
+            if (!isReadOnly && mode == TimeMode.exact)
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    l10n.desktopQuickTime,
+                    style: OnCueTextStyles.bodyMuted(c),
+                  ),
+                  for (final tomorrow in [false, true])
+                    TextButton(
+                      onPressed: () {
+                        final now = DateTime.now();
+                        final base = dueLocal != null && dueLocal.isAfter(now)
+                            ? dueLocal
+                            : now;
+                        final start = tomorrow
+                            ? DateTime(now.year, now.month, now.day + 1, 10)
+                            : DateTime(
+                                base.year,
+                                base.month,
+                                base.day,
+                                base.hour,
+                                base.minute,
+                              ).add(const Duration(hours: 1));
+                        onChanged((
+                          mode: mode,
+                          dueLocal: start,
+                          durationMinutes: durationMinutes,
+                        ));
+                      },
+                      child: Text(
+                        tomorrow ? l10n.dateTomorrowChip : l10n.desktopPlusHour,
+                      ),
+                    ),
+                ],
+              ),
             if (preview != null) ...[
               const SizedBox(height: 10),
               RippleImpactBanner(impact: preview),

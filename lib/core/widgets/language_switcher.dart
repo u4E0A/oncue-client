@@ -81,7 +81,7 @@ class LanguageSwitcherField extends ConsumerWidget {
       ),
       isExpanded: true,
       initialValue: pref,
-      style: TextStyle(fontSize: 13, color: c.ink),
+      style: Theme.of(context).textTheme.bodyLarge,
       icon: Icon(Icons.keyboard_arrow_down, size: 18, color: c.inkMuted),
       dropdownColor: c.surface,
       decoration: InputDecoration(

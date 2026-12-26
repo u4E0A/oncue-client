@@ -34,8 +34,8 @@ class WeekGridNavBar extends StatelessWidget {
       alignment: WrapAlignment.spaceBetween,
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
+        Wrap(
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             IconButton.outlined(
               tooltip: l10n.datePrevWeek,
@@ -65,6 +65,7 @@ class WeekGridNavBar extends StatelessWidget {
         if (isNarrow)
           SegmentedButton<int>(
             key: const ValueKey('week-mobile-span-switcher'),
+            showSelectedIcon: false,
             segments: [
               ButtonSegment(value: 1, label: Text(l10n.dateSpan1Day)),
               ButtonSegment(value: 3, label: Text(l10n.dateSpan3Day)),
@@ -123,6 +124,9 @@ class WeekGridDayHeaderRow extends StatelessWidget {
                 width: columnsTotalWidth,
                 child: Row(
                   children: visibleDays.map((d) {
+                    final compact =
+                        dayColWidth <
+                        108 * MediaQuery.textScalerOf(context).scale(12) / 12;
                     return Container(
                       width: dayColWidth,
                       padding: const EdgeInsets.symmetric(
@@ -135,48 +139,62 @@ class WeekGridDayHeaderRow extends StatelessWidget {
                             : null,
                         border: Border(left: BorderSide(color: c.hair)),
                       ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              d.shortLabel,
-                              overflow: TextOverflow.ellipsis,
-                              maxLines: 1,
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: d.isToday ? c.brand : c.ink,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 5,
-                              vertical: 1,
-                            ),
-                            decoration: BoxDecoration(
-                              color: d.isToday ? c.brand : null,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(
-                              d.dateLabel,
-                              style: OnCueTextStyles.monoNum(
-                                TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: d.isToday
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                  color: d.isToday
-                                      ? Theme.of(context).colorScheme.onPrimary
-                                      : c.inkMuted,
+                      child: compact
+                          ? FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                '${d.shortLabel}  ${d.dateObj.day}',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: OnCueTextStyles.headingWeight,
+                                  color: d.isToday ? c.brand : c.ink,
                                 ),
                               ),
+                            )
+                          : Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    d.shortLabel,
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      fontWeight: OnCueTextStyles.headingWeight,
+                                      color: d.isToday ? c.brand : c.ink,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 4),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 5,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: d.isToday ? c.brand : null,
+                                    borderRadius: BorderRadius.circular(4),
+                                  ),
+                                  child: Text(
+                                    d.dateLabel,
+                                    style: OnCueTextStyles.monoNum(
+                                      TextStyle(
+                                        fontSize: 10,
+                                        fontWeight: d.isToday
+                                            ? OnCueTextStyles.emphasisWeight
+                                            : FontWeight.w400,
+                                        color: d.isToday
+                                            ? Theme.of(context)
+                                                  .colorScheme
+                                                  .onPrimary
+                                            : c.inkMuted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
                             ),
-                          ),
-                        ],
-                      ),
                     );
                   }).toList(),
                 ),

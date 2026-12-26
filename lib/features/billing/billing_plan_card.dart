@@ -56,11 +56,7 @@ class BillingPlanCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   plan.displayName,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: c.ink,
-                  ),
+                  style: OnCueTextStyles.listTitle(c),
                 ),
               ),
               if (isCurrent)
@@ -75,9 +71,9 @@ class BillingPlanCard extends StatelessWidget {
                   ),
                   child: Text(
                     l10n.billingCurrentPlanBadge,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: OnCueTextStyles.emphasisWeight,
                       color: Colors.white,
                     ),
                   ),
@@ -101,7 +97,7 @@ class BillingPlanCard extends StatelessWidget {
             style: OnCueTextStyles.monoNum(
               TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w700,
+                fontWeight: OnCueTextStyles.headingWeight,
                 color: c.ink,
               ),
             ),

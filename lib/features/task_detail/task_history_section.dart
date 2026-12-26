@@ -59,7 +59,10 @@ class TaskHistorySection extends ConsumerWidget {
       child: ExpansionTile(
         title: Text(
           l10n.taskHistoryTitle,
-          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: OnCueTextStyles.headingWeight,
+          ),
         ),
         childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
         children: [

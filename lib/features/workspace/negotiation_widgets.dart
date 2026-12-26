@@ -37,6 +37,8 @@ class NegotiationChangesSummary extends StatelessWidget {
         l10n.negChipTime(
           formatShortDateTime(ch.dueAt, locale: locale, l10n: l10n),
         ),
+      if (ch.timeMode == TimeMode.flexible) l10n.timeModeFlexible,
+      if (ch.timeMode == TimeMode.tbd) l10n.timeModeTbd,
       if (ch.durationMinutes != null) l10n.negChipDuration(ch.durationMinutes!),
       if (ch.deliverable != null && ch.deliverable!.isNotEmpty)
         l10n.negChipDeliverable(ch.deliverable!),
@@ -50,7 +52,10 @@ class NegotiationChangesSummary extends StatelessWidget {
 
     final impact = impactSummary;
     final hasImpact =
-        impact != null && (impact.hasHardConflict || impact.causesCascade);
+        impact != null &&
+        (impact.hasHardConflict ||
+            impact.hasNegotiableConflict ||
+            impact.causesCascade);
 
     if (chips.isEmpty && !hasImpact) {
       return const SizedBox.shrink();
@@ -99,6 +104,8 @@ class NegotiationChangesSummary extends StatelessWidget {
             child: Text(
               [
                 if (impact.hasHardConflict) l10n.negImpactHardConflict,
+                if (impact.hasNegotiableConflict && !impact.hasHardConflict)
+                  l10n.rippleNegotiable,
                 if (impact.causesCascade)
                   l10n.negImpactCascade(
                     impact.downstreamTitles.isNotEmpty

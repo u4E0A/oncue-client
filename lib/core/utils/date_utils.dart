@@ -132,6 +132,7 @@ String formatTimeRange(
   DateTime? dueAt,
   int durationMin,
   TimeMode timeMode, {
+  bool showShortRanges = false,
   Locale locale = const Locale('en'),
   AppLocalizations? l10n,
 }) {
@@ -141,7 +142,11 @@ String formatTimeRange(
   final start = dueAt.toLocal();
   final sh = start.hour.toString().padLeft(2, '0');
   final sm = start.minute.toString().padLeft(2, '0');
-  if (durationMin <= 60) return '$sh:$sm';
+  if (durationMin == 60 ||
+      durationMin <= 0 ||
+      (!showShortRanges && durationMin < 60)) {
+    return '$sh:$sm';
+  }
   final end = start.add(Duration(minutes: durationMin));
   final eh = end.hour.toString().padLeft(2, '0');
   final em = end.minute.toString().padLeft(2, '0');

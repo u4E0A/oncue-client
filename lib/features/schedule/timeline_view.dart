@@ -8,6 +8,9 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
+import 'overdue_actions.dart';
+import 'schedule_focus.dart';
+import 'schedule_people.dart';
 import 'task_time_menu.dart';
 import 'timeline_task_card.dart';
 
@@ -19,7 +22,7 @@ class TimelineView extends StatefulWidget {
     required this.flexTasks,
     required this.allTasksById,
     required this.scopesById,
-    required this.membersMap,
+    required this.membersByScope,
     required this.currentUserId,
     required this.isReadOnly,
     required this.dueSoonMinutes,
@@ -34,7 +37,7 @@ class TimelineView extends StatefulWidget {
   final List<TaskCard> flexTasks;
   final Map<String, TaskCard> allTasksById;
   final Map<String, Scope> scopesById;
-  final Map<String, ScopeMember> membersMap;
+  final Map<String, Map<String, ScopeMember>> membersByScope;
   final String currentUserId;
   final bool isReadOnly;
   final int dueSoonMinutes;
@@ -48,7 +51,6 @@ class TimelineView extends StatefulWidget {
 }
 
 class _TimelineViewState extends State<TimelineView> {
-  bool _flexExpanded = true;
   Timer? _minuteTimer;
 
   @override
@@ -72,27 +74,47 @@ class _TimelineViewState extends State<TimelineView> {
     final locale = context.appLocale;
     final now = DateTime.now();
     final groups = groupTasksByDay(widget.tasks);
+    final overdue =
+        widget.tasks
+            .where(
+              (task) =>
+                  !widget.isReadOnly &&
+                  widget.currentUserId.isNotEmpty &&
+                  task.rigidity != Rigidity.hardLock &&
+                  (task.assigneeId == widget.currentUserId ||
+                      task.scopeId == 'personal/${widget.currentUserId}' ||
+                      widget
+                              .membersByScope[task.scopeId]?[task.assigneeId]
+                              ?.status ==
+                          MemberStatus.shadow) &&
+                  getTaskTimingStatus(task, now, l10n: l10n)?.kind ==
+                      TaskTimingKind.overdue,
+            )
+            .toList()
+          ..sort((a, b) => a.dueAt!.compareTo(b.dueAt!));
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (widget.flexTasks.isNotEmpty) ...[
-          _FlexibleBacklogDock(
+          FlexibleBacklogDock(
             tasks: widget.flexTasks,
             showAssignee: widget.showAssignee,
             scopesById: widget.scopesById,
-            membersMap: widget.membersMap,
+            membersByScope: widget.membersByScope,
             currentUserId: widget.currentUserId,
             isReadOnly: widget.isReadOnly,
-            expanded: _flexExpanded,
-            onToggleExpanded: () =>
-                setState(() => _flexExpanded = !_flexExpanded),
             onOpenTask: widget.onOpenTask,
             onAction: widget.onAction,
             inFlightTaskIds: widget.inFlightTaskIds,
           ),
           const SizedBox(height: 16),
         ],
+        if (overdue.isNotEmpty)
+          OverdueActions(
+            tasks: overdue,
+            busy: overdue.any((t) => widget.inFlightTaskIds.contains(t.taskId)),
+          ),
         if (groups.isEmpty)
           EmptyStateCard(
             icon: Icons.calendar_today_outlined,
@@ -149,8 +171,8 @@ class _TimelineViewState extends State<TimelineView> {
                         Text(
                           heading.title,
                           style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontSize: OnCueTextStyles.isDesktop ? 12 : 13,
+                            fontWeight: OnCueTextStyles.headingWeight,
                             color: heading.isToday ? c.brand : c.ink,
                           ),
                         ),
@@ -175,7 +197,7 @@ class _TimelineViewState extends State<TimelineView> {
                       showAssignee: widget.showAssignee,
                       scope: widget.scopesById[t.scopeId],
                       allTasksById: widget.allTasksById,
-                      membersMap: widget.membersMap,
+                      membersMap: widget.membersByScope[t.scopeId] ?? const {},
                       currentUserId: widget.currentUserId,
                       isReadOnly: widget.isReadOnly,
                       dueSoonMinutes: widget.dueSoonMinutes,
@@ -242,16 +264,15 @@ class _NowCueNeedle extends StatelessWidget {
   }
 }
 
-class _FlexibleBacklogDock extends StatelessWidget {
-  const _FlexibleBacklogDock({
+class FlexibleBacklogDock extends StatefulWidget {
+  const FlexibleBacklogDock({
+    super.key,
     this.showAssignee = false,
     required this.tasks,
     required this.scopesById,
-    required this.membersMap,
+    required this.membersByScope,
     required this.currentUserId,
     required this.isReadOnly,
-    required this.expanded,
-    required this.onToggleExpanded,
     required this.onOpenTask,
     required this.onAction,
     this.inFlightTaskIds = const <String>{},
@@ -260,17 +281,34 @@ class _FlexibleBacklogDock extends StatelessWidget {
   final bool showAssignee;
   final List<TaskCard> tasks;
   final Map<String, Scope> scopesById;
-  final Map<String, ScopeMember> membersMap;
+  final Map<String, Map<String, ScopeMember>> membersByScope;
   final String currentUserId;
   final bool isReadOnly;
-  final bool expanded;
-  final VoidCallback onToggleExpanded;
   final void Function(String taskId) onOpenTask;
   final Future<void> Function(TaskCard task, TaskAction action) onAction;
   final Set<String> inFlightTaskIds;
 
   @override
+  State<FlexibleBacklogDock> createState() => _FlexibleBacklogDockState();
+}
+
+class _FlexibleBacklogDockState extends State<FlexibleBacklogDock> {
+  bool expanded = true;
+  void onToggleExpanded() => setState(() => expanded = !expanded);
+
+  @override
   Widget build(BuildContext context) {
+    final FlexibleBacklogDock(
+      :tasks,
+      :showAssignee,
+      :scopesById,
+      :membersByScope,
+      :currentUserId,
+      :isReadOnly,
+      :onOpenTask,
+      :onAction,
+      :inFlightTaskIds,
+    ) = widget;
     final c = context.oncueColors;
     final l10n = context.l10n;
     return Container(
@@ -311,7 +349,7 @@ class _FlexibleBacklogDock extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: OnCueTextStyles.headingWeight,
                             color: c.ink,
                           ),
                         ),
@@ -347,95 +385,140 @@ class _FlexibleBacklogDock extends StatelessWidget {
             ...tasks.map((t) {
               final sc = scopesById[t.scopeId];
               final accent = parseHexColor(sc?.accentColor, fallback: c.brand);
-              final acceptOk = canAcceptTask(t, currentUserId, membersMap);
+              final members =
+                  membersByScope[t.scopeId] ?? const <String, ScopeMember>{};
+              final acceptOk = canAcceptTask(t, currentUserId, members);
+              final people = schedulePeopleLabel(
+                t,
+                members,
+                l10n,
+                currentUserId: currentUserId,
+                showAssignee: showAssignee,
+              );
+              final desktop = OnCueTextStyles.isDesktop;
+              final details = [
+                if (sc != null) sc.localizedLabel(l10n),
+                ?people,
+                if (t.rigidity == Rigidity.hardLock) l10n.rigidityLocked,
+              ].join(' · ');
               final busy = inFlightTaskIds.contains(t.taskId);
-              return InkWell(
-                onTap: () => onOpenTask(t.taskId),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Row(
-                    children: [
-                      Container(
-                        width: 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          showAssignee
-                              ? '${t.title} · ${taskOwnerLabel(t, membersMap, l10n)}'
-                              : t.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                            color: c.ink,
+              return ScheduleFocus(
+                task: t,
+                onOpen: () => onOpenTask(t.taskId),
+                child: InkWell(
+                  onTap: () => onOpenTask(t.taskId),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: accent,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        l10n.commonMinutesShort(t.durationMinutes),
-                        style: OnCueTextStyles.monoNum(
-                          TextStyle(fontSize: 11, color: c.inkMuted),
-                        ),
-                      ),
-                      if (!isReadOnly &&
-                          t.rigidity != Rigidity.hardLock &&
-                          (t.assigneeId == currentUserId ||
-                              t.scopeId.startsWith('personal/')))
-                        TaskTimeMenu(
-                          task: t,
-                          busy: busy,
-                          inline: MediaQuery.sizeOf(context).width >= 1040,
-                        ),
-                      if (!isReadOnly && acceptOk) ...[
                         const SizedBox(width: 8),
-                        FilledButton(
-                          onPressed: busy
-                              ? null
-                              : () => onAction(t, TaskAction.accept),
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            minimumSize: const Size(0, 30),
-                            visualDensity: VisualDensity.standard,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: Text(
-                            l10n.schedAccept,
-                            style: const TextStyle(fontSize: 11),
-                          ),
+                        Expanded(
+                          child: desktop
+                              ? Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      t.title,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight:
+                                            OnCueTextStyles.emphasisWeight,
+                                        color: c.ink,
+                                      ),
+                                    ),
+                                    if (details.isNotEmpty)
+                                      Text(
+                                        details,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          color: c.inkMuted,
+                                        ),
+                                      ),
+                                  ],
+                                )
+                              : Text(
+                                  people != null
+                                      ? '${t.title} · $people'
+                                      : t.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: OnCueTextStyles.labelWeight,
+                                    color: c.ink,
+                                  ),
+                                ),
                         ),
-                      ] else if (!isReadOnly && t.state == TaskState.ready) ...[
                         const SizedBox(width: 8),
-                        OutlinedButton(
-                          onPressed: busy
-                              ? null
-                              : () => onAction(t, TaskAction.complete),
-                          style: OutlinedButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 4,
-                            ),
-                            minimumSize: const Size(0, 30),
-                            visualDensity: VisualDensity.standard,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          child: Text(
-                            l10n.schedComplete,
-                            style: const TextStyle(fontSize: 11),
+                        Text(
+                          l10n.commonMinutesShort(t.durationMinutes),
+                          style: OnCueTextStyles.monoNum(
+                            TextStyle(fontSize: 11, color: c.inkMuted),
                           ),
                         ),
+                        if (!isReadOnly &&
+                            t.rigidity != Rigidity.hardLock &&
+                            (t.assigneeId == currentUserId ||
+                                t.scopeId.startsWith('personal/') ||
+                                members[t.assigneeId]?.status ==
+                                    MemberStatus.shadow))
+                          TaskTimeMenu(
+                            task: t,
+                            busy: busy,
+                            inline: MediaQuery.sizeOf(context).width >= 1040,
+                          ),
+                        if (!isReadOnly && acceptOk) ...[
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: busy
+                                ? null
+                                : () => onAction(t, TaskAction.accept),
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              minimumSize: const Size(0, 30),
+                              visualDensity: VisualDensity.standard,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              l10n.schedAccept,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ] else if (!isReadOnly &&
+                            t.state == TaskState.ready) ...[
+                          const SizedBox(width: 8),
+                          OutlinedButton(
+                            onPressed: busy
+                                ? null
+                                : () => onAction(t, TaskAction.complete),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              minimumSize: const Size(0, 30),
+                              visualDensity: VisualDensity.standard,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: Text(
+                              l10n.schedComplete,
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                          ),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               );

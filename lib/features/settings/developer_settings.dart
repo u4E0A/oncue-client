@@ -1,0 +1,481 @@
+import 'dart:convert';
+
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/l10n_x.dart';
+import '../../core/network/oncue_api_client.dart';
+import '../../core/providers/core_providers.dart';
+import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/date_utils.dart';
+import '../../core/widgets/widgets.dart';
+import '../workspace/workspace_providers.dart';
+import 'settings_actions.dart';
+import 'token_dialog.dart';
+
+final _tokensProvider = FutureProvider.autoDispose(
+  (ref) => ref.watch(apiClientProvider)!.developerTokens(),
+);
+final _subscriptionsProvider = FutureProvider.autoDispose(
+  (ref) => ref.watch(apiClientProvider)!.webhookSubscriptions(),
+);
+final _logProvider = FutureProvider.autoDispose
+    .family<List<DeliveryLog>, String>(
+      (ref, id) => ref.watch(apiClientProvider)!.webhookDeliveries(id),
+    );
+
+class DeveloperSettings extends ConsumerStatefulWidget {
+  const DeveloperSettings({super.key});
+  @override
+  ConsumerState<DeveloperSettings> createState() => _DevState();
+}
+
+class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
+  final _url = TextEditingController();
+  String? _expanded;
+  bool _busyOnly = true;
+  bool _remote = false;
+  @override
+  void dispose() {
+    _url.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm(
+    String label,
+    String message,
+    Future<void> Function(OnCueApiClient) action,
+  ) async {
+    if (await showConfirmDialog(
+      context: context,
+      title: label,
+      message: message,
+      confirmLabel: label,
+      destructive: true,
+    )) {
+      await runAction(action);
+    }
+  }
+
+  Future<void> _newToken() async {
+    final l = context.l10n;
+    final options = await showDialog<TokenOptions>(
+      context: context,
+      builder: (_) => const TokenDialog(),
+    );
+    if (options == null || !mounted) return;
+    await runAction((api) async {
+      final token = await api.issueToken(
+        name: options.name,
+        bot: options.bot,
+        scopes: options.scopes,
+        permissions: options.permissions,
+        days: options.days,
+      );
+      if (!mounted) return;
+      ref.invalidate(_tokensProvider);
+      await showOnce(l.desktopDevTokenCopyLabel, token);
+    });
+  }
+
+  Widget _records<T>(
+    AsyncValue<List<T>> records,
+    VoidCallback retry,
+    Widget Function(T) render,
+  ) => records.when(
+    loading: () => const LinearProgressIndicator(minHeight: 2),
+    error: (_, _) =>
+        ErrorRetryCard(message: context.l10n.desktopLoadError, onRetry: retry),
+    data: (list) => list.isEmpty
+        ? Text(
+            context.l10n.desktopEmpty,
+            style: OnCueTextStyles.bodyMuted(context.oncueColors),
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final row in list) ...[
+                const Divider(height: 12),
+                render(row),
+              ],
+            ],
+          ),
+  );
+
+  String _date(DateTime date) =>
+      formatShortDateTime(date, locale: context.appLocale, l10n: context.l10n);
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final c = context.oncueColors;
+    final scopes = ref.watch(scopesByIdProvider);
+    final base =
+        ref
+            .watch(apiClientProvider)
+            ?.baseUrl
+            .replaceFirst(RegExp(r'/+$'), '') ??
+        '';
+    final config = const JsonEncoder.withIndent('  ').convert({
+      'mcpServers': {
+        'oncue': _remote
+            ? {
+                'url': '$base/api/v1/mcp',
+                'headers': {
+                  'Authorization': 'Bearer ${l.desktopDevMcpTokenPlaceholder}',
+                },
+              }
+            : {
+                'command': 'python',
+                'args': ['-m', 'oncue', 'mcp'],
+                'env': {
+                  'ONCUE_BASE_URL': base,
+                  'ONCUE_TOKEN': l.desktopDevMcpTokenPlaceholder,
+                },
+              },
+      },
+    });
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      children: [
+        OnCueSectionCard(
+          title: l.desktopDevTokensHeading,
+          trailing: OutlinedButton.icon(
+            onPressed: saving ? null : _newToken,
+            icon: const Icon(Icons.add, size: 15),
+            label: Text(l.desktopDevIssueBtn),
+          ),
+          child: _records(
+            ref.watch(_tokensProvider),
+            () => ref.invalidate(_tokensProvider),
+            (token) {
+              final description = [
+                '${token.prefix}… · ${token.type.toUpperCase()}',
+                if (token.scopes.isNotEmpty)
+                  l.desktopDevScopesPrefix(
+                    token.scopes
+                        .map((id) => scopes[id]?.name ?? l.commonUnknown)
+                        .join(', '),
+                  ),
+                token.expires == null
+                    ? l.desktopDevNeverExpires
+                    : l.desktopDevExpiresPrefix(_date(token.expires!)),
+                if (token.used != null)
+                  l.desktopDevLastUsedPrefix(_date(token.used!)),
+              ];
+              return Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(token.name, style: OnCueTextStyles.listTitle(c)),
+                        Text(
+                          description.join(' · '),
+                          style: OnCueTextStyles.bodyMuted(c),
+                        ),
+                        if (token.permissions.isNotEmpty)
+                          Text(
+                            token.permissions.join(' · '),
+                            style: OnCueTextStyles.monoNum(
+                              TextStyle(fontSize: 11, color: c.inkMuted),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (token.revoked)
+                    Text(
+                      l.desktopDevRevoked,
+                      style: OnCueTextStyles.bodyMuted(c),
+                    )
+                  else
+                    TextButton(
+                      onPressed: saving
+                          ? null
+                          : () => _confirm(
+                              l.desktopDevRevokeConfirm,
+                              l.desktopRevoke,
+                              (api) async {
+                                await api.revokeDeveloperToken(token.id);
+                                if (mounted) ref.invalidate(_tokensProvider);
+                              },
+                            ),
+                      child: Text(
+                        l.desktopDevRevokeBtn,
+                        style: TextStyle(color: c.danger),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 12),
+        OnCueSectionCard(
+          title: l.desktopDevWebhooksHeading,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: _url,
+                      enabled: !saving,
+                      decoration: InputDecoration(
+                        labelText: l.desktopDevWebhookUrlLabel,
+                        hintText: 'https://',
+                        helperText: l.desktopWebhookEvents,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ValueListenableBuilder(
+                    valueListenable: _url,
+                    builder: (_, text, _) {
+                      final uri = Uri.tryParse(text.text.trim());
+                      final valid =
+                          uri != null &&
+                          {'https', 'http'}.contains(uri.scheme) &&
+                          uri.host.isNotEmpty &&
+                          uri.userInfo.isEmpty;
+                      return OutlinedButton(
+                        onPressed: saving || !valid
+                            ? null
+                            : () => runAction((api) async {
+                                final secret = await api.addWebhook(
+                                  text.text.trim(),
+                                );
+                                if (!mounted) return;
+                                _url.clear();
+                                ref.invalidate(_subscriptionsProvider);
+                                await showOnce(
+                                  l.desktopDevWebhookSecretLabel,
+                                  secret,
+                                );
+                              }),
+                        child: Text(l.desktopDevWebhookAdd),
+                      );
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              _records(
+                ref.watch(_subscriptionsProvider),
+                () => ref.invalidate(_subscriptionsProvider),
+                (hook) {
+                  final uri = Uri.tryParse(hook.url);
+                  final display =
+                      uri != null &&
+                          uri.host.isNotEmpty &&
+                          {'http', 'https'}.contains(uri.scheme)
+                      ? '${uri.origin}${uri.path}'
+                      : l.commonUnknown;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  display,
+                                  style: OnCueTextStyles.monoNum(
+                                    TextStyle(fontSize: 12, color: c.ink),
+                                  ),
+                                ),
+                                Text(
+                                  [
+                                    hook.active
+                                        ? l.desktopActive
+                                        : l.desktopInactive,
+                                    ...hook.events,
+                                  ].join(' · '),
+                                  style: OnCueTextStyles.bodyMuted(c),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => setState(
+                              () => _expanded = _expanded == hook.id
+                                  ? null
+                                  : hook.id,
+                            ),
+                            child: Text(l.desktopDevShowLogs),
+                          ),
+                          IconButton(
+                            icon: Icon(
+                              Icons.delete_outline,
+                              size: 16,
+                              color: c.danger,
+                            ),
+                            tooltip: l.commonDelete,
+                            onPressed: saving
+                                ? null
+                                : () => _confirm(
+                                    l.commonDelete,
+                                    l.desktopRemoveHook,
+                                    (api) async {
+                                      await api.removeWebhook(hook.id);
+                                      if (mounted) {
+                                        ref.invalidate(_subscriptionsProvider);
+                                      }
+                                    },
+                                  ),
+                          ),
+                        ],
+                      ),
+                      if (_expanded == hook.id)
+                        _records(
+                          ref.watch(_logProvider(hook.id)),
+                          () => ref.invalidate(_logProvider(hook.id)),
+                          (log) => Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  [
+                                    log.status,
+                                    if (log.code != null) 'HTTP ${log.code}',
+                                    l.desktopDevAttemptCount(log.attempts),
+                                    if (log.updated != null)
+                                      _date(log.updated!),
+                                    log.event,
+                                  ].join(' · '),
+                                  style: OnCueTextStyles.bodyMuted(c),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: saving
+                                    ? null
+                                    : () => _confirm(
+                                        l.desktopDevReplay,
+                                        l.desktopReplayConfirm,
+                                        (api) async {
+                                          await api.replayDelivery(
+                                            hook.id,
+                                            log.id,
+                                          );
+                                          if (!mounted) return;
+                                          ref.invalidate(_logProvider(hook.id));
+                                          showOnCueSnackBar(
+                                            this.context,
+                                            l.desktopDevReplayed,
+                                          );
+                                        },
+                                      ),
+                                child: Text(l.desktopDevReplay),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        OnCueSectionCard(
+          title: l.desktopDevIcsHeading,
+          subtitle: l.desktopDevIcsDesc,
+          child: Wrap(
+            spacing: 10,
+            runSpacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OnCueSegmented(
+                value: _busyOnly,
+                onChanged: (v) => setState(() => _busyOnly = v),
+                enabled: !saving,
+                options: [
+                  OnCueSegmentedOption(
+                    value: true,
+                    label: l.desktopDevIcsPrivacyBusy,
+                  ),
+                  OnCueSegmentedOption(
+                    value: false,
+                    label: l.desktopDevIcsPrivacyFull,
+                  ),
+                ],
+              ),
+              OutlinedButton(
+                onPressed: saving
+                    ? null
+                    : () => runAction((api) async {
+                        final privacy = _busyOnly ? 'busy_only' : 'full';
+                        final token = await api.issueToken(
+                          name: l.desktopDevIcsTokenName,
+                          bot: false,
+                          scopes: const [],
+                          permissions: const ['schedule:read'],
+                        );
+                        if (!mounted) return;
+                        ref.invalidate(_tokensProvider);
+                        await showOnce(
+                          l.desktopDevIcsLinkLabel,
+                          '$base/api/v1/me/calendar.ics?privacy=$privacy&token=${Uri.encodeQueryComponent(token)}',
+                        );
+                      }),
+                child: Text(l.desktopDevIcsGenerate),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        OnCueSectionCard(
+          title: l.desktopDevMcpHeading,
+          subtitle: l.desktopDevMcpDesc,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OnCueSegmented(
+                    value: _remote,
+                    onChanged: (v) => setState(() => _remote = v),
+                    options: [
+                      OnCueSegmentedOption(
+                        value: false,
+                        label: l.desktopDevMcpStdio,
+                      ),
+                      OnCueSegmentedOption(
+                        value: true,
+                        label: l.desktopDevMcpHttp,
+                      ),
+                    ],
+                  ),
+                  TextButton.icon(
+                    onPressed: () =>
+                        Clipboard.setData(ClipboardData(text: config)),
+                    icon: const Icon(Icons.copy_outlined, size: 14),
+                    label: Text(
+                      _remote
+                          ? l.desktopDevMcpCopyHttp
+                          : l.desktopDevMcpCopyStdio,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              SelectableText(
+                config,
+                style: OnCueTextStyles.monoNum(
+                  TextStyle(fontSize: 12, color: c.inkSec),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}

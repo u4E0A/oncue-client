@@ -16,11 +16,14 @@ import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
+import 'package:oncue_client/features/facts/facts_screen.dart';
+import 'package:oncue_client/features/inbox/inbox_screen.dart';
 import 'package:oncue_client/features/notifications/notifications_screen.dart';
 import 'package:oncue_client/features/schedule/task_time_menu.dart';
 import 'package:oncue_client/features/search/command_search_dialog.dart';
 import 'package:oncue_client/features/settings/settings_screen.dart';
 import 'package:oncue_client/features/settings/workspaces_screen.dart';
+import 'package:oncue_client/features/workspace/desktop_navigation.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -140,6 +143,481 @@ void main() {
   setUpAll(ensureTestDateFormatting);
   Widget themed(Widget home) =>
       buildLocalizedTestApp(home: home, theme: OnCueTheme.light());
+  const desktops = TargetPlatformVariant({
+    TargetPlatform.windows,
+    TargetPlatform.macOS,
+  });
+
+  test('model settings and workspace links use the server contract', () async {
+    final requests = <RequestOptions>[];
+    final dio = Dio()
+      ..httpClientAdapter = _FakeHttpAdapter((opts) async {
+        requests.add(opts);
+        return _json({
+          if (opts.method == 'GET')
+            'items': [
+              {
+                'source_scope_id': 'design',
+                'target_scope_id': 'dev',
+                'tier': 'SCOPED',
+              },
+            ],
+        });
+      });
+    final api = OnCueApiClient(
+      OnCueHttpClient(
+        baseUrl: 'https://example.com',
+        tokenProvider: () async => 'test',
+        dioOverride: dio,
+      ),
+    );
+    await api.saveModelConnection(
+      url: 'https://example.com/v1',
+      key: 'test',
+      model: 'default',
+      planning: 'planner',
+      negotiation: '',
+    );
+    expect(requests.single.method, 'PUT');
+    expect(requests.single.path, '/api/v1/me/llm-config');
+    expect(requests.single.data, {
+      'base_url': 'https://example.com/v1',
+      'api_key': 'test',
+      'model': 'default',
+      'planning_model': 'planner',
+    });
+    await api.setScopeLink('design', 'dev', 'SCOPED');
+    expect(requests.last.method, 'POST');
+    expect(requests.last.path, '/api/v1/scopes/design/links');
+    expect(requests.last.data, {'target_scope_id': 'dev', 'tier': 'SCOPED'});
+    final links = await api.listScopeLinks('design');
+    expect(requests.last.method, 'GET');
+    expect(requests.last.path, '/api/v1/scopes/design/links');
+    expect(links.single, (source: 'design', target: 'dev', tier: 'SCOPED'));
+  });
+
+  const team = Scope(
+    scopeId: 'design',
+    name: '设计组',
+    liaisonUserId: 'u_1',
+    governance: ScopeGovernancePolicy(),
+  );
+  const member = ScopeMember(
+    scopeId: 'design',
+    userId: 'u_2',
+    displayName: '设计同事',
+    uniqueAliases: ['设计甲'],
+  );
+  Future<ProviderContainer> desktopContainer(
+    List<RequestOptions> requests, {
+    bool offline = false,
+    bool billing = false,
+  }) async {
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final dio = Dio()
+      ..httpClientAdapter = _FakeHttpAdapter((opts) async {
+        requests.add(opts);
+        if (opts.path.endsWith('/llm-config')) {
+          return _json({
+            'source': 'managed_official',
+            'configured': true,
+            'allow_user_byok': false,
+            'ai_quota': {
+              'daily_limit': 5,
+              'used_today': 1,
+              'remaining_today': 4,
+            },
+          });
+        }
+        if (opts.path.endsWith('/tokens')) {
+          return _json({
+            'items': [
+              {
+                'name': '集成令牌',
+                'token_id': 't1',
+                'token_type': 'pat',
+                'token_prefix': 'prefix',
+                'token': 'not-for-display',
+                'permissions': ['tasks:read'],
+              },
+            ],
+          });
+        }
+        if (opts.path.endsWith('/webhooks')) {
+          return _json({
+            'items': [
+              {
+                'webhook_id': 'w1',
+                'url': 'https://example.com/hooks?signature=secret-query',
+                'active': true,
+                'events': ['task.completed'],
+              },
+            ],
+          });
+        }
+        return _json({'items': [], 'unread_count': 0});
+      });
+    final api = OnCueApiClient(
+      OnCueHttpClient(
+        baseUrl: 'https://example.com',
+        tokenProvider: () async => 'test',
+        dioOverride: dio,
+      ),
+    );
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        tokenStoreProvider.overrideWithValue(_MemTokenStore()),
+        reminderServiceProvider.overrideWithValue(_StubReminderService()),
+        apiClientProvider.overrideWithValue(api),
+        authControllerProvider.overrideWith(
+          () => _StaticAuth(
+            AuthState(
+              status: AuthStatus.authenticated,
+              user: _sampleUser(),
+              isOfflineSession: offline,
+              capabilities: _caps(billingEnabled: billing)
+                  .copyWith(quotaEnforcementEnabled: true),
+            ),
+          ),
+        ),
+        scopesProvider.overrideWith(
+          (_) async => const CachedData(
+            data: [
+              team,
+              Scope(
+                scopeId: 'personal/u_1',
+                name: 'private',
+                liaisonUserId: 'u_1',
+                effectiveTier: 'PERSONAL',
+              ),
+            ],
+            isFromOfflineCache: false,
+          ),
+        ),
+        membersByScopeProvider.overrideWith(
+          (_) async => const CachedData(
+            data: {
+              'design': [
+                member,
+                ScopeMember(
+                  scopeId: 'design',
+                  userId: 'u_1',
+                  displayName: 'Alice',
+                  role: ScopeRole.owner,
+                ),
+              ],
+              'other': [
+                ScopeMember(
+                  scopeId: 'other',
+                  userId: 'u_2',
+                  displayName: '其他组名称',
+                ),
+              ],
+            },
+            isFromOfflineCache: false,
+          ),
+        ),
+        myFactsProvider.overrideWith(
+          (_) async => CachedData(
+            data: List.generate(
+              24,
+              (i) => CanonicalFact(
+                factId: 'f$i',
+                scopeId: 'design',
+                label: '项目资料 $i',
+                definition: '版本说明',
+                value: 'v$i',
+                referenceCount: i,
+              ),
+            ),
+            isFromOfflineCache: offline,
+          ),
+        ),
+        myInboxProvider.overrideWith(
+          (_) async => CachedData(
+            data: const MyInboxResponse(
+              pendingConfirm: [
+                TaskCard(
+                  taskId: 'task',
+                  scopeId: 'design',
+                  creatorId: 'u_2',
+                  assigneeId: 'u_1',
+                  state: TaskState.pendingConfirm,
+                  title: '确认设计',
+                  pendingDiff: [
+                    SubstantiveDiff(
+                      fieldName: 'duration_minutes',
+                      before: 30,
+                      after: 15,
+                    ),
+                  ],
+                  permissions: TaskPermissions(canNegotiate: true),
+                ),
+              ],
+            ),
+            isFromOfflineCache: offline,
+          ),
+        ),
+        notificationsProvider.overrideWith(
+          (_) async => const CachedData(
+            data: NotificationsResponse(
+              total: 2,
+              unreadCount: 2,
+              items: [
+                UserNotificationItem(
+                  notifId: 'a',
+                  title: '新指派',
+                  body: '请确认',
+                  category: NotificationCategory.schedule,
+                  kind: 'task.assigned',
+                  actionType: 'task',
+                  actionTargetId: 't',
+                  detail: {
+                    'actor': '小林',
+                    'label': {'unexpected': 'private-key'},
+                    'secret': 'private-key',
+                  },
+                ),
+                UserNotificationItem(
+                  notifId: 'b',
+                  title: '设备登录',
+                  body: '已登录',
+                  category: NotificationCategory.security,
+                  kind: 'login',
+                ),
+              ],
+            ),
+            isFromOfflineCache: false,
+          ),
+        ),
+      ],
+    );
+    addTearDown(container.dispose);
+    await container
+        .read(instanceRegistryProvider.notifier)
+        .upsertAndActivate(baseUrl: 'https://example.com', name: 'OnCue');
+    return container;
+  }
+
+  Future<void> pumpPage(
+    WidgetTester tester,
+    ProviderContainer container,
+    Widget screen, {
+    double width = 980,
+  }) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = Size(width, 860);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: themed(Scaffold(body: screen)),
+      ),
+    );
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'Mobile settings open AI and integration pages without loading billing',
+    (tester) async {
+      final requests = <RequestOptions>[];
+      final container = await desktopContainer(requests);
+      await pumpPage(tester, container, const SettingsScreen(), width: 360);
+      for (final tab in ['ai', 'developer']) {
+        final entry = find.byKey(ValueKey('settings-$tab-entry'));
+        await tester.ensureVisible(entry);
+        await tester.tap(entry);
+        await tester.pumpAndSettle();
+        expect(
+          find.textContaining(tab == 'ai' ? '站点托管' : '集成令牌'),
+          findsOneWidget,
+        );
+        expect(find.textContaining('secret-query'), findsNothing);
+        expect(tester.takeException(), isNull);
+        await tester.binding.handlePopRoute();
+        await tester.pumpAndSettle();
+      }
+      expect(requests.where((r) => r.path.contains('billing')), isEmpty);
+    },
+  );
+  testWidgets(
+    'Desktop settings keep edits, load private tabs on demand and hide commercial data in community mode',
+    (tester) async {
+      final requests = <RequestOptions>[];
+      final container = await desktopContainer(requests);
+      await pumpPage(tester, container, const SettingsScreen());
+      Future<void> open(String section) async {
+        await tester.tap(find.byKey(ValueKey('settings-$section-entry')));
+        await tester.pumpAndSettle();
+      }
+
+      expect(
+        find.byKey(const ValueKey('settings-billing-entry')),
+        findsNothing,
+      );
+      expect(
+        requests.where(
+          (r) => r.path.endsWith('/tokens') || r.path.endsWith('/llm-config'),
+        ),
+        isEmpty,
+      );
+      await tester.enterText(
+        find.byKey(const ValueKey('profile-display-name-input')),
+        '草稿名字',
+      );
+      await open('preferences');
+      expect(
+        find.byKey(const ValueKey('save-preferences-btn')),
+        findsOneWidget,
+      );
+      await open('account');
+      expect(find.text('草稿名字'), findsOneWidget);
+      await open('ai');
+      expect(find.textContaining('站点托管'), findsOneWidget);
+      expect(find.textContaining('已用 1'), findsNothing);
+      expect(find.byType(TextField), findsNothing);
+      await open('developer');
+      expect(find.text('集成令牌'), findsOneWidget);
+      expect(find.textContaining('not-for-display'), findsNothing);
+      expect(find.textContaining('secret-query'), findsNothing);
+      expect(find.text('https://example.com/hooks'), findsOneWidget);
+      await open('workspaces');
+      await tester.tap(find.widgetWithText(ChoiceChip, '设计组'));
+      await tester.pumpAndSettle();
+      expect(find.text('成员权限设置'), findsOneWidget);
+      expect(requests.where((r) => r.path.contains('billing')), isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+    variant: desktops,
+  );
+
+  testWidgets(
+    'Desktop AI usage follows server capabilities and billing is lazy',
+    (tester) async {
+      final requests = <RequestOptions>[];
+      final container = await desktopContainer(requests, billing: true);
+      container.read(desktopSettingsTabProvider.notifier).state =
+          DesktopSettingsTab.ai;
+      await pumpPage(tester, container, const SettingsScreen(), width: 540);
+      expect(
+        find.byKey(const ValueKey('settings-billing-entry')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('已用 1 / 5'), findsOneWidget);
+      expect(requests.where((r) => r.path.contains('billing')), isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+    variant: desktops,
+  );
+
+  testWidgets(
+    'Desktop notifications expand safely and mark only the selected group',
+    (tester) async {
+      final requests = <RequestOptions>[];
+      await pumpPage(
+        tester,
+        await desktopContainer(requests),
+        const NotificationsScreen(),
+      );
+      expect(find.text('小林'), findsNothing);
+      await tester.tap(find.text('新指派'));
+      await tester.pumpAndSettle();
+      expect(find.text('小林'), findsOneWidget);
+      expect(find.textContaining('private-key'), findsNothing);
+      expect(find.text('查看任务'), findsOneWidget);
+      await tester.tap(find.text('系统通知'));
+      await tester.pumpAndSettle();
+      expect(find.text('设备登录'), findsOneWidget);
+      expect(find.text('新指派'), findsNothing);
+      await tester.tap(find.text('仅标本类已读'));
+      await tester.pumpAndSettle();
+      expect(
+        requests
+            .where((r) => r.path.endsWith('/read-all'))
+            .map((r) => (r.data as Map)['category']),
+        ['platform', 'security'],
+      );
+    },
+    variant: desktops,
+  );
+
+  testWidgets(
+    'Desktop fact cards reflow, clear stale search and scroll to the requested result',
+    (tester) async {
+      final container = await desktopContainer([]);
+      await pumpPage(tester, container, const FactsScreen());
+      Finder item(int id) => find.text('项目资料 $id');
+      expect(tester.getTopLeft(item(0)).dy, tester.getTopLeft(item(1)).dy);
+      expect(find.byType(FloatingActionButton), findsNothing);
+      tester.view.physicalSize = const Size(540, 860);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(item(0)).dy,
+        lessThan(tester.getTopLeft(item(1)).dy),
+      );
+      await tester.enterText(find.byType(TextField), 'missing');
+      await tester.pumpAndSettle();
+      expect(item(19), findsNothing);
+      container.read(factFocusProvider.notifier).state = (
+        factId: 'f19',
+        request: Object(),
+      );
+      await tester.pumpAndSettle();
+      expect(item(19).hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: desktops,
+  );
+
+  testWidgets(
+    'Desktop inbox shows the scoped assigner and changes even while offline',
+    (tester) async {
+      final requests = <RequestOptions>[];
+      await pumpPage(
+        tester,
+        await desktopContainer(requests, offline: true),
+        const InboxScreen(),
+        width: 480,
+      );
+      expect(find.textContaining('由 设计同事 指派'), findsOneWidget);
+      expect(find.textContaining('其他组名称'), findsNothing);
+      expect(
+        find.byKey(const ValueKey('task-pending-diff-card')),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.chat_bubble_outline), findsNothing);
+      expect(requests, isEmpty);
+    },
+    variant: desktops,
+  );
+
+  test(
+    'Bot token requests reject personal scopes before issuing a request',
+    () async {
+      final requests = <RequestOptions>[];
+      final api = (await desktopContainer(requests)).read(apiClientProvider)!;
+      for (final scope in [
+        <String>[],
+        ['personal/u_1'],
+        ['design', 'personal/u_1'],
+      ]) {
+        await expectLater(
+          api.issueToken(
+            name: 'bot',
+            bot: true,
+            scopes: scope,
+            permissions: ['tasks:read'],
+          ),
+          throwsArgumentError,
+        );
+      }
+      expect(requests, isEmpty);
+    },
+  );
+
   testWidgets(
     'Inline scheduling checks hard conflicts before applying a versioned time-only patch',
     (tester) async {

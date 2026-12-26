@@ -32,7 +32,7 @@ class OnCueBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final baseStyle = TextStyle(
       fontSize: fontSize,
-      fontWeight: FontWeight.w600,
+      fontWeight: OnCueTextStyles.emphasisWeight,
       color: color,
     );
     return Container(

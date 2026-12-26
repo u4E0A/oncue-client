@@ -7,30 +7,43 @@ import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
-import '../../core/utils/task_rules.dart';
+import 'schedule_people.dart';
+import 'week_drag.dart';
 import 'week_grid_header.dart';
 import 'week_task_block.dart';
+
+typedef _Preview = ({TaskCard task, DateTime start, int duration, int day});
 
 class WeekGridView extends StatefulWidget {
   const WeekGridView({
     super.key,
     required this.tasks,
-    this.members,
+    this.membersByScope = const {},
+    this.currentUserId = '',
+    this.showAssignee = false,
     required this.scopesById,
     required this.onOpenTask,
     this.isReadOnly = false,
     this.onCreateAtSlot,
     this.weekOffset,
+    this.onReschedule,
+    this.onPreview,
+    this.inFlight = const {},
     this.onWeekOffsetChanged,
   });
 
   final List<TaskCard> tasks;
-  final Map<String, ScopeMember>? members;
+  final Map<String, Map<String, ScopeMember>> membersByScope;
+  final String currentUserId;
+  final bool showAssignee;
   final Map<String, Scope> scopesById;
   final void Function(String taskId) onOpenTask;
   final bool isReadOnly;
   final void Function(DateTime slotLocal)? onCreateAtSlot;
   final int? weekOffset;
+  final Future<RippleImpact?> Function(TaskCard, DateTime, int)? onPreview;
+  final Future<void> Function(TaskCard, DateTime, int)? onReschedule;
+  final Set<String> inFlight;
   final ValueChanged<int>? onWeekOffsetChanged;
 
   @override
@@ -41,6 +54,73 @@ class _WeekGridViewState extends State<WeekGridView> {
   late final Timer _clock;
   int _localWeekOffset = 0;
   int _mobileSpan = 3;
+  int? _selectedDay;
+  _Preview? _preview;
+  Timer? _debounce;
+  RippleImpact? _impact;
+  int _revision = 0;
+
+  bool _movable(TaskCard t) =>
+      widget.onReschedule != null &&
+      !widget.isReadOnly &&
+      widget.currentUserId.isNotEmpty &&
+      !widget.inFlight.contains(t.taskId) &&
+      t.timeMode == TimeMode.exact &&
+      t.dueAt != null &&
+      t.state != TaskState.done &&
+      t.state != TaskState.cancelledNotice &&
+      (t.assigneeId == widget.currentUserId ||
+          t.scopeId == 'personal/${widget.currentUserId}');
+
+  @override
+  void didUpdateWidget(WeekGridView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final active = _preview;
+    if (active != null &&
+        (widget.weekOffset != oldWidget.weekOffset ||
+            !_movable(active.task) ||
+            !widget.tasks.contains(active.task))) {
+      _clearDrag();
+    }
+  }
+
+  void _clearDrag() {
+    _debounce?.cancel();
+    ++_revision;
+    _preview = null;
+    _impact = null;
+  }
+
+  void _endDrag(bool commit) {
+    final p = _preview;
+    if (p == null) return;
+    setState(_clearDrag);
+    if (commit && _movable(p.task) && widget.tasks.contains(p.task)) {
+      unawaited(widget.onReschedule!(p.task, p.start, p.duration));
+    }
+  }
+
+  void _drag(_Preview? next) {
+    if (next == _preview) return;
+    setState(() {
+      _clearDrag();
+      _preview = next;
+    });
+    if (next == null || widget.onPreview == null) return;
+    final revision = _revision;
+    _debounce = Timer(const Duration(milliseconds: 200), () async {
+      try {
+        final result = await widget.onPreview?.call(
+          next.task,
+          next.start,
+          next.duration,
+        );
+        if (mounted && revision == _revision) setState(() => _impact = result);
+      } catch (_) {
+        // The final drop performs a fresh mandatory preview and reports errors.
+      }
+    });
+  }
 
   int get _activeWeekOffset => widget.weekOffset ?? _localWeekOffset;
 
@@ -88,6 +168,7 @@ class _WeekGridViewState extends State<WeekGridView> {
 
   @override
   void dispose() {
+    _clearDrag();
     _clock.cancel();
     _headerHorizCtrl.removeListener(_syncFromHeader);
     _bodyHorizCtrl.removeListener(_syncFromBody);
@@ -167,7 +248,7 @@ class _WeekGridViewState extends State<WeekGridView> {
           visibleDays = days;
         } else {
           final todayIdx = days.indexWhere((d) => d.isToday);
-          final anchor = todayIdx >= 0 ? todayIdx : 0;
+          final anchor = _selectedDay ?? (todayIdx >= 0 ? todayIdx : 0);
           final startIdx = anchor.clamp(0, 7 - _mobileSpan);
           visibleDays = days.sublist(startIdx, startIdx + _mobileSpan);
         }
@@ -196,6 +277,62 @@ class _WeekGridViewState extends State<WeekGridView> {
         );
         final dayColWidth = max(minColWidth, availGridW / visibleDays.length);
         final columnsTotalWidth = dayColWidth * visibleDays.length;
+        final p = _preview;
+        final color = _impact?.hasHardConflict == true
+            ? c.danger
+            : _impact?.causesCascade == true ||
+                  _impact?.hasNegotiableConflict == true
+            ? c.warn
+            : c.brand;
+        final l = context.l10n;
+        final hasHandle = widget.tasks.any(
+          (t) =>
+              _movable(t) && lanesByDay.containsKey(toLocalDateKey(t.dueAt!)),
+        );
+        Widget draggable(TaskCard task, Widget child) {
+          if (!_movable(task)) return child;
+          return WeekDragHandle(
+            onEnd: _endDrag,
+            onUpdate: (offset, resize) {
+              final old = task.dueAt!.toLocal();
+              final index = visibleDays.indexWhere(
+                (d) => d.isoDate == toLocalDateKey(old),
+              );
+              if (index < 0) return;
+              final day =
+                  (index + (resize ? 0 : (offset.dx / dayColWidth).round()))
+                      .clamp(0, visibleDays.length - 1);
+              final date = visibleDays[day].dateObj;
+              final delta = (offset.dy * 4 / _hourHeight).round() * 15;
+              if (day == index && delta == 0) {
+                _drag(null);
+                return;
+              }
+              final duration = resize
+                  ? (task.durationMinutes + delta).clamp(15, 480)
+                  : task.durationMinutes;
+              final minutes = (old.hour * 60 + old.minute + delta).clamp(
+                startHour * 60,
+                max(startHour * 60, (endHour + 1) * 60 - duration),
+              );
+              final start = resize
+                  ? old
+                  : DateTime(
+                      date.year,
+                      date.month,
+                      date.day,
+                      0,
+                      minutes.toInt(),
+                    );
+              _drag(
+                start == old && duration == task.durationMinutes
+                    ? null
+                    : (task: task, start: start, duration: duration, day: day),
+              );
+            },
+            child: child,
+          );
+        }
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -205,11 +342,71 @@ class _WeekGridViewState extends State<WeekGridView> {
               isNarrow: isNarrow,
               mobileSpan: _mobileSpan,
               onPrevWeek: () => _updateWeekOffset(_activeWeekOffset - 1),
-              onResetWeek: () => _updateWeekOffset(0),
+              onResetWeek: () {
+                setState(() => _selectedDay = null);
+                _updateWeekOffset(0);
+              },
               onNextWeek: () => _updateWeekOffset(_activeWeekOffset + 1),
               onMobileSpanChanged: (span) => setState(() => _mobileSpan = span),
             ),
-            const SizedBox(height: 10),
+            if (isNarrow && _mobileSpan < 7)
+              Row(
+                children: [
+                  for (final (i, day) in days.indexed)
+                    Expanded(
+                      child: TextButton(
+                        key: ValueKey('week-day-$i'),
+                        onPressed: () => setState(() => _selectedDay = i),
+                        style: TextButton.styleFrom(
+                          padding: EdgeInsets.zero,
+                          backgroundColor: visibleDays.contains(day)
+                              ? c.brandSoft
+                              : null,
+                          foregroundColor:
+                              day.isToday || visibleDays.contains(day)
+                              ? c.brand
+                              : c.inkMuted,
+                        ),
+                        child: Text(day.dateObj.day.toString()),
+                      ),
+                    ),
+                ],
+              ),
+            if (hasHandle)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: Text(
+                  p == null
+                      ? (OnCueTextStyles.isDesktop
+                            ? l.weekMoveHint
+                            : l.weekTouchHint)
+                      : [
+                          formatShortDateTime(
+                            p.start,
+                            locale: context.appLocale,
+                            l10n: l,
+                          ),
+                          l.commonMinutesShort(p.duration),
+                          if (_impact?.hasHardConflict == true)
+                            l.negImpactHardConflict
+                          else if (_impact?.causesCascade == true)
+                            l.rippleCascade(
+                              _impact!.downstreamImpacts
+                                  .where((d) => d.requiresShift)
+                                  .length,
+                            )
+                          else if (_impact?.hasNegotiableConflict == true)
+                            l.rippleNegotiable,
+                        ].join(' · '),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 11,
+                    color: p == null ? c.inkMuted : color,
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
             Container(
               decoration: BoxDecoration(
                 color: c.surface,
@@ -246,26 +443,86 @@ class _WeekGridViewState extends State<WeekGridView> {
                                 scrollDirection: Axis.horizontal,
                                 child: SizedBox(
                                   width: columnsTotalWidth,
-                                  child: Row(
-                                    children: visibleDays.map((d) {
-                                      return _WeekDayColumn(
-                                        day: d,
-                                        dayTasks:
-                                            tasksByDay[d.isoDate] ?? const [],
-                                        lanes: lanesByDay[d.isoDate]!,
-                                        dayColWidth: dayColWidth,
-                                        startHour: startHour,
-                                        totalHours: totalHours,
-                                        totalHeight: totalHeight,
-                                        hourHeight: _hourHeight,
-                                        nowTop: nowTop,
-                                        scopesById: widget.scopesById,
-                                        members: widget.members,
-                                        isReadOnly: widget.isReadOnly,
-                                        onCreateAtSlot: widget.onCreateAtSlot,
-                                        onOpenTask: widget.onOpenTask,
-                                      );
-                                    }).toList(),
+                                  child: Stack(
+                                    children: [
+                                      Row(
+                                        children: visibleDays.map((d) {
+                                          return _WeekDayColumn(
+                                            day: d,
+                                            draggable: draggable,
+                                            dayTasks:
+                                                tasksByDay[d.isoDate] ??
+                                                const [],
+                                            lanes: lanesByDay[d.isoDate]!,
+                                            dayColWidth: dayColWidth,
+                                            startHour: startHour,
+                                            totalHours: totalHours,
+                                            totalHeight: totalHeight,
+                                            hourHeight: _hourHeight,
+                                            nowTop: nowTop,
+                                            scopesById: widget.scopesById,
+                                            membersByScope:
+                                                widget.membersByScope,
+                                            currentUserId: widget.currentUserId,
+                                            showAssignee: widget.showAssignee,
+                                            isReadOnly: widget.isReadOnly,
+                                            onCreateAtSlot:
+                                                widget.onCreateAtSlot,
+                                            onOpenTask: widget.onOpenTask,
+                                          );
+                                        }).toList(),
+                                      ),
+                                      if (p != null)
+                                        Positioned(
+                                          top:
+                                              ((p.start.hour - startHour) * 60 +
+                                                  p.start.minute) *
+                                              _hourHeight /
+                                              60,
+                                          left: p.day * dayColWidth + 1,
+                                          width: dayColWidth - 2,
+                                          height: max(
+                                            30,
+                                            p.duration * _hourHeight / 60,
+                                          ),
+                                          child: IgnorePointer(
+                                            child: Container(
+                                              key: const ValueKey(
+                                                'week-preview',
+                                              ),
+                                              alignment: Alignment.topCenter,
+                                              decoration: BoxDecoration(
+                                                color: color.withValues(
+                                                  alpha: 0.2,
+                                                ),
+                                                border: Border.all(
+                                                  color: color,
+                                                  width: 1.5,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                formatTimeRange(
+                                                  p.start,
+                                                  p.duration,
+                                                  TimeMode.exact,
+                                                  showShortRanges: true,
+                                                  locale: context.appLocale,
+                                                  l10n: l,
+                                                ),
+                                                style: TextStyle(
+                                                  backgroundColor: c.surface,
+                                                  fontSize: 11,
+                                                  color: color,
+                                                ),
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                    ],
                                   ),
                                 ),
                               ),
@@ -327,6 +584,7 @@ class _WeekDayColumn extends StatelessWidget {
   const _WeekDayColumn({
     required this.day,
     required this.dayTasks,
+    required this.draggable,
     required this.lanes,
     required this.dayColWidth,
     required this.startHour,
@@ -334,7 +592,9 @@ class _WeekDayColumn extends StatelessWidget {
     required this.totalHeight,
     required this.hourHeight,
     required this.nowTop,
-    this.members,
+    required this.membersByScope,
+    required this.currentUserId,
+    required this.showAssignee,
     required this.scopesById,
     required this.isReadOnly,
     required this.onCreateAtSlot,
@@ -342,6 +602,7 @@ class _WeekDayColumn extends StatelessWidget {
   });
 
   final WeekDayInfo day;
+  final Widget Function(TaskCard task, Widget child) draggable;
   final List<TaskCard> dayTasks;
   final Map<String, DayLaneInfo> lanes;
   final double dayColWidth;
@@ -350,7 +611,9 @@ class _WeekDayColumn extends StatelessWidget {
   final double totalHeight;
   final double hourHeight;
   final double nowTop;
-  final Map<String, ScopeMember>? members;
+  final Map<String, Map<String, ScopeMember>> membersByScope;
+  final String currentUserId;
+  final bool showAssignee;
   final Map<String, Scope> scopesById;
   final bool isReadOnly;
   final void Function(DateTime slotLocal)? onCreateAtSlot;
@@ -376,9 +639,20 @@ class _WeekDayColumn extends StatelessWidget {
                 day.dateObj.day,
                 cellHour,
               );
-              return InkWell(
-                onTap: (!isReadOnly && onCreateAtSlot != null)
-                    ? () => onCreateAtSlot!(slotLocal)
+              return GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTapUp: (!isReadOnly && onCreateAtSlot != null)
+                    ? (d) => onCreateAtSlot!(
+                        slotLocal.add(
+                          Duration(
+                            minutes:
+                                15 *
+                                (d.localPosition.dy * 4 / hourHeight)
+                                    .floor()
+                                    .clamp(0, 3),
+                          ),
+                        ),
+                      )
                     : null,
                 child: Container(
                   height: hourHeight,
@@ -415,10 +689,16 @@ class _WeekDayColumn extends StatelessWidget {
             final left = lane.lane * slotW + 2;
             final width = max(1.0, slotW - 4);
             return WeekTaskBlock(
+              key: ValueKey((t.taskId, t.version)),
+              dragWrapper: (child) => draggable(t, child),
               task: t,
-              owner: members == null
-                  ? null
-                  : taskOwnerLabel(t, members!, context.l10n),
+              owner: schedulePeopleLabel(
+                t,
+                membersByScope[t.scopeId] ?? const {},
+                context.l10n,
+                currentUserId: currentUserId,
+                showAssignee: showAssignee,
+              ),
               scope: scopesById[t.scopeId],
               top: top,
               left: left,

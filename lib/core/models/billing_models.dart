@@ -241,15 +241,36 @@ String formatBillingPrice(
         _ => '$code ',
       };
   final minor = meta?.minorUnit ?? 2;
-  if (minor == 0) return '$symbol$amountCents';
   if (minor < 0 || minor > 4) return '—';
+  return '$symbol${billingAmountText(amountCents, minor)}';
+}
+
+/// Insert the decimal point without ever passing through floating-point money.
+String billingAmountText(int amountCents, int minor) {
+  if (minor < 0 || minor > 4) return '—';
+  if (minor == 0) return amountCents.toString();
   final sign = amountCents < 0 ? '-' : '';
   final digits = amountCents
       .toString()
       .substring(sign.length)
       .padLeft(minor + 1, '0');
   final split = digits.length - minor;
-  return '$symbol$sign${digits.substring(0, split)}.${digits.substring(split)}';
+  return '$sign${digits.substring(0, split)}.${digits.substring(split)}';
+}
+
+/// Mirrors the web price editor, including the interoperable integer limit.
+int? parseBillingAmount(String input, int minor) {
+  final raw = input.trim();
+  if (minor < 0 ||
+      minor > 4 ||
+      !RegExp(r'^(?:\d+(?:\.\d*)?|\.\d+)$').hasMatch(raw)) {
+    return null;
+  }
+  final parts = raw.split('.');
+  final fraction = parts.length == 2 ? parts.last : '';
+  if (fraction.length > minor) return null;
+  final value = int.tryParse(parts.first + fraction.padRight(minor, '0'));
+  return value != null && value <= 9007199254740991 ? value : null;
 }
 
 ({int? cents, bool supported}) resolvePlanPriceCents(

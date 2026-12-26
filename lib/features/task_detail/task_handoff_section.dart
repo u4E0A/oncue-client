@@ -63,11 +63,7 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
           children: [
             Text(
               l10n.taskHandoffSection,
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: c.ink,
-              ),
+              style: OnCueTextStyles.sectionTitle(c),
             ),
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(

@@ -186,7 +186,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                               l10n.instTitle,
                               style: TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: OnCueTextStyles.headingWeight,
                                 color: c.ink,
                               ),
                             ),
@@ -227,7 +227,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                                   l10n.instUrlLabel,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: OnCueTextStyles.emphasisWeight,
                                     color: c.inkSec,
                                   ),
                                 ),
@@ -287,7 +287,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                             l10n.instNameLabel,
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: OnCueTextStyles.emphasisWeight,
                               color: c.inkSec,
                             ),
                           ),
@@ -389,7 +389,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                       l10n.instSavedHeading(instances.length),
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: OnCueTextStyles.emphasisWeight,
                         color: c.inkMuted,
                       ),
                     ),
@@ -417,7 +417,7 @@ class _InstanceSetupScreenState extends ConsumerState<InstanceSetupScreen> {
                               inst.displayLabel,
                               style: TextStyle(
                                 fontSize: 13,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: OnCueTextStyles.emphasisWeight,
                                 color: c.ink,
                               ),
                             ),
@@ -531,7 +531,7 @@ class _CapabilitiesPreviewCard extends StatelessWidget {
                   '$siteName · v${caps.serverVersion}',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: OnCueTextStyles.emphasisWeight,
                     color: c.ink,
                   ),
                 ),

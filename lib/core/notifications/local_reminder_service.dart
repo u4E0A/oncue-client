@@ -56,6 +56,11 @@ String resolveNotificationRoute({
     return '/billing';
   }
 
+  if (normalizedAction == 'SETTINGS_ACCOUNT' ||
+      normalizedAction == 'OPEN_SETTINGS_ACCOUNT') {
+    return '/settings';
+  }
+
   final targetId = (actionTargetId ?? '').trim();
   if ((normalizedAction == 'TASK' ||
           normalizedAction == 'OPEN_TASK' ||

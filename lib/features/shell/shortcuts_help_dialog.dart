@@ -205,7 +205,7 @@ class _DemoCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: OnCueTextStyles.labelWeight,
                     color: c.ink,
                   ),
                 ),
@@ -279,7 +279,7 @@ class _MiniSlotCreateScene extends StatelessWidget {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 8.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: OnCueTextStyles.emphasisWeight,
                           color: c.brand,
                         ),
                       ),
@@ -351,7 +351,7 @@ class _MiniLockScene extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 10.5,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: OnCueTextStyles.emphasisWeight,
                             color: c.ink,
                           ),
                         ),
@@ -370,7 +370,7 @@ class _MiniLockScene extends StatelessWidget {
                           badgeLabel,
                           style: TextStyle(
                             fontSize: 8,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: OnCueTextStyles.emphasisWeight,
                             color: c.warn,
                           ),
                         ),
@@ -434,7 +434,7 @@ class _MiniNegotiateScene extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 10,
-              fontWeight: FontWeight.w600,
+              fontWeight: OnCueTextStyles.emphasisWeight,
               color: c.brand,
             ),
           ),
@@ -459,7 +459,7 @@ class _MiniNegotiateScene extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 9.5,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: OnCueTextStyles.labelWeight,
                           color: c.warn,
                         ),
                       ),
@@ -469,7 +469,7 @@ class _MiniNegotiateScene extends StatelessWidget {
                       shiftLabel,
                       style: TextStyle(
                         fontSize: 8.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: OnCueTextStyles.emphasisWeight,
                         color: c.warn,
                       ),
                     ),
@@ -592,6 +592,12 @@ class _HelpShortcutsList extends StatelessWidget {
         [
           ('← / → / T', l10n.navShortcutShiftWeek),
           ('E', l10n.navShortcutReadyOnly),
+          if (OnCueTextStyles.isDesktop) ...[
+            ('C', l10n.navFocusInput),
+            ('J / K', l10n.navCycleTasks),
+            ('Enter / Space', l10n.navOpenTask),
+            ('L', l10n.navToggleLock),
+          ],
           ('${mod}S', l10n.navShortcutSave),
         ],
       ),
@@ -606,7 +612,7 @@ class _HelpShortcutsList extends StatelessWidget {
             groups[gIdx].$1,
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w600,
+              fontWeight: OnCueTextStyles.emphasisWeight,
               color: context.oncueColors.inkMuted,
             ),
           ),
@@ -645,7 +651,7 @@ class _HelpShortcutsList extends StatelessWidget {
                       style: OnCueTextStyles.monoNum(
                         TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w500,
+                          fontWeight: OnCueTextStyles.labelWeight,
                           color: context.oncueColors.ink,
                         ),
                       ),

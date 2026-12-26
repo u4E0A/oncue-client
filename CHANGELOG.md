@@ -6,6 +6,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- Move and resize tasks in the week grid, check conflicts before saving and undo a move. On phones, choose a day and long-press a task to move it.
+- Quick Create shows workloads, available slots and editable task ideas. Negotiations support checklist changes. When configured, AI can suggest drafts or parse a message for review.
+- Move overdue tasks to available slots or the flexible backlog as a group, with a count of skipped items and undo for successful changes.
+- Instance administrators can open the admin console from their account, verify their password and manage users, site settings, registration, mail, AI models, prompts and audit history. Billing controls appear only on servers with billing enabled.
+- Review AI drafts from pasted notes, chats or text files before importing tasks and project facts. Edit assignments and times, check the original excerpts, and select what to keep.
+
+### Changed
+- Phones now have direct access to AI connections, developer settings, workspace policies, assignment changes and negotiation details. You can pick multiple files for a task on all platforms.
+- On desktop, press C to focus the composer, J or K to navigate task cards, Enter to open a task and L to change the time lock.
+- Desktop settings now separate account, schedule preferences, AI connections, workspaces, developer tools and device options. Servers with billing enabled also show a billing tab and an order table.
+- The desktop inbox shows assignment changes and negotiation context. Notifications expand in place, and search can take you directly to a project fact in the new two-column view.
+- Task details on desktop show the assignee and locked fields, with shortcuts for rescheduling, assigning unclaimed work and unlocking fields.
+- Windows and macOS use lighter text and controls. The schedule shows workspace filters and team workload counts on wide screens, and lets you choose a workspace before opening the task form.
+- Desktop timeline cards show short time ranges, handoffs and dependency progress. Hover over a linked fact or week block for details. Board cards now include steps and deliverables.
+
 ## [0.3.3] - 2026-12-24
 
 Fixes the Windows/desktop sidebar render crash, aligns desktop navigation, header bar, help modal, typography, and schedule views with the Web workspace, and hardens task detail draft protection, pagination, and offline recovery. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).

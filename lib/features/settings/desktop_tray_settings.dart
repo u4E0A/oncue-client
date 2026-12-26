@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/l10n_x.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import 'setting_toggle.dart';
 
 class DesktopTraySettings extends ConsumerStatefulWidget {
   const DesktopTraySettings({super.key});
@@ -40,13 +41,15 @@ class _DesktopTraySettingsState extends ConsumerState<DesktopTraySettings>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Divider(height: 16, color: c.hair),
-        SwitchListTile(
+        SettingToggle(
           key: const ValueKey('desktop-tray-switch'),
           dense: true,
-          contentPadding: EdgeInsets.zero,
           title: Text(
             l10n.settingsTrayMinimizeTitle,
-            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: OnCueTextStyles.emphasisWeight,
+            ),
           ),
           subtitle: Text(
             l10n.settingsTrayMinimizeSub,
@@ -62,13 +65,15 @@ class _DesktopTraySettingsState extends ConsumerState<DesktopTraySettings>
           },
         ),
         if (desktopTray.isAutostartSupported)
-          SwitchListTile(
+          SettingToggle(
             key: const ValueKey('desktop-autostart-switch'),
             dense: true,
-            contentPadding: EdgeInsets.zero,
             title: Text(
               l10n.settingsTrayAutostartTitle,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: OnCueTextStyles.emphasisWeight,
+              ),
             ),
             value: _desktopAutostart,
             onChanged: (val) async {

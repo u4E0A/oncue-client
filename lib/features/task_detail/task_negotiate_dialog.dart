@@ -11,7 +11,9 @@ import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/widgets.dart';
+import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
+import '../workspace/negotiation_widgets.dart';
 import '../workspace/ripple_impact_banner.dart';
 import '../workspace/workspace_providers.dart';
 import 'task_detail_providers.dart';
@@ -55,6 +57,14 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
   final _summaryCtrl = TextEditingController();
   final _deliverableCtrl = TextEditingController();
 
+  final _stepsCtrl = TextEditingController();
+  List<NegotiationSuggestionItem> _aiPresets = const [];
+  bool _generating = false;
+  String _parseSource = 'manual';
+  String? _notice;
+  int _rippleRevision = 0;
+  late TimeMode _mode;
+
   TaskNegotiationStance _stance = TaskNegotiationStance.counterTerms;
   DateTime? _dueLocal;
   int _durationMinutes = 60;
@@ -62,6 +72,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
   List<NegotiationSuggestionItem> _presets = const [];
   String? _activePresetId;
   RippleImpact? _ripple;
+  TaskNegotiationImpactSummary? _presetImpact;
   Timer? _rippleDebounce;
   bool _submitting = false;
   String? _errorText;
@@ -70,6 +81,8 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
   void initState() {
     super.initState();
     _dueLocal = widget.task.dueAt?.toLocal();
+    _mode = widget.task.timeMode;
+    _stepsCtrl.text = widget.task.checklist.join('\n');
     _durationMinutes = widget.task.durationMinutes;
     _deliverableCtrl.text = widget.task.deliverable ?? '';
     unawaited(_loadSuggestions());
@@ -80,6 +93,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
     _rippleDebounce?.cancel();
     _rawCtrl.dispose();
     _summaryCtrl.dispose();
+    _stepsCtrl.dispose();
     _deliverableCtrl.dispose();
     super.dispose();
   }
@@ -94,11 +108,73 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
     } catch (_) {}
   }
 
+  Object get _draft => (
+    _rawCtrl.text,
+    _summaryCtrl.text,
+    _stance,
+    _durationMinutes,
+    _mode,
+    _dueLocal,
+    _deliverableCtrl.text,
+    _stepsCtrl.text,
+    _suggestedAssigneeId,
+  );
+
+  Future<void> _suggest({required bool parse}) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null || _generating || _submitting) return;
+    final l = context.l10n;
+    final message = _rawCtrl.text.trim();
+    if (parse && message.isEmpty) {
+      setState(() => _errorText = l.taskNegErrEmpty);
+      return;
+    }
+    final draft = _draft;
+    setState(() {
+      _generating = true;
+      _errorText = null;
+      _notice = null;
+    });
+    try {
+      if (parse) {
+        final result = await api.parseNegotiation(widget.task.taskId, message);
+        if (!mounted || api != ref.read(apiClientProvider)) return;
+        if (draft != _draft) {
+          setState(() => _notice = l.negStale);
+          return;
+        }
+        _applyPreset(result);
+      } else {
+        final items = await api.suggestNegotiations(widget.task.taskId);
+        if (!mounted || api != ref.read(apiClientProvider)) return;
+        setState(() {
+          _aiPresets = items;
+          if (items.isEmpty) _notice = l.draftEmpty;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      if (e is ApiProblemException && e.isStructuredLimitError) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      } else {
+        setState(() => _errorText = formatLocalizedError(e, l));
+      }
+    } finally {
+      if (mounted) setState(() => _generating = false);
+    }
+  }
+
   void _scheduleRippleCheck() {
+    final revision = ++_rippleRevision;
+    setState(() {
+      _ripple = null;
+      _presetImpact = null;
+    });
     _rippleDebounce?.cancel();
     final due = _dueLocal;
-    if (due == null || _stance == TaskNegotiationStance.suggestCancel) {
-      setState(() => _ripple = null);
+    if (_mode != TimeMode.exact ||
+        due == null ||
+        _stance == TaskNegotiationStance.suggestCancel) {
       return;
     }
     _rippleDebounce = Timer(const Duration(milliseconds: 220), () async {
@@ -110,7 +186,9 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
           proposedDueAt: due,
           proposedDurationMinutes: _durationMinutes,
         );
-        if (mounted) setState(() => _ripple = impact);
+        if (mounted && revision == _rippleRevision) {
+          setState(() => _ripple = impact);
+        }
       } catch (_) {}
     });
   }
@@ -124,15 +202,34 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
           : item.stance;
       _rawCtrl.text = item.rawMessage;
       _summaryCtrl.text = item.summaryForRecipient;
-      if (ch.dueAt != null) _dueLocal = ch.dueAt!.toLocal();
-      if (ch.durationMinutes != null) _durationMinutes = ch.durationMinutes!;
-      if (ch.deliverable != null) _deliverableCtrl.text = ch.deliverable!;
-      if (ch.suggestedAssigneeId != null) {
-        _suggestedAssigneeId = ch.suggestedAssigneeId;
-      }
+      _parseSource = item.source == 'llm' ? 'llm' : 'manual';
+      _notice = _parseSource == 'llm' ? context.l10n.negParsed : null;
+      _mode =
+          ch.timeMode ??
+          (ch.dueAt != null ? TimeMode.exact : widget.task.timeMode);
+      _dueLocal = (ch.dueAt ?? widget.task.dueAt)?.toLocal();
+      _durationMinutes = ch.durationMinutes ?? widget.task.durationMinutes;
+      _deliverableCtrl.text = ch.deliverable ?? widget.task.deliverable ?? '';
+      _stepsCtrl.text = (ch.checklist ?? widget.task.checklist).join('\n');
+      _suggestedAssigneeId =
+          ch.suggestedAssigneeId == 'UNASSIGNED' ||
+              widget.scopeMembers.any(
+                (m) =>
+                    m.userId == ch.suggestedAssigneeId &&
+                    m.userId != widget.currentUserId,
+              )
+          ? ch.suggestedAssigneeId
+          : null;
       _errorText = null;
     });
     _scheduleRippleCheck();
+    final summary = item.impactSummary;
+    if (summary != null &&
+        _dueLocal != null &&
+        _mode == TimeMode.exact &&
+        _stance != TaskNegotiationStance.suggestCancel) {
+      setState(() => _presetImpact = summary);
+    }
   }
 
   Future<void> _pickDueDateTime() async {
@@ -167,7 +264,13 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
 
     final changes = <String, dynamic>{};
     if (_stance != TaskNegotiationStance.suggestCancel) {
-      if (_dueLocal != null && _dueLocal != widget.task.dueAt?.toLocal()) {
+      if (_mode != widget.task.timeMode) {
+        changes['time_mode'] = _mode.name.toUpperCase();
+      }
+      if (_mode == TimeMode.exact &&
+          _dueLocal != null &&
+          (_mode != widget.task.timeMode ||
+              _dueLocal != widget.task.dueAt?.toLocal())) {
         changes['due_at'] = _dueLocal!.toUtc().toIso8601String();
         changes['time_mode'] = 'EXACT';
       }
@@ -182,9 +285,19 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
         }
         changes['deliverable'] = deliv;
       }
-      if (_stance == TaskNegotiationStance.requestReassign &&
-          _suggestedAssigneeId != null &&
-          _suggestedAssigneeId!.isNotEmpty) {
+      final steps = _stepsCtrl.text
+          .split('\n')
+          .map((s) => s.trim())
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (steps.length > 3 || steps.any((s) => s.length > 25)) {
+        setState(() => _errorText = l10n.qcStepsTooLong);
+        return;
+      }
+      if (steps.join('\n') != widget.task.checklist.join('\n')) {
+        changes['checklist'] = steps;
+      }
+      if (_suggestedAssigneeId != null && _suggestedAssigneeId!.isNotEmpty) {
         changes['suggested_assignee_id'] = _suggestedAssigneeId;
       }
     }
@@ -204,6 +317,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
             ? summary
             : raw.substring(0, raw.length > 160 ? 160 : raw.length),
         proposedChanges: changes,
+        parseSource: _parseSource,
       );
       if (!mounted) return;
       invalidateWorkspaceData(ref);
@@ -240,6 +354,16 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
     final l10n = context.l10n;
     final locale = context.appLocale;
     final c = context.oncueColors;
+    final ai = ref.watch(
+      authControllerProvider.select(
+        (s) =>
+            (s.capabilities?.llmRoles['negotiation'] ??
+                    s.capabilities?.llmConfigured) ==
+                true &&
+            !s.isOfflineSession,
+      ),
+    );
+    final presets = [..._presets, if (ai) ..._aiPresets];
     final candidates = widget.scopeMembers
         .where((m) => m.userId != widget.currentUserId)
         .toList();
@@ -265,11 +389,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                       children: [
                         Text(
                           l10n.taskNegDialogTitle,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                            color: c.ink,
-                          ),
+                          style: OnCueTextStyles.cardTitle(c),
                         ),
                         Text(
                           widget.task.title,
@@ -296,12 +416,29 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (_presets.isNotEmpty) ...[
+                    if (ai)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const ValueKey('generate-negotiations'),
+                          icon: const Icon(
+                            Icons.auto_awesome_outlined,
+                            size: 15,
+                          ),
+                          onPressed: _generating || _submitting
+                              ? null
+                              : () => _suggest(parse: false),
+                          label: Text(l10n.draftSuggestions),
+                        ),
+                      ),
+                    if (_generating)
+                      const LinearProgressIndicator(minHeight: 2),
+                    if (presets.isNotEmpty) ...[
                       Text(
                         l10n.taskNegPresetsLabel,
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: OnCueTextStyles.emphasisWeight,
                           color: c.inkSec,
                         ),
                       ),
@@ -309,10 +446,15 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
-                        children: _presets.map((p) {
+                        children: presets.map((p) {
                           final selected = _activePresetId == p.suggestionId;
                           return ChoiceChip(
-                            label: Text(p.label),
+                            tooltip: p.description.isEmpty
+                                ? null
+                                : p.description,
+                            label: Text(
+                              p.source == 'llm' ? 'AI · ${p.label}' : p.label,
+                            ),
                             selected: selected,
                             onSelected: (_) => _applyPreset(p),
                           );
@@ -324,7 +466,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                       l10n.taskNegStanceLabel,
                       style: TextStyle(
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: OnCueTextStyles.emphasisWeight,
                         color: c.inkSec,
                       ),
                     ),
@@ -365,6 +507,11 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                     TextField(
                       key: const ValueKey('negotiate-raw-input'),
                       controller: _rawCtrl,
+                      onChanged: (_) => setState(() {
+                        _parseSource = 'manual';
+                        _activePresetId = null;
+                        _notice = null;
+                      }),
                       maxLength: 800,
                       maxLines: 3,
                       minLines: 2,
@@ -373,6 +520,26 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                         hintText: l10n.taskNegRawHint,
                       ),
                     ),
+                    if (ai)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          key: const ValueKey('parse-negotiation'),
+                          icon: const Icon(
+                            Icons.auto_fix_high_outlined,
+                            size: 15,
+                          ),
+                          onPressed: _generating || _submitting
+                              ? null
+                              : () => _suggest(parse: true),
+                          label: Text(l10n.negParse),
+                        ),
+                      ),
+                    if (_notice != null)
+                      Text(
+                        _notice!,
+                        style: TextStyle(fontSize: 12, color: c.brand),
+                      ),
                     const SizedBox(height: 10),
                     TextField(
                       controller: _summaryCtrl,
@@ -383,28 +550,54 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                     ),
                     if (_stance != TaskNegotiationStance.suggestCancel) ...[
                       const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          for (final m in {
+                            TimeMode.exact: l10n.timeModeExact,
+                            TimeMode.flexible: l10n.timeModeFlexible,
+                            TimeMode.tbd: l10n.timeModeTbd,
+                          }.entries)
+                            ChoiceChip(
+                              label: Text(m.value),
+                              selected: _mode == m.key,
+                              onSelected: (_) async {
+                                if (m.key == TimeMode.exact &&
+                                    _dueLocal == null) {
+                                  await _pickDueDateTime();
+                                  if (!mounted || _dueLocal == null) return;
+                                }
+                                setState(() => _mode = m.key);
+                                _scheduleRippleCheck();
+                              },
+                            ),
+                        ],
+                      ),
                       Row(
                         children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              onPressed: _pickDueDateTime,
-                              icon: const Icon(
-                                Icons.calendar_today_outlined,
-                                size: 15,
-                              ),
-                              label: Text(
-                                _dueLocal != null
-                                    ? formatShortDateTime(
-                                        _dueLocal,
-                                        locale: locale,
-                                      )
-                                    : l10n.taskNegPickTime,
-                                style: OnCueTextStyles.monoNum(
-                                  const TextStyle(fontSize: 12),
+                          if (_mode == TimeMode.exact)
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: _pickDueDateTime,
+                                icon: const Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 15,
+                                ),
+                                label: Text(
+                                  _dueLocal != null
+                                      ? formatShortDateTime(
+                                          _dueLocal,
+                                          locale: locale,
+                                        )
+                                      : l10n.taskNegPickTime,
+                                  style: OnCueTextStyles.monoNum(
+                                    const TextStyle(fontSize: 12),
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
+                            )
+                          else
+                            Expanded(child: Text(l10n.fieldDurationMinutes)),
                           const SizedBox(width: 10),
                           DropdownButton<int>(
                             value: _durationMinutes,
@@ -425,65 +618,107 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                         ],
                       ),
                     ],
-                    if (_stance == TaskNegotiationStance.proposeChanges) ...[
-                      const SizedBox(height: 10),
-                      TextField(
-                        controller: _deliverableCtrl,
-                        maxLength: 500,
-                        decoration: InputDecoration(
-                          labelText: l10n.taskNegDeliverableLabel,
+                    if (_stance != TaskNegotiationStance.suggestCancel)
+                      ExpansionTile(
+                        key: ValueKey((_activePresetId, _stance, _parseSource)),
+                        title: Text(
+                          l10n.negMoreFields,
+                          style: const TextStyle(fontSize: 13),
                         ),
-                      ),
-                    ],
-                    if (_stance == TaskNegotiationStance.requestReassign &&
-                        candidates.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      DropdownButtonFormField<String>(
-                        key: ValueKey(
-                          'negotiate-assignee-$_suggestedAssigneeId',
-                        ),
-                        isExpanded: true,
-                        initialValue:
-                            candidates.any(
-                              (m) => m.userId == _suggestedAssigneeId,
-                            )
-                            ? _suggestedAssigneeId
-                            : null,
-                        decoration: InputDecoration(
-                          labelText: l10n.taskNegAssigneeLabel,
-                        ),
-                        items: candidates
-                            .map(
-                              (m) => DropdownMenuItem(
-                                value: m.userId,
-                                child: Text(m.displayName),
+                        tilePadding: EdgeInsets.zero,
+                        initiallyExpanded:
+                            _stance == TaskNegotiationStance.proposeChanges ||
+                            _stance == TaskNegotiationStance.requestReassign ||
+                            _parseSource == 'llm' ||
+                            _suggestedAssigneeId != null ||
+                            _stepsCtrl.text !=
+                                widget.task.checklist.join('\n') ||
+                            _deliverableCtrl.text !=
+                                (widget.task.deliverable ?? ''),
+                        children: [
+                          const SizedBox(height: 10),
+                          TextField(
+                            controller: _deliverableCtrl,
+                            maxLength: 500,
+                            decoration: InputDecoration(
+                              labelText: l10n.taskNegDeliverableLabel,
+                            ),
+                          ),
+                          TextField(
+                            controller: _stepsCtrl,
+                            minLines: 2,
+                            maxLines: 3,
+                            decoration: InputDecoration(
+                              labelText: l10n.qcStepsLabel,
+                            ),
+                          ),
+                          if (candidates.isNotEmpty ||
+                              _suggestedAssigneeId != null) ...[
+                            const SizedBox(height: 10),
+                            DropdownButtonFormField<String>(
+                              key: ValueKey(
+                                'negotiate-assignee-$_suggestedAssigneeId',
                               ),
-                            )
-                            .toList(),
-                        onChanged: (v) =>
-                            setState(() => _suggestedAssigneeId = v),
+                              isExpanded: true,
+                              initialValue: _suggestedAssigneeId ?? '',
+                              decoration: InputDecoration(
+                                labelText: l10n.taskNegAssigneeLabel,
+                              ),
+                              items: [
+                                DropdownMenuItem(
+                                  value: '',
+                                  child: Text(l10n.commonNone),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'UNASSIGNED',
+                                  child: Text(l10n.negSetUnassigned),
+                                ),
+                                for (final m in candidates)
+                                  DropdownMenuItem(
+                                    value: m.userId,
+                                    child: Text(
+                                      m.displayName,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                              ],
+                              onChanged: (v) => setState(
+                                () => _suggestedAssigneeId = v == '' ? null : v,
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                        ],
                       ),
-                    ],
+                    if (_ripple == null && _presetImpact != null)
+                      NegotiationChangesSummary(
+                        proposedChanges: const TaskNegotiationProposedChanges(),
+                        impactSummary: _presetImpact,
+                      ),
                     if (_ripple != null) ...[
                       const SizedBox(height: 10),
                       RippleImpactBanner(impact: _ripple!, isProposal: true),
-                    ],
-                    if (_errorText != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        _errorText!,
-                        style: TextStyle(fontSize: 12, color: c.danger),
-                      ),
                     ],
                   ],
                 ),
               ),
             ),
+            if (_errorText != null)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+                child: Text(
+                  _errorText!,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: c.danger),
+                ),
+              ),
             Divider(height: 1, color: c.hair),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   TextButton(
                     onPressed: _submitting
@@ -494,7 +729,12 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                   const SizedBox(width: 8),
                   FilledButton(
                     key: const ValueKey('negotiate-submit-btn'),
-                    onPressed: _submitting ? null : _submit,
+                    style: OnCueTextStyles.isDesktop
+                        ? null
+                        : FilledButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                          ),
+                    onPressed: _submitting || _generating ? null : _submit,
                     child: Text(
                       _submitting
                           ? l10n.commonSubmitting

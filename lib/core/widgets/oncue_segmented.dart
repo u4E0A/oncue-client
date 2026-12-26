@@ -98,7 +98,9 @@ class OnCueSegmented<T> extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: fontSize,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                      fontWeight: selected
+                          ? OnCueTextStyles.emphasisWeight
+                          : OnCueTextStyles.labelWeight,
                       color: enabled
                           ? (selected ? activeFg : inactiveFg)
                           : c.inkMuted.withValues(alpha: 0.6),

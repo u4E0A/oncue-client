@@ -1173,6 +1173,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get schedMoreScopes => 'More workspaces';
 
   @override
+  String get schedMoreMembers => 'More assignees';
+
+  @override
+  String get schedAwaitingPeer => 'Waiting for confirmation';
+
+  @override
+  String get schedUnclaimed => 'Unclaimed';
+
+  @override
+  String schedHandoffPending(String name) {
+    return 'Handoff to $name pending';
+  }
+
+  @override
+  String get schedSlotRequested => 'Requested';
+
+  @override
   String get schedDraftHint =>
       'Enter a task title, then press Enter to schedule';
 
@@ -3268,4 +3285,1246 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeDark => 'Dark';
+
+  @override
+  String get desktopPrefs => 'Schedule preferences';
+
+  @override
+  String get desktopAI => 'AI service';
+
+  @override
+  String get desktopDeveloper => 'Developer';
+
+  @override
+  String get desktopAccount => 'Account & security';
+
+  @override
+  String get desktopDevice => 'Device & sync';
+
+  @override
+  String desktopRound(Object count) {
+    return 'Round $count';
+  }
+
+  @override
+  String get desktopRebalancePrivacy =>
+      'Only free/busy slots are shared; details stay private.';
+
+  @override
+  String desktopFeedback(Object reason) {
+    return 'Feedback: $reason';
+  }
+
+  @override
+  String get desktopRebalancePending =>
+      'Proposal sent. Waiting for the requesting team...';
+
+  @override
+  String get desktopReason => 'Reason (optional)';
+
+  @override
+  String desktopAssignedBy(Object name) {
+    return 'Assigned by $name';
+  }
+
+  @override
+  String desktopHandoffFrom(Object name) {
+    return 'Handed off by $name';
+  }
+
+  @override
+  String get desktopCategoryRead => 'Mark tab read';
+
+  @override
+  String desktopUnread(Object count) {
+    return '$count unread';
+  }
+
+  @override
+  String get desktopSecurity => 'Security';
+
+  @override
+  String get desktopCategorySchedule => 'Schedule';
+
+  @override
+  String get desktopCategorySystem => 'System';
+
+  @override
+  String get desktopOpenTask => 'Open task';
+
+  @override
+  String get desktopOpenInbox => 'Open Inbox';
+
+  @override
+  String get desktopOpenFacts => 'View Project Facts';
+
+  @override
+  String get desktopOpenAccount => 'Account & security';
+
+  @override
+  String desktopLocked(Object fields) {
+    return 'Manually locked: $fields';
+  }
+
+  @override
+  String get desktopUnlock => 'Unlock';
+
+  @override
+  String get desktopQuickTime => 'Quick:';
+
+  @override
+  String get desktopPlusHour => 'Push +1h';
+
+  @override
+  String get desktopVerified => 'Email verified';
+
+  @override
+  String get desktopUnverified => 'Email unverified';
+
+  @override
+  String get desktopProfile => 'Profile & account';
+
+  @override
+  String desktopJoinLogin(Object scope) {
+    return 'Sign in and join \"$scope\"';
+  }
+
+  @override
+  String desktopJoinRegister(Object scope) {
+    return 'Create account and join \"$scope\"';
+  }
+
+  @override
+  String get desktopVerifyNote =>
+      'Email verification is required after signing up.';
+
+  @override
+  String get notifKindDueSoonWorker => 'Reminder';
+
+  @override
+  String get notifKindDueSoon => 'Starting soon';
+
+  @override
+  String get notifKindTaskDueSoon => 'Starting soon';
+
+  @override
+  String get notifKindTaskCreated => 'Task created';
+
+  @override
+  String get notifKindTaskAssigned => 'Task assigned';
+
+  @override
+  String get notifKindTaskAccepted => 'Task accepted';
+
+  @override
+  String get notifKindTaskDeclined => 'Task declined';
+
+  @override
+  String get notifKindTaskCompleted => 'Task completed';
+
+  @override
+  String get notifKindTaskCancelled => 'Task cancelled';
+
+  @override
+  String get notifKindTaskUnlocked => 'Task unlocked';
+
+  @override
+  String get notifKindTaskSlotRequested => 'Info requested';
+
+  @override
+  String get notifKindTaskNegotiationSubmitted => 'Change proposed';
+
+  @override
+  String get notifKindTaskNegotiationResolved => 'Proposal resolved';
+
+  @override
+  String get notifKindFactDefinitionChanged => 'Fact definition updated';
+
+  @override
+  String get notifKindRebalanceRequested => 'Schedule rebalance';
+
+  @override
+  String get notifKindRebalanceResolved => 'Rebalance resolved';
+
+  @override
+  String get notifKindPlatformNotice => 'System notice';
+
+  @override
+  String get notifKindTaskNegotiation => 'Negotiation update';
+
+  @override
+  String get notifKindRebalance => 'Schedule rebalance';
+
+  @override
+  String get notifKindFactUpdated => 'Project facts updated';
+
+  @override
+  String get notifKindSlotRequest => 'Info requested';
+
+  @override
+  String get notifKindAnnouncement => 'Announcement';
+
+  @override
+  String get wsActiveBadge => 'Active';
+
+  @override
+  String wsAliases(Object aliases) {
+    return 'Aliases: $aliases';
+  }
+
+  @override
+  String get wsJoinNew => 'Add as new member';
+
+  @override
+  String wsTakeOver(Object name) {
+    return 'Replace unclaimed \"$name\"';
+  }
+
+  @override
+  String get desktopOnce => 'Save this now. It will only be shown once.';
+
+  @override
+  String get desktopEmpty => 'No records yet';
+
+  @override
+  String get desktopLoadError => 'Could not load settings';
+
+  @override
+  String get desktopModel => 'Default model';
+
+  @override
+  String get desktopPlanningModel => 'Planning model';
+
+  @override
+  String get desktopNegotiationModel => 'Negotiation model';
+
+  @override
+  String get desktopKey => 'API key';
+
+  @override
+  String desktopConnected(Object latency, Object model) {
+    return 'Connected to $model in $latency ms';
+  }
+
+  @override
+  String get desktopResetConfirm =>
+      'Remove the personal connection and restore the server default?';
+
+  @override
+  String get desktopInactive => 'Inactive';
+
+  @override
+  String get desktopActive => 'Active';
+
+  @override
+  String get desktopRevoke =>
+      'Revoke this token? Clients using it will lose access.';
+
+  @override
+  String get desktopRemoveHook => 'Remove this webhook subscription?';
+
+  @override
+  String get desktopReplayConfirm =>
+      'Resend this event to the subscribed endpoint?';
+
+  @override
+  String get desktopAIQuota => 'AI & quota';
+
+  @override
+  String get desktopPlan => 'Plans & billing';
+
+  @override
+  String get desktopGovHeading => 'Member permissions';
+
+  @override
+  String get desktopGovReadonlyHint => 'Only owners and admins can edit';
+
+  @override
+  String get desktopGovModeLabel => 'Collaboration structure';
+
+  @override
+  String get desktopGovModeFlat => 'Flat team';
+
+  @override
+  String get desktopGovModeHierarchical => 'Hierarchical';
+
+  @override
+  String get desktopGovDeclineLabel =>
+      'Allow members to decline tasks assigned by leads';
+
+  @override
+  String get desktopGovDeclineHint =>
+      'When off, members must use Propose Change instead of declining directly.';
+
+  @override
+  String get desktopGovAssignLabel =>
+      'Allow members to assign or hand off tasks to others';
+
+  @override
+  String get desktopGovAssignHint =>
+      'When off, only owners and admins can assign tasks to other members.';
+
+  @override
+  String get desktopGovCancelLabel =>
+      'Allow members to cancel tasks created by leads';
+
+  @override
+  String get desktopGovCancelHint =>
+      'When off, only the creator or admins can cancel; assignees can propose cancelling.';
+
+  @override
+  String get desktopMembersShadowNamePlaceholder => 'New member name';
+
+  @override
+  String get desktopMembersShadowAliasPlaceholder =>
+      'Aliases (comma-separated, optional)';
+
+  @override
+  String get desktopMembersAddShadowBtn => 'Add unclaimed';
+
+  @override
+  String get desktopMembersShadowAdded => 'Unclaimed member added.';
+
+  @override
+  String get desktopLinksHeading => 'Cross-workspace visibility';
+
+  @override
+  String get desktopLinksTierShared => 'Full schedule details';
+
+  @override
+  String get desktopLinksTierScoped => 'Free/busy only (hidden details)';
+
+  @override
+  String get desktopLinksTierFederated => 'Key milestones only';
+
+  @override
+  String get desktopLinksTargetLabel => 'To workspace';
+
+  @override
+  String get desktopLinksTargetPlaceholder => 'Choose workspace...';
+
+  @override
+  String get desktopLinksVisibilityAria => 'Visibility tier';
+
+  @override
+  String get desktopLinksSaveRule => 'Save rule';
+
+  @override
+  String get desktopLinksSaved => 'Sharing rule updated.';
+
+  @override
+  String get desktopLinksBridgesHeading => 'External collaboration links';
+
+  @override
+  String get desktopLinksBridgePlaceholder =>
+      'e.g. Design agency - final handoff';
+
+  @override
+  String get desktopLinksCreateBridge => 'Create token';
+
+  @override
+  String desktopLinksBridgeSecretFmt(Object id, Object token) {
+    return 'Bridge ID: $id | Token: $token';
+  }
+
+  @override
+  String get desktopAiBadgeByok => 'Ready · Custom';
+
+  @override
+  String get desktopAiBadgeManaged => 'Ready · Server';
+
+  @override
+  String get desktopAiBadgeNotConfiguredServer => 'Server not configured';
+
+  @override
+  String get desktopAiBadgeReady => 'Ready';
+
+  @override
+  String get desktopAiBadgeUnconfigured => 'Not configured';
+
+  @override
+  String get desktopAiBadgeCustom => 'Custom endpoint';
+
+  @override
+  String get desktopAiSubtitle =>
+      'Model requests run through the server; keys stay encrypted on the backend.';
+
+  @override
+  String get desktopAiConnectionMode => 'Connection';
+
+  @override
+  String get desktopAiServerDefault => 'Server default';
+
+  @override
+  String get desktopAiByokTitle => 'Custom model endpoint';
+
+  @override
+  String get desktopAiByokDesc =>
+      'Use your own provider key. Clearing it restores the server default.';
+
+  @override
+  String get desktopAiUrlLabel => 'AI API base URL';
+
+  @override
+  String get desktopAiApiKeyPlaceholderSaved =>
+      'Saved (enter a new key to replace)';
+
+  @override
+  String get desktopAiTestBtn => 'Test connection';
+
+  @override
+  String get desktopAiSaveBtn => 'Save config';
+
+  @override
+  String get desktopAiSaved => 'Custom model config saved.';
+
+  @override
+  String get desktopAiTestFailed => 'Connection test failed.';
+
+  @override
+  String get desktopAiResetDefault => 'Use server default';
+
+  @override
+  String get desktopAiResetDone =>
+      'Cleared custom config. Using server default.';
+
+  @override
+  String get desktopAiQuotaHeading => 'Today\'s AI usage';
+
+  @override
+  String desktopAiQuotaUsed(Object limit, Object used) {
+    return '$used / $limit used';
+  }
+
+  @override
+  String desktopAiQuotaRemaining(Object remaining) {
+    return '$remaining left';
+  }
+
+  @override
+  String get desktopAiCurrentPlan => 'Current plan';
+
+  @override
+  String get desktopAiQuickAddHint =>
+      'Use Quick add for deterministic scheduling without AI.';
+
+  @override
+  String get desktopDevTokensHeading =>
+      'Personal access & bot tokens (PAT / Bot)';
+
+  @override
+  String get desktopDevTokenTypePat => 'Personal PAT';
+
+  @override
+  String get desktopDevTokenTypeBot => 'Webhook / IM Bot';
+
+  @override
+  String get desktopDevTokenNamePlaceholder => 'Label, e.g. CLI or sync script';
+
+  @override
+  String get desktopDevExpiryNever => 'Never';
+
+  @override
+  String desktopDevExpiryDays(Object days) {
+    return '$days days';
+  }
+
+  @override
+  String get desktopDevIssueBtn => 'Create token';
+
+  @override
+  String get desktopDevBotScopeLabel =>
+      'Workspaces (required for Bot; Personal Space excluded):';
+
+  @override
+  String get desktopDevPatScopeLabel =>
+      'Limit workspaces (leave empty for all your workspaces):';
+
+  @override
+  String desktopDevShowPerms(Object count) {
+    return 'Permissions ($count)';
+  }
+
+  @override
+  String get desktopDevNoTeamScopes =>
+      'No team workspaces yet. Create one first.';
+
+  @override
+  String get desktopDevTokenCopyLabel => 'access token';
+
+  @override
+  String desktopDevScopesPrefix(Object names) {
+    return 'Workspaces: $names';
+  }
+
+  @override
+  String desktopDevExpiresPrefix(Object date) {
+    return 'Expires: $date';
+  }
+
+  @override
+  String get desktopDevNeverExpires => 'No expiry';
+
+  @override
+  String desktopDevLastUsedPrefix(Object date) {
+    return 'Last used: $date';
+  }
+
+  @override
+  String get desktopDevRevoked => 'Revoked';
+
+  @override
+  String get desktopDevRevokeBtn => 'Revoke';
+
+  @override
+  String get desktopDevRevokeConfirm => 'Revoke';
+
+  @override
+  String get desktopDevWebhooksHeading => 'Outbound webhooks (HMAC-SHA256)';
+
+  @override
+  String get desktopDevWebhookUrlLabel => 'Webhook URL';
+
+  @override
+  String get desktopDevWebhookAdd => 'Add webhook';
+
+  @override
+  String get desktopDevWebhookSecretLabel => 'webhook signing secret';
+
+  @override
+  String get desktopDevShowLogs => 'Deliveries';
+
+  @override
+  String get desktopDevLogsEmpty => 'No deliveries yet.';
+
+  @override
+  String desktopDevAttemptCount(Object count) {
+    return '$count attempts';
+  }
+
+  @override
+  String get desktopDevReplay => 'Replay';
+
+  @override
+  String get desktopDevReplayed => 'Queued for replay.';
+
+  @override
+  String get desktopDevIcsHeading => 'Calendar feed (.ics)';
+
+  @override
+  String get desktopDevIcsDesc =>
+      'Subscribe from Apple Calendar, Outlook, or Google Calendar using a dedicated feed token.';
+
+  @override
+  String get desktopDevIcsPrivacyFull => 'With titles';
+
+  @override
+  String get desktopDevIcsPrivacyBusy => 'Busy only';
+
+  @override
+  String get desktopDevIcsTokenName => 'Calendar feed (ICS)';
+
+  @override
+  String get desktopDevIcsLinkLabel => 'calendar feed link';
+
+  @override
+  String get desktopDevIcsGenerate => 'Generate feed link';
+
+  @override
+  String get desktopDevMcpHeading => 'MCP client setup';
+
+  @override
+  String get desktopDevMcpStdio => 'Local Stdio';
+
+  @override
+  String get desktopDevMcpHttp => 'Remote HTTP';
+
+  @override
+  String get desktopDevMcpDesc =>
+      'Read and update tasks via MCP. Replace the placeholder with a PAT above.';
+
+  @override
+  String get desktopDevMcpTokenPlaceholder => '<paste your PAT here>';
+
+  @override
+  String get desktopDevMcpCopyStdio => 'Copy Stdio JSON';
+
+  @override
+  String get desktopDevMcpCopyHttp => 'Copy HTTP JSON';
+
+  @override
+  String get desktopOrderId => 'Order ID';
+
+  @override
+  String get desktopOrderPlan => 'Plan';
+
+  @override
+  String get desktopOrderAmount => 'Amount';
+
+  @override
+  String get desktopOrderStatus => 'Status';
+
+  @override
+  String get desktopOrderCreated => 'Created';
+
+  @override
+  String get devGrantScheduleRead => 'Read schedule';
+
+  @override
+  String get devGrantTasksRead => 'Read tasks';
+
+  @override
+  String get devGrantTasksWrite => 'Edit tasks';
+
+  @override
+  String get devGrantTasksAct => 'Task actions';
+
+  @override
+  String get devGrantFactsRead => 'Read facts';
+
+  @override
+  String get devGrantFactsWrite => 'Edit facts';
+
+  @override
+  String get devGrantIngestRun => 'Run AI parsing';
+
+  @override
+  String get devGrantRadarRead => 'Read availability';
+
+  @override
+  String get devGrantRebalanceAct => 'Rebalance';
+
+  @override
+  String get devGrantWebhooksManage => 'Manage webhooks';
+
+  @override
+  String get desktopFetchModels => 'Fetch models';
+
+  @override
+  String get desktopWebhookEvents => 'Subscribe to all events';
+
+  @override
+  String get desktopShowKey => 'Show key';
+
+  @override
+  String get desktopRevokeInvite => 'Create an invitation';
+
+  @override
+  String get ingestTitle => 'AI batch import';
+
+  @override
+  String get ingestTasks => 'Tasks';
+
+  @override
+  String get ingestFacts => 'Project facts';
+
+  @override
+  String get ingestDone => 'Import complete';
+
+  @override
+  String get ingestFailed =>
+      'Could not finish. Check the input or try again later.';
+
+  @override
+  String get ingestInvalidFile => 'File is empty or exceeds the upload limit';
+
+  @override
+  String get ingestDeps => 'Prerequisites';
+
+  @override
+  String get ingestMissing => 'Missing details';
+
+  @override
+  String get ingestDiscard => 'Discard this import?';
+
+  @override
+  String get ingestDiscardHint =>
+      'This cancels the run and discards uncommitted drafts.';
+
+  @override
+  String get ingestStage => 'Review batch import';
+
+  @override
+  String get ingestReview => 'Review drafts';
+
+  @override
+  String get ingestWorking => 'Preparing tasks and project facts...';
+
+  @override
+  String get ingestMode => 'Mode';
+
+  @override
+  String get ingestAuto => 'Automatic';
+
+  @override
+  String get ingestParse => 'Meeting notes';
+
+  @override
+  String get ingestPlan => 'Plan tasks';
+
+  @override
+  String get ingestSpeaker => 'Perspective';
+
+  @override
+  String get ingestSelf => 'My own notes';
+
+  @override
+  String get ingestToMe => 'Sent to me';
+
+  @override
+  String get ingestFromMe => 'Sent by me';
+
+  @override
+  String get ingestGroup => 'Group chat';
+
+  @override
+  String get ingestRecipient => 'Recipient';
+
+  @override
+  String get ingestHint =>
+      'Paste a conversation, meeting notes or a task list. Review before importing.';
+
+  @override
+  String get ingestTooLong => 'Split the text into smaller batches.';
+
+  @override
+  String get ingestUpload => 'Add files';
+
+  @override
+  String get ingestPrivacy =>
+      'Your server parses files. Generating drafts sends the text to the configured AI model.';
+
+  @override
+  String get ingestCheck => 'Check import status';
+
+  @override
+  String get ingestCommit => 'Confirm import';
+
+  @override
+  String get ingestGenerate => 'Generate drafts';
+
+  @override
+  String get ingestObsolete => 'Possibly outdated notes';
+
+  @override
+  String get ingestConflicts => 'Planning conflicts';
+
+  @override
+  String get ingestSource => 'Source excerpts';
+
+  @override
+  String get ingestAdd => 'Add a task';
+
+  @override
+  String get ingestTiming => 'Schedule';
+
+  @override
+  String get admConsole => 'Admin console';
+
+  @override
+  String get admExpired => 'Your admin session expired. Verify again.';
+
+  @override
+  String get admBack => 'Back to workspace';
+
+  @override
+  String get admFailed => 'Request failed. Refresh and try again.';
+
+  @override
+  String get admSaved => 'Saved';
+
+  @override
+  String get admProcessed => 'Processed';
+
+  @override
+  String get admRequired => 'Required';
+
+  @override
+  String get admInteger => 'Enter a whole number';
+
+  @override
+  String get admRefresh => 'Refresh';
+
+  @override
+  String get admAll => 'All';
+
+  @override
+  String get admName => 'Name';
+
+  @override
+  String get admEnabled => 'Enabled';
+
+  @override
+  String get admDisable => 'Disable';
+
+  @override
+  String get admStatus => 'Status';
+
+  @override
+  String get admPrev => 'Previous';
+
+  @override
+  String get admNext => 'Next';
+
+  @override
+  String get admRevoke => 'Revoke';
+
+  @override
+  String get admReset => 'Reset password';
+
+  @override
+  String get admVerified => 'Verified email';
+
+  @override
+  String get admDisabled => 'Disabled';
+
+  @override
+  String get admActive => 'Active';
+
+  @override
+  String get admUnverified => 'Unverified email';
+
+  @override
+  String get admAction => 'Action';
+
+  @override
+  String get admTime => 'Time';
+
+  @override
+  String get admTier => 'Plan tier';
+
+  @override
+  String get admUser => 'User';
+
+  @override
+  String get admActor => 'Actor';
+
+  @override
+  String get admSavedSecret =>
+      'Configured. Leave empty to keep the current value.';
+
+  @override
+  String get admOverview => 'Overview';
+
+  @override
+  String get admSite => 'Site settings';
+
+  @override
+  String get admUsers => 'Users';
+
+  @override
+  String get admAuth => 'Registration & security';
+
+  @override
+  String get admAI => 'AI models';
+
+  @override
+  String get admPrompts => 'Prompts';
+
+  @override
+  String get admMail => 'Mail delivery';
+
+  @override
+  String get admAudit => 'Audit log';
+
+  @override
+  String get admVerifyHint =>
+      'Enter your account password to verify administrator access.';
+
+  @override
+  String get admPassword => 'Current password';
+
+  @override
+  String get admVerify => 'Verify and continue';
+
+  @override
+  String get admLock => 'End admin session';
+
+  @override
+  String get admTest => 'Test';
+
+  @override
+  String get admEnvironment => 'Environment';
+
+  @override
+  String get admForget => 'Clear the stored credentials?';
+
+  @override
+  String get admBroadcastConfirm => 'Send this notification to all users?';
+
+  @override
+  String get admReady => 'Configured';
+
+  @override
+  String get admNotSet => 'Not configured';
+
+  @override
+  String get admChangeUser => 'Change permissions or status for this user?';
+
+  @override
+  String get admPasswordNew => 'New password (6 characters or more)';
+
+  @override
+  String get admSignOutAll => 'Sign out all devices for this user';
+
+  @override
+  String get admEmpty => 'No records';
+
+  @override
+  String get admBackup => 'Download database backup';
+
+  @override
+  String get admExternalBackup => 'Use your database backup tools.';
+
+  @override
+  String get admRollback => 'Restore this version';
+
+  @override
+  String get admVariables => 'Available variables';
+
+  @override
+  String get admDefault => 'Built-in default';
+
+  @override
+  String get admTotalUsers => 'Total users';
+
+  @override
+  String get admTotalScopes => 'Workspaces';
+
+  @override
+  String get admTotalTasks => 'Total tasks';
+
+  @override
+  String get admSessions => 'Active sessions';
+
+  @override
+  String get admActiveUsers => 'Active users';
+
+  @override
+  String get admAdminSessions => 'Admin sessions';
+
+  @override
+  String get admPending => 'Pending notifications';
+
+  @override
+  String get admAttachments => 'Attachments';
+
+  @override
+  String get admStorage => 'Attachment storage';
+
+  @override
+  String get admInstance => 'Instance status';
+
+  @override
+  String get admRecent => 'Recent activity';
+
+  @override
+  String get admOpen => 'Open registration';
+
+  @override
+  String get admInvite => 'Invite only';
+
+  @override
+  String get admClosed => 'Closed';
+
+  @override
+  String get admBackupHint =>
+      'This backup contains every user\'s data. Save it in a secure location.';
+
+  @override
+  String get admBrand => 'Site name';
+
+  @override
+  String get admSubtitle => 'Subtitle';
+
+  @override
+  String get admUrl => 'Public base URL';
+
+  @override
+  String get admZone => 'Default timezone';
+
+  @override
+  String get admLocale => 'Default language';
+
+  @override
+  String get admIcp => 'ICP registration';
+
+  @override
+  String get admIcpLink => 'ICP URL';
+
+  @override
+  String get admFooter => 'Footer';
+
+  @override
+  String get admBanner => 'Announcement banner';
+
+  @override
+  String get admNotify => 'Notify all users as well';
+
+  @override
+  String get admRegistration => 'Registration mode';
+
+  @override
+  String get admVerifyMail => 'Require verified email';
+
+  @override
+  String get admSmtp => 'SMTP host';
+
+  @override
+  String get admPort => 'Port';
+
+  @override
+  String get admLogin => 'Username';
+
+  @override
+  String get admSmtpPassword => 'SMTP password';
+
+  @override
+  String get admSender => 'From address';
+
+  @override
+  String get admTls => 'Use TLS';
+
+  @override
+  String get admClearMail => 'Clear stored SMTP password';
+
+  @override
+  String get admKey => 'API key';
+
+  @override
+  String get admClearKey => 'Clear stored API key';
+
+  @override
+  String get admByok => 'Allow personal model connections';
+
+  @override
+  String get admDailyFree => 'Free daily AI quota';
+
+  @override
+  String get admDailyPro => 'Pro daily AI quota';
+
+  @override
+  String get admTestRecipient => 'Test recipient';
+
+  @override
+  String get admSendTest => 'Send test email';
+
+  @override
+  String get admBroadcast => 'Broadcast notification';
+
+  @override
+  String get admTitle => 'Title';
+
+  @override
+  String get admCategory => 'Category';
+
+  @override
+  String get admContent => 'Content';
+
+  @override
+  String get admChangeNote => 'Change note';
+
+  @override
+  String get admHistory => 'Version history';
+
+  @override
+  String get admCurrency => 'Currency';
+
+  @override
+  String get admClear => 'Clear';
+
+  @override
+  String get admStorageLimit => 'Storage limit (bytes)';
+
+  @override
+  String get admChannels => 'Payment channels';
+
+  @override
+  String get admPlans => 'Plans';
+
+  @override
+  String get admCurrencies => 'Currencies & rules';
+
+  @override
+  String get admOrders => 'Orders';
+
+  @override
+  String get admSubscriptions => 'Subscriptions';
+
+  @override
+  String get admPaid => 'Paid';
+
+  @override
+  String get admPendingOrder => 'Pending';
+
+  @override
+  String get admCallbacks => 'Recent payment events';
+
+  @override
+  String get admEnv => 'Environment';
+
+  @override
+  String get admSandbox => 'Sandbox';
+
+  @override
+  String get admLive => 'Production';
+
+  @override
+  String get admExpire => 'Order timeout (minutes)';
+
+  @override
+  String get admGrace => 'Grace period (days)';
+
+  @override
+  String get admContact => 'Contact email';
+
+  @override
+  String get admInvoice => 'Invoice note';
+
+  @override
+  String get admEnforce => 'Enforce quotas';
+
+  @override
+  String get admSymbol => 'Currency symbol';
+
+  @override
+  String get admPrecision => 'Decimal places';
+
+  @override
+  String get admPriceHint =>
+      'Enter non-negative prices with the correct number of decimal places for each currency. Leave limits blank for unlimited.';
+
+  @override
+  String get admPlanId => 'Plan ID';
+
+  @override
+  String get admDescription => 'Description';
+
+  @override
+  String get admFeatures => 'Features (one per line)';
+
+  @override
+  String get admGateway => 'Gateway price IDs (one key=value per line)';
+
+  @override
+  String get admSort => 'Display order';
+
+  @override
+  String get admDefaultFree => 'Default free plan';
+
+  @override
+  String get admGrant => 'Adjust subscription';
+
+  @override
+  String get admIssue => 'Grant';
+
+  @override
+  String get admDays => 'Duration (days)';
+
+  @override
+  String get admExtensions => 'Extensions';
+
+  @override
+  String get admLocal => 'Local storage';
+
+  @override
+  String get admDatabase => 'Database size';
+
+  @override
+  String get admConfigure => 'Configure';
+
+  @override
+  String get admUpdate => 'Updates available';
+
+  @override
+  String get ingestReading => 'Reading context';
+
+  @override
+  String get ingestPlanning => 'Planning tasks';
+
+  @override
+  String get ingestChecking => 'Checking conflicts';
+
+  @override
+  String get ingestExtracting => 'Extracting tasks';
+
+  @override
+  String get ingestNoModel =>
+      'No AI model is available. Configure one in Settings or use Quick create.';
+
+  @override
+  String get assignHelp => 'Assignment suggestions';
+
+  @override
+  String get draftSuggestions => 'AI suggestions';
+
+  @override
+  String get assignRetry => 'Could not load suggestions. Retry';
+
+  @override
+  String get assignLoad => 'Active tasks';
+
+  @override
+  String get assignSlots => 'Free slots';
+
+  @override
+  String get assignTemplates => 'Task drafts';
+
+  @override
+  String get draftEmpty => 'No suggestions available';
+
+  @override
+  String get negParse => 'Parse message';
+
+  @override
+  String get negParsed => 'Review the suggested changes before sending.';
+
+  @override
+  String get negStale => 'The draft changed. Parse the new message again.';
+
+  @override
+  String get negMoreFields => 'Deliverable, steps and assignee';
+
+  @override
+  String get weekMoveHint => 'Drag to move. Drag the bottom edge to resize.';
+
+  @override
+  String get weekTouchHint => 'Touch and hold a task to move it.';
+
+  @override
+  String get weekGrip => 'Resize task';
+
+  @override
+  String get batchNext => 'Next available slots';
+
+  @override
+  String get batchTomorrow => 'From tomorrow';
+
+  @override
+  String get batchUpdated => 'Updated';
+
+  @override
+  String get batchSkipped => 'Skipped';
+
+  @override
+  String get navFocusInput => 'Focus the schedule composer';
+
+  @override
+  String get navCycleTasks => 'Next / previous task';
+
+  @override
+  String get navOpenTask => 'Open focused task';
+
+  @override
+  String get navToggleLock => 'Lock or unlock the task time';
+
+  @override
+  String get keepSource => 'Save original text with task';
+
+  @override
+  String get rippleNegotiable => 'Other flexible tasks overlap this time.';
+
+  @override
+  String get taskAttReadError =>
+      'Could not read the selected file. Choose it again.';
 }

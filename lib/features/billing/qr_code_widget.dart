@@ -217,7 +217,7 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: OnCueTextStyles.headingWeight,
                       color: c.danger,
                     ),
                   ),
@@ -234,7 +234,7 @@ class _QrCodeDisplayState extends State<QrCodeDisplay> {
             key: const ValueKey('billing-qr-countdown'),
             style: TextStyle(
               fontSize: 11,
-              fontWeight: FontWeight.w600,
+              fontWeight: OnCueTextStyles.emphasisWeight,
               color: hasExpired ? c.danger : c.inkMuted,
             ),
           ),

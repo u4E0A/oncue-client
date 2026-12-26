@@ -5,6 +5,8 @@ import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/task_rules.dart';
+import 'schedule_focus.dart';
+import 'schedule_people.dart';
 
 class StatusBoardView extends StatelessWidget {
   const StatusBoardView({
@@ -12,7 +14,7 @@ class StatusBoardView extends StatelessWidget {
     this.showAssignee = false,
     required this.tasks,
     required this.scopesById,
-    required this.membersMap,
+    required this.membersByScope,
     required this.currentUserId,
     required this.showCompleted,
     required this.isReadOnly,
@@ -24,7 +26,7 @@ class StatusBoardView extends StatelessWidget {
   final bool showAssignee;
   final List<TaskCard> tasks;
   final Map<String, Scope> scopesById;
-  final Map<String, ScopeMember> membersMap;
+  final Map<String, Map<String, ScopeMember>> membersByScope;
   final String currentUserId;
   final bool showCompleted;
   final bool isReadOnly;
@@ -72,7 +74,7 @@ class StatusBoardView extends StatelessWidget {
                                 .where((t) => t.state == col.state)
                                 .toList(),
                             scopesById: scopesById,
-                            membersMap: membersMap,
+                            membersByScope: membersByScope,
                             currentUserId: currentUserId,
                             isReadOnly: isReadOnly,
                             inFlightTaskIds: inFlightTaskIds,
@@ -99,7 +101,7 @@ class StatusBoardView extends StatelessWidget {
                             .where((t) => t.state == col.state)
                             .toList(),
                         scopesById: scopesById,
-                        membersMap: membersMap,
+                        membersByScope: membersByScope,
                         currentUserId: currentUserId,
                         isReadOnly: isReadOnly,
                         inFlightTaskIds: inFlightTaskIds,
@@ -124,7 +126,7 @@ class _BoardColumn extends StatelessWidget {
     this.showAssignee = false,
     required this.tasks,
     required this.scopesById,
-    required this.membersMap,
+    required this.membersByScope,
     required this.currentUserId,
     required this.isReadOnly,
     required this.onOpenTask,
@@ -137,7 +139,7 @@ class _BoardColumn extends StatelessWidget {
   final bool showAssignee;
   final List<TaskCard> tasks;
   final Map<String, Scope> scopesById;
-  final Map<String, ScopeMember> membersMap;
+  final Map<String, Map<String, ScopeMember>> membersByScope;
   final String currentUserId;
   final bool isReadOnly;
   final void Function(String taskId) onOpenTask;
@@ -176,7 +178,7 @@ class _BoardColumn extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: OnCueTextStyles.headingWeight,
                       color: c.ink,
                     ),
                   ),
@@ -205,174 +207,200 @@ class _BoardColumn extends StatelessWidget {
               final sc = scopesById[t.scopeId];
               final accent = parseHexColor(sc?.accentColor, fallback: c.brand);
               final isPersonal = t.scopeId.startsWith('personal/');
-              final acceptOk = canAcceptTask(t, currentUserId, membersMap);
+              final members =
+                  membersByScope[t.scopeId] ?? const <String, ScopeMember>{};
+              final acceptOk = canAcceptTask(t, currentUserId, members);
+              final desktop = OnCueTextStyles.isDesktop;
+              final people = schedulePeopleLabel(
+                t,
+                members,
+                l10n,
+                currentUserId: currentUserId,
+                showAssignee: showAssignee,
+              );
               final busy = inFlightTaskIds.contains(t.taskId);
               return Padding(
                 padding: const EdgeInsets.only(bottom: 8),
-                child: Material(
-                  color: c.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  child: InkWell(
-                    onTap: () => onOpenTask(t.taskId),
+                child: ScheduleFocus(
+                  task: t,
+                  onOpen: () => onOpenTask(t.taskId),
+                  child: Material(
+                    color: c.surface,
                     borderRadius: BorderRadius.circular(10),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: c.hair),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: IntrinsicHeight(
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Container(width: 3.5, color: accent),
-                            Expanded(
-                              child: Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            isPersonal
-                                                ? l10n.commonPersonalSpace
-                                                : (sc?.name ?? t.scopeId),
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              fontWeight: FontWeight.w600,
-                                              color: accent,
-                                            ),
+                    child: InkWell(
+                      onTap: () => onOpenTask(t.taskId),
+                      borderRadius: BorderRadius.circular(10),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: c.hair),
+                        ),
+                        clipBehavior: Clip.antiAlias,
+                        child: IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Container(
+                                width: desktop ? 3 : 3.5,
+                                color: accent,
+                              ),
+                              Expanded(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      _BoardTaskHeader(
+                                        label: isPersonal
+                                            ? l10n.commonPersonalSpace
+                                            : (sc?.name ?? t.scopeId),
+                                        color: c.accentText(accent),
+                                        date: t.timeMode == TimeMode.flexible
+                                            ? l10n.dateFlexible
+                                            : formatShortDateTime(
+                                                t.dueAt,
+                                                locale: locale,
+                                                l10n: l10n,
+                                              ),
+                                        duration: l10n.commonMinutesShort(
+                                          t.durationMinutes,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        t.title,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          fontWeight:
+                                              OnCueTextStyles.emphasisWeight,
+                                          color: c.ink,
+                                        ),
+                                      ),
+                                      if (people != null)
+                                        Text(
+                                          people,
+                                          maxLines: desktop ? null : 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: c.inkSec,
                                           ),
                                         ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          flex: 3,
-                                          child: Text(
-                                            t.timeMode == TimeMode.flexible
-                                                ? l10n.dateFlexible
-                                                : formatShortDateTime(
-                                                    t.dueAt,
-                                                    locale: locale,
-                                                    l10n: l10n,
-                                                  ),
-                                            textAlign: TextAlign.end,
-                                            overflow: TextOverflow.ellipsis,
-                                            maxLines: 1,
-                                            style: OnCueTextStyles.monoNum(
-                                              TextStyle(
-                                                fontSize: 10,
+                                      if (t.checklist.isNotEmpty)
+                                        for (final step in t.checklist)
+                                          Text(
+                                            '• $step',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: c.inkSec,
+                                            ),
+                                          ),
+                                      if (t.deliverable?.isNotEmpty == true)
+                                        Text(
+                                          l10n.schedDeliverablePrefix(
+                                            t.deliverable!,
+                                          ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: c.inkMuted,
+                                          ),
+                                        ),
+                                      const SizedBox(height: 6),
+                                      Row(
+                                        children: [
+                                          if (desktop &&
+                                              t.rigidity ==
+                                                  Rigidity.hardLock) ...[
+                                            Icon(
+                                              Icons.lock_outline,
+                                              size: 12,
+                                              color: c.inkMuted,
+                                            ),
+                                            const SizedBox(width: 3),
+                                          ],
+                                          Expanded(
+                                            child: Text(
+                                              t.rigidity == Rigidity.hardLock
+                                                  ? l10n.rigidityLocked
+                                                  : l10n.rigidityNegotiable,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11,
                                                 color: c.inkMuted,
                                               ),
                                             ),
                                           ),
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      t.title,
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: c.ink,
-                                      ),
-                                    ),
-                                    if (showAssignee)
-                                      Text(
-                                        taskOwnerLabel(t, membersMap, l10n),
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          color: c.inkSec,
-                                        ),
-                                      ),
-                                    const SizedBox(height: 6),
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            t.rigidity == Rigidity.hardLock
-                                                ? l10n.rigidityLocked
-                                                : l10n.rigidityNegotiable,
-                                            overflow: TextOverflow.ellipsis,
-                                            style: TextStyle(
-                                              fontSize: 11,
-                                              color: c.inkMuted,
-                                            ),
-                                          ),
-                                        ),
-                                        if (!isReadOnly &&
-                                            t.state ==
-                                                TaskState.pendingConfirm &&
-                                            acceptOk)
-                                          FilledButton(
-                                            onPressed: busy
-                                                ? null
-                                                : () => onAction(
-                                                    t,
-                                                    TaskAction.accept,
-                                                  ),
-                                            style: FilledButton.styleFrom(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 3,
-                                                  ),
-                                              minimumSize: const Size(0, 30),
-                                              visualDensity:
-                                                  VisualDensity.standard,
-                                              tapTargetSize:
-                                                  MaterialTapTargetSize
-                                                      .shrinkWrap,
-                                            ),
-                                            child: Text(
-                                              l10n.schedAccept,
-                                              style: const TextStyle(
-                                                fontSize: 10,
+                                          if (!isReadOnly &&
+                                              t.state ==
+                                                  TaskState.pendingConfirm &&
+                                              acceptOk)
+                                            FilledButton(
+                                              onPressed: busy
+                                                  ? null
+                                                  : () => onAction(
+                                                      t,
+                                                      TaskAction.accept,
+                                                    ),
+                                              style: FilledButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 3,
+                                                    ),
+                                                minimumSize: const Size(0, 30),
+                                                visualDensity:
+                                                    VisualDensity.standard,
+                                                tapTargetSize:
+                                                    MaterialTapTargetSize
+                                                        .shrinkWrap,
+                                              ),
+                                              child: Text(
+                                                l10n.schedAccept,
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                ),
+                                              ),
+                                            )
+                                          else if (!isReadOnly &&
+                                              t.state == TaskState.ready)
+                                            OutlinedButton(
+                                              onPressed: busy
+                                                  ? null
+                                                  : () => onAction(
+                                                      t,
+                                                      TaskAction.complete,
+                                                    ),
+                                              style: OutlinedButton.styleFrom(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 3,
+                                                    ),
+                                                minimumSize: const Size(0, 30),
+                                                visualDensity:
+                                                    VisualDensity.standard,
+                                                tapTargetSize:
+                                                    MaterialTapTargetSize
+                                                        .shrinkWrap,
+                                              ),
+                                              child: Text(
+                                                l10n.schedComplete,
+                                                style: const TextStyle(
+                                                  fontSize: 10,
+                                                ),
                                               ),
                                             ),
-                                          )
-                                        else if (!isReadOnly &&
-                                            t.state == TaskState.ready)
-                                          OutlinedButton(
-                                            onPressed: busy
-                                                ? null
-                                                : () => onAction(
-                                                    t,
-                                                    TaskAction.complete,
-                                                  ),
-                                            style: OutlinedButton.styleFrom(
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 3,
-                                                  ),
-                                              minimumSize: const Size(0, 30),
-                                              visualDensity:
-                                                  VisualDensity.standard,
-                                              tapTargetSize:
-                                                  MaterialTapTargetSize
-                                                      .shrinkWrap,
-                                            ),
-                                            child: Text(
-                                              l10n.schedComplete,
-                                              style: const TextStyle(
-                                                fontSize: 10,
-                                              ),
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                  ],
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -381,6 +409,50 @@ class _BoardColumn extends StatelessWidget {
               );
             }),
         ],
+      ),
+    );
+  }
+}
+
+class _BoardTaskHeader extends StatelessWidget {
+  const _BoardTaskHeader({
+    required this.label,
+    required this.color,
+    required this.date,
+    required this.duration,
+  });
+
+  final String label;
+  final Color color;
+  final String date;
+  final String duration;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    final desktop = OnCueTextStyles.isDesktop;
+    final workspace = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: OnCueTextStyles.pillLabel(color),
+    );
+    final time = Text(
+      '$date · $duration',
+      textAlign: TextAlign.end,
+      overflow: TextOverflow.ellipsis,
+      maxLines: 1,
+      style: OnCueTextStyles.monoNum(
+        TextStyle(fontSize: desktop ? 11 : 10, color: c.inkMuted),
+      ),
+    );
+    return SizedBox(
+      width: double.infinity,
+      child: Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 6,
+        runSpacing: 2,
+        children: [workspace, time],
       ),
     );
   }

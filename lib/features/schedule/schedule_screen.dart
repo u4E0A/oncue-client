@@ -10,9 +10,12 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
+import '../ingest/ingest_dialog.dart';
 import '../workspace/workspace_providers.dart';
 import 'quick_create_task_sheet.dart';
+import 'schedule_focus.dart';
 import 'status_board_view.dart';
+import 'task_time_menu.dart';
 import 'timeline_view.dart';
 import 'week_grid_view.dart';
 
@@ -27,17 +30,18 @@ class ScheduleScreen extends ConsumerWidget {
     String currentUserId, {
     DateTime? initialDueLocal,
     String initialTitle = '',
+    String? initialScopeId,
   }) async {
     final selectedFilter = ref.read(selectedScopeFilterProvider);
-    return showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => QuickCreateTaskSheet(
+    return showQuickCreate(
+      context,
+      QuickCreateTaskSheet(
+        withSuggestions: true,
         scopes: scopes,
         membersByScope: membersByScope,
         currentUserId: currentUserId,
-        initialScopeId: selectedFilter == 'ALL' ? null : selectedFilter,
+        initialScopeId:
+            initialScopeId ?? (selectedFilter == 'ALL' ? null : selectedFilter),
         initialDueLocal: initialDueLocal,
         initialTitle: initialTitle,
       ),
@@ -74,13 +78,9 @@ class ScheduleScreen extends ConsumerWidget {
     final scopesById = {for (final s in scopes) s.scopeId: s};
     final membersByScope =
         membersAsync.valueOrNull?.data ?? const <String, List<ScopeMember>>{};
-    final membersMap = <String, ScopeMember>{
-      if (team == null)
-        for (final list in membersByScope.values)
-          for (final m in list) m.userId: m
-      else
-        for (final m in membersByScope[team.scopeId] ?? const <ScopeMember>[])
-          m.userId: m,
+    final members = {
+      for (final entry in membersByScope.entries)
+        entry.key: {for (final m in entry.value) m.userId: m},
     };
 
     Future<void> retry() async {
@@ -159,7 +159,12 @@ class ScheduleScreen extends ConsumerWidget {
               padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
               children: [
                 OnCueContentContainer(
-                  maxWidth: mode == ScheduleViewMode.week ? 1280 : 980,
+                  maxWidth:
+                      mode == ScheduleViewMode.week ||
+                          (OnCueTextStyles.isDesktop &&
+                              mode == ScheduleViewMode.board)
+                      ? 1280
+                      : 980,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -170,13 +175,16 @@ class ScheduleScreen extends ConsumerWidget {
                         ),
                       if (!isReadOnly)
                         _ScheduleComposer(
-                          onCreate: (title) => _openQuickCreate(
+                          scopes: scopes,
+                          scopeFilter: scopeFilter,
+                          onCreate: (title, scopeId) => _openQuickCreate(
                             context,
                             ref,
                             scopes,
                             membersByScope,
                             currentUserId,
                             initialTitle: title,
+                            initialScopeId: scopeId,
                           ),
                         ),
                       LayoutBuilder(
@@ -214,7 +222,11 @@ class ScheduleScreen extends ConsumerWidget {
                                 _ScopeMenus(
                                   scopes: scopes,
                                   team: team,
-                                  members: membersMap,
+                                  members: members[team?.scopeId] ?? const {},
+                                  tasks: allTasksById.values,
+                                  inline:
+                                      OnCueTextStyles.isDesktop &&
+                                      constraints.maxWidth >= 680,
                                   scopeFilter: scopeFilter,
                                   offline: isReadOnly,
                                 ),
@@ -240,6 +252,28 @@ class ScheduleScreen extends ConsumerWidget {
                         },
                       ),
                       const SizedBox(height: 14),
+                      if (mode == ScheduleViewMode.week &&
+                          visibleFlex.isNotEmpty) ...[
+                        FlexibleBacklogDock(
+                          tasks: visibleFlex,
+                          showAssignee: team != null,
+                          scopesById: scopesById,
+                          membersByScope: members,
+                          currentUserId: currentUserId,
+                          isReadOnly: isReadOnly,
+                          inFlightTaskIds: inFlightIds,
+                          onOpenTask: (tid) =>
+                              GoRouter.maybeOf(context)?.push('/tasks/$tid'),
+                          onAction: (task, action) =>
+                              performTaskActionWithFeedback(
+                                context: context,
+                                ref: ref,
+                                task: task,
+                                action: action,
+                              ),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                       switch (mode) {
                         ScheduleViewMode.timeline => TimelineView(
                           showAssignee: team != null,
@@ -247,7 +281,7 @@ class ScheduleScreen extends ConsumerWidget {
                           flexTasks: visibleFlex,
                           allTasksById: allTasksById,
                           scopesById: scopesById,
-                          membersMap: membersMap,
+                          membersByScope: members,
                           currentUserId: currentUserId,
                           isReadOnly: isReadOnly,
                           dueSoonMinutes: dueSoonMinutes,
@@ -270,7 +304,26 @@ class ScheduleScreen extends ConsumerWidget {
                           ),
                         ),
                         ScheduleViewMode.week => WeekGridView(
-                          members: team == null ? null : membersMap,
+                          inFlight: inFlightIds,
+                          onPreview: (task, start, duration) async {
+                            final api = ref.read(apiClientProvider);
+                            if (api == null ||
+                                ref
+                                    .read(authControllerProvider)
+                                    .isOfflineSession) {
+                              return null;
+                            }
+                            return api.ripplePreview(
+                              task.taskId,
+                              proposedDueAt: start,
+                              proposedDurationMinutes: duration,
+                            );
+                          },
+                          onReschedule: (task, start, duration) =>
+                              rescheduleTask(context, task, start, duration),
+                          membersByScope: members,
+                          showAssignee: team != null,
+                          currentUserId: currentUserId,
                           tasks: visibleTasks,
                           scopesById: scopesById,
                           isReadOnly: isReadOnly,
@@ -296,7 +349,7 @@ class ScheduleScreen extends ConsumerWidget {
                           }.values.toList(),
                           showAssignee: team != null,
                           scopesById: scopesById,
-                          membersMap: membersMap,
+                          membersByScope: members,
                           currentUserId: currentUserId,
                           showCompleted: showCompleted,
                           isReadOnly: isReadOnly,
@@ -360,7 +413,7 @@ class _ReadyOnlyToggleButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: OnCueTextStyles.labelWeight,
                   color: selected ? c.brand : c.inkSec,
                 ),
               ),
@@ -398,12 +451,16 @@ class _ScopeMenus extends ConsumerWidget {
     required this.scopeFilter,
     required this.team,
     required this.members,
+    required this.tasks,
+    required this.inline,
     required this.offline,
   });
   final List<Scope> scopes;
   final String scopeFilter;
   final TeamSelection? team;
   final Map<String, ScopeMember> members;
+  final Iterable<TaskCard> tasks;
+  final bool inline;
   final bool offline;
 
   @override
@@ -416,11 +473,32 @@ class _ScopeMenus extends ConsumerWidget {
       (s) =>
           !s.scopeId.startsWith('personal/') && s.effectiveTier != 'PERSONAL',
     );
+    final counts = <String, int>{};
+    if (inline && active != null) {
+      for (final task in tasks) {
+        if (task.scopeId != active.scopeId ||
+            task.state == TaskState.done ||
+            task.state == TaskState.cancelledNotice) {
+          continue;
+        }
+        counts.update(task.assigneeId, (n) => n + 1, ifAbsent: () => 1);
+      }
+    }
     final owners = {
       'ALL': l10n.schedAllMembers,
       'UNASSIGNED': l10n.commonUnassigned,
-      for (final m in members.values) m.userId: m.displayName,
+      for (final m in members.values)
+        m.userId: inline && m.status == MemberStatus.shadow
+            ? '${m.displayName} · ${l10n.schedUnclaimed}'
+            : m.displayName,
     };
+    if (inline) {
+      for (final entry in counts.entries) {
+        if (owners.containsKey(entry.key)) {
+          owners[entry.key] = '${owners[entry.key]} (${entry.value})';
+        }
+      }
+    }
     Widget menu(
       String tooltip,
       IconData icon,
@@ -454,9 +532,9 @@ class _ScopeMenus extends ConsumerWidget {
                 constraints: const BoxConstraints(maxWidth: 120),
                 child: Text(
                   choices[selected] ?? tooltip,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: OnCueTextStyles.emphasisWeight,
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
@@ -473,7 +551,14 @@ class _ScopeMenus extends ConsumerWidget {
       crossAxisAlignment: WrapCrossAlignment.center,
       spacing: 6,
       children: [
-        if (active == null)
+        if (inline && active == null)
+          _InlineFilters(
+            choices: {'ALL': l10n.commonAllWorkspaces, ...labels},
+            selected: scopeFilter,
+            moreLabel: l10n.schedMoreScopes,
+            onSelected: filter.select,
+          )
+        else if (active == null)
           menu(
             l10n.schedMoreScopes,
             Icons.filter_alt_outlined,
@@ -495,7 +580,17 @@ class _ScopeMenus extends ConsumerWidget {
             filter.openTeam,
             selected: active?.scopeId,
           ),
-        if (active != null)
+        if (inline && active != null)
+          _InlineFilters(
+            choices: owners,
+            selected: active.memberId ?? 'ALL',
+            moreLabel: l10n.schedMoreMembers,
+            onSelected: (id) => filter.openTeam(
+              active.scopeId,
+              memberId: id == 'ALL' ? null : id,
+            ),
+          )
+        else if (active != null)
           menu(
             l10n.schedAllMembers,
             Icons.person_outline,
@@ -511,29 +606,165 @@ class _ScopeMenus extends ConsumerWidget {
   }
 }
 
+class _InlineFilters extends StatelessWidget {
+  const _InlineFilters({
+    required this.choices,
+    required this.selected,
+    required this.moreLabel,
+    required this.onSelected,
+  });
+
+  final Map<String, String> choices;
+  final String selected;
+  final String moreLabel;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.oncueColors;
+    final ids = choices.keys.toList();
+    // Keep "All" and the current selection visible even in large teams.
+    final limit = ids.length > 7 ? 6 : ids.length;
+    if (ids.indexOf(selected) >= limit) {
+      ids.remove(selected);
+      ids.insert(1, selected);
+    }
+    return Wrap(
+      spacing: 4,
+      runSpacing: 4,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final id in ids.take(limit))
+          Semantics(
+            selected: selected == id,
+            button: true,
+            child: Tooltip(
+              message: choices[id]!,
+              child: Material(
+                color: selected == id ? c.ink : c.surface,
+                shape: StadiumBorder(
+                  side: BorderSide(color: selected == id ? c.ink : c.hair),
+                ),
+                child: InkWell(
+                  customBorder: const StadiumBorder(),
+                  onTap: () => onSelected(id),
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 140),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    child: Text(
+                      choices[id]!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: selected == id
+                            ? OnCueTextStyles.emphasisWeight
+                            : OnCueTextStyles.labelWeight,
+                        color: selected == id ? c.surface : c.inkSec,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        if (ids.length > limit)
+          PopupMenuButton<String>(
+            tooltip: moreLabel,
+            onSelected: onSelected,
+            itemBuilder: (_) => [
+              for (final id in ids.skip(limit))
+                PopupMenuItem(value: id, child: Text(choices[id]!)),
+            ],
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    '+${ids.length - limit}',
+                    style: OnCueTextStyles.bodyMuted(c),
+                  ),
+                  Icon(Icons.expand_more, size: 14, color: c.inkMuted),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _ScheduleComposer extends StatefulWidget {
-  const _ScheduleComposer({required this.onCreate});
-  final Future<bool?> Function(String) onCreate;
+  const _ScheduleComposer({
+    required this.onCreate,
+    required this.scopes,
+    required this.scopeFilter,
+  });
+  final List<Scope> scopes;
+  final String scopeFilter;
+  final Future<bool?> Function(String, String?) onCreate;
   @override
   State<_ScheduleComposer> createState() => _ScheduleComposerState();
 }
 
 class _ScheduleComposerState extends State<_ScheduleComposer> {
   final _title = TextEditingController();
+  final _draftFocus = ComposerFocusNode();
+  String? _draftScopeId;
+
+  @override
+  void didUpdateWidget(_ScheduleComposer oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.scopeFilter != widget.scopeFilter ||
+        !widget.scopes.any((s) => s.scopeId == _draftScopeId)) {
+      _draftScopeId = null;
+    }
+  }
+
   @override
   void dispose() {
+    _draftFocus.dispose();
     _title.dispose();
     super.dispose();
   }
 
-  Future<void> _open() async {
-    final created = await widget.onCreate(_title.text.trim());
-    if (mounted && created == true) _title.clear();
+  Future<void> _ingest(String? scopeId) async {
+    final ok = await showIngestDialog(
+      context,
+      widget.scopes,
+      scopeId,
+      _title.text.trim(),
+    );
+    if (mounted && ok == true) {
+      _title.clear();
+      setState(() => _draftScopeId = null);
+    }
+  }
+
+  Future<void> _open(String? scopeId) async {
+    final created = await widget.onCreate(_title.text.trim(), scopeId);
+    if (mounted && created == true) {
+      _title.clear();
+      setState(() => _draftScopeId = null);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final desktop = OnCueTextStyles.isDesktop;
+    final target = desktop
+        ? widget.scopes
+                  .where(
+                    (s) => s.scopeId == (_draftScopeId ?? widget.scopeFilter),
+                  )
+                  .firstOrNull ??
+              widget.scopes.firstOrNull
+        : null;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
@@ -542,33 +773,107 @@ class _ScheduleComposerState extends State<_ScheduleComposer> {
             child: TextField(
               key: const ValueKey('schedule-draft-title'),
               controller: _title,
+              focusNode: _draftFocus,
               textInputAction: TextInputAction.next,
-              onSubmitted: (_) => _open(),
+              onSubmitted: (text) =>
+                  widget.scopes.isNotEmpty &&
+                      RegExp(
+                        r'^/(plan|规划|batch|批量|notes|纪要|private|私事|assign|安排)(?=\s|$)',
+                        caseSensitive: false,
+                      ).hasMatch(text.trim())
+                  ? _ingest(target?.scopeId)
+                  : _open(target?.scopeId),
               decoration: InputDecoration(
                 hintText: l10n.schedDraftHint,
                 hintMaxLines: 1,
                 isDense: true,
-                prefixIcon: const Icon(Icons.edit_calendar_outlined, size: 18),
+                suffixIcon:
+                    target == null || MediaQuery.sizeOf(context).width < 980
+                    ? null
+                    : PopupMenuButton<String>(
+                        key: const ValueKey('schedule-draft-scope'),
+                        tooltip: l10n.qcTargetWorkspace,
+                        initialValue: target.scopeId,
+                        onSelected: (value) =>
+                            setState(() => _draftScopeId = value),
+                        itemBuilder: (_) => [
+                          for (final scope in widget.scopes)
+                            PopupMenuItem(
+                              value: scope.scopeId,
+                              child: Text(scope.localizedLabel(l10n)),
+                            ),
+                        ],
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.circle,
+                                size: 8,
+                                color: parseHexColor(target.accentColor),
+                              ),
+                              const SizedBox(width: 6),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 120,
+                                ),
+                                child: Text(
+                                  target.localizedLabel(l10n),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: context.oncueColors.inkSec,
+                                  ),
+                                ),
+                              ),
+                              const Icon(Icons.expand_more, size: 16),
+                            ],
+                          ),
+                        ),
+                      ),
+                prefixIcon: Icon(
+                  Icons.edit_calendar_outlined,
+                  size: desktop ? 16 : 18,
+                ),
               ),
             ),
           ),
           const SizedBox(width: 8),
+          if (widget.scopes.isNotEmpty) ...[
+            if (desktop && MediaQuery.sizeOf(context).width >= 1050)
+              OutlinedButton.icon(
+                key: const ValueKey('ingest-open'),
+                onPressed: () => _ingest(target?.scopeId),
+                icon: const Icon(Icons.auto_awesome_outlined, size: 15),
+                label: Text(l10n.ingestTitle),
+              )
+            else
+              IconButton(
+                key: const ValueKey('ingest-open'),
+                onPressed: () => _ingest(target?.scopeId),
+                icon: const Icon(Icons.auto_awesome_outlined, size: 18),
+                tooltip: l10n.ingestTitle,
+              ),
+            const SizedBox(width: 6),
+          ],
           if (MediaQuery.sizeOf(context).width < 720)
             IconButton.filled(
               key: const ValueKey('quick-create-fab'),
-              onPressed: _open,
+              onPressed: () => _open(target?.scopeId),
               tooltip: l10n.schedQuickCreate,
               icon: const Icon(Icons.add),
             )
           else
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                minimumSize: const Size(0, 48),
+                minimumSize: Size(0, desktop ? 40 : 48),
                 visualDensity: VisualDensity.standard,
               ),
               key: const ValueKey('quick-create-fab'),
-              onPressed: _open,
-              icon: const Icon(Icons.add, size: 18),
+              onPressed: () => _open(target?.scopeId),
+              icon: Icon(Icons.add, size: desktop ? 16 : 18),
               label: Text(l10n.schedQuickCreate),
             ),
         ],

@@ -7,11 +7,15 @@ import '../../core/theme/task_state_meta.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/utils/text_width.dart';
 import '../../core/widgets/widgets.dart';
+import 'desktop_task_meta.dart';
 
 class TaskHeaderCard extends StatelessWidget {
   const TaskHeaderCard({
     super.key,
     required this.task,
+    this.members = const [],
+    this.currentUserId = '',
+    this.allowActions = false,
     required this.scope,
     required this.titleController,
     required this.isReadOnly,
@@ -19,6 +23,9 @@ class TaskHeaderCard extends StatelessWidget {
   });
 
   final TaskCard task;
+  final List<ScopeMember> members;
+  final String currentUserId;
+  final bool allowActions;
   final Scope? scope;
   final TextEditingController titleController;
   final bool isReadOnly;
@@ -52,30 +59,36 @@ class TaskHeaderCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                Flexible(
-                  child: Text(
-                    scopeLabel,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: accent,
-                    ),
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          scopeLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: OnCueTextStyles.emphasisWeight,
+                            color: c.accentText(accent),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OnCueBadge(
+                        label: stateMeta.label,
+                        color: stateMeta.color,
+                        backgroundColor: stateMeta.badgeBackground,
+                        borderRadius: 5,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 8),
-                OnCueBadge(
-                  label: stateMeta.label,
-                  color: stateMeta.color,
-                  backgroundColor: stateMeta.badgeBackground,
-                  borderRadius: 5,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 7,
-                    vertical: 2,
-                  ),
-                ),
-                const Spacer(),
                 Text(
                   l10n.commonVersionTag(task.version),
                   style: OnCueTextStyles.monoNum(
@@ -91,13 +104,19 @@ class TaskHeaderCard extends StatelessWidget {
               maxLength: 30,
               style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w700,
+                fontWeight: OnCueTextStyles.headingWeight,
                 color: c.ink,
               ),
               decoration: InputDecoration(
                 counterText: '$titleUnits/$kMaxTitleVisualUnits',
               ),
               onChanged: (_) => onTitleChanged(),
+            ),
+            DesktopTaskMeta(
+              task: task,
+              currentUserId: currentUserId,
+              members: members,
+              allowActions: allowActions,
             ),
           ],
         ),

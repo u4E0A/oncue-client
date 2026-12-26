@@ -10,6 +10,7 @@ import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/network/sse_client.dart';
 import '../../core/providers/core_providers.dart';
+import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
@@ -17,9 +18,11 @@ import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../billing/billing_providers.dart';
 import '../schedule/quick_create_task_sheet.dart';
+import '../schedule/schedule_focus.dart';
 import '../search/command_search_dialog.dart';
 import '../settings/workspace_dialogs.dart';
 import '../workspace/api_error_feedback.dart';
+import '../workspace/desktop_navigation.dart';
 import '../workspace/workspace_providers.dart';
 import 'account_menu_popover.dart';
 import 'desktop_sidebar.dart';
@@ -71,6 +74,48 @@ class _AppShellState extends ConsumerState<AppShell> {
     if (char == '?' || (key == LogicalKeyboardKey.slash && hw.isShiftPressed)) {
       showShortcutsHelpDialog(context, isMac: isMac);
       return true;
+    }
+    if (OnCueTextStyles.isDesktop && !hw.isShiftPressed) {
+      if (key == LogicalKeyboardKey.keyC) {
+        widget.navigationShell.goBranch(0);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && widget.navigationShell.currentIndex == 0) {
+            ScheduleFocus.navigate(composer: true);
+          }
+        });
+        WidgetsBinding.instance.ensureVisualUpdate();
+        return true;
+      }
+      if (widget.navigationShell.currentIndex == 0) {
+        if (key == LogicalKeyboardKey.keyJ || key == LogicalKeyboardKey.keyK) {
+          return ScheduleFocus.navigate(
+            reverse: key == LogicalKeyboardKey.keyK,
+          );
+        }
+        if (key == LogicalKeyboardKey.keyL) {
+          final task = ScheduleFocus.selected;
+          final auth = ref.read(authControllerProvider);
+          if (task == null ||
+              auth.isOfflineSession ||
+              ref
+                      .read(displayedScheduleProvider)
+                      .valueOrNull
+                      ?.isFromOfflineCache !=
+                  false ||
+              task.assigneeId != auth.user?.userId ||
+              task.state == TaskState.done ||
+              task.state == TaskState.cancelledNotice) {
+            return false;
+          }
+          performTaskActionWithFeedback(
+            context: context,
+            ref: ref,
+            task: task,
+            action: TaskAction.toggleRigidity,
+          );
+          return true;
+        }
+      }
     }
     if (key == LogicalKeyboardKey.digit1) {
       ref
@@ -134,6 +179,16 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _navigateToRoute(String routePath) {
+    if (OnCueTextStyles.isDesktop &&
+        (routePath == '/settings/workspaces' || routePath == '/billing')) {
+      ref
+          .read(desktopSettingsTabProvider.notifier)
+          .state = routePath == '/billing'
+          ? DesktopSettingsTab.billing
+          : DesktopSettingsTab.workspaces;
+      widget.navigationShell.goBranch(4);
+      return;
+    }
     switch (routePath) {
       case '/schedule':
         widget.navigationShell.goBranch(0);
@@ -165,11 +220,10 @@ class _AppShellState extends ConsumerState<AppShell> {
         const <String, List<ScopeMember>>{};
     final currentUserId = auth.user?.userId ?? '';
     final selectedFilter = ref.read(selectedScopeFilterProvider);
-    showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => QuickCreateTaskSheet(
+    showQuickCreate(
+      context,
+      QuickCreateTaskSheet(
+        withSuggestions: true,
         scopes: scopes,
         membersByScope: membersByScope,
         currentUserId: currentUserId,
@@ -227,11 +281,19 @@ class _AppShellState extends ConsumerState<AppShell> {
   }) async {
     switch (action) {
       case AccountMenuAction.settings:
+        if (OnCueTextStyles.isDesktop) {
+          ref.read(desktopSettingsTabProvider.notifier).state =
+              DesktopSettingsTab.account;
+        }
         widget.navigationShell.goBranch(4);
       case AccountMenuAction.workspaces:
         _navigateToRoute('/settings/workspaces');
       case AccountMenuAction.billing:
         _navigateToRoute('/billing');
+      case AccountMenuAction.admin:
+        if (ref.read(authControllerProvider).canAdminister) {
+          await context.push('/admin');
+        }
       case AccountMenuAction.logout:
         final l10n = context.l10n;
         final ok = await showConfirmDialog(
@@ -453,6 +515,9 @@ class _AppShellState extends ConsumerState<AppShell> {
                     isOfflineSession: isOfflineSession,
                     user: user,
                     billingEnabled: billingEnabled,
+                    adminEnabled: ref.watch(
+                      authControllerProvider.select((s) => s.canAdminister),
+                    ),
                     themeMode: themeMode,
                     localePref: localePref,
                     onSelectBranch: (idx) {

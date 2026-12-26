@@ -89,11 +89,7 @@ class WorkspaceInvitesCard extends StatelessWidget {
                             latestInvite!.inviteCode,
                             key: const ValueKey('generated-invite-code'),
                             style: OnCueTextStyles.monoNum(
-                              TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: c.ink,
-                              ),
+                              OnCueTextStyles.sectionTitle(c),
                             ),
                           ),
                           Text(
@@ -164,7 +160,7 @@ class WorkspaceInvitesCard extends StatelessWidget {
                     u.displayName,
                     style: TextStyle(
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: OnCueTextStyles.emphasisWeight,
                       color: c.ink,
                     ),
                   ),

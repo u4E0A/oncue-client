@@ -376,7 +376,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     final membersByScope =
         ref.watch(membersByScopeProvider).valueOrNull?.data ??
         const <String, List<ScopeMember>>{};
-    final membersById = ref.watch(membersByIdProvider);
+
     final scheduleData = ref.watch(myScheduleProvider).valueOrNull?.data;
     final scopeId = detailAsync.valueOrNull?.data.scopeId;
     final teamData =
@@ -574,6 +574,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                         ),
                       ),
                     TaskHeaderCard(
+                      members: scopeMembers,
+                      currentUserId: currentUserId,
+                      allowActions: !isReadOnly && !_dirty,
                       task: task,
                       scope: scope,
                       titleController: _titleCtrl,
@@ -592,7 +595,10 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                     if (task.pendingDiff.isNotEmpty) ...[
                       TaskPendingDiffCard(
                         pendingDiff: task.pendingDiff,
-                        membersById: membersById,
+                        membersById: {
+                          for (final member in scopeMembers)
+                            member.userId: member,
+                        },
                         tasksById: tasksById,
                       ),
                       const SizedBox(height: 12),

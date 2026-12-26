@@ -90,7 +90,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                     'OnCue',
                     style: TextStyle(
                       fontSize: 22,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: OnCueTextStyles.headingWeight,
                       color: c.ink,
                     ),
                   ),
@@ -143,7 +143,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
               : l10n.welcomeActionTitleSelfHost,
           style: TextStyle(
             fontSize: 16,
-            fontWeight: FontWeight.w700,
+            fontWeight: OnCueTextStyles.headingWeight,
             color: c.ink,
           ),
         ),
@@ -180,7 +180,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                             l10n.welcomeConnectErrorTitle(defaultServer.name),
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: OnCueTextStyles.emphasisWeight,
                               color: c.danger,
                             ),
                           ),
@@ -373,7 +373,7 @@ class _FeatureItem extends StatelessWidget {
                 title,
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: OnCueTextStyles.emphasisWeight,
                   color: c.ink,
                 ),
               ),

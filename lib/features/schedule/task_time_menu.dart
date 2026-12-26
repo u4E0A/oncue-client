@@ -10,9 +10,96 @@ import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
 
+Future<void> rescheduleTask(
+  BuildContext source,
+  TaskCard task,
+  DateTime? start,
+  int duration, {
+  TimeMode mode = TimeMode.exact,
+  bool allowUndo = true,
+}) async {
+  final context = Scaffold.maybeOf(source)?.context ?? source;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final api = container.read(apiClientProvider);
+  if (api == null || container.read(authControllerProvider).isOfflineSession) {
+    return;
+  }
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = context.l10n;
+  void refresh() {
+    invalidateWorkspaceFromContainer(container);
+    container.invalidate(taskDetailProvider(task.taskId));
+  }
+
+  await container.read(inFlightTaskActionsProvider.notifier).runGuarded<void>(
+    task.taskId,
+    () async {
+      try {
+        if (start != null) {
+          final impact = await api.ripplePreview(
+            task.taskId,
+            proposedDueAt: start,
+            proposedDurationMinutes: duration,
+          );
+          if (!context.mounted ||
+              container.read(apiClientProvider) != api ||
+              container.read(authControllerProvider).isOfflineSession) {
+            return;
+          }
+          if (impact.hasHardConflict) {
+            showOnCueSnackBar(context, l10n.errHardLockConflict);
+            return;
+          }
+        }
+        final saved = await api.patchTask(task.taskId, {
+          'time_mode': mode.name.toUpperCase(),
+          if (duration != task.durationMinutes) 'duration_minutes': duration,
+          if (start == null)
+            'clear_due_at': true
+          else
+            'due_at': start.toUtc().toIso8601String(),
+        }, expectedVersion: task.version);
+        refresh();
+        if (messenger.mounted) {
+          messenger.hideCurrentSnackBar();
+          messenger.showSnackBar(
+            SnackBar(
+              content: Text(l10n.schedMoved),
+              action: !allowUndo
+                  ? null
+                  : SnackBarAction(
+                      label: l10n.taskUndoBtn,
+                      onPressed: () {
+                        if (!context.mounted ||
+                            container.read(apiClientProvider) != api) {
+                          return;
+                        }
+                        rescheduleTask(
+                          context,
+                          saved,
+                          task.dueAt?.toLocal(),
+                          task.durationMinutes,
+                          mode: task.timeMode,
+                          allowUndo: false,
+                        );
+                      },
+                    ),
+            ),
+          );
+        }
+      } on ApiProblemException catch (e) {
+        if (e.status == 409 || e.status == 412) refresh();
+        if (context.mounted) {
+          await showApiErrorOrQuotaDialog(context: context, error: e);
+        }
+      }
+    },
+  );
+}
+
 enum _Move { nextHour, tomorrow, choose, flexible }
 
-class TaskTimeMenu extends ConsumerWidget {
+class TaskTimeMenu extends StatelessWidget {
   const TaskTimeMenu({
     super.key,
     required this.task,
@@ -23,7 +110,7 @@ class TaskTimeMenu extends ConsumerWidget {
   final bool busy;
   final bool inline;
 
-  Future<void> _move(BuildContext context, WidgetRef ref, _Move move) async {
+  Future<void> _move(BuildContext context, _Move move) async {
     final now = DateTime.now();
     final start = switch (move) {
       _Move.nextHour => DateTime(now.year, now.month, now.day, now.hour + 1),
@@ -32,61 +119,17 @@ class TaskTimeMenu extends ConsumerWidget {
       _Move.flexible => null,
     };
     if (!context.mounted || (start == null && move != _Move.flexible)) return;
-    final api = ref.read(apiClientProvider);
-    if (api == null || ref.read(authControllerProvider).isOfflineSession) {
-      return;
-    }
-    final container = ProviderScope.containerOf(context, listen: false);
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = context.l10n;
-    void refresh() {
-      invalidateWorkspaceFromContainer(container);
-      container.invalidate(taskDetailProvider(task.taskId));
-    }
-
-    await ref.read(inFlightTaskActionsProvider.notifier).runGuarded<void>(
-      task.taskId,
-      () async {
-        try {
-          if (start != null) {
-            final impact = await api.ripplePreview(
-              task.taskId,
-              proposedDueAt: start,
-              proposedDurationMinutes: task.durationMinutes,
-            );
-            if (!context.mounted) return;
-            if (impact.hasHardConflict) {
-              showOnCueSnackBar(context, l10n.errHardLockConflict);
-              return;
-            }
-          }
-          await api.patchTask(task.taskId, {
-            'time_mode': start == null ? 'FLEXIBLE' : 'EXACT',
-            if (start == null)
-              'clear_due_at': true
-            else
-              'due_at': start.toUtc().toIso8601String(),
-          }, expectedVersion: task.version);
-          refresh();
-          if (messenger.mounted) {
-            messenger.showSnackBar(SnackBar(content: Text(l10n.schedMoved)));
-          }
-        } on ApiProblemException catch (e) {
-          if (e.status == 409 || e.status == 412) refresh();
-          if (context.mounted) {
-            await showApiErrorOrQuotaDialog(
-              context: context,
-              ref: ref,
-              error: e,
-            );
-          }
-        }
-      },
+    await rescheduleTask(
+      context,
+      task,
+      start,
+      task.durationMinutes,
+      mode: start == null ? TimeMode.flexible : TimeMode.exact,
     );
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     final options = {
       _Move.nextHour: l10n.schedNextHour,
@@ -101,13 +144,13 @@ class TaskTimeMenu extends ConsumerWidget {
         if (inline)
           for (final move in [_Move.nextHour, _Move.tomorrow])
             TextButton(
-              onPressed: busy ? null : () => _move(context, ref, move),
+              onPressed: busy ? null : () => _move(context, move),
               child: Text(options[move]!, style: const TextStyle(fontSize: 12)),
             ),
         PopupMenuButton<_Move>(
           tooltip: l10n.schedReschedule,
           enabled: !busy,
-          onSelected: (move) => _move(context, ref, move),
+          onSelected: (move) => _move(context, move),
           itemBuilder: (_) => [
             for (final option in options.entries)
               PopupMenuItem(value: option.key, child: Text(option.value)),

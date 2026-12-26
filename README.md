@@ -19,23 +19,23 @@
 
 <br />
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop/timeline-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/desktop/timeline-light.png" />
-  <img alt="OnCue desktop timeline" src="docs/screenshots/desktop/timeline-light.png" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop/en/timeline-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/desktop/en/timeline-light.png" />
+  <img alt="OnCue desktop timeline" src="docs/screenshots/desktop/en/timeline-light.png" width="880" />
 </picture>
 <br />
 <table>
   <tr>
     <td align="center" width="46%">
-      <img alt="Desktop 7-Day Week View" src="docs/screenshots/desktop/week-light.png" width="390" /><br />
+      <img alt="Desktop 7-Day Week View" src="docs/screenshots/desktop/en/week-light.png" width="390" /><br />
       <sub><b>Desktop Week Grid</b></sub>
     </td>
     <td align="center" width="27%">
-      <img alt="Mobile Light Theme" src="docs/screenshots/android/mobile-timeline-light.png" width="160" /><br />
+      <img alt="Mobile Light Theme" src="docs/screenshots/android/en/mobile-timeline-light.png" width="160" /><br />
       <sub><b>Mobile (Light)</b></sub>
     </td>
     <td align="center" width="27%">
-      <img alt="Mobile Dark Theme" src="docs/screenshots/android/mobile-timeline-dark.png" width="160" /><br />
+      <img alt="Mobile Dark Theme" src="docs/screenshots/android/en/mobile-timeline-dark.png" width="160" /><br />
       <sub><b>Mobile (Dark)</b></sub>
     </td>
   </tr>

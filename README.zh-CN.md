@@ -19,23 +19,23 @@
 
 <br />
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop/timeline-dark.png" />
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/desktop/timeline-light.png" />
-  <img alt="OnCue 桌面端时间轴" src="docs/screenshots/desktop/timeline-light.png" width="880" />
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/desktop/zh-CN/timeline-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/desktop/zh-CN/timeline-light.png" />
+  <img alt="OnCue 桌面端时间轴" src="docs/screenshots/desktop/zh-CN/timeline-light.png" width="880" />
 </picture>
 <br />
 <table>
   <tr>
     <td align="center" width="46%">
-      <img alt="桌面端 7 日周视图" src="docs/screenshots/desktop/week-light.png" width="390" /><br />
+      <img alt="桌面端 7 日周视图" src="docs/screenshots/desktop/zh-CN/week-light.png" width="390" /><br />
       <sub><b>桌面端 7 日周视图</b></sub>
     </td>
     <td align="center" width="27%">
-      <img alt="移动端（浅色）" src="docs/screenshots/android/mobile-timeline-light.png" width="160" /><br />
+      <img alt="移动端（浅色）" src="docs/screenshots/android/zh-CN/mobile-timeline-light.png" width="160" /><br />
       <sub><b>移动端（浅色）</b></sub>
     </td>
     <td align="center" width="27%">
-      <img alt="移动端（深色）" src="docs/screenshots/android/mobile-timeline-dark.png" width="160" /><br />
+      <img alt="移动端（深色）" src="docs/screenshots/android/zh-CN/mobile-timeline-dark.png" width="160" /><br />
       <sub><b>移动端（深色）</b></sub>
     </td>
   </tr>

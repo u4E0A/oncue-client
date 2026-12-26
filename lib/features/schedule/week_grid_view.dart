@@ -338,6 +338,7 @@ class _WeekGridViewState extends State<WeekGridView> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             WeekGridNavBar(
+              weekOffset: _activeWeekOffset,
               rangeLabel: rangeLabel,
               isNarrow: isNarrow,
               mobileSpan: _mobileSpan,

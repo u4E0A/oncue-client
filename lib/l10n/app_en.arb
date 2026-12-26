@@ -507,6 +507,21 @@
   "dateTbdFull": "Unscheduled",
   "dateFlexible": "Flexible This Week",
   "dateThisWeek": "This week",
+  "dateBackToThisWeek": "Back to this week",
+  "dateRelativeLastWeek": "Last week",
+  "dateRelativeNextWeek": "Next week",
+  "dateWeeksAgo": "{count} weeks ago",
+  "@dateWeeksAgo": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "dateWeeksAhead": "In {count} weeks",
+  "@dateWeeksAhead": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "datePrevWeek": "Previous week",
   "dateNextWeek": "Next week",
   "dateTimeCol": "Time",

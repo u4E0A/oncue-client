@@ -784,11 +784,37 @@ void main() {
       expect(find.text('架构评审会'), findsOneWidget);
       expect(find.textContaining('整理技术债'), findsOneWidget);
 
-      // Switch to Week view.
+      // Switch to Week view and verify Option A navigation semantics.
       await tester.tap(find.text('周视图'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('本周'), findsOneWidget);
+      final thisWeekBtn = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, '本周'),
+      );
+      expect(thisWeekBtn.onPressed, isNull);
+      expect(find.textContaining('下周 ·'), findsNothing);
+      expect(find.textContaining('架构评审会'), findsWidgets);
+
+      await tester.tap(find.byTooltip('下一周'));
+      await tester.pumpAndSettle();
+      final backBtn = tester.widget<OutlinedButton>(
+        find.widgetWithText(OutlinedButton, '回到本周'),
+      );
+      expect(backBtn.onPressed, isNotNull);
+      expect(find.textContaining('下周 ·'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('下一周'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('2 周后 ·'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(OutlinedButton, '回到本周'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<OutlinedButton>(find.widgetWithText(OutlinedButton, '本周'))
+            .onPressed,
+        isNull,
+      );
       expect(find.textContaining('架构评审会'), findsWidgets);
 
       // Switch to Status Board view.

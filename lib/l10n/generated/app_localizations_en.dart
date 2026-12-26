@@ -1060,6 +1060,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dateThisWeek => 'This week';
 
   @override
+  String get dateBackToThisWeek => 'Back to this week';
+
+  @override
+  String get dateRelativeLastWeek => 'Last week';
+
+  @override
+  String get dateRelativeNextWeek => 'Next week';
+
+  @override
+  String dateWeeksAgo(int count) {
+    return '$count weeks ago';
+  }
+
+  @override
+  String dateWeeksAhead(int count) {
+    return 'In $count weeks';
+  }
+
+  @override
   String get datePrevWeek => 'Previous week';
 
   @override

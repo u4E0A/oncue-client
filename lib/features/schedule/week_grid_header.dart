@@ -7,6 +7,7 @@ import '../../core/utils/date_utils.dart';
 class WeekGridNavBar extends StatelessWidget {
   const WeekGridNavBar({
     super.key,
+    required this.weekOffset,
     required this.rangeLabel,
     required this.isNarrow,
     required this.mobileSpan,
@@ -16,6 +17,7 @@ class WeekGridNavBar extends StatelessWidget {
     required this.onMobileSpanChanged,
   });
 
+  final int weekOffset;
   final String rangeLabel;
   final bool isNarrow;
   final int mobileSpan;
@@ -28,6 +30,18 @@ class WeekGridNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     final l10n = context.l10n;
+    final isCurrentWeek = weekOffset == 0;
+    final relativePrefix = switch (weekOffset) {
+      0 => null,
+      1 => l10n.dateRelativeNextWeek,
+      -1 => l10n.dateRelativeLastWeek,
+      > 1 => l10n.dateWeeksAhead(weekOffset),
+      _ => l10n.dateWeeksAgo(weekOffset.abs()),
+    };
+    final displayRange = relativePrefix == null
+        ? rangeLabel
+        : '$relativePrefix · $rangeLabel';
+
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -37,17 +51,26 @@ class WeekGridNavBar extends StatelessWidget {
         Wrap(
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
+            OutlinedButton(
+              onPressed: isCurrentWeek ? null : onResetWeek,
+              style: isCurrentWeek
+                  ? null
+                  : OutlinedButton.styleFrom(
+                      foregroundColor: c.brand,
+                      backgroundColor: c.brandSoft,
+                      side: BorderSide(color: c.brandBorder),
+                    ),
+              child: Text(
+                isCurrentWeek ? l10n.dateThisWeek : l10n.dateBackToThisWeek,
+              ),
+            ),
+            const SizedBox(width: 6),
             IconButton.outlined(
               tooltip: l10n.datePrevWeek,
               onPressed: onPrevWeek,
               icon: const Icon(Icons.chevron_left, size: 18),
             ),
-            const SizedBox(width: 6),
-            OutlinedButton(
-              onPressed: onResetWeek,
-              child: Text(l10n.dateThisWeek),
-            ),
-            const SizedBox(width: 6),
+            const SizedBox(width: 4),
             IconButton.outlined(
               tooltip: l10n.dateNextWeek,
               onPressed: onNextWeek,
@@ -55,7 +78,7 @@ class WeekGridNavBar extends StatelessWidget {
             ),
             const SizedBox(width: 10),
             Text(
-              rangeLabel,
+              displayRange,
               style: OnCueTextStyles.monoNum(
                 TextStyle(fontSize: 12, color: c.inkMuted),
               ),

@@ -1902,6 +1902,36 @@ abstract class AppLocalizations {
   /// **'This week'**
   String get dateThisWeek;
 
+  /// No description provided for @dateBackToThisWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to this week'**
+  String get dateBackToThisWeek;
+
+  /// No description provided for @dateRelativeLastWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Last week'**
+  String get dateRelativeLastWeek;
+
+  /// No description provided for @dateRelativeNextWeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Next week'**
+  String get dateRelativeNextWeek;
+
+  /// No description provided for @dateWeeksAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} weeks ago'**
+  String dateWeeksAgo(int count);
+
+  /// No description provided for @dateWeeksAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'In {count} weeks'**
+  String dateWeeksAhead(int count);
+
   /// No description provided for @datePrevWeek.
   ///
   /// In en, this message translates to:

@@ -988,6 +988,25 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dateThisWeek => '本周';
 
   @override
+  String get dateBackToThisWeek => '回到本周';
+
+  @override
+  String get dateRelativeLastWeek => '上周';
+
+  @override
+  String get dateRelativeNextWeek => '下周';
+
+  @override
+  String dateWeeksAgo(int count) {
+    return '$count 周前';
+  }
+
+  @override
+  String dateWeeksAhead(int count) {
+    return '$count 周后';
+  }
+
+  @override
   String get datePrevWeek => '上一周';
 
   @override

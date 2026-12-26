@@ -6,21 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.4] - 2026-12-27
+
+Brings full desktop and mobile workflow parity with the Web workspace, adding drag-and-resize week scheduling, batch overdue rescheduling, AI draft intake and review, an in-app instance admin console, tabbed desktop settings, and expanded keyboard navigation. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).
+
 ### Added
-- Move and resize tasks in the week grid, check conflicts before saving and undo a move. On phones, choose a day and long-press a task to move it.
-- Quick Create shows workloads, available slots and editable task ideas. Negotiations support checklist changes. When configured, AI can suggest drafts or parse a message for review.
-- Move overdue tasks to available slots or the flexible backlog as a group, with a count of skipped items and undo for successful changes.
-- Instance administrators can open the admin console from their account, verify their password and manage users, site settings, registration, mail, AI models, prompts and audit history. Billing controls appear only on servers with billing enabled.
-- Review AI drafts from pasted notes, chats or text files before importing tasks and project facts. Edit assignments and times, check the original excerpts, and select what to keep.
+- **Week Grid Drag, Resize & Undo**: Move and resize tasks in the week grid, check conflicts before saving, and undo a move; on phones, choose a day and long-press a task to move it.
+- **Smart Quick Create & Negotiation Drafts**: Show member workloads, available slots, and editable task ideas in Quick Create; support checklist changes in negotiations; optionally generate AI drafts or parse natural-language messages for review when AI is configured.
+- **Batch Overdue Rescheduling**: Move overdue tasks to available slots or the flexible backlog as a group, with a skipped-item summary and undo for successful changes.
+- **Instance Admin Console**: Allow instance administrators to open the admin console from their account menu, verify with step-up authentication, and manage users, site settings, registration, mail, AI models, prompts, and audit history (billing controls appear only on servers with billing enabled).
+- **AI Batch Intake & Draft Review**: Review AI-extracted drafts from pasted notes, chats, or text files before importing tasks and project facts, editing assignments and times, checking source excerpts, and choosing what to keep.
 
 ### Changed
-- Phones now have direct access to AI connections, developer settings, workspace policies, assignment changes and negotiation details. You can pick multiple files for a task on all platforms.
-- On desktop, press C to focus the composer, J or K to navigate task cards, Enter to open a task and L to change the time lock.
-- Desktop settings now separate account, schedule preferences, AI connections, workspaces, developer tools and device options. Servers with billing enabled also show a billing tab and an order table.
-- The desktop inbox shows assignment changes and negotiation context. Notifications expand in place, and search can take you directly to a project fact in the new two-column view.
-- Task details on desktop show the assignee and locked fields, with shortcuts for rescheduling, assigning unclaimed work and unlocking fields.
-- Windows and macOS use lighter text and controls. The schedule shows workspace filters and team workload counts on wide screens, and lets you choose a workspace before opening the task form.
-- Desktop timeline cards show short time ranges, handoffs and dependency progress. Hover over a linked fact or week block for details. Board cards now include steps and deliverables.
+- **Mobile Feature Parity & Multi-File Attachments**: Exposed AI connections, developer settings, workspace policies, assignment changes, and negotiation details directly on phones, and enabled picking multiple attachment files across all platforms.
+- **Desktop Keyboard Navigation**: Added `C` to focus the composer, `J` / `K` to navigate task cards, `Enter` to open a task, and `L` to toggle time locks.
+- **Tabbed Desktop Settings & Billing Table**: Separated desktop settings into account, schedule preferences, AI connections, workspaces, developer tools, and device options, plus a billing tab and order table on billing-enabled servers.
+- **Inbox, Notifications, Search & Facts**: Added assignment changes and negotiation context to the desktop inbox, in-place notification expansion, and direct search jump to a project fact in the two-column view.
+- **Task Details, Timeline, Board & Visual Polish**: Surfaced assignees, locked fields, and quick reschedule/assign/unlock actions in desktop task details; refined Windows and macOS text and control weight, wide-screen workspace filters and workload counts, short timeline ranges with handoff/dependency progress, hover previews on linked facts and week blocks, and checklist/deliverable details on board cards.
 
 ## [0.3.3] - 2026-12-24
 

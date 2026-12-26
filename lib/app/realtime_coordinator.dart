@@ -166,6 +166,18 @@ class RealtimeCoordinator {
       _ref.invalidate(membersByScopeProvider);
     } else if (t == 'member.added' || t == 'member.shadow_promoted') {
       invalidateWorkspaceFromRef(_ref);
+    } else if (t == 'invite.created' || t == 'invite.updated') {
+      _ref.invalidate(myInvitesProvider);
+      _ref.invalidate(scopesProvider);
+      _ref.invalidate(organizationsProvider);
+    } else if (t == 'organization.updated' ||
+        t == 'organization.member_removed') {
+      _ref.invalidate(organizationsProvider);
+      _ref.invalidate(scopesProvider);
+      _ref.invalidate(membersByScopeProvider);
+      _ref.invalidate(billingSummaryProvider);
+    } else if (t == 'bot.grant_updated') {
+      _ref.invalidate(scopesProvider);
     } else if (t == 'scope.member_removed') {
       invalidateWorkspaceFromRef(_ref);
       final removedScopeId = ev.payload['scope_id']?.toString();

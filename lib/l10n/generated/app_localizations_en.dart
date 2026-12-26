@@ -4527,4 +4527,448 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get taskAttReadError =>
       'Could not read the selected file. Choose it again.';
+
+  @override
+  String get upgradeTitle => 'Server upgrade required';
+
+  @override
+  String upgradeBody(Object version) {
+    return 'This OnCue client requires server version 0.4.0 or newer. Connected server reports $version.';
+  }
+
+  @override
+  String get upgradeRefreshBtn => 'Check again';
+
+  @override
+  String get upgradeSwitchServerBtn => 'Switch server';
+
+  @override
+  String get errBotSelfApprovalDenied =>
+      'A Bot token cannot approve or resume its own draft. Confirm it from a signed-in user session.';
+
+  @override
+  String get errCoordinationUnavailable =>
+      'Realtime coordination service is unavailable. Please retry shortly.';
+
+  @override
+  String get errPasswordConfirmationRequired =>
+      'Enter your current password to confirm this action.';
+
+  @override
+  String get errPersonalScopeImmutable =>
+      'Personal Space is private and cannot be modified or shared.';
+
+  @override
+  String get errQuoteExpired =>
+      'This quote has expired. Request a fresh quote before paying.';
+
+  @override
+  String get errQuoteMismatch =>
+      'Pricing changed since this quote. Review the updated quote before paying.';
+
+  @override
+  String get errQuotaDecreaseAckRequired =>
+      'Confirm that you understand the quota reduction before proceeding.';
+
+  @override
+  String get errExternalSubscriptionActive =>
+      'An active external recurring subscription exists. Cancel or wait until it expires before switching.';
+
+  @override
+  String get privacyHeading => 'Outside-organization privacy';
+
+  @override
+  String get privacyHint =>
+      'Applies to directory search, independent workspaces, and joining organizations. Inside an organization, admins assign members from the roster.';
+
+  @override
+  String get privacySearchLabel => 'Search visibility';
+
+  @override
+  String get privacySearchPublic => 'Public directory';
+
+  @override
+  String get privacySearchExact => 'Exact username only';
+
+  @override
+  String get privacySearchShared => 'Shared workspace members only';
+
+  @override
+  String get privacySearchHidden => 'Hidden from search';
+
+  @override
+  String get privacyDirectAddLabel => 'Direct add policy';
+
+  @override
+  String get privacyDirectAddAnyone => 'Allow direct add';
+
+  @override
+  String get privacyDirectAddShared => 'Allow from shared workspaces';
+
+  @override
+  String get privacyDirectAddConfirm => 'Always require confirmation';
+
+  @override
+  String get privacyDirectAddSelfOnly => 'Invite link or self-join only';
+
+  @override
+  String get wsPendingInvitesTitle => 'Pending invitations';
+
+  @override
+  String wsInvitePendingToast(Object name) {
+    return 'Invitation sent to $name. Waiting for confirmation.';
+  }
+
+  @override
+  String get wsInviteRevokedToast => 'Invitation revoked.';
+
+  @override
+  String get wsInviteStatusPending => 'Pending';
+
+  @override
+  String get wsOrgManagedBadge => 'Organization workspace';
+
+  @override
+  String inboxSectionInvites(Object count) {
+    return 'Invitations ($count)';
+  }
+
+  @override
+  String inboxSectionPendingRuns(Object count) {
+    return 'Pending drafts ($count)';
+  }
+
+  @override
+  String get inboxAcceptBtn => 'Accept';
+
+  @override
+  String get inboxDeclineBtn => 'Decline';
+
+  @override
+  String inboxInviteScopeTitle(Object scope) {
+    return 'Join workspace \"$scope\"';
+  }
+
+  @override
+  String inboxInviteOrgTitle(Object org) {
+    return 'Join organization \"$org\"';
+  }
+
+  @override
+  String inboxInviteFrom(Object name) {
+    return 'Invited by $name';
+  }
+
+  @override
+  String get inboxRunBotBadge => 'Personal Bot draft';
+
+  @override
+  String get inboxRunAiBadge => 'AI draft';
+
+  @override
+  String get inboxRunReviewBtn => 'Review';
+
+  @override
+  String get inboxRunCancelBtn => 'Discard';
+
+  @override
+  String get navOrganizations => 'Organizations';
+
+  @override
+  String get orgTitle => 'Organizations';
+
+  @override
+  String get orgCreateBtn => 'New organization';
+
+  @override
+  String get orgNameLabel => 'Organization name';
+
+  @override
+  String get orgSlugLabel => 'Slug (optional)';
+
+  @override
+  String get orgEmptyTitle => 'No organizations yet';
+
+  @override
+  String get orgEmptySubtitle =>
+      'Create an organization to manage members, workspaces, seats, and Bot grants together.';
+
+  @override
+  String get orgTabOverview => 'Overview';
+
+  @override
+  String get orgTabMembers => 'Members';
+
+  @override
+  String get orgTabScopes => 'Workspaces';
+
+  @override
+  String get orgTabBots => 'Org Bots';
+
+  @override
+  String get orgTabAudit => 'Audit log';
+
+  @override
+  String get orgArchivedBadge => 'Archived';
+
+  @override
+  String get orgRoleOwner => 'Owner';
+
+  @override
+  String get orgRoleAdmin => 'Admin';
+
+  @override
+  String get orgRoleMember => 'Member';
+
+  @override
+  String get orgSeatsLabel => 'Seats';
+
+  @override
+  String get orgWorkspacesCountLabel => 'Workspaces';
+
+  @override
+  String get orgStorageLabel => 'Storage';
+
+  @override
+  String get orgAiUsageLabel => 'AI usage today';
+
+  @override
+  String get orgRenameBtn => 'Rename';
+
+  @override
+  String get orgTransferOwnerBtn => 'Transfer ownership';
+
+  @override
+  String get orgArchiveBtn => 'Archive organization';
+
+  @override
+  String get orgArchiveConfirmMsg =>
+      'Archiving stops new writes and detaches billing changes. Enter your password to confirm.';
+
+  @override
+  String get orgTransferOwnerMsg =>
+      'Select a member to become the new Owner and confirm with your password.';
+
+  @override
+  String get orgPasswordDialogTitle => 'Confirm with password';
+
+  @override
+  String get orgPasswordLabel => 'Current password';
+
+  @override
+  String get orgInviteUsernameLabel => 'Username';
+
+  @override
+  String get orgInviteBtn => 'Invite';
+
+  @override
+  String get orgCreateScopeBtn => 'New workspace';
+
+  @override
+  String get orgExplicitJoinBtn => 'Join workspace';
+
+  @override
+  String get orgExplicitJoinHint =>
+      'Org admins do not read workspace tasks by default. Joining records both organization and workspace audit logs.';
+
+  @override
+  String get orgAssignMemberBtn => 'Assign member';
+
+  @override
+  String get orgTransfersHeading => 'Adopt / Detach requests';
+
+  @override
+  String get orgAdoptBtn => 'Request adoption';
+
+  @override
+  String get orgDetachBtn => 'Request detach';
+
+  @override
+  String get orgAdoptScopeIdLabel => 'Workspace ID';
+
+  @override
+  String get orgAdoptTransferFiles =>
+      'Transfer existing attachments to organization';
+
+  @override
+  String get orgApproveBtn => 'Approve';
+
+  @override
+  String get orgRejectBtn => 'Reject';
+
+  @override
+  String get orgCancelBtn => 'Cancel';
+
+  @override
+  String get orgNoAudit => 'No audit events yet.';
+
+  @override
+  String get orgNoBots => 'No organization Bots yet.';
+
+  @override
+  String get orgLeaveBtn => 'Leave organization';
+
+  @override
+  String get attOwnerOrg => 'Organization';
+
+  @override
+  String get attOwnerUser => 'Personal';
+
+  @override
+  String get attTransferBtn => 'Transfer ownership';
+
+  @override
+  String get attTransferTitle => 'Transfer attachment ownership';
+
+  @override
+  String get attTransferDone => 'Attachment ownership transferred.';
+
+  @override
+  String get botKindLabel => 'Bot kind';
+
+  @override
+  String get botKindPersonal => 'Personal Bot';
+
+  @override
+  String get botKindWorkspace => 'Workspace Bot';
+
+  @override
+  String get botKindOrganization => 'Organization Bot';
+
+  @override
+  String get botAllowDirectWrite => 'Allow direct writes without confirmation';
+
+  @override
+  String get botAllowDirectWriteHint =>
+      'When off, drafts from this Personal Bot wait in your Inbox for approval.';
+
+  @override
+  String get botSelectOrgLabel => 'Organization';
+
+  @override
+  String get botGrantsHeading => 'Workspace grants';
+
+  @override
+  String get botAddGrantBtn => 'Add grant';
+
+  @override
+  String get botPauseBtn => 'Pause';
+
+  @override
+  String get botResumeBtn => 'Resume';
+
+  @override
+  String get botAuditBtn => 'Audit log';
+
+  @override
+  String get botAuditTitle => 'Bot audit log';
+
+  @override
+  String get botAuditEmpty => 'No audit entries yet.';
+
+  @override
+  String get billingSubjectPersonal => 'Personal';
+
+  @override
+  String get billingSubjectLabel => 'Billing account';
+
+  @override
+  String get billingFreeHostedTitle => 'Hosted free mode';
+
+  @override
+  String get billingFreeHostedBody =>
+      'This instance tracks usage quotas without paid subscription management.';
+
+  @override
+  String get billingCheckoutPausedTitle => 'New purchases paused';
+
+  @override
+  String get billingCheckoutPausedBody =>
+      'You can review plans and order history, while checkout is temporarily disabled.';
+
+  @override
+  String get billingOrgSeatsLabel => 'Organization seats';
+
+  @override
+  String get billingQuoteTitle => 'Confirm subscription quote';
+
+  @override
+  String get billingQuoteStandard => 'Standard price';
+
+  @override
+  String get billingQuoteCredit => 'Unused credit applied';
+
+  @override
+  String get billingQuotePayable => 'Net payable';
+
+  @override
+  String get billingQuoteCurrentEnd => 'Current period end';
+
+  @override
+  String get billingQuoteProjectedEnd => 'Projected period end';
+
+  @override
+  String get billingQuoteOrderKind => 'Order type';
+
+  @override
+  String get billingQuoteQuotaDecrease => 'Quota changes in this plan';
+
+  @override
+  String get billingQuoteAckCheckbox =>
+      'I understand some quotas will decrease immediately.';
+
+  @override
+  String get billingQuoteConfirmBtn => 'Proceed to payment';
+
+  @override
+  String get billingQuoteUnavailable => 'This plan change is not eligible.';
+
+  @override
+  String get billingKindNew => 'New subscription';
+
+  @override
+  String get billingKindRenew => 'Renewal';
+
+  @override
+  String get billingKindUpgrade => 'Upgrade';
+
+  @override
+  String get billingKindMonthlyToYearly => 'Monthly to yearly';
+
+  @override
+  String get admRuntime => 'Runtime coordination';
+
+  @override
+  String get admRedisHealthy => 'Redis healthy';
+
+  @override
+  String get admRedisUnhealthy => 'Redis unhealthy';
+
+  @override
+  String get admAiQuotaManagedNote =>
+      'Daily AI quotas are configured per billing plan under Plans.';
+
+  @override
+  String get admSubjectType => 'Subject type';
+
+  @override
+  String get admSubjectUser => 'User';
+
+  @override
+  String get admSubjectOrg => 'Organization';
+
+  @override
+  String get admMaxOrgSeats => 'Max organization seats';
+
+  @override
+  String get admMaxFreeOrgs => 'Max free organizations';
+
+  @override
+  String get admSubMgmtEnabled => 'Enable subscription management';
+
+  @override
+  String get admCheckoutEnabled => 'Enable new checkouts';
+
+  @override
+  String get admSubjectTarget => 'Username or org ID';
 }

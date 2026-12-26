@@ -15,6 +15,12 @@ abstract class UserPreferences with _$UserPreferences {
     @JsonKey(name: 'cooldown_minutes') @Default(240) int cooldownMinutes,
     @JsonKey(name: 'due_soon_minutes') @Default(120) int dueSoonMinutes,
     String? locale,
+    @JsonKey(name: 'search_visibility')
+    @Default('exact_username')
+    String searchVisibility,
+    @JsonKey(name: 'direct_add_policy')
+    @Default('confirm_always')
+    String directAddPolicy,
   }) = _UserPreferences;
 
   factory UserPreferences.fromJson(Map<String, dynamic> json) =>
@@ -29,7 +35,6 @@ abstract class User with _$User {
     String? email,
     @JsonKey(name: 'display_name') required String displayName,
     @JsonKey(name: 'is_instance_admin') @Default(false) bool isInstanceAdmin,
-    @JsonKey(name: 'plan_tier') @Default('free') String planTier,
     @JsonKey(name: 'email_verified') @Default(false) bool emailVerified,
     @JsonKey(name: 'email_verified_at') DateTime? emailVerifiedAt,
     @JsonKey(name: 'personal_scope_id') required String personalScopeId,
@@ -82,7 +87,6 @@ abstract class LoginResponse with _$LoginResponse {
   const factory LoginResponse({
     required User user,
     @JsonKey(name: 'session_token') required String sessionToken,
-    @JsonKey(name: 'invite_claimed') InviteClaimInfo? inviteClaimed,
   }) = _LoginResponse;
 
   factory LoginResponse.fromJson(Map<String, dynamic> json) =>

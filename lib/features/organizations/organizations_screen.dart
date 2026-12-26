@@ -1,0 +1,1159 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/l10n/api_problem_localizer.dart';
+import '../../core/l10n/l10n_x.dart';
+import '../../core/models/models.dart';
+import '../../core/network/api_problem.dart';
+import '../../core/network/oncue_api_client.dart';
+import '../../core/providers/core_providers.dart';
+import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/date_utils.dart';
+import '../../core/utils/formatters.dart';
+import '../../core/widgets/widgets.dart';
+import '../auth/auth_controller.dart';
+import '../settings/token_dialog.dart';
+import '../workspace/api_error_feedback.dart';
+import '../workspace/workspace_providers.dart';
+import 'password_confirm_dialog.dart';
+
+enum _OrgTab { overview, members, scopes, bots, audit }
+
+class OrganizationsScreen extends ConsumerStatefulWidget {
+  const OrganizationsScreen({super.key});
+
+  @override
+  ConsumerState<OrganizationsScreen> createState() =>
+      _OrganizationsScreenState();
+}
+
+class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
+  String? _selectedOrgId;
+  _OrgTab _tab = _OrgTab.overview;
+  bool _busy = false;
+  int _rev = 0;
+
+  OrganizationUsageSummary? _usage;
+  List<OrganizationMember> _members = const [];
+  List<OrganizationInvite> _invites = const [];
+  List<OrganizationScopeRow> _scopes = const [];
+  List<OrganizationScopeTransfer> _transfers = const [];
+  List<DeveloperToken> _bots = const [];
+  List<OrganizationAuditLog> _logs = const [];
+  String? _detailError;
+
+  final _inviteUsernameCtrl = TextEditingController();
+  String _inviteRole = 'MEMBER';
+  final _adoptScopeCtrl = TextEditingController();
+  bool _adoptTransferFiles = false;
+
+  @override
+  void dispose() {
+    _inviteUsernameCtrl.dispose();
+    _adoptScopeCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadOrgDetails(String orgId) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    final rev = ++_rev;
+    setState(() => _detailError = null);
+    try {
+      final results = await Future.wait<Object>([
+        api.getOrgUsage(orgId),
+        api.listOrgMembers(orgId),
+        api.listOrgInvites(orgId),
+        api.listOrgScopes(orgId),
+        api.listOrgTransfers(orgId),
+        api.developerTokens(organizationId: orgId),
+        api.listOrgAuditLogs(orgId, limit: 50),
+      ]);
+      if (!mounted || rev != _rev || _selectedOrgId != orgId) return;
+      setState(() {
+        _usage = results[0] as OrganizationUsageSummary;
+        _members = results[1] as List<OrganizationMember>;
+        _invites = results[2] as List<OrganizationInvite>;
+        _scopes = results[3] as List<OrganizationScopeRow>;
+        _transfers = results[4] as List<OrganizationScopeTransfer>;
+        _bots = results[5] as List<DeveloperToken>;
+        final logPage =
+            results[6] as ({List<OrganizationAuditLog> items, int total});
+        _logs = logPage.items;
+      });
+    } on ApiProblemException catch (e) {
+      if (mounted && rev == _rev) {
+        setState(() => _detailError = localizeApiProblem(e, context.l10n));
+      }
+    }
+  }
+
+  void _selectOrg(String orgId) {
+    if (_selectedOrgId == orgId) return;
+    setState(() {
+      _selectedOrgId = orgId;
+      _usage = null;
+      _members = const [];
+      _invites = const [];
+      _scopes = const [];
+      _transfers = const [];
+      _bots = const [];
+      _logs = const [];
+    });
+    _loadOrgDetails(orgId);
+  }
+
+  Future<void> _runMutation(
+    Future<void> Function(OnCueApiClient api) work, {
+    String? orgIdToReload,
+  }) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null || _busy) return;
+    setState(() => _busy = true);
+    try {
+      await work(api);
+      if (!mounted) return;
+      invalidateWorkspaceData(ref);
+      final target = orgIdToReload ?? _selectedOrgId;
+      if (target != null) await _loadOrgDetails(target);
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _createOrgDialog() async {
+    final l10n = context.l10n;
+    final nameCtrl = TextEditingController();
+    final slugCtrl = TextEditingController();
+    final result = await showDialog<(String, String?)>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.orgCreateBtn),
+        content: SizedBox(
+          width: 360,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                key: const ValueKey('org-create-name-input'),
+                controller: nameCtrl,
+                autofocus: true,
+                decoration: InputDecoration(labelText: l10n.orgNameLabel),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: slugCtrl,
+                decoration: InputDecoration(labelText: l10n.orgSlugLabel),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            key: const ValueKey('org-create-submit-btn'),
+            onPressed: () {
+              final name = nameCtrl.text.trim();
+              if (name.isEmpty) return;
+              final slug = slugCtrl.text.trim();
+              Navigator.pop(ctx, (name, slug.isEmpty ? null : slug));
+            },
+            child: Text(l10n.commonCreate),
+          ),
+        ],
+      ),
+    );
+    nameCtrl.dispose();
+    slugCtrl.dispose();
+    if (result == null || !mounted) return;
+    await _runMutation((api) async {
+      final created = await api.createOrganization(
+        name: result.$1,
+        slug: result.$2,
+      );
+      _selectedOrgId = created.orgId;
+      ref.invalidate(organizationsProvider);
+    });
+  }
+
+  Future<void> _renameOrg(Organization org) async {
+    final l10n = context.l10n;
+    final ctrl = TextEditingController(text: org.name);
+    final next = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.orgRenameBtn),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.orgNameLabel),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final v = ctrl.text.trim();
+              if (v.isNotEmpty) Navigator.pop(ctx, v);
+            },
+            child: Text(l10n.commonSave),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (next == null || !mounted) return;
+    await _runMutation(
+      (api) => api.updateOrganization(org.orgId, name: next),
+      orgIdToReload: org.orgId,
+    );
+  }
+
+  Future<void> _transferOwnership(Organization org, String myUserId) async {
+    final l10n = context.l10n;
+    final candidates = _members
+        .where((m) => m.userId != myUserId && m.status == 'active')
+        .toList();
+    if (candidates.isEmpty) return;
+    String selectedId = candidates.first.userId;
+    final targetId = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l10n.orgTransferOwnerBtn),
+          content: DropdownButtonFormField<String>(
+            initialValue: selectedId,
+            items: [
+              for (final m in candidates)
+                DropdownMenuItem(
+                  value: m.userId,
+                  child: Text(
+                    '${m.displayName ?? m.username ?? m.userId} (@${m.username ?? ''})',
+                  ),
+                ),
+            ],
+            onChanged: (v) {
+              if (v != null) setLocal(() => selectedId = v);
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, selectedId),
+              child: Text(l10n.commonConfirm),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (targetId == null || !mounted) return;
+    final password = await showPasswordConfirmDialog(
+      context: context,
+      title: l10n.orgPasswordDialogTitle,
+      message: l10n.orgTransferOwnerMsg,
+      destructive: true,
+    );
+    if (password == null || !mounted) return;
+    await _runMutation(
+      (api) => api.transferOrgOwnership(
+        org.orgId,
+        targetUserId: targetId,
+        currentPassword: password,
+      ),
+      orgIdToReload: org.orgId,
+    );
+  }
+
+  Future<void> _archiveOrg(Organization org) async {
+    final l10n = context.l10n;
+    final password = await showPasswordConfirmDialog(
+      context: context,
+      title: l10n.orgArchiveBtn,
+      message: l10n.orgArchiveConfirmMsg,
+      destructive: true,
+    );
+    if (password == null || !mounted) return;
+    await _runMutation(
+      (api) => api.archiveOrganization(org.orgId, currentPassword: password),
+      orgIdToReload: org.orgId,
+    );
+  }
+
+  Future<void> _createOrgScope(Organization org) async {
+    final l10n = context.l10n;
+    final ctrl = TextEditingController();
+    final name = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(l10n.orgCreateScopeBtn),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: InputDecoration(labelText: l10n.wsNameLabel),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final v = ctrl.text.trim();
+              if (v.isNotEmpty) Navigator.pop(ctx, v);
+            },
+            child: Text(l10n.commonCreate),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (name == null || !mounted) return;
+    await _runMutation(
+      (api) => api.createOrgScope(org.orgId, name: name),
+      orgIdToReload: org.orgId,
+    );
+  }
+
+  Future<void> _assignMemberToScope(
+    Organization org,
+    OrganizationScopeRow scope,
+  ) async {
+    final l10n = context.l10n;
+    final activeMembers = _members.where((m) => m.status == 'active').toList();
+    if (activeMembers.isEmpty) return;
+    var selectedUserId = activeMembers.first.userId;
+    var role = 'MEMBER';
+    final chosen = await showDialog<(String, String)>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text('${l10n.orgAssignMemberBtn} · ${scope.name}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: selectedUserId,
+                items: [
+                  for (final m in activeMembers)
+                    DropdownMenuItem(
+                      value: m.userId,
+                      child: Text(m.displayName ?? m.username ?? m.userId),
+                    ),
+                ],
+                onChanged: (v) {
+                  if (v != null) setLocal(() => selectedUserId = v);
+                },
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: role,
+                items: [
+                  DropdownMenuItem(
+                    value: 'MEMBER',
+                    child: Text(l10n.wsRoleMember),
+                  ),
+                  DropdownMenuItem(
+                    value: 'ADMIN',
+                    child: Text(l10n.wsRoleAdmin),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v != null) setLocal(() => role = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, (selectedUserId, role)),
+              child: Text(l10n.commonAdd),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    await _runMutation(
+      (api) => api.assignOrgScopeMember(
+        org.orgId,
+        scope.scopeId,
+        targetUserId: chosen.$1,
+        role: chosen.$2,
+      ),
+      orgIdToReload: org.orgId,
+    );
+  }
+
+  Future<void> _issueOrgBot(Organization org) async {
+    final l10n = context.l10n;
+    final options = await showDialog<TokenOptions>(
+      context: context,
+      builder: (_) => TokenDialog(
+        initialBot: true,
+        initialBotKind: 'organization',
+        initialOrganizationId: org.orgId,
+      ),
+    );
+    if (options == null || !mounted) return;
+    await _runMutation((api) async {
+      final token = await api.issueToken(
+        name: options.name,
+        bot: true,
+        botKind: 'organization',
+        organizationId: org.orgId,
+        scopes: options.scopes,
+        permissions: options.permissions,
+        days: options.days,
+      );
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(l10n.desktopDevTokenCopyLabel),
+          content: SelectableText(token),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.commonConfirm),
+            ),
+          ],
+        ),
+      );
+    }, orgIdToReload: org.orgId);
+  }
+
+  String _orgRoleLabel(String? role) {
+    final l10n = context.l10n;
+    return switch (role) {
+      'OWNER' => l10n.orgRoleOwner,
+      'ADMIN' => l10n.orgRoleAdmin,
+      _ => l10n.orgRoleMember,
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.oncueColors;
+    final user = ref.watch(authControllerProvider.select((s) => s.user));
+    final isOffline = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
+    final orgsAsync = ref.watch(organizationsProvider);
+    final orgs = orgsAsync.valueOrNull ?? const <Organization>[];
+
+    if (orgs.isNotEmpty &&
+        (_selectedOrgId == null ||
+            !orgs.any((o) => o.orgId == _selectedOrgId))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _selectOrg(orgs.first.orgId);
+      });
+    }
+    final activeOrg = orgs
+        .where((o) => o.orgId == _selectedOrgId)
+        .firstOrNull;
+    final isOwner = activeOrg?.myRole == 'OWNER';
+    final canManage =
+        activeOrg?.myRole == 'OWNER' || activeOrg?.myRole == 'ADMIN';
+    final disabled = isOffline || _busy || activeOrg?.status == 'archived';
+
+    return Scaffold(
+      appBar: AppBar(
+        leading: Navigator.of(context).canPop()
+            ? null
+            : IconButton(
+                icon: const Icon(Icons.arrow_back),
+                onPressed: () => GoRouter.maybeOf(context)?.go('/schedule'),
+              ),
+        title: Text(l10n.orgTitle),
+        actions: [
+          if (!isOffline)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: FilledButton.tonalIcon(
+                key: const ValueKey('org-create-btn'),
+                onPressed: _busy ? null : _createOrgDialog,
+                icon: const Icon(Icons.add, size: 16),
+                label: Text(l10n.orgCreateBtn),
+              ),
+            ),
+        ],
+      ),
+      body: isOffline
+          ? Center(child: Text(l10n.commonOfflineReadOnlyBadge))
+          : orgsAsync.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => Center(
+                child: ErrorRetryCard(
+                  message: formatLocalizedError(err, l10n),
+                  onRetry: () => ref.invalidate(organizationsProvider),
+                ),
+              ),
+              data: (items) {
+                if (items.isEmpty) {
+                  return Center(
+                    child: EmptyStateCard(
+                      icon: Icons.apartment_outlined,
+                      title: l10n.orgEmptyTitle,
+                      subtitle: l10n.orgEmptySubtitle,
+                    ),
+                  );
+                }
+                return ListView(
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    OnCueContentContainer(
+                      maxWidth: 1000,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final org in items)
+                                ChoiceChip(
+                                  selected: org.orgId == activeOrg?.orgId,
+                                  label: Text(
+                                    org.status == 'archived'
+                                        ? '${org.name} (${l10n.orgArchivedBadge})'
+                                        : org.name,
+                                  ),
+                                  onSelected: (_) => _selectOrg(org.orgId),
+                                ),
+                            ],
+                          ),
+                          if (activeOrg != null) ...[
+                            const SizedBox(height: 12),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final entry in {
+                                  _OrgTab.overview: l10n.orgTabOverview,
+                                  _OrgTab.members: l10n.orgTabMembers,
+                                  _OrgTab.scopes: l10n.orgTabScopes,
+                                  _OrgTab.bots: l10n.orgTabBots,
+                                  _OrgTab.audit: l10n.orgTabAudit,
+                                }.entries)
+                                  ChoiceChip(
+                                    selected: _tab == entry.key,
+                                    label: Text(entry.value),
+                                    onSelected: (_) =>
+                                        setState(() => _tab = entry.key),
+                                  ),
+                              ],
+                            ),
+                            if (_detailError != null) ...[
+                              const SizedBox(height: 12),
+                              OnCueBanner(
+                                icon: Icons.error_outline,
+                                tone: OnCueBannerTone.danger,
+                                message: _detailError,
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                            switch (_tab) {
+                              _OrgTab.overview => _buildOverview(
+                                activeOrg,
+                                user?.userId ?? '',
+                                isOwner: isOwner,
+                                canManage: canManage,
+                                disabled: disabled,
+                              ),
+                              _OrgTab.members => _buildMembers(
+                                activeOrg,
+                                user?.userId ?? '',
+                                isOwner: isOwner,
+                                canManage: canManage,
+                                disabled: disabled,
+                              ),
+                              _OrgTab.scopes => _buildScopes(
+                                activeOrg,
+                                isOwner: isOwner,
+                                canManage: canManage,
+                                disabled: disabled,
+                              ),
+                              _OrgTab.bots => _buildBots(
+                                activeOrg,
+                                canManage: canManage,
+                                disabled: disabled,
+                              ),
+                              _OrgTab.audit => _buildAudit(c),
+                            },
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildOverview(
+    Organization org,
+    String myUserId, {
+    required bool isOwner,
+    required bool canManage,
+    required bool disabled,
+  }) {
+    final l10n = context.l10n;
+    final c = context.oncueColors;
+    final u = _usage;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OnCueSectionCard(
+          title: org.name,
+          subtitle: '${org.orgId} · ${_orgRoleLabel(org.myRole)}',
+          trailing: canManage
+              ? OutlinedButton(
+                  onPressed: disabled ? null : () => _renameOrg(org),
+                  child: Text(l10n.orgRenameBtn),
+                )
+              : null,
+          child: u == null
+              ? const LinearProgressIndicator(minHeight: 2)
+              : Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    _stat(
+                      c,
+                      l10n.orgSeatsLabel,
+                      u.maxOrgSeats == null
+                          ? '${u.occupiedSeats}'
+                          : '${u.occupiedSeats} / ${u.maxOrgSeats}',
+                    ),
+                    _stat(c, l10n.orgWorkspacesCountLabel, '${u.workspaceCount}'),
+                    _stat(
+                      c,
+                      l10n.orgStorageLabel,
+                      u.maxStorageBytes == null
+                          ? formatBytes(u.usedStorageBytes)
+                          : '${formatBytes(u.usedStorageBytes)} / ${formatBytes(u.maxStorageBytes!)}',
+                    ),
+                    _stat(
+                      c,
+                      l10n.orgAiUsageLabel,
+                      u.dailyAiLimit == null
+                          ? '${u.usedAiToday} / ${l10n.commonUnlimited}'
+                          : '${u.usedAiToday} / ${u.dailyAiLimit}',
+                    ),
+                  ],
+                ),
+        ),
+        if (isOwner) ...[
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(
+                onPressed: disabled
+                    ? null
+                    : () => _transferOwnership(org, myUserId),
+                child: Text(l10n.orgTransferOwnerBtn),
+              ),
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(foregroundColor: c.danger),
+                onPressed: disabled ? null : () => _archiveOrg(org),
+                child: Text(l10n.orgArchiveBtn),
+              ),
+            ],
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _stat(OnCueColors c, String label, String value) => Container(
+    width: 180,
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: c.surfaceSubtle,
+      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: c.hair),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(fontSize: 11, color: c.inkMuted)),
+        const SizedBox(height: 4),
+        Text(value, style: OnCueTextStyles.sectionTitle(c)),
+      ],
+    ),
+  );
+
+  Widget _buildMembers(
+    Organization org,
+    String myUserId, {
+    required bool isOwner,
+    required bool canManage,
+    required bool disabled,
+  }) {
+    final l10n = context.l10n;
+    final c = context.oncueColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (canManage) ...[
+          OnCueSectionCard(
+            title: l10n.orgInviteBtn,
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _inviteUsernameCtrl,
+                    enabled: !disabled,
+                    decoration: InputDecoration(
+                      labelText: l10n.orgInviteUsernameLabel,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                DropdownButton<String>(
+                  value: _inviteRole,
+                  items: [
+                    DropdownMenuItem(
+                      value: 'MEMBER',
+                      child: Text(l10n.orgRoleMember),
+                    ),
+                    if (isOwner)
+                      DropdownMenuItem(
+                        value: 'ADMIN',
+                        child: Text(l10n.orgRoleAdmin),
+                      ),
+                  ],
+                  onChanged: disabled
+                      ? null
+                      : (v) {
+                          if (v != null) setState(() => _inviteRole = v);
+                        },
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: disabled
+                      ? null
+                      : () async {
+                          final uname = _inviteUsernameCtrl.text.trim();
+                          if (uname.isEmpty) return;
+                          await _runMutation((api) async {
+                            await api.createOrgInvite(
+                              org.orgId,
+                              targetUsername: uname,
+                              role: _inviteRole,
+                            );
+                            _inviteUsernameCtrl.clear();
+                          }, orgIdToReload: org.orgId);
+                        },
+                  child: Text(l10n.orgInviteBtn),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        OnCueSectionCard(
+          title: l10n.orgTabMembers,
+          child: Column(
+            children: [
+              for (final m in _members)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(m.displayName ?? m.username ?? m.userId),
+                  subtitle: Text(
+                    '${m.username != null ? '@${m.username} · ' : ''}${_orgRoleLabel(m.role)}',
+                  ),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (isOwner && m.userId != myUserId && m.role != 'OWNER')
+                        PopupMenuButton<String>(
+                          onSelected: (nextRole) => _runMutation(
+                            (api) => api.updateOrgMemberRole(
+                              org.orgId,
+                              m.userId,
+                              nextRole,
+                            ),
+                            orgIdToReload: org.orgId,
+                          ),
+                          itemBuilder: (_) => [
+                            PopupMenuItem(
+                              value: 'ADMIN',
+                              child: Text(l10n.orgRoleAdmin),
+                            ),
+                            PopupMenuItem(
+                              value: 'MEMBER',
+                              child: Text(l10n.orgRoleMember),
+                            ),
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 6),
+                            child: Text(
+                              _orgRoleLabel(m.role),
+                              style: TextStyle(color: c.brand, fontSize: 12),
+                            ),
+                          ),
+                        ),
+                      if ((canManage && m.role != 'OWNER') ||
+                          (m.userId == myUserId && !isOwner))
+                        TextButton(
+                          onPressed: disabled
+                              ? null
+                              : () => _runMutation(
+                                  (api) =>
+                                      api.removeOrgMember(org.orgId, m.userId),
+                                  orgIdToReload: org.orgId,
+                                ),
+                          child: Text(
+                            m.userId == myUserId
+                                ? l10n.orgLeaveBtn
+                                : l10n.commonDelete,
+                            style: TextStyle(color: c.danger),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (_invites.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          OnCueSectionCard(
+            title: l10n.wsPendingInvitesTitle,
+            child: Column(
+              children: [
+                for (final inv in _invites)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      inv.targetDisplayName ??
+                          inv.targetUsername ??
+                          inv.inviteId,
+                    ),
+                    subtitle: Text(
+                      '${_orgRoleLabel(inv.role)} · ${inv.status}',
+                    ),
+                    trailing: canManage && inv.status == 'pending'
+                        ? TextButton(
+                            onPressed: disabled
+                                ? null
+                                : () => _runMutation(
+                                    (api) => api.revokeOrgInvite(
+                                      org.orgId,
+                                      inv.inviteId,
+                                    ),
+                                    orgIdToReload: org.orgId,
+                                  ),
+                            child: Text(l10n.admRevoke),
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildScopes(
+    Organization org, {
+    required bool isOwner,
+    required bool canManage,
+    required bool disabled,
+  }) {
+    final l10n = context.l10n;
+    final c = context.oncueColors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OnCueBanner(
+          icon: Icons.info_outline,
+          tone: OnCueBannerTone.brand,
+          message: l10n.orgExplicitJoinHint,
+        ),
+        const SizedBox(height: 12),
+        OnCueSectionCard(
+          title: l10n.orgTabScopes,
+          trailing: canManage
+              ? OutlinedButton.icon(
+                  onPressed: disabled ? null : () => _createOrgScope(org),
+                  icon: const Icon(Icons.add, size: 15),
+                  label: Text(l10n.orgCreateScopeBtn),
+                )
+              : null,
+          child: Column(
+            children: [
+              for (final s in _scopes)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(s.name),
+                  subtitle: Text(
+                    '${s.scopeId} · ${s.memberCount} · ${formatBytes(s.storageBytes)}',
+                  ),
+                  trailing: Wrap(
+                    spacing: 6,
+                    children: [
+                      if (!s.joined && canManage)
+                        OutlinedButton(
+                          onPressed: disabled
+                              ? null
+                              : () => _runMutation(
+                                  (api) => api.explicitJoinOrgScope(
+                                    org.orgId,
+                                    s.scopeId,
+                                  ),
+                                  orgIdToReload: org.orgId,
+                                ),
+                          child: Text(l10n.orgExplicitJoinBtn),
+                        ),
+                      if (canManage)
+                        TextButton(
+                          onPressed: disabled
+                              ? null
+                              : () => _assignMemberToScope(org, s),
+                          child: Text(l10n.orgAssignMemberBtn),
+                        ),
+                      if (isOwner)
+                        TextButton(
+                          onPressed: disabled
+                              ? null
+                              : () => _runMutation(
+                                  (api) => api.requestDetachScope(
+                                    org.orgId,
+                                    scopeId: s.scopeId,
+                                  ),
+                                  orgIdToReload: org.orgId,
+                                ),
+                          child: Text(
+                            l10n.orgDetachBtn,
+                            style: TextStyle(color: c.warn),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (canManage) ...[
+          const SizedBox(height: 12),
+          OnCueSectionCard(
+            title: l10n.orgTransfersHeading,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _adoptScopeCtrl,
+                        enabled: !disabled,
+                        decoration: InputDecoration(
+                          labelText: l10n.orgAdoptScopeIdLabel,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.tonal(
+                      onPressed: disabled
+                          ? null
+                          : () async {
+                              final sid = _adoptScopeCtrl.text.trim();
+                              if (sid.isEmpty) return;
+                              await _runMutation((api) async {
+                                await api.requestAdoptScope(
+                                  org.orgId,
+                                  scopeId: sid,
+                                  transferExistingAttachments:
+                                      _adoptTransferFiles,
+                                );
+                                _adoptScopeCtrl.clear();
+                              }, orgIdToReload: org.orgId);
+                            },
+                      child: Text(l10n.orgAdoptBtn),
+                    ),
+                  ],
+                ),
+                CheckboxListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: _adoptTransferFiles,
+                  onChanged: disabled
+                      ? null
+                      : (v) => setState(() => _adoptTransferFiles = v == true),
+                  title: Text(l10n.orgAdoptTransferFiles),
+                ),
+                for (final tx in _transfers)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text('${tx.kind.toUpperCase()} · ${tx.scopeId}'),
+                    subtitle: Text(tx.status),
+                    trailing: tx.status == 'pending'
+                        ? Wrap(
+                            spacing: 6,
+                            children: [
+                              if (isOwner)
+                                TextButton(
+                                  onPressed: disabled
+                                      ? null
+                                      : () async {
+                                          final pw =
+                                              await showPasswordConfirmDialog(
+                                                context: context,
+                                                title:
+                                                    l10n.orgPasswordDialogTitle,
+                                                message:
+                                                    '${tx.kind.toUpperCase()} · ${tx.scopeId}',
+                                              );
+                                          if (pw == null || !mounted) return;
+                                          await _runMutation(
+                                            (api) => api.approveOrgTransfer(
+                                              org.orgId,
+                                              tx.transferId,
+                                              currentPassword: pw,
+                                            ),
+                                            orgIdToReload: org.orgId,
+                                          );
+                                        },
+                                  child: Text(l10n.orgApproveBtn),
+                                ),
+                              TextButton(
+                                onPressed: disabled
+                                    ? null
+                                    : () => _runMutation(
+                                        (api) => api.rejectOrgTransfer(
+                                          org.orgId,
+                                          tx.transferId,
+                                        ),
+                                        orgIdToReload: org.orgId,
+                                      ),
+                                child: Text(l10n.orgRejectBtn),
+                              ),
+                              TextButton(
+                                onPressed: disabled
+                                    ? null
+                                    : () => _runMutation(
+                                        (api) => api.cancelOrgTransfer(
+                                          org.orgId,
+                                          tx.transferId,
+                                        ),
+                                        orgIdToReload: org.orgId,
+                                      ),
+                                child: Text(l10n.orgCancelBtn),
+                              ),
+                            ],
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildBots(
+    Organization org, {
+    required bool canManage,
+    required bool disabled,
+  }) {
+    final l10n = context.l10n;
+    final c = context.oncueColors;
+    return OnCueSectionCard(
+      title: l10n.orgTabBots,
+      trailing: canManage
+          ? OutlinedButton.icon(
+              onPressed: disabled ? null : () => _issueOrgBot(org),
+              icon: const Icon(Icons.add, size: 15),
+              label: Text(l10n.desktopDevIssueBtn),
+            )
+          : null,
+      child: _bots.isEmpty
+          ? Text(l10n.orgNoBots, style: OnCueTextStyles.bodyMuted(c))
+          : Column(
+              children: [
+                for (final bot in _bots)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(bot.name),
+                    subtitle: Text(
+                      '${bot.prefix}… · ${bot.permissions.join(', ')}',
+                    ),
+                    trailing: bot.revoked
+                        ? Text(
+                            l10n.desktopDevRevoked,
+                            style: OnCueTextStyles.bodyMuted(c),
+                          )
+                        : canManage
+                        ? TextButton(
+                            onPressed: disabled
+                                ? null
+                                : () => _runMutation(
+                                    (api) => api.revokeDeveloperToken(bot.id),
+                                    orgIdToReload: org.orgId,
+                                  ),
+                            child: Text(
+                              l10n.desktopDevRevokeBtn,
+                              style: TextStyle(color: c.danger),
+                            ),
+                          )
+                        : null,
+                  ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildAudit(OnCueColors c) {
+    final l10n = context.l10n;
+    return OnCueSectionCard(
+      title: l10n.orgTabAudit,
+      child: _logs.isEmpty
+          ? Text(l10n.orgNoAudit, style: OnCueTextStyles.bodyMuted(c))
+          : Column(
+              children: [
+                for (final log in _logs)
+                  ListTile(
+                    dense: true,
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      log.summary.isNotEmpty ? log.summary : log.action,
+                    ),
+                    subtitle: Text(
+                      '${log.actorLabel} · ${log.action} · ${log.createdAt != null ? formatShortDateTime(log.createdAt!, locale: context.appLocale) : '—'}',
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}

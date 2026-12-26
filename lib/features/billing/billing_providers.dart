@@ -16,32 +16,83 @@ final isBillingEnabledProvider = Provider<bool>((ref) {
   );
 });
 
+final isSubscriptionManagementEnabledProvider = Provider<bool>((ref) {
+  return ref.watch(
+    authControllerProvider.select(
+      (s) =>
+          s.capabilities?.commercial?.billingEnabled == true &&
+          s.capabilities?.commercial?.subscriptionManagement == true,
+    ),
+  );
+});
+
+final isCheckoutEnabledProvider = Provider<bool>((ref) {
+  return ref.watch(
+    authControllerProvider.select(
+      (s) =>
+          s.capabilities?.commercial?.billingEnabled == true &&
+          s.capabilities?.commercial?.subscriptionManagement == true &&
+          s.capabilities?.commercial?.checkoutEnabled == true,
+    ),
+  );
+});
+
+typedef BillingSubjectKey = ({String type, String? orgId});
+
+class SelectedBillingSubjectNotifier extends Notifier<BillingSubjectKey> {
+  @override
+  BillingSubjectKey build() {
+    ref.watch(authControllerProvider.select((s) => s.user?.userId));
+    return (type: 'user', orgId: null);
+  }
+
+  void selectPersonal() => state = (type: 'user', orgId: null);
+  void selectOrganization(String orgId) =>
+      state = (type: 'organization', orgId: orgId);
+}
+
+final selectedBillingSubjectProvider =
+    NotifierProvider<SelectedBillingSubjectNotifier, BillingSubjectKey>(
+      SelectedBillingSubjectNotifier.new,
+    );
+
 final billingSummaryProvider = FutureProvider<BillingUserSummary?>((ref) async {
   final isAuthenticated = ref.watch(
     authControllerProvider.select((s) => s.isAuthenticated),
   );
   final billingEnabled = ref.watch(isBillingEnabledProvider);
   final api = ref.watch(apiClientProvider);
+  final subject = ref.watch(selectedBillingSubjectProvider);
   if (!isAuthenticated || !billingEnabled || api == null) {
     return null;
+  }
+  if (subject.type == 'organization' &&
+      subject.orgId != null &&
+      subject.orgId!.isNotEmpty) {
+    return api.billingOrganization(subject.orgId!);
   }
   return api.billingMe();
 });
 
+typedef BillingPlansQuery = ({String? currency, String subjectType});
+
 final billingPlansProvider =
-    FutureProvider.family<BillingPlansResponse?, String?>((
+    FutureProvider.family<BillingPlansResponse?, BillingPlansQuery>((
       ref,
-      currency,
+      query,
     ) async {
       final isAuthenticated = ref.watch(
         authControllerProvider.select((s) => s.isAuthenticated),
       );
-      final billingEnabled = ref.watch(isBillingEnabledProvider);
+      final subMgmtEnabled = ref.watch(isSubscriptionManagementEnabledProvider);
       final api = ref.watch(apiClientProvider);
-      if (!isAuthenticated || !billingEnabled || api == null) {
+      if (!isAuthenticated || !subMgmtEnabled || api == null) {
         return null;
       }
-      return api.billingPlans(currency: currency);
+      return api.billingPlans(
+        currency: query.currency,
+        subjectType: query.subjectType,
+      );
     });
 
 class BillingUpdateBannerNotifier extends Notifier<String?> {
@@ -118,7 +169,6 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
 
   @override
   ActiveCheckoutState? build() {
-    // A checkout only belongs to the authenticated account on this instance.
     ref.watch(isBillingEnabledProvider);
     ref.watch(authControllerProvider.select((auth) => auth.user?.userId));
     ref.watch(apiClientProvider);
@@ -219,7 +269,6 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
 
   Future<void> markUpdatedFromSse({String? orderId}) async {
     if (!ref.read(isBillingEnabledProvider)) return;
-    // A subscription change can also be a refund or a manual adjustment.
     final current = state;
     if (current != null &&
         (orderId == null || orderId.isEmpty || orderId == current.orderId)) {

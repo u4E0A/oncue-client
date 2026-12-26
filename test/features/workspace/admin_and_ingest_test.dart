@@ -164,8 +164,8 @@ class _Server implements HttpClientAdapter {
           'plans': [
             {
               'plan_id': 'team',
+              'subject_type': 'user',
               'display_name': '团队版',
-              'tier': 'pro',
               'currency': 'CNY',
               'monthly_price_cents': 1234,
               'is_active': true,
@@ -203,6 +203,11 @@ class _Server implements HttpClientAdapter {
             'default_timezone': 'Asia/Shanghai',
           },
           'commercial': {'billing_enabled': billing},
+          'runtime': {
+            'coordination_mode': 'memory',
+            'redis_healthy': true,
+            'node_id': 'node-test',
+          },
           'storage_backend': 'sqlite',
           'blob_backend': 'local',
         });
@@ -292,12 +297,15 @@ AuthState _auth({bool billing = false}) => AuthState(
   user: _user,
   capabilities: Capabilities(
     apiVersion: 'v1',
-    serverVersion: '0.3.3',
+    serverVersion: '0.4.0',
     adminEnabled: true,
     llmConfigured: true,
     commercial: CommercialInfo(
       edition: billing ? 'commercial' : 'community',
       billingEnabled: billing,
+      subscriptionManagement: billing,
+      checkoutEnabled: billing,
+      quotaEnforcementEnabled: billing,
     ),
   ),
 );

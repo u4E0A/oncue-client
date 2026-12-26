@@ -145,25 +145,32 @@ String _sampleQrSvgUri() {
   return 'data:image/svg+xml;base64,${base64Encode(utf8.encode(svg))}';
 }
 
-User _sampleUser({String planTier = 'free'}) {
-  return User(
+User _sampleUser() {
+  return const User(
     userId: 'u_1',
     username: 'alice',
     displayName: 'Alice',
     personalScopeId: 'personal/u_1',
-    planTier: planTier,
-    preferences: const UserPreferences(dueSoonMinutes: 60),
+    preferences: UserPreferences(dueSoonMinutes: 60),
   );
 }
 
-Capabilities _caps({required bool billingEnabled}) {
+Capabilities _caps({
+  required bool billingEnabled,
+  bool? subscriptionManagement,
+  bool? checkoutEnabled,
+  bool? quotaEnforcementEnabled,
+}) {
   return Capabilities(
     apiVersion: 'v1',
-    serverVersion: '0.9.0',
+    serverVersion: '0.4.0',
     initialized: true,
     commercial: CommercialInfo(
       edition: billingEnabled ? 'commercial' : 'community',
       billingEnabled: billingEnabled,
+      subscriptionManagement: subscriptionManagement ?? billingEnabled,
+      checkoutEnabled: checkoutEnabled ?? billingEnabled,
+      quotaEnforcementEnabled: quotaEnforcementEnabled ?? billingEnabled,
     ),
   );
 }
@@ -401,6 +408,26 @@ void main() {
             ],
           });
         }
+        if (opts.path == '/api/v1/billing/quote') {
+          return _jsonBody(<String, dynamic>{
+            'quote': {
+              'eligible': true,
+              'subject_type': 'user',
+              'subject_id': 'u_1',
+              'plan_id': 'pro',
+              'plan_name': 'Pro 团队版',
+              'billing_cycle': 'monthly',
+              'order_kind': 'new',
+              'currency': 'CNY',
+              'standard_price_cents': 4900,
+              'credit_applied_cents': 0,
+              'amount_cents': 4900,
+              'quota_decreases': <Object>[],
+              'requires_quota_decrease_ack': false,
+              'quote_snapshot_hash': 'q_hash_live_1',
+            },
+          });
+        }
         if (opts.path == '/api/v1/billing/checkout') {
           return _jsonBody(<String, dynamic>{
             'order_id': 'ord_live_1',
@@ -527,11 +554,13 @@ void main() {
       expect(find.text('12 / 20'), findsOneWidget);
       expect(find.text('¥49.00 / 月'), findsOneWidget);
 
-      // Initiate QR checkout -> verify Idempotency-Key + QR SVG Canvas + Countdown.
+      // Initiate QR checkout -> quote dialog -> confirm -> verify Idempotency-Key + QR SVG Canvas + Countdown.
       await tester.ensureVisible(
         find.byKey(const ValueKey('billing-checkout-pro')),
       );
       await tester.tap(find.byKey(const ValueKey('billing-checkout-pro')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('billing-quote-confirm-btn')));
       await tester.pumpAndSettle();
 
       final checkoutReq = adapter.requests.firstWhere(
@@ -966,7 +995,7 @@ void main() {
   );
 
   testWidgets(
-    'BillingScreen blocks downgrades for active higher-tier subscriptions and warns on pending orders',
+    'BillingScreen supports free-hosted mode (zero /billing/plans calls) and checkout-paused mode',
     (tester) async {
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
@@ -975,53 +1004,36 @@ void main() {
 
       final futureEnd = DateTime.now().toUtc().add(const Duration(days: 15));
       final dio = Dio();
-      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+      final adapter = _FakeHttpClientAdapter((opts) async {
         if (opts.path == '/api/v1/billing/me') {
           return _jsonBody(<String, dynamic>{
             'settings': {
-              'default_currency': 'CNY',
-              'enabled_currencies': [
-                {'code': 'CNY', 'symbol': '¥', 'name': '人民币', 'minor_unit': 2},
-              ],
               'enforcement_enabled': true,
+              'subscription_management_enabled': false,
+              'checkout_enabled': false,
               'grace_period_days': 0,
               'contact_email': '',
               'invoice_note': '',
             },
             'subscription': {
-              'subscription_id': 'sub_team',
-              'plan_id': 'team',
-              'plan_name': 'Team 团队版',
-              'plan_tier': 'unlimited',
-              'billing_cycle': 'monthly',
+              'subscription_id': 'sub_free',
+              'plan_id': 'free',
+              'plan_name': '免费版',
+              'billing_cycle': 'manual',
               'status': 'active',
-              'channel_id': 'wechat_pay',
+              'channel_id': '',
               'current_period_end': futureEnd.toIso8601String(),
               'cancel_at_period_end': false,
             },
             'entitlement': {
-              'plan_id': 'team',
-              'plan_name': 'Team 团队版',
-              'plan_tier': 'unlimited',
+              'subject_type': 'user',
+              'subject_id': 'u_1',
+              'plan_id': 'free',
+              'plan_name': '免费版',
               'subscription_status': 'active',
-              'daily_ai_limit': 1000,
+              'daily_ai_limit': 100,
               'used_ai_today': 10,
             },
-            'orders': [
-              for (var i = 0; i < 3; i++)
-                {
-                  'order_id': 'ord_pend_$i',
-                  'user_id': 'u_1',
-                  'plan_id': 'team',
-                  'plan_name_snapshot': 'Team 团队版',
-                  'billing_cycle': 'monthly',
-                  'channel_id': 'wechat_pay',
-                  'amount_cents': 19900,
-                  'currency': 'CNY',
-                  'status': 'pending',
-                  'expires_at': futureEnd.toIso8601String(),
-                },
-            ],
           });
         }
         if (opts.path == '/api/v1/billing/plans') {
@@ -1031,22 +1043,16 @@ void main() {
               {'code': 'CNY', 'symbol': '¥', 'name': '人民币', 'minor_unit': 2},
             ],
             'enforcement_enabled': true,
+            'subscription_management_enabled': true,
+            'checkout_enabled': false,
             'plans': [
               {
                 'plan_id': 'pro',
-                'tier': 'pro',
+                'subject_type': 'user',
                 'display_name': 'Pro 专业版',
                 'currency': 'CNY',
                 'monthly_price_cents': 4900,
                 'features': ['更多 AI 次数'],
-              },
-              {
-                'plan_id': 'team',
-                'tier': 'unlimited',
-                'display_name': 'Team 团队版',
-                'currency': 'CNY',
-                'monthly_price_cents': 19900,
-                'features': ['不限成员'],
               },
             ],
             'channels': [
@@ -1062,6 +1068,7 @@ void main() {
         }
         return _jsonBody(<String, dynamic>{}, status: 404);
       });
+      dio.httpClientAdapter = adapter;
 
       final api = OnCueApiClient(
         OnCueHttpClient(
@@ -1071,6 +1078,7 @@ void main() {
         ),
       );
 
+      // 1) Free-hosted mode: billingEnabled=true, subscriptionManagement=false -> zero /billing/plans calls.
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -1084,8 +1092,12 @@ void main() {
               () => _MutableAuthController(
                 AuthState(
                   status: AuthStatus.authenticated,
-                  user: _sampleUser(planTier: 'unlimited'),
-                  capabilities: _caps(billingEnabled: true),
+                  user: _sampleUser(),
+                  capabilities: _caps(
+                    billingEnabled: true,
+                    subscriptionManagement: false,
+                    checkoutEnabled: false,
+                  ),
                 ),
               ),
             ),
@@ -1097,24 +1109,55 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-
       expect(
-        find.byKey(const ValueKey('billing-pending-orders-notice')),
+        find.byKey(const ValueKey('billing-free-hosted-notice')),
         findsOneWidget,
       );
-      expect(find.textContaining('当前有 3 笔待支付订单'), findsOneWidget);
+      expect(
+        adapter.requests.where((r) => r.path == '/api/v1/billing/plans'),
+        isEmpty,
+      );
 
+      // 2) Checkout-paused mode: shows plans & paused notice, disables checkout button.
+      await tester.pumpWidget(
+        ProviderScope(
+          key: const ValueKey('checkout-paused-scope'),
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+            reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+            apiClientProvider.overrideWithValue(api),
+            inAppExternalCheckoutEnabledProvider.overrideWithValue(true),
+            authControllerProvider.overrideWith(
+              () => _MutableAuthController(
+                AuthState(
+                  status: AuthStatus.authenticated,
+                  user: _sampleUser(),
+                  capabilities: _caps(
+                    billingEnabled: true,
+                    subscriptionManagement: true,
+                    checkoutEnabled: false,
+                  ),
+                ),
+              ),
+            ),
+          ],
+          child: buildLocalizedTestApp(
+            theme: OnCueTheme.light(),
+            home: const BillingScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('billing-checkout-paused-notice')),
+        findsOneWidget,
+      );
       final proBtn = tester.widget<FilledButton>(
         find.byKey(const ValueKey('billing-checkout-pro')),
       );
       expect(proBtn.onPressed, isNull);
-      expect(find.text('高阶套餐未到期'), findsOneWidget);
-      expect(find.text('当前高阶套餐未到期，暂不支持直接降级'), findsOneWidget);
-
-      final teamBtn = tester.widget<FilledButton>(
-        find.byKey(const ValueKey('billing-checkout-team')),
-      );
-      expect(teamBtn.onPressed, isNotNull);
     },
   );
 

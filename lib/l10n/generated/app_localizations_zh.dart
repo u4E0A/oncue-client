@@ -4276,4 +4276,429 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get taskAttReadError => '无法读取所选文件，请重新选择';
+
+  @override
+  String get upgradeTitle => '需要升级服务端';
+
+  @override
+  String upgradeBody(Object version) {
+    return '当前 OnCue 客户端要求服务端版本不低于 0.4.0，已连接服务端版本为 $version。';
+  }
+
+  @override
+  String get upgradeRefreshBtn => '重新检测';
+
+  @override
+  String get upgradeSwitchServerBtn => '切换服务器';
+
+  @override
+  String get errBotSelfApprovalDenied => 'Bot 令牌不能批准或恢复自己创建的草稿，请在本人登录会话中确认。';
+
+  @override
+  String get errCoordinationUnavailable => '实时协调服务暂不可用，请稍后重试。';
+
+  @override
+  String get errPasswordConfirmationRequired => '请输入当前密码以确认此操作。';
+
+  @override
+  String get errPersonalScopeImmutable => '个人空间为永久单人空间，不可增员、共享或纳管。';
+
+  @override
+  String get errQuoteExpired => '报价已过期，请重新获取报价后再支付。';
+
+  @override
+  String get errQuoteMismatch => '价格已变化，请核对最新报价后再支付。';
+
+  @override
+  String get errQuotaDecreaseAckRequired => '请先勾选确认额度下调提示。';
+
+  @override
+  String get errExternalSubscriptionActive => '当前存在活跃的外部自动续订协议，请先停用或等待到期后再切换。';
+
+  @override
+  String get privacyHeading => '组织外隐私设置';
+
+  @override
+  String get privacyHint => '仅管控目录搜索、独立工作区添加与加入组织本身。进入组织后，组织内工作区成员由管理员按名册分配。';
+
+  @override
+  String get privacySearchLabel => '搜索可见性';
+
+  @override
+  String get privacySearchPublic => '允许目录搜索';
+
+  @override
+  String get privacySearchExact => '仅完整用户名';
+
+  @override
+  String get privacySearchShared => '仅共同工作区成员';
+
+  @override
+  String get privacySearchHidden => '对搜索隐藏';
+
+  @override
+  String get privacyDirectAddLabel => '直接入组策略';
+
+  @override
+  String get privacyDirectAddAnyone => '允许直接添加';
+
+  @override
+  String get privacyDirectAddShared => '允许共同工作区成员添加';
+
+  @override
+  String get privacyDirectAddConfirm => '每次需本人确认';
+
+  @override
+  String get privacyDirectAddSelfOnly => '仅通过邀请链接加入';
+
+  @override
+  String get wsPendingInvitesTitle => '待处理邀请';
+
+  @override
+  String wsInvitePendingToast(Object name) {
+    return '已向 $name 发送邀请，等待对方确认';
+  }
+
+  @override
+  String get wsInviteRevokedToast => '已撤回邀请';
+
+  @override
+  String get wsInviteStatusPending => '待确认';
+
+  @override
+  String get wsOrgManagedBadge => '组织纳管工作区';
+
+  @override
+  String inboxSectionInvites(Object count) {
+    return '待确认邀请（$count）';
+  }
+
+  @override
+  String inboxSectionPendingRuns(Object count) {
+    return '待审核草稿（$count）';
+  }
+
+  @override
+  String get inboxAcceptBtn => '接受';
+
+  @override
+  String get inboxDeclineBtn => '拒绝';
+
+  @override
+  String inboxInviteScopeTitle(Object scope) {
+    return '加入工作区「$scope」';
+  }
+
+  @override
+  String inboxInviteOrgTitle(Object org) {
+    return '加入组织「$org」';
+  }
+
+  @override
+  String inboxInviteFrom(Object name) {
+    return '邀请人：$name';
+  }
+
+  @override
+  String get inboxRunBotBadge => '个人 Bot 草稿';
+
+  @override
+  String get inboxRunAiBadge => 'AI 草稿';
+
+  @override
+  String get inboxRunReviewBtn => '审核';
+
+  @override
+  String get inboxRunCancelBtn => '丢弃';
+
+  @override
+  String get navOrganizations => '组织';
+
+  @override
+  String get orgTitle => '组织管理';
+
+  @override
+  String get orgCreateBtn => '新建组织';
+
+  @override
+  String get orgNameLabel => '组织名称';
+
+  @override
+  String get orgSlugLabel => '标识（选填）';
+
+  @override
+  String get orgEmptyTitle => '暂无组织';
+
+  @override
+  String get orgEmptySubtitle => '创建组织后，可集中管理成员名册、工作区、席位与组织 Bot 授权。';
+
+  @override
+  String get orgTabOverview => '概览';
+
+  @override
+  String get orgTabMembers => '成员';
+
+  @override
+  String get orgTabScopes => '工作区';
+
+  @override
+  String get orgTabBots => '组织 Bot';
+
+  @override
+  String get orgTabAudit => '审计日志';
+
+  @override
+  String get orgArchivedBadge => '已归档';
+
+  @override
+  String get orgRoleOwner => '所有者';
+
+  @override
+  String get orgRoleAdmin => '管理员';
+
+  @override
+  String get orgRoleMember => '成员';
+
+  @override
+  String get orgSeatsLabel => '占用席位';
+
+  @override
+  String get orgWorkspacesCountLabel => '下属工作区';
+
+  @override
+  String get orgStorageLabel => '存储占用';
+
+  @override
+  String get orgAiUsageLabel => '今日 AI 用量';
+
+  @override
+  String get orgRenameBtn => '重命名';
+
+  @override
+  String get orgTransferOwnerBtn => '交接所有权';
+
+  @override
+  String get orgArchiveBtn => '归档组织';
+
+  @override
+  String get orgArchiveConfirmMsg => '归档后将停止新写入操作。请输入当前密码确认。';
+
+  @override
+  String get orgTransferOwnerMsg => '选择新的组织所有者，并输入当前密码确认。';
+
+  @override
+  String get orgPasswordDialogTitle => '密码确认';
+
+  @override
+  String get orgPasswordLabel => '当前密码';
+
+  @override
+  String get orgInviteUsernameLabel => '用户名';
+
+  @override
+  String get orgInviteBtn => '发送邀请';
+
+  @override
+  String get orgCreateScopeBtn => '新建工作区';
+
+  @override
+  String get orgExplicitJoinBtn => '显式加入';
+
+  @override
+  String get orgExplicitJoinHint => '组织管理员默认不可直接读取下属工作区任务。显式加入会同时写入组织与工作区审计日志。';
+
+  @override
+  String get orgAssignMemberBtn => '分配成员';
+
+  @override
+  String get orgTransfersHeading => '纳管 / 移出申请';
+
+  @override
+  String get orgAdoptBtn => '申请纳管';
+
+  @override
+  String get orgDetachBtn => '申请移出';
+
+  @override
+  String get orgAdoptScopeIdLabel => '工作区 ID';
+
+  @override
+  String get orgAdoptTransferFiles => '将存量附件归属转给组织';
+
+  @override
+  String get orgApproveBtn => '批准';
+
+  @override
+  String get orgRejectBtn => '拒绝';
+
+  @override
+  String get orgCancelBtn => '取消';
+
+  @override
+  String get orgNoAudit => '暂无审计记录';
+
+  @override
+  String get orgNoBots => '暂无组织 Bot';
+
+  @override
+  String get orgLeaveBtn => '退出组织';
+
+  @override
+  String get attOwnerOrg => '组织归属';
+
+  @override
+  String get attOwnerUser => '个人归属';
+
+  @override
+  String get attTransferBtn => '移交归属';
+
+  @override
+  String get attTransferTitle => '移交附件归属';
+
+  @override
+  String get attTransferDone => '附件归属已移交';
+
+  @override
+  String get botKindLabel => 'Bot 类型';
+
+  @override
+  String get botKindPersonal => '个人 Bot';
+
+  @override
+  String get botKindWorkspace => '工作区 Bot';
+
+  @override
+  String get botKindOrganization => '组织 Bot';
+
+  @override
+  String get botAllowDirectWrite => '允许直接写入（跳过草稿确认）';
+
+  @override
+  String get botAllowDirectWriteHint => '关闭时，该个人 Bot 生成的草稿会先进入收件箱等待本人确认。';
+
+  @override
+  String get botSelectOrgLabel => '所属组织';
+
+  @override
+  String get botGrantsHeading => '工作区授权';
+
+  @override
+  String get botAddGrantBtn => '添加授权';
+
+  @override
+  String get botPauseBtn => '暂停';
+
+  @override
+  String get botResumeBtn => '恢复';
+
+  @override
+  String get botAuditBtn => '审计日志';
+
+  @override
+  String get botAuditTitle => 'Bot 审计日志';
+
+  @override
+  String get botAuditEmpty => '暂无审计记录';
+
+  @override
+  String get billingSubjectPersonal => '个人账户';
+
+  @override
+  String get billingSubjectLabel => '计费主体';
+
+  @override
+  String get billingFreeHostedTitle => '免费托管模式';
+
+  @override
+  String get billingFreeHostedBody => '当前实例仅展示用量与额度限制，未开放付费订阅管理。';
+
+  @override
+  String get billingCheckoutPausedTitle => '已暂停新购';
+
+  @override
+  String get billingCheckoutPausedBody => '当前可查看套餐与历史订单，新购与换购暂不可用。';
+
+  @override
+  String get billingOrgSeatsLabel => '组织席位';
+
+  @override
+  String get billingQuoteTitle => '确认报价';
+
+  @override
+  String get billingQuoteStandard => '标准价格';
+
+  @override
+  String get billingQuoteCredit => '可用抵扣';
+
+  @override
+  String get billingQuotePayable => '本次应付';
+
+  @override
+  String get billingQuoteCurrentEnd => '当前到期日';
+
+  @override
+  String get billingQuoteProjectedEnd => '变更后到期日';
+
+  @override
+  String get billingQuoteOrderKind => '订单类型';
+
+  @override
+  String get billingQuoteQuotaDecrease => '额度下调说明';
+
+  @override
+  String get billingQuoteAckCheckbox => '我已了解部分额度将立即下调';
+
+  @override
+  String get billingQuoteConfirmBtn => '确认并支付';
+
+  @override
+  String get billingQuoteUnavailable => '当前不可办理此套餐变更';
+
+  @override
+  String get billingKindNew => '新购';
+
+  @override
+  String get billingKindRenew => '续费';
+
+  @override
+  String get billingKindUpgrade => '补差升级';
+
+  @override
+  String get billingKindMonthlyToYearly => '月付转年付';
+
+  @override
+  String get admRuntime => '多节点协调';
+
+  @override
+  String get admRedisHealthy => 'Redis 正常';
+
+  @override
+  String get admRedisUnhealthy => 'Redis 异常';
+
+  @override
+  String get admAiQuotaManagedNote => '每日 AI 额度在「套餐管理」中按套餐统一配置。';
+
+  @override
+  String get admSubjectType => '主体类型';
+
+  @override
+  String get admSubjectUser => '个人';
+
+  @override
+  String get admSubjectOrg => '组织';
+
+  @override
+  String get admMaxOrgSeats => '组织席位上限';
+
+  @override
+  String get admMaxFreeOrgs => '免费组织数上限';
+
+  @override
+  String get admSubMgmtEnabled => '开启订阅管理';
+
+  @override
+  String get admCheckoutEnabled => '允许发起新购';
+
+  @override
+  String get admSubjectTarget => '用户名或组织 ID';
 }

@@ -130,14 +130,16 @@ class SettingsScreen extends ConsumerWidget {
               style: OnCueTextStyles.sectionTitle(c),
             ),
             subtitle: Text(() {
-              final tierLabel = switch (user?.planTier ?? 'free') {
-                'pro' => l10n.planTierPro,
-                'unlimited' => l10n.planTierUnlimited,
-                _ => l10n.planTierFree,
-              };
+              final planLabel =
+                  ref
+                      .watch(authControllerProvider)
+                      .capabilities
+                      ?.aiQuota
+                      ?.planName ??
+                  l10n.billingDefaultPlan;
               return externalCheckoutEnabled
-                  ? l10n.settingsBillingSubCheckout(tierLabel)
-                  : l10n.settingsBillingSubReadOnly(tierLabel);
+                  ? l10n.settingsBillingSubCheckout(planLabel)
+                  : l10n.settingsBillingSubReadOnly(planLabel);
             }(), style: TextStyle(fontSize: 12, color: c.inkMuted)),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
@@ -183,6 +185,23 @@ class SettingsScreen extends ConsumerWidget {
               );
             }
           },
+        ),
+      ),
+      Card(
+        key: const ValueKey('settings-organizations-entry'),
+        child: ListTile(
+          leading: CircleAvatar(
+            radius: 18,
+            backgroundColor: c.brandSoft,
+            child: Icon(Icons.apartment_outlined, size: 18, color: c.brand),
+          ),
+          title: Text(l10n.orgTitle, style: OnCueTextStyles.sectionTitle(c)),
+          subtitle: Text(
+            l10n.orgEmptySubtitle,
+            style: TextStyle(fontSize: 12, color: c.inkMuted),
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => GoRouter.maybeOf(context)?.push('/organizations'),
         ),
       ),
     ];

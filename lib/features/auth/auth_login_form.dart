@@ -1,36 +1,26 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/l10n_x.dart';
-import '../../core/models/models.dart';
-import 'auth_password_reset_views.dart';
 
 class AuthLoginForm extends StatelessWidget {
   const AuthLoginForm({
     super.key,
     required this.usernameController,
     required this.passwordController,
-    required this.inviteController,
     required this.obscurePassword,
     required this.submitting,
     required this.onToggleObscure,
-    required this.onInviteChanged,
     required this.onForgotPassword,
     required this.onSubmit,
-    this.invitePreview,
-    this.inviteError,
   });
 
   final TextEditingController usernameController;
   final TextEditingController passwordController;
-  final TextEditingController inviteController;
   final bool obscurePassword;
   final bool submitting;
   final VoidCallback onToggleObscure;
-  final ValueChanged<String> onInviteChanged;
   final VoidCallback onForgotPassword;
   final VoidCallback onSubmit;
-  final InvitePreview? invitePreview;
-  final String? inviteError;
 
   @override
   Widget build(BuildContext context) {
@@ -68,14 +58,6 @@ class AuthLoginForm extends StatelessWidget {
           onSubmitted: (_) {
             if (!submitting) onSubmit();
           },
-        ),
-        const SizedBox(height: 12),
-        AuthInviteSection(
-          controller: inviteController,
-          requiredForRegister: false,
-          onChanged: onInviteChanged,
-          preview: invitePreview,
-          inviteError: inviteError,
         ),
         const SizedBox(height: 4),
         Align(

@@ -1,7 +1,7 @@
 # OnCue Flutter Client Architecture (`oncue-client`)
 
-> **Version**: `0.2.1+7` (`io.github.u4e0a.oncue`)  
-> **Backend Compatibility**: [`oncue-core`](https://github.com/u4E0A/oncue-core) `>= 0.1.0` (`>= 0.2.0` for password recovery and workspace member removal) — OpenAPI v1 (`/api/v1/*`), SSE event stream (`/api/v1/me/events`), RFC 7807 `application/problem+json`.
+> **Version**: `0.4.0+13` (`io.github.u4e0a.oncue`)  
+> **Backend Compatibility**: [`oncue-core`](https://github.com/u4E0A/oncue-core) `>= 0.4.0` — OpenAPI v1 (`/api/v1/*`), SSE event stream (`/api/v1/me/events`), RFC 7807 `application/problem+json`. Servers `< 0.4.0` are redirected to `/upgrade-required`.
 
 ---
 

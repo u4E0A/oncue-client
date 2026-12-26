@@ -86,6 +86,22 @@ String localizeApiProblem(ApiProblemException error, AppLocalizations l10n) {
       return l10n.errCurrencyMismatch;
     case 'BILLING_NOT_FOUND':
       return l10n.errBillingNotFound;
+    case 'BOT_SELF_APPROVAL_DENIED':
+      return l10n.errBotSelfApprovalDenied;
+    case 'COORDINATION_UNAVAILABLE':
+      return l10n.errCoordinationUnavailable;
+    case 'PASSWORD_CONFIRMATION_REQUIRED':
+      return l10n.errPasswordConfirmationRequired;
+    case 'PERSONAL_SCOPE_IMMUTABLE':
+      return l10n.errPersonalScopeImmutable;
+    case 'QUOTE_EXPIRED':
+      return l10n.errQuoteExpired;
+    case 'QUOTE_MISMATCH':
+      return l10n.errQuoteMismatch;
+    case 'QUOTA_DECREASE_ACK_REQUIRED':
+      return l10n.errQuotaDecreaseAckRequired;
+    case 'EXTERNAL_SUBSCRIPTION_ACTIVE':
+      return l10n.errExternalSubscriptionActive;
     case 'NO_SERVER':
       return l10n.authNoServer;
     case 'NETWORK_TIMEOUT':

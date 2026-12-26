@@ -166,7 +166,6 @@ class AuthController extends Notifier<AuthState> {
   Future<void> login({
     required String usernameOrEmail,
     required String password,
-    String? inviteCode,
   }) async {
     final generation = ++_refreshGeneration;
     final active = ref.read(instanceRegistryProvider).activeInstance;
@@ -182,7 +181,6 @@ class AuthController extends Notifier<AuthState> {
     final res = await api.login(
       usernameOrEmail: usernameOrEmail,
       password: password,
-      inviteCode: inviteCode,
     );
     if (generation != _refreshGeneration) return;
     await ref.read(tokenStoreProvider).writeToken(active.id, res.sessionToken);
@@ -317,6 +315,7 @@ class AuthController extends Notifier<AuthState> {
       await ref
           .read(instanceRegistryStoreProvider)
           .clearSeenNotifIds(active.id);
+      await ref.read(appDatabaseProvider).clearInstance(active.id);
     }
     ref.read(selectedScopeFilterProvider.notifier).reset();
     await ref.read(reminderServiceProvider).cancelAll();

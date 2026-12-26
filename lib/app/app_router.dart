@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/config/version_gate.dart';
 import '../core/l10n/l10n_x.dart';
 import '../core/providers/core_providers.dart';
 import '../core/routing/deep_link_handler.dart';
@@ -9,12 +10,14 @@ import '../core/theme/oncue_theme.dart';
 import '../features/admin/admin_console.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/auth/auth_screen.dart';
+import '../features/auth/upgrade_required_screen.dart';
 import '../features/billing/billing_screen.dart';
 import '../features/facts/facts_screen.dart';
 import '../features/inbox/inbox_screen.dart';
 import '../features/instances/instance_setup_screen.dart';
 import '../features/instances/welcome_screen.dart';
 import '../features/notifications/notifications_screen.dart';
+import '../features/organizations/organizations_screen.dart';
 import '../features/schedule/schedule_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/settings/workspaces_screen.dart';
@@ -67,6 +70,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     authControllerProvider.select((s) => s.canAdminister),
     (_, _) => refreshNotifier.trigger(),
   );
+  ref.listen<String?>(
+    authControllerProvider.select((s) => s.capabilities?.serverVersion),
+    (_, _) => refreshNotifier.trigger(),
+  );
 
   return GoRouter(
     initialLocation: '/schedule',
@@ -83,6 +90,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         return (loc == '/loading' || loc == '/instances' || loc == '/welcome')
             ? null
             : '/loading';
+      }
+      if (isServerVersionUnsupported(auth.capabilities?.serverVersion)) {
+        return (loc == '/instances' ||
+                loc == '/welcome' ||
+                loc == '/upgrade-required')
+            ? null
+            : '/upgrade-required';
+      }
+      if (loc == '/upgrade-required') {
+        return auth.isAuthenticated ? '/schedule' : '/auth';
       }
       if (!auth.isAuthenticated) {
         if (loc == '/welcome' || loc == '/instances' || loc == '/auth') {
@@ -191,6 +208,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/upgrade-required',
+        builder: (context, state) => const ServerUpgradeRequiredScreen(),
+      ),
+      GoRoute(
+        path: '/organizations',
+        builder: (context, state) => const OrganizationsScreen(),
       ),
       GoRoute(path: '/admin', builder: (_, _) => const AdminConsole()),
       GoRoute(

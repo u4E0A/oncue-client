@@ -15,7 +15,7 @@ String _subscriptionStatusLabel(String status, AppLocalizations l10n) {
     'expired' => l10n.billingSubExpired,
     'trialing' => l10n.billingSubTrialing,
     'canceled' => l10n.billingSubCanceled,
-    _ => l10n.planTierFree,
+    _ => l10n.billingDefaultPlan,
   };
 }
 
@@ -110,10 +110,16 @@ class BillingSummaryCard extends StatelessWidget {
                   ),
                   _QuotaStatCard(
                     width: tileWidth,
-                    label: l10n.billingQuotaMembers,
-                    value: ent.maxTeamMembers != null
-                        ? l10n.billingQuotaMembersVal(ent.maxTeamMembers!)
-                        : l10n.commonUnlimited,
+                    label: ent.subjectType == 'organization'
+                        ? l10n.billingOrgSeatsLabel
+                        : l10n.billingQuotaMembers,
+                    value: ent.subjectType == 'organization'
+                        ? (ent.maxOrgSeats != null
+                              ? '${ent.seatCount} / ${ent.maxOrgSeats}'
+                              : '${ent.seatCount} / ${l10n.commonUnlimited}')
+                        : (ent.maxTeamMembers != null
+                              ? l10n.billingQuotaMembersVal(ent.maxTeamMembers!)
+                              : l10n.commonUnlimited),
                   ),
                   _QuotaStatCard(
                     width: tileWidth,

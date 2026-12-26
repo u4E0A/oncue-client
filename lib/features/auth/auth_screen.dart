@@ -186,7 +186,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         await auth.login(
           usernameOrEmail: ident,
           password: pw,
-          inviteCode: invite,
         );
         if (!mounted) return;
         GoRouter.maybeOf(context)?.go('/schedule');
@@ -606,15 +605,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                           AuthLoginForm(
                             usernameController: _usernameCtrl,
                             passwordController: _passwordCtrl,
-                            inviteController: _inviteCtrl,
                             obscurePassword: _obscurePassword,
                             submitting: _submitting,
                             onToggleObscure: () => setState(
                               () => _obscurePassword = !_obscurePassword,
                             ),
-                            onInviteChanged: _onInviteChanged,
-                            invitePreview: _invitePreview,
-                            inviteError: _inviteError,
                             onForgotPassword: () => setState(() {
                               _forgotIdentCtrl.text = _usernameCtrl.text.trim();
                               _forgotResult = null;
@@ -668,14 +663,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             _submitting
                                 ? l10n.commonSubmitting
                                 : OnCueTextStyles.isDesktop &&
+                                      effectiveRegister &&
                                       _invitePreview != null
-                                ? (effectiveRegister
-                                      ? l10n.desktopJoinRegister(
-                                          _invitePreview!.scopeName,
-                                        )
-                                      : l10n.desktopJoinLogin(
-                                          _invitePreview!.scopeName,
-                                        ))
+                                ? l10n.desktopJoinRegister(
+                                    _invitePreview!.scopeName,
+                                  )
                                 : (effectiveRegister
                                       ? l10n.authCreateAccountBtn
                                       : l10n.authSignInBtn),

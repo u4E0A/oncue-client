@@ -1881,7 +1881,7 @@ $TaskPermissionsCopyWith<$Res>? get permissions {
 /// @nodoc
 mixin _$TaskAttachmentItem {
 
-@JsonKey(name: 'attachment_id') String get attachmentId;@JsonKey(name: 'task_id') String get taskId;@JsonKey(name: 'scope_id') String get scopeId;@JsonKey(name: 'uploader_id') String get uploaderId; String get filename;@JsonKey(name: 'content_type') String get contentType;@JsonKey(name: 'size_bytes') int get sizeBytes; String get sha256;@JsonKey(name: 'storage_backend') String get storageBackend;@JsonKey(name: 'download_url') String get downloadUrl;@JsonKey(name: 'created_at') DateTime? get createdAt;
+@JsonKey(name: 'attachment_id') String get attachmentId;@JsonKey(name: 'task_id') String get taskId;@JsonKey(name: 'scope_id') String get scopeId;@JsonKey(name: 'uploader_id') String get uploaderId;@JsonKey(name: 'resource_owner_type') String get resourceOwnerType;@JsonKey(name: 'resource_owner_id') String get resourceOwnerId; String get filename;@JsonKey(name: 'content_type') String get contentType;@JsonKey(name: 'size_bytes') int get sizeBytes; String get sha256;@JsonKey(name: 'storage_backend') String get storageBackend;@JsonKey(name: 'download_url') String get downloadUrl;@JsonKey(name: 'created_at') DateTime? get createdAt;
 /// Create a copy of TaskAttachmentItem
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1895,20 +1895,20 @@ $TaskAttachmentItemCopyWith<TaskAttachmentItem> get copyWith => _$TaskAttachment
 @override
 bool operator ==(Object other) {
   final _this = this as TaskAttachmentItem;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is TaskAttachmentItem&&(identical(other.attachmentId, _this.attachmentId) || other.attachmentId == _this.attachmentId)&&(identical(other.taskId, _this.taskId) || other.taskId == _this.taskId)&&(identical(other.scopeId, _this.scopeId) || other.scopeId == _this.scopeId)&&(identical(other.uploaderId, _this.uploaderId) || other.uploaderId == _this.uploaderId)&&(identical(other.filename, _this.filename) || other.filename == _this.filename)&&(identical(other.contentType, _this.contentType) || other.contentType == _this.contentType)&&(identical(other.sizeBytes, _this.sizeBytes) || other.sizeBytes == _this.sizeBytes)&&(identical(other.sha256, _this.sha256) || other.sha256 == _this.sha256)&&(identical(other.storageBackend, _this.storageBackend) || other.storageBackend == _this.storageBackend)&&(identical(other.downloadUrl, _this.downloadUrl) || other.downloadUrl == _this.downloadUrl)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is TaskAttachmentItem&&(identical(other.attachmentId, _this.attachmentId) || other.attachmentId == _this.attachmentId)&&(identical(other.taskId, _this.taskId) || other.taskId == _this.taskId)&&(identical(other.scopeId, _this.scopeId) || other.scopeId == _this.scopeId)&&(identical(other.uploaderId, _this.uploaderId) || other.uploaderId == _this.uploaderId)&&(identical(other.resourceOwnerType, _this.resourceOwnerType) || other.resourceOwnerType == _this.resourceOwnerType)&&(identical(other.resourceOwnerId, _this.resourceOwnerId) || other.resourceOwnerId == _this.resourceOwnerId)&&(identical(other.filename, _this.filename) || other.filename == _this.filename)&&(identical(other.contentType, _this.contentType) || other.contentType == _this.contentType)&&(identical(other.sizeBytes, _this.sizeBytes) || other.sizeBytes == _this.sizeBytes)&&(identical(other.sha256, _this.sha256) || other.sha256 == _this.sha256)&&(identical(other.storageBackend, _this.storageBackend) || other.storageBackend == _this.storageBackend)&&(identical(other.downloadUrl, _this.downloadUrl) || other.downloadUrl == _this.downloadUrl)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as TaskAttachmentItem;
-  return Object.hash(runtimeType,_this.attachmentId,_this.taskId,_this.scopeId,_this.uploaderId,_this.filename,_this.contentType,_this.sizeBytes,_this.sha256,_this.storageBackend,_this.downloadUrl,_this.createdAt);
+  return Object.hash(runtimeType,_this.attachmentId,_this.taskId,_this.scopeId,_this.uploaderId,_this.resourceOwnerType,_this.resourceOwnerId,_this.filename,_this.contentType,_this.sizeBytes,_this.sha256,_this.storageBackend,_this.downloadUrl,_this.createdAt);
 }
 
 @override
 String toString() {
   final _this = this as TaskAttachmentItem;
-  return 'TaskAttachmentItem(attachmentId: ${_this.attachmentId}, taskId: ${_this.taskId}, scopeId: ${_this.scopeId}, uploaderId: ${_this.uploaderId}, filename: ${_this.filename}, contentType: ${_this.contentType}, sizeBytes: ${_this.sizeBytes}, sha256: ${_this.sha256}, storageBackend: ${_this.storageBackend}, downloadUrl: ${_this.downloadUrl}, createdAt: ${_this.createdAt})';
+  return 'TaskAttachmentItem(attachmentId: ${_this.attachmentId}, taskId: ${_this.taskId}, scopeId: ${_this.scopeId}, uploaderId: ${_this.uploaderId}, resourceOwnerType: ${_this.resourceOwnerType}, resourceOwnerId: ${_this.resourceOwnerId}, filename: ${_this.filename}, contentType: ${_this.contentType}, sizeBytes: ${_this.sizeBytes}, sha256: ${_this.sha256}, storageBackend: ${_this.storageBackend}, downloadUrl: ${_this.downloadUrl}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -1919,7 +1919,7 @@ abstract mixin class $TaskAttachmentItemCopyWith<$Res>  {
   factory $TaskAttachmentItemCopyWith(TaskAttachmentItem value, $Res Function(TaskAttachmentItem) _then) = _$TaskAttachmentItemCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'attachment_id') String attachmentId,@JsonKey(name: 'task_id') String taskId,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'uploader_id') String uploaderId, String filename,@JsonKey(name: 'content_type') String contentType,@JsonKey(name: 'size_bytes') int sizeBytes, String sha256,@JsonKey(name: 'storage_backend') String storageBackend,@JsonKey(name: 'download_url') String downloadUrl,@JsonKey(name: 'created_at') DateTime? createdAt
+@JsonKey(name: 'attachment_id') String attachmentId,@JsonKey(name: 'task_id') String taskId,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'uploader_id') String uploaderId,@JsonKey(name: 'resource_owner_type') String resourceOwnerType,@JsonKey(name: 'resource_owner_id') String resourceOwnerId, String filename,@JsonKey(name: 'content_type') String contentType,@JsonKey(name: 'size_bytes') int sizeBytes, String sha256,@JsonKey(name: 'storage_backend') String storageBackend,@JsonKey(name: 'download_url') String downloadUrl,@JsonKey(name: 'created_at') DateTime? createdAt
 });
 
 
@@ -1936,12 +1936,14 @@ class _$TaskAttachmentItemCopyWithImpl<$Res>
 
 /// Create a copy of TaskAttachmentItem
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? attachmentId = null,Object? taskId = null,Object? scopeId = null,Object? uploaderId = null,Object? filename = null,Object? contentType = null,Object? sizeBytes = null,Object? sha256 = null,Object? storageBackend = null,Object? downloadUrl = null,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? attachmentId = null,Object? taskId = null,Object? scopeId = null,Object? uploaderId = null,Object? resourceOwnerType = null,Object? resourceOwnerId = null,Object? filename = null,Object? contentType = null,Object? sizeBytes = null,Object? sha256 = null,Object? storageBackend = null,Object? downloadUrl = null,Object? createdAt = freezed,}) {
   return _then(TaskAttachmentItem(
 attachmentId: null == attachmentId ? _self.attachmentId : attachmentId // ignore: cast_nullable_to_non_nullable
 as String,taskId: null == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
 as String,uploaderId: null == uploaderId ? _self.uploaderId : uploaderId // ignore: cast_nullable_to_non_nullable
+as String,resourceOwnerType: null == resourceOwnerType ? _self.resourceOwnerType : resourceOwnerType // ignore: cast_nullable_to_non_nullable
+as String,resourceOwnerId: null == resourceOwnerId ? _self.resourceOwnerId : resourceOwnerId // ignore: cast_nullable_to_non_nullable
 as String,filename: null == filename ? _self.filename : filename // ignore: cast_nullable_to_non_nullable
 as String,contentType: null == contentType ? _self.contentType : contentType // ignore: cast_nullable_to_non_nullable
 as String,sizeBytes: null == sizeBytes ? _self.sizeBytes : sizeBytes // ignore: cast_nullable_to_non_nullable
@@ -2034,10 +2036,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'attachment_id')  String attachmentId, @JsonKey(name: 'task_id')  String taskId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'uploader_id')  String uploaderId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String sha256, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'download_url')  String downloadUrl, @JsonKey(name: 'created_at')  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'attachment_id')  String attachmentId, @JsonKey(name: 'task_id')  String taskId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'uploader_id')  String uploaderId, @JsonKey(name: 'resource_owner_type')  String resourceOwnerType, @JsonKey(name: 'resource_owner_id')  String resourceOwnerId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String sha256, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'download_url')  String downloadUrl, @JsonKey(name: 'created_at')  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _TaskAttachmentItem() when $default != null:
-return $default(_that.attachmentId,_that.taskId,_that.scopeId,_that.uploaderId,_that.filename,_that.contentType,_that.sizeBytes,_that.sha256,_that.storageBackend,_that.downloadUrl,_that.createdAt);case _:
+return $default(_that.attachmentId,_that.taskId,_that.scopeId,_that.uploaderId,_that.resourceOwnerType,_that.resourceOwnerId,_that.filename,_that.contentType,_that.sizeBytes,_that.sha256,_that.storageBackend,_that.downloadUrl,_that.createdAt);case _:
   return orElse();
 
 }
@@ -2055,10 +2057,10 @@ return $default(_that.attachmentId,_that.taskId,_that.scopeId,_that.uploaderId,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'attachment_id')  String attachmentId, @JsonKey(name: 'task_id')  String taskId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'uploader_id')  String uploaderId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String sha256, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'download_url')  String downloadUrl, @JsonKey(name: 'created_at')  DateTime? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'attachment_id')  String attachmentId, @JsonKey(name: 'task_id')  String taskId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'uploader_id')  String uploaderId, @JsonKey(name: 'resource_owner_type')  String resourceOwnerType, @JsonKey(name: 'resource_owner_id')  String resourceOwnerId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String sha256, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'download_url')  String downloadUrl, @JsonKey(name: 'created_at')  DateTime? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _TaskAttachmentItem():
-return $default(_that.attachmentId,_that.taskId,_that.scopeId,_that.uploaderId,_that.filename,_that.contentType,_that.sizeBytes,_that.sha256,_that.storageBackend,_that.downloadUrl,_that.createdAt);case _:
+return $default(_that.attachmentId,_that.taskId,_that.scopeId,_that.uploaderId,_that.resourceOwnerType,_that.resourceOwnerId,_that.filename,_that.contentType,_that.sizeBytes,_that.sha256,_that.storageBackend,_that.downloadUrl,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2075,10 +2077,10 @@ return $default(_that.attachmentId,_that.taskId,_that.scopeId,_that.uploaderId,_
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'attachment_id')  String attachmentId, @JsonKey(name: 'task_id')  String taskId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'uploader_id')  String uploaderId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String sha256, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'download_url')  String downloadUrl, @JsonKey(name: 'created_at')  DateTime? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'attachment_id')  String attachmentId, @JsonKey(name: 'task_id')  String taskId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'uploader_id')  String uploaderId, @JsonKey(name: 'resource_owner_type')  String resourceOwnerType, @JsonKey(name: 'resource_owner_id')  String resourceOwnerId,  String filename, @JsonKey(name: 'content_type')  String contentType, @JsonKey(name: 'size_bytes')  int sizeBytes,  String sha256, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'download_url')  String downloadUrl, @JsonKey(name: 'created_at')  DateTime? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _TaskAttachmentItem() when $default != null:
-return $default(_that.attachmentId,_that.taskId,_that.scopeId,_that.uploaderId,_that.filename,_that.contentType,_that.sizeBytes,_that.sha256,_that.storageBackend,_that.downloadUrl,_that.createdAt);case _:
+return $default(_that.attachmentId,_that.taskId,_that.scopeId,_that.uploaderId,_that.resourceOwnerType,_that.resourceOwnerId,_that.filename,_that.contentType,_that.sizeBytes,_that.sha256,_that.storageBackend,_that.downloadUrl,_that.createdAt);case _:
   return null;
 
 }
@@ -2090,13 +2092,15 @@ return $default(_that.attachmentId,_that.taskId,_that.scopeId,_that.uploaderId,_
 @JsonSerializable()
 
 class _TaskAttachmentItem implements TaskAttachmentItem {
-  const _TaskAttachmentItem({@JsonKey(name: 'attachment_id') required this.attachmentId, @JsonKey(name: 'task_id') required this.taskId, @JsonKey(name: 'scope_id') required this.scopeId, @JsonKey(name: 'uploader_id') required this.uploaderId, required this.filename, @JsonKey(name: 'content_type') required this.contentType, @JsonKey(name: 'size_bytes') required this.sizeBytes, required this.sha256, @JsonKey(name: 'storage_backend') this.storageBackend = 'local', @JsonKey(name: 'download_url') required this.downloadUrl, @JsonKey(name: 'created_at') this.createdAt});
+  const _TaskAttachmentItem({@JsonKey(name: 'attachment_id') required this.attachmentId, @JsonKey(name: 'task_id') required this.taskId, @JsonKey(name: 'scope_id') required this.scopeId, @JsonKey(name: 'uploader_id') required this.uploaderId, @JsonKey(name: 'resource_owner_type') this.resourceOwnerType = 'user', @JsonKey(name: 'resource_owner_id') this.resourceOwnerId = '', required this.filename, @JsonKey(name: 'content_type') required this.contentType, @JsonKey(name: 'size_bytes') required this.sizeBytes, required this.sha256, @JsonKey(name: 'storage_backend') this.storageBackend = 'local', @JsonKey(name: 'download_url') required this.downloadUrl, @JsonKey(name: 'created_at') this.createdAt});
   factory _TaskAttachmentItem.fromJson(Map<String, dynamic> json) => _$TaskAttachmentItemFromJson(json);
 
 @override@JsonKey(name: 'attachment_id') final  String attachmentId;
 @override@JsonKey(name: 'task_id') final  String taskId;
 @override@JsonKey(name: 'scope_id') final  String scopeId;
 @override@JsonKey(name: 'uploader_id') final  String uploaderId;
+@override@JsonKey(name: 'resource_owner_type') final  String resourceOwnerType;
+@override@JsonKey(name: 'resource_owner_id') final  String resourceOwnerId;
 @override final  String filename;
 @override@JsonKey(name: 'content_type') final  String contentType;
 @override@JsonKey(name: 'size_bytes') final  int sizeBytes;
@@ -2118,18 +2122,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TaskAttachmentItem&&(identical(other.attachmentId, attachmentId) || other.attachmentId == attachmentId)&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.scopeId, scopeId) || other.scopeId == scopeId)&&(identical(other.uploaderId, uploaderId) || other.uploaderId == uploaderId)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.sha256, sha256) || other.sha256 == sha256)&&(identical(other.storageBackend, storageBackend) || other.storageBackend == storageBackend)&&(identical(other.downloadUrl, downloadUrl) || other.downloadUrl == downloadUrl)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _TaskAttachmentItem&&(identical(other.attachmentId, attachmentId) || other.attachmentId == attachmentId)&&(identical(other.taskId, taskId) || other.taskId == taskId)&&(identical(other.scopeId, scopeId) || other.scopeId == scopeId)&&(identical(other.uploaderId, uploaderId) || other.uploaderId == uploaderId)&&(identical(other.resourceOwnerType, resourceOwnerType) || other.resourceOwnerType == resourceOwnerType)&&(identical(other.resourceOwnerId, resourceOwnerId) || other.resourceOwnerId == resourceOwnerId)&&(identical(other.filename, filename) || other.filename == filename)&&(identical(other.contentType, contentType) || other.contentType == contentType)&&(identical(other.sizeBytes, sizeBytes) || other.sizeBytes == sizeBytes)&&(identical(other.sha256, sha256) || other.sha256 == sha256)&&(identical(other.storageBackend, storageBackend) || other.storageBackend == storageBackend)&&(identical(other.downloadUrl, downloadUrl) || other.downloadUrl == downloadUrl)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,attachmentId,taskId,scopeId,uploaderId,filename,contentType,sizeBytes,sha256,storageBackend,downloadUrl,createdAt);
+    return Object.hash(runtimeType,attachmentId,taskId,scopeId,uploaderId,resourceOwnerType,resourceOwnerId,filename,contentType,sizeBytes,sha256,storageBackend,downloadUrl,createdAt);
 }
 
 @override
 String toString() {
-    return 'TaskAttachmentItem(attachmentId: $attachmentId, taskId: $taskId, scopeId: $scopeId, uploaderId: $uploaderId, filename: $filename, contentType: $contentType, sizeBytes: $sizeBytes, sha256: $sha256, storageBackend: $storageBackend, downloadUrl: $downloadUrl, createdAt: $createdAt)';
+    return 'TaskAttachmentItem(attachmentId: $attachmentId, taskId: $taskId, scopeId: $scopeId, uploaderId: $uploaderId, resourceOwnerType: $resourceOwnerType, resourceOwnerId: $resourceOwnerId, filename: $filename, contentType: $contentType, sizeBytes: $sizeBytes, sha256: $sha256, storageBackend: $storageBackend, downloadUrl: $downloadUrl, createdAt: $createdAt)';
 }
 
 
@@ -2140,7 +2144,7 @@ abstract mixin class _$TaskAttachmentItemCopyWith<$Res> implements $TaskAttachme
   factory _$TaskAttachmentItemCopyWith(_TaskAttachmentItem value, $Res Function(_TaskAttachmentItem) _then) = __$TaskAttachmentItemCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'attachment_id') String attachmentId,@JsonKey(name: 'task_id') String taskId,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'uploader_id') String uploaderId, String filename,@JsonKey(name: 'content_type') String contentType,@JsonKey(name: 'size_bytes') int sizeBytes, String sha256,@JsonKey(name: 'storage_backend') String storageBackend,@JsonKey(name: 'download_url') String downloadUrl,@JsonKey(name: 'created_at') DateTime? createdAt
+@JsonKey(name: 'attachment_id') String attachmentId,@JsonKey(name: 'task_id') String taskId,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'uploader_id') String uploaderId,@JsonKey(name: 'resource_owner_type') String resourceOwnerType,@JsonKey(name: 'resource_owner_id') String resourceOwnerId, String filename,@JsonKey(name: 'content_type') String contentType,@JsonKey(name: 'size_bytes') int sizeBytes, String sha256,@JsonKey(name: 'storage_backend') String storageBackend,@JsonKey(name: 'download_url') String downloadUrl,@JsonKey(name: 'created_at') DateTime? createdAt
 });
 
 
@@ -2157,12 +2161,14 @@ class __$TaskAttachmentItemCopyWithImpl<$Res>
 
 /// Create a copy of TaskAttachmentItem
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? attachmentId = null,Object? taskId = null,Object? scopeId = null,Object? uploaderId = null,Object? filename = null,Object? contentType = null,Object? sizeBytes = null,Object? sha256 = null,Object? storageBackend = null,Object? downloadUrl = null,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? attachmentId = null,Object? taskId = null,Object? scopeId = null,Object? uploaderId = null,Object? resourceOwnerType = null,Object? resourceOwnerId = null,Object? filename = null,Object? contentType = null,Object? sizeBytes = null,Object? sha256 = null,Object? storageBackend = null,Object? downloadUrl = null,Object? createdAt = freezed,}) {
   return _then(_TaskAttachmentItem(
 attachmentId: null == attachmentId ? _self.attachmentId : attachmentId // ignore: cast_nullable_to_non_nullable
 as String,taskId: null == taskId ? _self.taskId : taskId // ignore: cast_nullable_to_non_nullable
 as String,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
 as String,uploaderId: null == uploaderId ? _self.uploaderId : uploaderId // ignore: cast_nullable_to_non_nullable
+as String,resourceOwnerType: null == resourceOwnerType ? _self.resourceOwnerType : resourceOwnerType // ignore: cast_nullable_to_non_nullable
+as String,resourceOwnerId: null == resourceOwnerId ? _self.resourceOwnerId : resourceOwnerId // ignore: cast_nullable_to_non_nullable
 as String,filename: null == filename ? _self.filename : filename // ignore: cast_nullable_to_non_nullable
 as String,contentType: null == contentType ? _self.contentType : contentType // ignore: cast_nullable_to_non_nullable
 as String,sizeBytes: null == sizeBytes ? _self.sizeBytes : sizeBytes // ignore: cast_nullable_to_non_nullable

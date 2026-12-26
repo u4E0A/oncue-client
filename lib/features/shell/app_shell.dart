@@ -288,6 +288,8 @@ class _AppShellState extends ConsumerState<AppShell> {
         widget.navigationShell.goBranch(4);
       case AccountMenuAction.workspaces:
         _navigateToRoute('/settings/workspaces');
+      case AccountMenuAction.organizations:
+        _navigateToRoute('/organizations');
       case AccountMenuAction.billing:
         _navigateToRoute('/billing');
       case AccountMenuAction.admin:
@@ -526,6 +528,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                       }
                       widget.navigationShell.goBranch(idx);
                     },
+                    onOpenOrganizations: () =>
+                        GoRouter.maybeOf(context)?.push('/organizations'),
                     onCreateScope: _openCreateScopeDialog,
                     onSelectScopeFilter: (filter) {
                       ref

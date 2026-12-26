@@ -64,7 +64,7 @@ class AiServiceSettings extends ConsumerWidget {
                           ),
                           if (metered && quota != null) ...[
                             Text(
-                              '${l.desktopAiCurrentPlan} · ${quota.planTier}',
+                              '${l.desktopAiCurrentPlan} · ${quota.planName ?? l.billingDefaultPlan}',
                             ),
                             Text(l.desktopAiQuotaHeading),
                             Text(

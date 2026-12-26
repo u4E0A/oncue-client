@@ -9,8 +9,9 @@ import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
+import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/date_utils.dart';
 import '../workspace/api_error_feedback.dart';
-
 import 'billing_plan_card.dart';
 import 'billing_providers.dart';
 
@@ -19,12 +20,18 @@ class BillingPlanPicker extends ConsumerStatefulWidget {
     super.key,
     required this.catalog,
     required this.subscription,
+    required this.subjectType,
+    required this.subjectId,
+    required this.checkoutEnabled,
     required this.currency,
     required this.currencies,
     required this.onCurrencyChanged,
   });
   final AsyncValue<BillingPlansResponse?> catalog;
   final BillingSubscriptionSummary subscription;
+  final String subjectType;
+  final String? subjectId;
+  final bool checkoutEnabled;
   final String currency;
   final List<BillingCurrency> currencies;
   final ValueChanged<String> onCurrencyChanged;
@@ -43,20 +50,177 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
   String? _selectedChannel;
   String? _submittingPlanId;
 
+  String _orderKindLabel(String kind) {
+    final l10n = context.l10n;
+    return switch (kind) {
+      'renew' => l10n.billingKindRenew,
+      'upgrade' => l10n.billingKindUpgrade,
+      'monthly_to_yearly' => l10n.billingKindMonthlyToYearly,
+      _ => l10n.billingKindNew,
+    };
+  }
+
+  Future<({bool confirmed, bool ack})?> _showQuoteDialog(
+    BillingCheckoutQuote quote,
+    List<BillingCurrency> currencies,
+  ) async {
+    final l10n = context.l10n;
+    final c = context.oncueColors;
+    final locale = context.appLocale;
+    var ack = false;
+    return showDialog<({bool confirmed, bool ack})>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l10n.billingQuoteTitle),
+          content: SizedBox(
+            width: 420,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    quote.planName,
+                    style: OnCueTextStyles.sectionTitle(c),
+                  ),
+                  const SizedBox(height: 8),
+                  _quoteRow(
+                    c,
+                    l10n.billingQuoteOrderKind,
+                    _orderKindLabel(quote.orderKind),
+                  ),
+                  _quoteRow(
+                    c,
+                    l10n.billingQuoteStandard,
+                    formatBillingPrice(
+                      quote.standardPriceCents,
+                      quote.currency,
+                      currencies,
+                    ),
+                  ),
+                  if (quote.creditAppliedCents > 0)
+                    _quoteRow(
+                      c,
+                      l10n.billingQuoteCredit,
+                      '-${formatBillingPrice(quote.creditAppliedCents, quote.currency, currencies)}',
+                    ),
+                  _quoteRow(
+                    c,
+                    l10n.billingQuotePayable,
+                    formatBillingPrice(
+                      quote.amountCents,
+                      quote.currency,
+                      currencies,
+                    ),
+                    bold: true,
+                  ),
+                  if (quote.currentPeriodEnd != null)
+                    _quoteRow(
+                      c,
+                      l10n.billingQuoteCurrentEnd,
+                      formatShortDateTime(
+                        quote.currentPeriodEnd,
+                        locale: locale,
+                      ),
+                    ),
+                  if (quote.projectedPeriodEnd != null)
+                    _quoteRow(
+                      c,
+                      l10n.billingQuoteProjectedEnd,
+                      formatShortDateTime(
+                        quote.projectedPeriodEnd,
+                        locale: locale,
+                      ),
+                    ),
+                  if (quote.quotaDecreases.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      l10n.billingQuoteQuotaDecrease,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: OnCueTextStyles.emphasisWeight,
+                        color: c.warn,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    for (final dec in quote.quotaDecreases)
+                      Text(
+                        '${dec.field}: ${dec.currentLimit ?? l10n.commonUnlimited} → ${dec.newLimit ?? l10n.commonUnlimited}',
+                        style: TextStyle(fontSize: 12, color: c.inkSec),
+                      ),
+                  ],
+                  if (quote.requiresQuotaDecreaseAck) ...[
+                    const SizedBox(height: 8),
+                    CheckboxListTile(
+                      key: const ValueKey('billing-quote-ack-checkbox'),
+                      dense: true,
+                      contentPadding: EdgeInsets.zero,
+                      value: ack,
+                      onChanged: (v) => setLocal(() => ack = v == true),
+                      title: Text(
+                        l10n.billingQuoteAckCheckbox,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              key: const ValueKey('billing-quote-confirm-btn'),
+              onPressed: (quote.requiresQuotaDecreaseAck && !ack)
+                  ? null
+                  : () => Navigator.pop(ctx, (confirmed: true, ack: ack)),
+              child: Text(l10n.billingQuoteConfirmBtn),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _quoteRow(
+    OnCueColors c,
+    String label,
+    String value, {
+    bool bold = false,
+  }) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 3),
+    child: Row(
+      children: [
+        Expanded(
+          child: Text(label, style: TextStyle(fontSize: 12, color: c.inkMuted)),
+        ),
+        Text(
+          value,
+          style: OnCueTextStyles.monoNum(
+            TextStyle(
+              fontSize: 12,
+              fontWeight: bold
+                  ? OnCueTextStyles.headingWeight
+                  : OnCueTextStyles.labelWeight,
+              color: bold ? c.ink : c.inkSec,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+
   Future<void> _handleCheckout({
     required BillingPlan plan,
     required String currency,
     required List<BillingCurrency> currencies,
     required String channelId,
   }) async {
-    final price = resolvePlanPriceCents(plan, _cycle, currency);
-    final cents = price.cents;
-    if (_submittingPlanId != null ||
-        !price.supported ||
-        cents == null ||
-        cents <= 0) {
-      return;
-    }
+    if (!widget.checkoutEnabled || _submittingPlanId != null) return;
     if (channelId.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(context.l10n.billingNoChannelToast)),
@@ -66,18 +230,48 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
     final api = ref.read(apiClientProvider);
     if (api == null) return;
 
-    final planName = plan.displayName;
-    final amountLabel = formatBillingPrice(cents, currency, currencies);
-    final idemKey =
-        'chk_${plan.planId}_${_cycle}_${currency}_${_uuid.v4().substring(0, 8)}';
-
     setState(() => _submittingPlanId = plan.planId);
     try {
+      final quote = await api.billingQuote(
+        subjectType: widget.subjectType,
+        subjectId: widget.subjectId,
+        planId: plan.planId,
+        billingCycle: _cycle,
+        currency: currency,
+      );
+      if (!mounted) return;
+      if (!quote.eligible) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              quote.reasonMessage?.isNotEmpty == true
+                  ? quote.reasonMessage!
+                  : context.l10n.billingQuoteUnavailable,
+            ),
+          ),
+        );
+        return;
+      }
+
+      final decision = await _showQuoteDialog(quote, currencies);
+      if (decision == null || !decision.confirmed || !mounted) return;
+
+      final amountLabel = formatBillingPrice(
+        quote.amountCents,
+        quote.currency,
+        currencies,
+      );
+      final idemKey =
+          'chk_${plan.planId}_${_cycle}_${quote.currency}_${_uuid.v4().substring(0, 8)}';
       final res = await api.billingCheckout(
+        subjectType: widget.subjectType,
+        subjectId: widget.subjectId,
         planId: plan.planId,
         billingCycle: _cycle,
         paymentChannel: channelId,
-        currency: currency,
+        currency: quote.currency,
+        quoteSnapshotHash: quote.quoteSnapshotHash,
+        ackQuotaDecrease: quote.requiresQuotaDecreaseAck ? decision.ack : null,
         idempotencyKey: idemKey,
       );
 
@@ -90,7 +284,9 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
       ref
           .read(activeCheckoutProvider.notifier)
           .startCheckout(
-            planName: planName,
+            planName: quote.planName.isNotEmpty
+                ? quote.planName
+                : plan.displayName,
             amountLabel: amountLabel,
             response: res,
           );
@@ -231,6 +427,7 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
                       currency: widget.currency,
                       currencies: currencies,
                       hasChannel: effectiveChannel.isNotEmpty,
+                      checkoutEnabled: widget.checkoutEnabled,
                       isSubmitting: _submittingPlanId == plan.planId,
                       onCheckout: _submittingPlanId != null
                           ? null

@@ -55,10 +55,14 @@ class WorkspaceGovernanceCard extends StatelessWidget {
                   Text(scope.name, style: OnCueTextStyles.cardTitle(c)),
                   const SizedBox(height: 2),
                   Text(
-                    l10n.wsGovernanceSummary(
-                      workspaceRoleLabel(myRole, l10n),
-                      memberCount,
-                    ),
+                    [
+                      l10n.wsGovernanceSummary(
+                        workspaceRoleLabel(myRole, l10n),
+                        memberCount,
+                      ),
+                      if (scope.organizationId != null)
+                        l10n.wsOrgManagedBadge,
+                    ].join(' · '),
                     style: OnCueTextStyles.bodyMuted(c),
                   ),
                 ],

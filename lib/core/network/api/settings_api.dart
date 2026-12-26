@@ -19,6 +19,12 @@ typedef DeveloperToken = ({
   String prefix,
   List<String> permissions,
   List<String> scopes,
+  String? botKind,
+  String? organizationId,
+  String? responsibleUserId,
+  bool allowDirectWrite,
+  int grantVersion,
+  List<BotScopeGrant> grants,
   DateTime? expires,
   DateTime? used,
   bool revoked,
@@ -113,30 +119,59 @@ mixin _SettingsApiMixin on _OnCueApiBase {
       raw is List ? raw.whereType<String>().toList() : const [];
   DateTime? _date(Object? value) =>
       value is String ? DateTime.tryParse(value) : null;
-  Future<List<DeveloperToken>> developerTokens() async => _decodeItems(
-    await _http.getJson(_tokens),
-    (j) => (
-      id: j['token_id'] as String,
-      name: j['name'] as String,
-      type: j['token_type'] as String,
-      prefix: j['token_prefix'] as String,
-      permissions: _strings(j['permissions']),
-      scopes: _strings(j['allowed_scope_ids']),
-      expires: _date(j['expires_at']),
-      used: _date(j['last_used_at']),
-      revoked: j['revoked_at'] != null,
-    ),
-  );
+  Future<List<DeveloperToken>> developerTokens({String? organizationId}) async =>
+      _decodeItems(
+        await _http.getJson(
+          _tokens,
+          queryParameters: <String, dynamic>{
+            if (organizationId != null && organizationId.isNotEmpty)
+              'organization_id': organizationId,
+          },
+        ),
+        (j) => (
+          id: j['token_id'] as String,
+          name: j['name'] as String,
+          type: j['token_type'] as String,
+          prefix: j['token_prefix'] as String,
+          permissions: _strings(j['permissions']),
+          scopes: _strings(j['allowed_scope_ids']),
+          botKind: j['bot_kind'] as String?,
+          organizationId: j['organization_id'] as String?,
+          responsibleUserId: j['responsible_user_id'] as String?,
+          allowDirectWrite: j['allow_direct_write'] == true,
+          grantVersion: (j['grant_version'] as num?)?.toInt() ?? 1,
+          grants: (j['grants'] as List? ?? const [])
+              .whereType<Map<String, dynamic>>()
+              .map(BotScopeGrant.fromJson)
+              .toList(),
+          expires: _date(j['expires_at']),
+          used: _date(j['last_used_at']),
+          revoked: j['revoked_at'] != null,
+        ),
+      );
   Future<String> issueToken({
     required String name,
     required bool bot,
     required List<String> scopes,
     required List<String> permissions,
     int? days,
+    String? botKind,
+    String? organizationId,
+    bool allowDirectWrite = false,
   }) async {
-    if (bot &&
-        (scopes.isEmpty || scopes.any((id) => id.startsWith('personal/')))) {
-      throw ArgumentError('A bot requires team workspaces');
+    final effectiveKind = bot ? (botKind ?? 'workspace') : null;
+    if (bot && effectiveKind == 'workspace') {
+      if (scopes.isEmpty || scopes.any((id) => id.startsWith('personal/'))) {
+        throw ArgumentError('A workspace bot requires team workspaces');
+      }
+    } else if (bot && effectiveKind == 'organization') {
+      if (organizationId == null ||
+          organizationId.isEmpty ||
+          scopes.any((id) => id.startsWith('personal/'))) {
+        throw ArgumentError(
+          'An organization bot requires an organization and no personal scopes',
+        );
+      }
     }
     final result = await _http.postJson(
       _tokens,
@@ -146,9 +181,67 @@ mixin _SettingsApiMixin on _OnCueApiBase {
         'permissions': permissions,
         if (scopes.isNotEmpty) 'allowed_scope_ids': scopes,
         'expires_days': days,
+        'bot_kind': ?effectiveKind,
+        if (organizationId != null && organizationId.isNotEmpty)
+          'organization_id': organizationId,
+        if (effectiveKind == 'personal') 'allow_direct_write': allowDirectWrite,
       },
     );
     return result['token'] as String;
+  }
+
+  Future<BotScopeGrant> upsertBotGrant(
+    String tokenId, {
+    required String scopeId,
+    required List<String> permissions,
+    int? expiresDays,
+  }) async {
+    final json = await _http.postJson(
+      '$_tokens/${Uri.encodeComponent(tokenId)}/grants',
+      data: <String, dynamic>{
+        'scope_id': scopeId,
+        'permissions': permissions,
+        'expires_days': ?expiresDays,
+      },
+      useIdempotency: true,
+    );
+    return BotScopeGrant.fromJson(json['grant'] as Map<String, dynamic>);
+  }
+
+  Future<BotScopeGrant> patchBotGrant(
+    String tokenId,
+    String grantId, {
+    String? status,
+    List<String>? permissions,
+  }) async {
+    final json = await _http.patchJson(
+      '$_tokens/${Uri.encodeComponent(tokenId)}/grants/${Uri.encodeComponent(grantId)}',
+      data: <String, dynamic>{
+        'status': ?status,
+        'permissions': ?permissions,
+      },
+      useIdempotency: true,
+    );
+    return BotScopeGrant.fromJson(json['grant'] as Map<String, dynamic>);
+  }
+
+  Future<BotScopeGrant> revokeBotGrant(String tokenId, String grantId) async {
+    final json = await _http.deleteJson(
+      '$_tokens/${Uri.encodeComponent(tokenId)}/grants/${Uri.encodeComponent(grantId)}',
+      useIdempotency: true,
+    );
+    return BotScopeGrant.fromJson(json['grant'] as Map<String, dynamic>);
+  }
+
+  Future<List<BotAuditLog>> listBotAudits(
+    String tokenId, {
+    int limit = 50,
+  }) async {
+    final json = await _http.getJson(
+      '$_tokens/${Uri.encodeComponent(tokenId)}/audit-logs',
+      queryParameters: <String, dynamic>{'limit': limit},
+    );
+    return _decodeItems(json, BotAuditLog.fromJson);
   }
 
   Future<void> revokeDeveloperToken(String id) async {

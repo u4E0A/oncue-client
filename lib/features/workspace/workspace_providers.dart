@@ -401,15 +401,73 @@ final activeScheduleCountProvider = Provider<int>((ref) {
       .length;
 });
 
+final myInvitesProvider = FutureProvider<MyInvitesResponse>((ref) async {
+  final isAuthenticated = ref.watch(
+    authControllerProvider.select((a) => a.isAuthenticated),
+  );
+  final isOffline = ref.watch(
+    authControllerProvider.select((a) => a.isOfflineSession),
+  );
+  final api = ref.watch(apiClientProvider);
+  if (!isAuthenticated || isOffline || api == null) {
+    return const MyInvitesResponse();
+  }
+  try {
+    return await api.getMyInvites();
+  } on ApiProblemException {
+    return const MyInvitesResponse();
+  }
+});
+
+final pendingRunsProvider = FutureProvider<List<IngestRun>>((ref) async {
+  final isAuthenticated = ref.watch(
+    authControllerProvider.select((a) => a.isAuthenticated),
+  );
+  final isOffline = ref.watch(
+    authControllerProvider.select((a) => a.isOfflineSession),
+  );
+  final api = ref.watch(apiClientProvider);
+  if (!isAuthenticated || isOffline || api == null) {
+    return const <IngestRun>[];
+  }
+  try {
+    return await api.listRuns(status: 'WAITING_HUMAN');
+  } on ApiProblemException {
+    return const <IngestRun>[];
+  }
+});
+
+final organizationsProvider = FutureProvider<List<Organization>>((ref) async {
+  final isAuthenticated = ref.watch(
+    authControllerProvider.select((a) => a.isAuthenticated),
+  );
+  final isOffline = ref.watch(
+    authControllerProvider.select((a) => a.isOfflineSession),
+  );
+  final api = ref.watch(apiClientProvider);
+  if (!isAuthenticated || isOffline || api == null) {
+    return const <Organization>[];
+  }
+  return api.listOrganizations();
+});
+
 final inboxActionableCountProvider = Provider<int>((ref) {
   final inbox = ref.watch(myInboxProvider).valueOrNull?.data;
-  return inbox?.actionableCount ?? 0;
+  final invites = ref.watch(myInvitesProvider).valueOrNull;
+  final pendingRuns = ref.watch(pendingRunsProvider).valueOrNull;
+  return (inbox?.actionableCount ?? 0) +
+      (invites?.scopeInvites.length ?? 0) +
+      (invites?.orgInvites.length ?? 0) +
+      (pendingRuns?.length ?? 0);
 });
 
 void _invalidateWorkspace(void Function(ProviderOrFamily) invalidate) {
   invalidate(myScheduleProvider);
   invalidate(teamScheduleProvider);
   invalidate(myInboxProvider);
+  invalidate(myInvitesProvider);
+  invalidate(pendingRunsProvider);
+  invalidate(organizationsProvider);
   invalidate(myFactsProvider);
   invalidate(notificationsProvider);
   invalidate(scopesProvider);

@@ -10,6 +10,7 @@ part 'api/auth_api.dart';
 part 'api/billing_api.dart';
 part 'api/ingest_api.dart';
 part 'api/notifications_api.dart';
+part 'api/organizations_api.dart';
 part 'api/settings_api.dart';
 part 'api/scopes_api.dart';
 part 'api/suggestions_api.dart';
@@ -41,6 +42,7 @@ class OnCueApiClient extends _OnCueApiBase
         _TasksApiMixin,
         _SuggestionsApiMixin,
         _NotificationsApiMixin,
+        _OrganizationsApiMixin,
         _SettingsApiMixin,
         _BillingApiMixin {
   const OnCueApiClient(super._http);

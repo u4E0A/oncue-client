@@ -47,7 +47,7 @@
 
 ## 下载安装
 
-需配合自部署或托管的 [`oncue-core`](https://github.com/u4E0A/oncue-core) 服务端使用（基础功能要求 `>= 0.1.0`，找回密码与成员管理要求 `>= 0.2.0`）。预编译安装包发布在 [GitHub Releases](https://github.com/u4E0A/oncue-client/releases)：
+需配合自部署或托管的 [`oncue-core`](https://github.com/u4E0A/oncue-core) 服务端使用（`>= 0.4.0`；旧版本服务端会提示升级）。预编译安装包发布在 [GitHub Releases](https://github.com/u4E0A/oncue-client/releases)：
 
 | 平台 | 安装包 | 说明 |
 | ---- | ------ | ---- |

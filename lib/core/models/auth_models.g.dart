@@ -17,6 +17,9 @@ _UserPreferences _$UserPreferencesFromJson(Map<String, dynamic> json) =>
       cooldownMinutes: (json['cooldown_minutes'] as num?)?.toInt() ?? 240,
       dueSoonMinutes: (json['due_soon_minutes'] as num?)?.toInt() ?? 120,
       locale: json['locale'] as String?,
+      searchVisibility:
+          json['search_visibility'] as String? ?? 'exact_username',
+      directAddPolicy: json['direct_add_policy'] as String? ?? 'confirm_always',
     );
 
 Map<String, dynamic> _$UserPreferencesToJson(_UserPreferences instance) =>
@@ -30,6 +33,8 @@ Map<String, dynamic> _$UserPreferencesToJson(_UserPreferences instance) =>
       'cooldown_minutes': instance.cooldownMinutes,
       'due_soon_minutes': instance.dueSoonMinutes,
       'locale': instance.locale,
+      'search_visibility': instance.searchVisibility,
+      'direct_add_policy': instance.directAddPolicy,
     };
 
 _User _$UserFromJson(Map<String, dynamic> json) => _User(
@@ -38,7 +43,6 @@ _User _$UserFromJson(Map<String, dynamic> json) => _User(
   email: json['email'] as String?,
   displayName: json['display_name'] as String,
   isInstanceAdmin: json['is_instance_admin'] as bool? ?? false,
-  planTier: json['plan_tier'] as String? ?? 'free',
   emailVerified: json['email_verified'] as bool? ?? false,
   emailVerifiedAt: json['email_verified_at'] == null
       ? null
@@ -55,7 +59,6 @@ Map<String, dynamic> _$UserToJson(_User instance) => <String, dynamic>{
   'email': instance.email,
   'display_name': instance.displayName,
   'is_instance_admin': instance.isInstanceAdmin,
-  'plan_tier': instance.planTier,
   'email_verified': instance.emailVerified,
   'email_verified_at': instance.emailVerifiedAt?.toIso8601String(),
   'personal_scope_id': instance.personalScopeId,
@@ -112,18 +115,12 @@ _LoginResponse _$LoginResponseFromJson(Map<String, dynamic> json) =>
     _LoginResponse(
       user: User.fromJson(json['user'] as Map<String, dynamic>),
       sessionToken: json['session_token'] as String,
-      inviteClaimed: json['invite_claimed'] == null
-          ? null
-          : InviteClaimInfo.fromJson(
-              json['invite_claimed'] as Map<String, dynamic>,
-            ),
     );
 
 Map<String, dynamic> _$LoginResponseToJson(_LoginResponse instance) =>
     <String, dynamic>{
       'user': instance.user.toJson(),
       'session_token': instance.sessionToken,
-      'invite_claimed': instance.inviteClaimed?.toJson(),
     };
 
 _RegisterResponse _$RegisterResponseFromJson(Map<String, dynamic> json) =>

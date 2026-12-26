@@ -205,6 +205,26 @@ mixin _TasksApiMixin on _OnCueApiBase {
     );
   }
 
+  Future<TaskAttachmentItem> transferTaskAttachment(
+    String attachmentId, {
+    required String toOwnerType,
+    required String toOwnerId,
+    String? reason,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/attachments/${Uri.encodeComponent(attachmentId)}/transfer',
+      data: <String, dynamic>{
+        'to_owner_type': toOwnerType,
+        'to_owner_id': toOwnerId,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+      useIdempotency: true,
+    );
+    return TaskAttachmentItem.fromJson(
+      json['attachment'] as Map<String, dynamic>,
+    );
+  }
+
   Future<void> deleteTaskAttachment(String attachmentId) async {
     await _http.deleteJson(
       '/api/v1/attachments/${Uri.encodeComponent(attachmentId)}',

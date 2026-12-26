@@ -1,10 +1,9 @@
 part of 'admin_console.dart';
 
 extension _Billing on _ConsoleState {
-  Map<String, String> get _tierOptions => {
-    'free': l.planTierFree,
-    'pro': l.planTierPro,
-    'unlimited': l.planTierUnlimited,
+  Map<String, String> get _subjectOptions => {
+    'user': l.admSubjectUser,
+    'organization': l.admSubjectOrg,
   };
   AdminData get _policy => _data(_page['settings']);
   List<AdminData> get _currencies => _rows(_policy['enabled_currencies']);
@@ -227,6 +226,16 @@ extension _Billing on _ConsoleState {
           AdminField('contact_email', l.admContact),
           AdminField('invoice_note', l.admInvoice, lines: 2),
           AdminField('enforcement_enabled', l.admEnforce, switchValue: true),
+          AdminField(
+            'subscription_management_enabled',
+            l.admSubMgmtEnabled,
+            switchValue: true,
+          ),
+          AdminField(
+            'checkout_enabled',
+            l.admCheckoutEnabled,
+            switchValue: true,
+          ),
         ],
         submit: (d) => _write(
           '/billing/settings',
@@ -306,6 +315,7 @@ extension _Billing on _ConsoleState {
             onPressed: () => _update(
               () => _selected = {
                 'currency': _policy['default_currency'],
+                'subject_type': 'user',
                 'sort_order': 0,
               },
             ),
@@ -316,7 +326,7 @@ extension _Billing on _ConsoleState {
           Card(
             child: ListTile(
               title: Text(
-                '${p['display_name']} · ${_tierOptions[p['tier']] ?? p['tier']}',
+                '${p['display_name']} · ${_subjectOptions[p['subject_type']] ?? p['subject_type'] ?? l.admSubjectUser}',
               ),
               subtitle: Text(
                 '${p['plan_id']}   ·   ${_money(p['monthly_price_cents'], p['currency'])} / ${l.billingCycleMonthly}   ·   ${p['is_active'] == true ? l.admEnabled : l.admDisabled}',
@@ -365,7 +375,12 @@ extension _Billing on _ConsoleState {
         fields: [
           if (create) AdminField('plan_id', l.admPlanId, required: true),
           AdminField('display_name', l.admName, required: true),
-          AdminField('tier', l.admTier, options: _tierOptions, required: true),
+          AdminField(
+            'subject_type',
+            l.admSubjectType,
+            options: _subjectOptions,
+            required: true,
+          ),
           AdminField(
             'currency',
             l.admCurrency,
@@ -385,6 +400,8 @@ extension _Billing on _ConsoleState {
           for (final e in {
             'daily_ai_limit': l.billingQuotaAi,
             'max_team_members': l.billingQuotaMembers,
+            'max_org_seats': l.admMaxOrgSeats,
+            'max_free_orgs': l.admMaxFreeOrgs,
             'max_attachment_bytes': '${l.billingQuotaFile} (B)',
             'max_storage_bytes': l.admStorageLimit,
           }.entries)
@@ -485,9 +502,14 @@ extension _Billing on _ConsoleState {
       if (!orders)
         AdminForm(
           title: l.admGrant,
-          initial: const {'action': 'grant'},
+          initial: const {'action': 'grant', 'subject_type': 'user'},
           fields: [
-            AdminField('target_ident', l.admUser, required: true),
+            AdminField(
+              'subject_type',
+              l.admSubjectType,
+              options: _subjectOptions,
+            ),
+            AdminField('target_ident', l.admSubjectTarget, required: true),
             AdminField(
               'action',
               l.admAction,

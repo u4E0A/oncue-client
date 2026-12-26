@@ -12,6 +12,7 @@ import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../billing/billing_providers.dart';
 import '../workspace/api_error_feedback.dart';
+import '../workspace/workspace_providers.dart';
 import 'task_detail_providers.dart';
 
 class TaskAttachmentsSection extends ConsumerStatefulWidget {
@@ -353,6 +354,68 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
     }
   }
 
+  Future<void> _transferAttachment(TaskAttachmentItem attachment) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    final l10n = context.l10n;
+    final members =
+        (ref.read(membersByScopeProvider).valueOrNull?.data[attachment
+                    .scopeId] ??
+                const <ScopeMember>[])
+            .where(
+              (m) =>
+                  m.status == MemberStatus.active &&
+                  m.userId != attachment.resourceOwnerId,
+            )
+            .toList();
+    if (members.isEmpty) return;
+    var selectedUserId = members.first.userId;
+    final targetId = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l10n.attTransferTitle),
+          content: DropdownButtonFormField<String>(
+            initialValue: selectedUserId,
+            items: [
+              for (final m in members)
+                DropdownMenuItem(value: m.userId, child: Text(m.displayName)),
+            ],
+            onChanged: (v) {
+              if (v != null) setLocal(() => selectedUserId = v);
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, selectedUserId),
+              child: Text(l10n.commonConfirm),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (targetId == null || !mounted) return;
+    try {
+      await api.transferTaskAttachment(
+        attachment.attachmentId,
+        toOwnerType: 'user',
+        toOwnerId: targetId,
+      );
+      if (mounted) {
+        _refreshAfterChange();
+        showOnCueSnackBar(context, l10n.attTransferDone);
+      }
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     super.build(context);
@@ -466,7 +529,7 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                     overflow: TextOverflow.ellipsis,
                   ),
                   subtitle: Text(
-                    formatBytes(att.sizeBytes),
+                    '${formatBytes(att.sizeBytes)} · ${att.resourceOwnerType == 'organization' ? l10n.attOwnerOrg : l10n.attOwnerUser}',
                     style: OnCueTextStyles.monoNum(
                       TextStyle(fontSize: 11, color: c.inkMuted),
                     ),
@@ -477,6 +540,14 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (!widget.isReadOnly &&
+                          att.resourceOwnerType == 'user' &&
+                          !att.scopeId.startsWith('personal/'))
+                        IconButton(
+                          tooltip: l10n.attTransferBtn,
+                          onPressed: () => _transferAttachment(att),
+                          icon: const Icon(Icons.swap_horiz, size: 17),
+                        ),
                       if (_isSafePreviewRaster(att))
                         IconButton(
                           tooltip: l10n.taskAttPreviewTooltip,

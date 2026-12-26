@@ -236,6 +236,7 @@ void main() {
           final body = opts.data as Map<String, dynamic>;
           expect(body['username_or_email'], 'bob');
           expect(body['password'], 'secret123');
+          expect(body.containsKey('invite_code'), isFalse);
           return _jsonBody({
             'session_token': 'sess_test_token',
             'user': {
@@ -243,7 +244,6 @@ void main() {
               'username': 'bob',
               'display_name': 'Bob',
               'is_instance_admin': false,
-              'plan_tier': 'free',
               'email_verified': true,
               'personal_scope_id': 'personal/u_bob',
               'preferences': <String, dynamic>{},
@@ -311,6 +311,9 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+
+      // Login tab must not expose invite code input.
+      expect(find.byKey(const ValueKey('auth-invite-input')), findsNothing);
 
       // Switch to register mode via SegmentedButton.
       await tester.tap(find.text('注册'));

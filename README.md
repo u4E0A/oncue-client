@@ -47,7 +47,7 @@
 
 ## Download
 
-Requires an [`oncue-core`](https://github.com/u4E0A/oncue-core) server (`>= 0.1.0`; password reset and workspace member removal require `>= 0.2.0`). Prebuilt packages are published on [GitHub Releases](https://github.com/u4E0A/oncue-client/releases):
+Requires an [`oncue-core`](https://github.com/u4E0A/oncue-core) server (`>= 0.4.0`; older servers are prompted to upgrade). Prebuilt packages are published on [GitHub Releases](https://github.com/u4E0A/oncue-client/releases):
 
 | Platform | Package | Notes |
 | -------- | ------- | ----- |

@@ -7,7 +7,14 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/widgets.dart';
 
-enum AccountMenuAction { settings, workspaces, billing, admin, logout }
+enum AccountMenuAction {
+  settings,
+  workspaces,
+  organizations,
+  billing,
+  admin,
+  logout,
+}
 
 class AccountMenuButton extends StatelessWidget {
   const AccountMenuButton({
@@ -122,6 +129,20 @@ class AccountMenuButton extends StatelessWidget {
                 const SizedBox(width: 8),
                 Text(
                   l10n.navWorkspacesAndMembers,
+                  style: TextStyle(fontSize: 12.5, color: c.ink),
+                ),
+              ],
+            ),
+          ),
+          PopupMenuItem(
+            value: AccountMenuAction.organizations,
+            height: 36,
+            child: Row(
+              children: [
+                Icon(Icons.apartment_outlined, size: 15, color: c.inkMuted),
+                const SizedBox(width: 8),
+                Text(
+                  l10n.navOrganizations,
                   style: TextStyle(fontSize: 12.5, color: c.ink),
                 ),
               ],

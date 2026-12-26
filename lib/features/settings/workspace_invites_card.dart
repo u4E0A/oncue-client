@@ -10,6 +10,8 @@ class WorkspaceInvitesCard extends StatelessWidget {
   const WorkspaceInvitesCard({
     super.key,
     required this.latestInvite,
+    this.outgoingInvites = const <ScopeTargetedInvite>[],
+    this.onRevokeInvite,
     required this.creatingInvite,
     required this.searchingUsers,
     required this.disabled,
@@ -23,6 +25,8 @@ class WorkspaceInvitesCard extends StatelessWidget {
   });
 
   final ScopeInviteResponse? latestInvite;
+  final List<ScopeTargetedInvite> outgoingInvites;
+  final ValueChanged<ScopeTargetedInvite>? onRevokeInvite;
   final bool creatingInvite;
   final bool searchingUsers;
   final bool disabled;
@@ -149,6 +153,33 @@ class WorkspaceInvitesCard extends StatelessWidget {
                 searchError!,
                 style: TextStyle(fontSize: 12, color: c.danger),
               ),
+            ],
+            if (outgoingInvites.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                l10n.wsPendingInvitesTitle,
+                style: OnCueTextStyles.bodyMuted(c),
+              ),
+              for (final inv in outgoingInvites)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    inv.targetDisplayName ??
+                        inv.targetUsername ??
+                        inv.shadowDisplayName ??
+                        inv.inviteId,
+                  ),
+                  subtitle: Text(l10n.wsInviteStatusPending),
+                  trailing: onRevokeInvite == null
+                      ? null
+                      : TextButton(
+                          onPressed: disabled
+                              ? null
+                              : () => onRevokeInvite!(inv),
+                          child: Text(l10n.admRevoke),
+                        ),
+                ),
             ],
             if (searchResults.isNotEmpty) ...[
               const SizedBox(height: 8),

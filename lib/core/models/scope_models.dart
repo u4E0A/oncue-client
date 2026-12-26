@@ -54,6 +54,7 @@ abstract class Scope with _$Scope {
     @JsonKey(name: 'scope_id') required String scopeId,
     required String name,
     @JsonKey(name: 'parent_scope_id') String? parentScopeId,
+    @JsonKey(name: 'organization_id') String? organizationId,
     @JsonKey(name: 'liaison_user_id') required String liaisonUserId,
     @JsonKey(name: 'accent_color') @Default('#0E7490') String accentColor,
     @JsonKey(name: 'default_work_preset')
@@ -94,6 +95,7 @@ abstract class ScopeMember with _$ScopeMember {
 @freezed
 abstract class DirectoryUser with _$DirectoryUser {
   const factory DirectoryUser({
+    @JsonKey(name: 'user_id') String? userId,
     required String username,
     @JsonKey(name: 'display_name') required String displayName,
     @JsonKey(name: 'email_masked') String? emailMasked,
@@ -107,6 +109,7 @@ abstract class DirectoryUser with _$DirectoryUser {
 @freezed
 abstract class ScopeInviteResponse with _$ScopeInviteResponse {
   const factory ScopeInviteResponse({
+    @JsonKey(name: 'invite_id') String? inviteId,
     @JsonKey(name: 'invite_code') required String inviteCode,
     @JsonKey(name: 'scope_id') required String scopeId,
     @JsonKey(name: 'shadow_user_id') String? shadowUserId,
@@ -115,6 +118,42 @@ abstract class ScopeInviteResponse with _$ScopeInviteResponse {
 
   factory ScopeInviteResponse.fromJson(Map<String, dynamic> json) =>
       _$ScopeInviteResponseFromJson(json);
+}
+
+@freezed
+abstract class ScopeTargetedInvite with _$ScopeTargetedInvite {
+  const factory ScopeTargetedInvite({
+    @JsonKey(name: 'invite_id') required String inviteId,
+    @JsonKey(name: 'scope_id') @Default('') String scopeId,
+    @JsonKey(name: 'scope_name') @Default('') String scopeName,
+    @JsonKey(name: 'invite_kind') @Default('targeted') String inviteKind,
+    @JsonKey(name: 'inviter_name') @Default('') String inviterName,
+    @JsonKey(name: 'target_user_id') String? targetUserId,
+    @JsonKey(name: 'target_username') String? targetUsername,
+    @JsonKey(name: 'target_display_name') String? targetDisplayName,
+    @JsonKey(name: 'shadow_user_id') String? shadowUserId,
+    @JsonKey(name: 'shadow_display_name') String? shadowDisplayName,
+    @Default('pending') String status,
+    @JsonKey(name: 'expires_at') required DateTime expiresAt,
+    @JsonKey(name: 'created_at') DateTime? createdAt,
+  }) = _ScopeTargetedInvite;
+
+  factory ScopeTargetedInvite.fromJson(Map<String, dynamic> json) =>
+      _$ScopeTargetedInviteFromJson(json);
+}
+
+@freezed
+abstract class AddMemberOutcome with _$AddMemberOutcome {
+  const factory AddMemberOutcome({
+    @Default('joined') String outcome,
+    ScopeMember? member,
+    ScopeTargetedInvite? invite,
+    @JsonKey(name: 'invite_id') String? inviteId,
+    @JsonKey(name: 'reclaimed_tasks') @Default(0) int reclaimedTasks,
+  }) = _AddMemberOutcome;
+
+  factory AddMemberOutcome.fromJson(Map<String, dynamic> json) =>
+      _$AddMemberOutcomeFromJson(json);
 }
 
 @freezed

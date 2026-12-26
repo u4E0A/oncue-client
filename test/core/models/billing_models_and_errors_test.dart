@@ -259,60 +259,43 @@ void main() {
       },
     );
 
-    test('billingTierRank and isDowngradeBlockedByActiveSubscription guard active higher tiers', () {
-      expect(billingTierRank('free'), 0);
-      expect(billingTierRank('pro'), 1);
-      expect(billingTierRank('unlimited'), 2);
+    test('BillingCheckoutQuote and CommercialInfo 4-state JSON decoding', () {
+      final quote = BillingCheckoutQuote.fromJson(<String, dynamic>{
+        'eligible': true,
+        'subject_type': 'organization',
+        'subject_id': 'org_1',
+        'plan_id': 'org_pro',
+        'plan_name': 'Org Pro',
+        'billing_cycle': 'yearly',
+        'order_kind': 'upgrade',
+        'currency': 'CNY',
+        'standard_price_cents': 19900,
+        'credit_applied_cents': 5000,
+        'amount_cents': 14900,
+        'quota_decreases': [
+          {'field': 'max_org_seats', 'current_limit': 50, 'new_limit': 20},
+        ],
+        'requires_quota_decrease_ack': true,
+        'quote_snapshot_hash': 'hash_abc',
+      });
+      expect(quote.eligible, isTrue);
+      expect(quote.subjectType, 'organization');
+      expect(quote.creditAppliedCents, 5000);
+      expect(quote.amountCents, 14900);
+      expect(quote.requiresQuotaDecreaseAck, isTrue);
+      expect(quote.quotaDecreases.single.field, 'max_org_seats');
 
-      final now = DateTime.utc(2026, 12, 4, 12, 0);
-      const proPlan = BillingPlan(
-        planId: 'pro',
-        tier: 'pro',
-        displayName: 'Pro',
-      );
-      const teamPlan = BillingPlan(
-        planId: 'team',
-        tier: 'unlimited',
-        displayName: 'Team',
-      );
-
-      final activeTeam = BillingSubscriptionSummary(
-        planId: 'team',
-        planTier: 'unlimited',
-        status: 'active',
-        currentPeriodEnd: now.add(const Duration(days: 10)),
-      );
-      expect(
-        isDowngradeBlockedByActiveSubscription(
-          subscription: activeTeam,
-          targetPlan: proPlan,
-          now: now,
-        ),
-        isTrue,
-      );
-      expect(
-        isDowngradeBlockedByActiveSubscription(
-          subscription: activeTeam,
-          targetPlan: teamPlan,
-          now: now,
-        ),
-        isFalse,
-      );
-
-      final expiredTeam = BillingSubscriptionSummary(
-        planId: 'team',
-        planTier: 'unlimited',
-        status: 'active',
-        currentPeriodEnd: now.subtract(const Duration(minutes: 1)),
-      );
-      expect(
-        isDowngradeBlockedByActiveSubscription(
-          subscription: expiredTeam,
-          targetPlan: proPlan,
-          now: now,
-        ),
-        isFalse,
-      );
+      final freeHosted = CommercialInfo.fromJson(<String, dynamic>{
+        'edition': 'commercial',
+        'billing_enabled': true,
+        'subscription_management': false,
+        'checkout_enabled': false,
+        'quota_enforcement_enabled': true,
+      });
+      expect(freeHosted.billingEnabled, isTrue);
+      expect(freeHosted.subscriptionManagement, isFalse);
+      expect(freeHosted.checkoutEnabled, isFalse);
+      expect(freeHosted.quotaEnforcementEnabled, isTrue);
     });
 
     test('AppBuildFlags defaults external checkout on Android/desktop and read-only on iOS', () {

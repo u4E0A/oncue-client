@@ -13,6 +13,7 @@ class BillingPlanCard extends StatelessWidget {
     required this.currency,
     required this.currencies,
     required this.hasChannel,
+    required this.checkoutEnabled,
     required this.isSubmitting,
     required this.onCheckout,
   });
@@ -22,8 +23,10 @@ class BillingPlanCard extends StatelessWidget {
   final String currency;
   final List<BillingCurrency> currencies;
   final bool hasChannel;
+  final bool checkoutEnabled;
   final bool isSubmitting;
   final VoidCallback? onCheckout;
+
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
@@ -32,11 +35,8 @@ class BillingPlanCard extends StatelessWidget {
     final isCurrent =
         subscription.planId == plan.planId &&
         (subscription.status == 'active' || subscription.status == 'trialing');
-    final isDowngradeBlocked = isDowngradeBlockedByActiveSubscription(
-      subscription: subscription,
-      targetPlan: plan,
-    );
-    final isFree = price.cents != null && price.cents! <= 0;
+    final isFree =
+        plan.isDefaultFree || (price.cents != null && price.cents! <= 0);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -135,38 +135,29 @@ class BillingPlanCard extends StatelessWidget {
                 style: TextStyle(fontSize: 12, color: c.inkMuted),
               ),
             )
-          else ...[
+          else
             FilledButton(
               key: ValueKey('billing-checkout-${plan.planId}'),
               onPressed:
-                  (!price.supported ||
+                  (!checkoutEnabled ||
+                      !price.supported ||
                       price.cents == null ||
                       !hasChannel ||
-                      isDowngradeBlocked ||
                       isSubmitting)
                   ? null
                   : onCheckout,
               child: Text(
                 isSubmitting
                     ? l10n.billingOrdering
+                    : !checkoutEnabled
+                    ? l10n.billingCheckoutPausedTitle
                     : !hasChannel
                     ? l10n.billingNoChannelBtn
-                    : isDowngradeBlocked
-                    ? l10n.billingDowngradeBlockedBtn
                     : isCurrent
                     ? l10n.billingRenewBtn
                     : l10n.billingSubscribeBtn,
               ),
             ),
-            if (isDowngradeBlocked) ...[
-              const SizedBox(height: 6),
-              Text(
-                l10n.billingDowngradeBlockedNote,
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 11, color: c.inkMuted),
-              ),
-            ],
-          ],
         ],
       ),
     );

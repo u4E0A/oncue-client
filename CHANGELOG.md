@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Server Version Gate**: Added `isServerVersionUnsupported` and `/upgrade-required` redirect blocking servers older than `0.4.0`.
+- **Organizations Management Panel**: Added `/organizations` screen, sidebar/account-menu/mobile entries, member roster & invites, workspace creation/assignment, audit-logged explicit admin joins, adopt/detach transfers with single-shot password confirmation, organization Bots, usage summary, and audit logs.
+- **Privacy Preferences, Targeted Invites & Pending Drafts**: Added outside-organization `search_visibility` and `direct_add_policy` selectors, incoming scope/organization invitations with accept/decline in Inbox, outgoing invite listing/revocation in Workspaces, and pending `WAITING_HUMAN` Bot/AI draft review and discard in Inbox.
+- **Three Bot Kinds, Attachment Ownership & Server Quotes**: Added `personal` / `workspace` / `organization` Bot creation (with opt-in `allow_direct_write` for Personal Bot), grant management, and audit viewer; added attachment `resource_owner_type` badges and ownership transfer; added billing subject switcher, 4-state commercial gating (preserving App Store read-only compliance), and server-driven `POST /api/v1/billing/quote` confirmation dialog with quota-decrease acknowledgement.
+- **Admin Console v0.4.0 Alignment**: Displayed runtime coordination and Redis health in Overview, removed legacy `plan_tier` and daily AI limit inputs, and added `subject_type`, `max_org_seats`, `max_free_orgs`, `subscription_management_enabled`, and `checkout_enabled` controls.
+
+### Changed
+- **Breaking — v0.4.0 Contract Alignment**: Removed `inviteCode` from login requests, removed `planTier`, `billingTierRank`, and client-side downgrade blocking, cleared offline Drift cache on `401` unauthorized handling, and handled `invite.created`, `invite.updated`, `organization.updated`, `organization.member_removed`, and `bot.grant_updated` SSE events.
+
 ## [0.3.4] - 2026-12-27
 
 Brings full desktop and mobile workflow parity with the Web workspace, adding drag-and-resize week scheduling, batch overdue rescheduling, AI draft intake and review, an in-app instance admin console, tabbed desktop settings, and expanded keyboard navigation. Compatible with `oncue-core >= 0.1.0` (`>= 0.3.0` for synced account locale preferences).

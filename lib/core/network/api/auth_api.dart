@@ -14,18 +14,54 @@ mixin _AuthApiMixin on _OnCueApiBase {
   Future<LoginResponse> login({
     required String usernameOrEmail,
     required String password,
-    String? inviteCode,
   }) async {
     final json = await _http.postJson(
       '/api/v1/auth/login',
       data: <String, dynamic>{
         'username_or_email': usernameOrEmail,
         'password': password,
-        if (inviteCode != null && inviteCode.trim().isNotEmpty)
-          'invite_code': inviteCode.trim(),
       },
     );
     return LoginResponse.fromJson(json);
+  }
+
+  Future<MyInvitesResponse> getMyInvites() async {
+    final json = await _http.getJson('/api/v1/me/invites');
+    return MyInvitesResponse.fromJson(json);
+  }
+
+  Future<InviteClaimInfo> acceptTargetedInvite(String inviteId) async {
+    final json = await _http.postJson(
+      '/api/v1/me/invites/${Uri.encodeComponent(inviteId)}/accept',
+      useIdempotency: true,
+    );
+    return InviteClaimInfo.fromJson(json);
+  }
+
+  Future<void> declineTargetedInvite(String inviteId) async {
+    await _http.postJson(
+      '/api/v1/me/invites/${Uri.encodeComponent(inviteId)}/decline',
+      useIdempotency: true,
+    );
+  }
+
+  Future<OrganizationMember> acceptOrgInvite(String inviteId) async {
+    final json = await _http.postJson(
+      '/api/v1/me/org-invites/${Uri.encodeComponent(inviteId)}/accept',
+      useIdempotency: true,
+    );
+    return OrganizationMember.fromJson(json['member'] as Map<String, dynamic>);
+  }
+
+  Future<void> declineOrgInvite(String inviteId) async {
+    await _http.postJson(
+      '/api/v1/me/org-invites/${Uri.encodeComponent(inviteId)}/decline',
+      useIdempotency: true,
+    );
+  }
+
+  Future<Map<String, dynamic>> getMyUsage() async {
+    return _http.getJson('/api/v1/me/usage');
   }
 
   Future<RegisterResponse> register({

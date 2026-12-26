@@ -5,11 +5,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/l10n/api_problem_localizer.dart';
 import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
+import '../../core/network/api_problem.dart';
+import '../../core/network/oncue_api_client.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
+import '../ingest/review_panel.dart';
+import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
 
 import 'inbox_task_cards.dart';
@@ -28,12 +32,81 @@ class InboxScreen extends ConsumerWidget {
       authControllerProvider.select((s) => s.user?.userId ?? ''),
     );
     final inboxAsync = ref.watch(myInboxProvider);
+    final invites = ref.watch(myInvitesProvider).valueOrNull ??
+        const MyInvitesResponse();
+    final pendingRuns =
+        ref.watch(pendingRunsProvider).valueOrNull ?? const <IngestRun>[];
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
     final scopesById = {for (final s in scopes) s.scopeId: s};
     final membersByScope =
         ref.watch(membersByScopeProvider).valueOrNull?.data ??
         const <String, List<ScopeMember>>{};
     final inFlightIds = ref.watch(inFlightTaskActionsProvider);
+    final isOfflineSession = ref.watch(
+      authControllerProvider.select((s) => s.isOfflineSession),
+    );
+    Future<void> runInviteAction(Future<void> Function(OnCueApiClient) op) async {
+      final api = ref.read(apiClientProvider);
+      if (api == null) return;
+      try {
+        await op(api);
+        invalidateWorkspaceData(ref);
+      } on ApiProblemException catch (e) {
+        if (context.mounted) {
+          await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+        }
+      }
+    }
+
+    Future<void> openRunReview(IngestRun run) async {
+      final api = ref.read(apiClientProvider);
+      if (api == null) return;
+      final limits =
+          ref.read(authControllerProvider).capabilities?.limits ??
+          const InstanceLimits();
+      final members =
+          membersByScope[run.scopeId] ?? const <ScopeMember>[];
+      final names = {for (final m in members) m.userId: m.displayName};
+      final selection = ReviewSelection(run);
+      final approved = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setLocal) => AlertDialog(
+            title: Text(l10n.ingestReview),
+            content: SizedBox(
+              width: 780,
+              height: 460,
+              child: ReviewPanel(
+                selection: selection,
+                names: names,
+                limits: limits,
+                changed: () => setLocal(() {}),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(l10n.commonCancel),
+              ),
+              FilledButton(
+                onPressed: selection.valid(limits)
+                    ? () => Navigator.pop(ctx, true)
+                    : null,
+                child: Text(l10n.ingestCommit),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (approved != true || !context.mounted) return;
+      await runInviteAction((api) async {
+        await api.approveRun(
+          run.id,
+          tasks: selection.selectedTasks,
+          facts: selection.selectedFacts,
+        );
+      });
+    }
     String memberName(TaskCard task) => task.assigneeId == currentUserId
         ? l10n.commonMe
         : membersByScope[task.scopeId]
@@ -63,8 +136,10 @@ class InboxScreen extends ConsumerWidget {
         ),
         data: (cached) {
           final inbox = cached.data;
-          final isReadOnly = cached.isFromOfflineCache;
-          final total = inbox.totalCount;
+          final isReadOnly = cached.isFromOfflineCache || isOfflineSession;
+          final invitesCount =
+              invites.scopeInvites.length + invites.orgInvites.length;
+          final total = inbox.totalCount + invitesCount + pendingRuns.length;
 
           return ListView(
             padding: OnCueTextStyles.isDesktop
@@ -75,7 +150,7 @@ class InboxScreen extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (isReadOnly)
+                    if (cached.isFromOfflineCache)
                       OfflineCacheBanner(
                         cachedAt: cached.cachedAt,
                         onRetry: () => invalidateWorkspaceData(ref),
@@ -87,6 +162,137 @@ class InboxScreen extends ConsumerWidget {
                         subtitle: l10n.inboxEmptySubtitle,
                       )
                     else ...[
+                      if (invitesCount > 0) ...[
+                        _SectionHeader(
+                          icon: Icons.mail_outline,
+                          title: l10n.inboxSectionInvites(invitesCount),
+                          color: c.brand,
+                        ),
+                        for (final inv in invites.scopeInvites)
+                          Card(
+                            key: ValueKey('scope-invite-${inv.inviteId}'),
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              title: Text(
+                                l10n.inboxInviteScopeTitle(
+                                  inv.scopeName.isNotEmpty
+                                      ? inv.scopeName
+                                      : inv.scopeId,
+                                ),
+                              ),
+                              subtitle: Text(
+                                l10n.inboxInviteFrom(inv.inviterName),
+                              ),
+                              trailing: isReadOnly
+                                  ? null
+                                  : Wrap(
+                                      spacing: 6,
+                                      children: [
+                                        TextButton(
+                                          onPressed: () => runInviteAction(
+                                            (api) => api.declineTargetedInvite(
+                                              inv.inviteId,
+                                            ),
+                                          ),
+                                          child: Text(l10n.inboxDeclineBtn),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () => runInviteAction(
+                                            (api) => api.acceptTargetedInvite(
+                                              inv.inviteId,
+                                            ),
+                                          ),
+                                          child: Text(l10n.inboxAcceptBtn),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        for (final inv in invites.orgInvites)
+                          Card(
+                            key: ValueKey('org-invite-${inv.inviteId}'),
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              title: Text(
+                                l10n.inboxInviteOrgTitle(
+                                  inv.orgName ?? inv.orgId,
+                                ),
+                              ),
+                              subtitle: Text(
+                                l10n.inboxInviteFrom(inv.inviterName ?? ''),
+                              ),
+                              trailing: isReadOnly
+                                  ? null
+                                  : Wrap(
+                                      spacing: 6,
+                                      children: [
+                                        TextButton(
+                                          onPressed: () => runInviteAction(
+                                            (api) => api.declineOrgInvite(
+                                              inv.inviteId,
+                                            ),
+                                          ),
+                                          child: Text(l10n.inboxDeclineBtn),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () => runInviteAction(
+                                            (api) => api.acceptOrgInvite(
+                                              inv.inviteId,
+                                            ),
+                                          ),
+                                          child: Text(l10n.inboxAcceptBtn),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                      ],
+                      if (pendingRuns.isNotEmpty) ...[
+                        _SectionHeader(
+                          icon: Icons.smart_toy_outlined,
+                          title: l10n.inboxSectionPendingRuns(
+                            pendingRuns.length,
+                          ),
+                          color: c.confirm,
+                        ),
+                        for (final run in pendingRuns)
+                          Card(
+                            key: ValueKey('pending-run-${run.id}'),
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: ListTile(
+                              title: Text(
+                                run.initiatorBotKind == 'personal'
+                                    ? l10n.inboxRunBotBadge
+                                    : l10n.inboxRunAiBadge,
+                              ),
+                              subtitle: Text(
+                                '${run.scopeId ?? ''} · ${run.stage}',
+                              ),
+                              trailing: isReadOnly
+                                  ? null
+                                  : Wrap(
+                                      spacing: 6,
+                                      children: [
+                                        TextButton(
+                                          onPressed: () => runInviteAction(
+                                            (api) => api.cancelRun(run.id),
+                                          ),
+                                          child: Text(
+                                            l10n.inboxRunCancelBtn,
+                                            style: TextStyle(color: c.danger),
+                                          ),
+                                        ),
+                                        FilledButton.tonal(
+                                          onPressed: () => openRunReview(run),
+                                          child: Text(l10n.inboxRunReviewBtn),
+                                        ),
+                                      ],
+                                    ),
+                            ),
+                          ),
+                        const SizedBox(height: 12),
+                      ],
                       if (inbox.taskNegotiations.isNotEmpty) ...[
                         _SectionHeader(
                           icon: Icons.forum_outlined,

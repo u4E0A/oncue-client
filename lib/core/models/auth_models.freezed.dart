@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$UserPreferences {
 
-@JsonKey(name: 'work_preset') String get workPreset;@JsonKey(name: 'work_start_min') int get workStartMin;@JsonKey(name: 'work_end_min') int get workEndMin; String get timezone;@JsonKey(name: 'quiet_start_min') int? get quietStartMin;@JsonKey(name: 'quiet_end_min') int? get quietEndMin;@JsonKey(name: 'cooldown_minutes') int get cooldownMinutes;@JsonKey(name: 'due_soon_minutes') int get dueSoonMinutes; String? get locale;
+@JsonKey(name: 'work_preset') String get workPreset;@JsonKey(name: 'work_start_min') int get workStartMin;@JsonKey(name: 'work_end_min') int get workEndMin; String get timezone;@JsonKey(name: 'quiet_start_min') int? get quietStartMin;@JsonKey(name: 'quiet_end_min') int? get quietEndMin;@JsonKey(name: 'cooldown_minutes') int get cooldownMinutes;@JsonKey(name: 'due_soon_minutes') int get dueSoonMinutes; String? get locale;@JsonKey(name: 'search_visibility') String get searchVisibility;@JsonKey(name: 'direct_add_policy') String get directAddPolicy;
 /// Create a copy of UserPreferences
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $UserPreferencesCopyWith<UserPreferences> get copyWith => _$UserPreferencesCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as UserPreferences;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserPreferences&&(identical(other.workPreset, _this.workPreset) || other.workPreset == _this.workPreset)&&(identical(other.workStartMin, _this.workStartMin) || other.workStartMin == _this.workStartMin)&&(identical(other.workEndMin, _this.workEndMin) || other.workEndMin == _this.workEndMin)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.quietStartMin, _this.quietStartMin) || other.quietStartMin == _this.quietStartMin)&&(identical(other.quietEndMin, _this.quietEndMin) || other.quietEndMin == _this.quietEndMin)&&(identical(other.cooldownMinutes, _this.cooldownMinutes) || other.cooldownMinutes == _this.cooldownMinutes)&&(identical(other.dueSoonMinutes, _this.dueSoonMinutes) || other.dueSoonMinutes == _this.dueSoonMinutes)&&(identical(other.locale, _this.locale) || other.locale == _this.locale));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is UserPreferences&&(identical(other.workPreset, _this.workPreset) || other.workPreset == _this.workPreset)&&(identical(other.workStartMin, _this.workStartMin) || other.workStartMin == _this.workStartMin)&&(identical(other.workEndMin, _this.workEndMin) || other.workEndMin == _this.workEndMin)&&(identical(other.timezone, _this.timezone) || other.timezone == _this.timezone)&&(identical(other.quietStartMin, _this.quietStartMin) || other.quietStartMin == _this.quietStartMin)&&(identical(other.quietEndMin, _this.quietEndMin) || other.quietEndMin == _this.quietEndMin)&&(identical(other.cooldownMinutes, _this.cooldownMinutes) || other.cooldownMinutes == _this.cooldownMinutes)&&(identical(other.dueSoonMinutes, _this.dueSoonMinutes) || other.dueSoonMinutes == _this.dueSoonMinutes)&&(identical(other.locale, _this.locale) || other.locale == _this.locale)&&(identical(other.searchVisibility, _this.searchVisibility) || other.searchVisibility == _this.searchVisibility)&&(identical(other.directAddPolicy, _this.directAddPolicy) || other.directAddPolicy == _this.directAddPolicy));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as UserPreferences;
-  return Object.hash(runtimeType,_this.workPreset,_this.workStartMin,_this.workEndMin,_this.timezone,_this.quietStartMin,_this.quietEndMin,_this.cooldownMinutes,_this.dueSoonMinutes,_this.locale);
+  return Object.hash(runtimeType,_this.workPreset,_this.workStartMin,_this.workEndMin,_this.timezone,_this.quietStartMin,_this.quietEndMin,_this.cooldownMinutes,_this.dueSoonMinutes,_this.locale,_this.searchVisibility,_this.directAddPolicy);
 }
 
 @override
 String toString() {
   final _this = this as UserPreferences;
-  return 'UserPreferences(workPreset: ${_this.workPreset}, workStartMin: ${_this.workStartMin}, workEndMin: ${_this.workEndMin}, timezone: ${_this.timezone}, quietStartMin: ${_this.quietStartMin}, quietEndMin: ${_this.quietEndMin}, cooldownMinutes: ${_this.cooldownMinutes}, dueSoonMinutes: ${_this.dueSoonMinutes}, locale: ${_this.locale})';
+  return 'UserPreferences(workPreset: ${_this.workPreset}, workStartMin: ${_this.workStartMin}, workEndMin: ${_this.workEndMin}, timezone: ${_this.timezone}, quietStartMin: ${_this.quietStartMin}, quietEndMin: ${_this.quietEndMin}, cooldownMinutes: ${_this.cooldownMinutes}, dueSoonMinutes: ${_this.dueSoonMinutes}, locale: ${_this.locale}, searchVisibility: ${_this.searchVisibility}, directAddPolicy: ${_this.directAddPolicy})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $UserPreferencesCopyWith<$Res>  {
   factory $UserPreferencesCopyWith(UserPreferences value, $Res Function(UserPreferences) _then) = _$UserPreferencesCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'work_preset') String workPreset,@JsonKey(name: 'work_start_min') int workStartMin,@JsonKey(name: 'work_end_min') int workEndMin, String timezone,@JsonKey(name: 'quiet_start_min') int? quietStartMin,@JsonKey(name: 'quiet_end_min') int? quietEndMin,@JsonKey(name: 'cooldown_minutes') int cooldownMinutes,@JsonKey(name: 'due_soon_minutes') int dueSoonMinutes, String? locale
+@JsonKey(name: 'work_preset') String workPreset,@JsonKey(name: 'work_start_min') int workStartMin,@JsonKey(name: 'work_end_min') int workEndMin, String timezone,@JsonKey(name: 'quiet_start_min') int? quietStartMin,@JsonKey(name: 'quiet_end_min') int? quietEndMin,@JsonKey(name: 'cooldown_minutes') int cooldownMinutes,@JsonKey(name: 'due_soon_minutes') int dueSoonMinutes, String? locale,@JsonKey(name: 'search_visibility') String searchVisibility,@JsonKey(name: 'direct_add_policy') String directAddPolicy
 });
 
 
@@ -71,7 +71,7 @@ class _$UserPreferencesCopyWithImpl<$Res>
 
 /// Create a copy of UserPreferences
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? workPreset = null,Object? workStartMin = null,Object? workEndMin = null,Object? timezone = null,Object? quietStartMin = freezed,Object? quietEndMin = freezed,Object? cooldownMinutes = null,Object? dueSoonMinutes = null,Object? locale = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? workPreset = null,Object? workStartMin = null,Object? workEndMin = null,Object? timezone = null,Object? quietStartMin = freezed,Object? quietEndMin = freezed,Object? cooldownMinutes = null,Object? dueSoonMinutes = null,Object? locale = freezed,Object? searchVisibility = null,Object? directAddPolicy = null,}) {
   return _then(UserPreferences(
 workPreset: null == workPreset ? _self.workPreset : workPreset // ignore: cast_nullable_to_non_nullable
 as String,workStartMin: null == workStartMin ? _self.workStartMin : workStartMin // ignore: cast_nullable_to_non_nullable
@@ -82,7 +82,9 @@ as int?,quietEndMin: freezed == quietEndMin ? _self.quietEndMin : quietEndMin //
 as int?,cooldownMinutes: null == cooldownMinutes ? _self.cooldownMinutes : cooldownMinutes // ignore: cast_nullable_to_non_nullable
 as int,dueSoonMinutes: null == dueSoonMinutes ? _self.dueSoonMinutes : dueSoonMinutes // ignore: cast_nullable_to_non_nullable
 as int,locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,searchVisibility: null == searchVisibility ? _self.searchVisibility : searchVisibility // ignore: cast_nullable_to_non_nullable
+as String,directAddPolicy: null == directAddPolicy ? _self.directAddPolicy : directAddPolicy // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -167,10 +169,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes,  String? locale)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes,  String? locale, @JsonKey(name: 'search_visibility')  String searchVisibility, @JsonKey(name: 'direct_add_policy')  String directAddPolicy)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _UserPreferences() when $default != null:
-return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes,_that.locale);case _:
+return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes,_that.locale,_that.searchVisibility,_that.directAddPolicy);case _:
   return orElse();
 
 }
@@ -188,10 +190,10 @@ return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timez
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes,  String? locale)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes,  String? locale, @JsonKey(name: 'search_visibility')  String searchVisibility, @JsonKey(name: 'direct_add_policy')  String directAddPolicy)  $default,) {final _that = this;
 switch (_that) {
 case _UserPreferences():
-return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes,_that.locale);case _:
+return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes,_that.locale,_that.searchVisibility,_that.directAddPolicy);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -208,10 +210,10 @@ return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timez
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes,  String? locale)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'work_preset')  String workPreset, @JsonKey(name: 'work_start_min')  int workStartMin, @JsonKey(name: 'work_end_min')  int workEndMin,  String timezone, @JsonKey(name: 'quiet_start_min')  int? quietStartMin, @JsonKey(name: 'quiet_end_min')  int? quietEndMin, @JsonKey(name: 'cooldown_minutes')  int cooldownMinutes, @JsonKey(name: 'due_soon_minutes')  int dueSoonMinutes,  String? locale, @JsonKey(name: 'search_visibility')  String searchVisibility, @JsonKey(name: 'direct_add_policy')  String directAddPolicy)?  $default,) {final _that = this;
 switch (_that) {
 case _UserPreferences() when $default != null:
-return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes,_that.locale);case _:
+return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timezone,_that.quietStartMin,_that.quietEndMin,_that.cooldownMinutes,_that.dueSoonMinutes,_that.locale,_that.searchVisibility,_that.directAddPolicy);case _:
   return null;
 
 }
@@ -223,7 +225,7 @@ return $default(_that.workPreset,_that.workStartMin,_that.workEndMin,_that.timez
 @JsonSerializable()
 
 class _UserPreferences implements UserPreferences {
-  const _UserPreferences({@JsonKey(name: 'work_preset') this.workPreset = 'STANDARD_9_18', @JsonKey(name: 'work_start_min') this.workStartMin = 540, @JsonKey(name: 'work_end_min') this.workEndMin = 1080, this.timezone = 'Asia/Shanghai', @JsonKey(name: 'quiet_start_min') this.quietStartMin, @JsonKey(name: 'quiet_end_min') this.quietEndMin, @JsonKey(name: 'cooldown_minutes') this.cooldownMinutes = 240, @JsonKey(name: 'due_soon_minutes') this.dueSoonMinutes = 120, this.locale});
+  const _UserPreferences({@JsonKey(name: 'work_preset') this.workPreset = 'STANDARD_9_18', @JsonKey(name: 'work_start_min') this.workStartMin = 540, @JsonKey(name: 'work_end_min') this.workEndMin = 1080, this.timezone = 'Asia/Shanghai', @JsonKey(name: 'quiet_start_min') this.quietStartMin, @JsonKey(name: 'quiet_end_min') this.quietEndMin, @JsonKey(name: 'cooldown_minutes') this.cooldownMinutes = 240, @JsonKey(name: 'due_soon_minutes') this.dueSoonMinutes = 120, this.locale, @JsonKey(name: 'search_visibility') this.searchVisibility = 'exact_username', @JsonKey(name: 'direct_add_policy') this.directAddPolicy = 'confirm_always'});
   factory _UserPreferences.fromJson(Map<String, dynamic> json) => _$UserPreferencesFromJson(json);
 
 @override@JsonKey(name: 'work_preset') final  String workPreset;
@@ -235,6 +237,8 @@ class _UserPreferences implements UserPreferences {
 @override@JsonKey(name: 'cooldown_minutes') final  int cooldownMinutes;
 @override@JsonKey(name: 'due_soon_minutes') final  int dueSoonMinutes;
 @override final  String? locale;
+@override@JsonKey(name: 'search_visibility') final  String searchVisibility;
+@override@JsonKey(name: 'direct_add_policy') final  String directAddPolicy;
 
 /// Create a copy of UserPreferences
 /// with the given fields replaced by the non-null parameter values.
@@ -249,18 +253,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserPreferences&&(identical(other.workPreset, workPreset) || other.workPreset == workPreset)&&(identical(other.workStartMin, workStartMin) || other.workStartMin == workStartMin)&&(identical(other.workEndMin, workEndMin) || other.workEndMin == workEndMin)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.quietStartMin, quietStartMin) || other.quietStartMin == quietStartMin)&&(identical(other.quietEndMin, quietEndMin) || other.quietEndMin == quietEndMin)&&(identical(other.cooldownMinutes, cooldownMinutes) || other.cooldownMinutes == cooldownMinutes)&&(identical(other.dueSoonMinutes, dueSoonMinutes) || other.dueSoonMinutes == dueSoonMinutes)&&(identical(other.locale, locale) || other.locale == locale));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _UserPreferences&&(identical(other.workPreset, workPreset) || other.workPreset == workPreset)&&(identical(other.workStartMin, workStartMin) || other.workStartMin == workStartMin)&&(identical(other.workEndMin, workEndMin) || other.workEndMin == workEndMin)&&(identical(other.timezone, timezone) || other.timezone == timezone)&&(identical(other.quietStartMin, quietStartMin) || other.quietStartMin == quietStartMin)&&(identical(other.quietEndMin, quietEndMin) || other.quietEndMin == quietEndMin)&&(identical(other.cooldownMinutes, cooldownMinutes) || other.cooldownMinutes == cooldownMinutes)&&(identical(other.dueSoonMinutes, dueSoonMinutes) || other.dueSoonMinutes == dueSoonMinutes)&&(identical(other.locale, locale) || other.locale == locale)&&(identical(other.searchVisibility, searchVisibility) || other.searchVisibility == searchVisibility)&&(identical(other.directAddPolicy, directAddPolicy) || other.directAddPolicy == directAddPolicy));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,workPreset,workStartMin,workEndMin,timezone,quietStartMin,quietEndMin,cooldownMinutes,dueSoonMinutes,locale);
+    return Object.hash(runtimeType,workPreset,workStartMin,workEndMin,timezone,quietStartMin,quietEndMin,cooldownMinutes,dueSoonMinutes,locale,searchVisibility,directAddPolicy);
 }
 
 @override
 String toString() {
-    return 'UserPreferences(workPreset: $workPreset, workStartMin: $workStartMin, workEndMin: $workEndMin, timezone: $timezone, quietStartMin: $quietStartMin, quietEndMin: $quietEndMin, cooldownMinutes: $cooldownMinutes, dueSoonMinutes: $dueSoonMinutes, locale: $locale)';
+    return 'UserPreferences(workPreset: $workPreset, workStartMin: $workStartMin, workEndMin: $workEndMin, timezone: $timezone, quietStartMin: $quietStartMin, quietEndMin: $quietEndMin, cooldownMinutes: $cooldownMinutes, dueSoonMinutes: $dueSoonMinutes, locale: $locale, searchVisibility: $searchVisibility, directAddPolicy: $directAddPolicy)';
 }
 
 
@@ -271,7 +275,7 @@ abstract mixin class _$UserPreferencesCopyWith<$Res> implements $UserPreferences
   factory _$UserPreferencesCopyWith(_UserPreferences value, $Res Function(_UserPreferences) _then) = __$UserPreferencesCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'work_preset') String workPreset,@JsonKey(name: 'work_start_min') int workStartMin,@JsonKey(name: 'work_end_min') int workEndMin, String timezone,@JsonKey(name: 'quiet_start_min') int? quietStartMin,@JsonKey(name: 'quiet_end_min') int? quietEndMin,@JsonKey(name: 'cooldown_minutes') int cooldownMinutes,@JsonKey(name: 'due_soon_minutes') int dueSoonMinutes, String? locale
+@JsonKey(name: 'work_preset') String workPreset,@JsonKey(name: 'work_start_min') int workStartMin,@JsonKey(name: 'work_end_min') int workEndMin, String timezone,@JsonKey(name: 'quiet_start_min') int? quietStartMin,@JsonKey(name: 'quiet_end_min') int? quietEndMin,@JsonKey(name: 'cooldown_minutes') int cooldownMinutes,@JsonKey(name: 'due_soon_minutes') int dueSoonMinutes, String? locale,@JsonKey(name: 'search_visibility') String searchVisibility,@JsonKey(name: 'direct_add_policy') String directAddPolicy
 });
 
 
@@ -288,7 +292,7 @@ class __$UserPreferencesCopyWithImpl<$Res>
 
 /// Create a copy of UserPreferences
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? workPreset = null,Object? workStartMin = null,Object? workEndMin = null,Object? timezone = null,Object? quietStartMin = freezed,Object? quietEndMin = freezed,Object? cooldownMinutes = null,Object? dueSoonMinutes = null,Object? locale = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? workPreset = null,Object? workStartMin = null,Object? workEndMin = null,Object? timezone = null,Object? quietStartMin = freezed,Object? quietEndMin = freezed,Object? cooldownMinutes = null,Object? dueSoonMinutes = null,Object? locale = freezed,Object? searchVisibility = null,Object? directAddPolicy = null,}) {
   return _then(_UserPreferences(
 workPreset: null == workPreset ? _self.workPreset : workPreset // ignore: cast_nullable_to_non_nullable
 as String,workStartMin: null == workStartMin ? _self.workStartMin : workStartMin // ignore: cast_nullable_to_non_nullable
@@ -299,7 +303,9 @@ as int?,quietEndMin: freezed == quietEndMin ? _self.quietEndMin : quietEndMin //
 as int?,cooldownMinutes: null == cooldownMinutes ? _self.cooldownMinutes : cooldownMinutes // ignore: cast_nullable_to_non_nullable
 as int,dueSoonMinutes: null == dueSoonMinutes ? _self.dueSoonMinutes : dueSoonMinutes // ignore: cast_nullable_to_non_nullable
 as int,locale: freezed == locale ? _self.locale : locale // ignore: cast_nullable_to_non_nullable
-as String?,
+as String?,searchVisibility: null == searchVisibility ? _self.searchVisibility : searchVisibility // ignore: cast_nullable_to_non_nullable
+as String,directAddPolicy: null == directAddPolicy ? _self.directAddPolicy : directAddPolicy // ignore: cast_nullable_to_non_nullable
+as String,
   ));
 }
 
@@ -310,7 +316,7 @@ as String?,
 /// @nodoc
 mixin _$User {
 
-@JsonKey(name: 'user_id') String get userId; String get username; String? get email;@JsonKey(name: 'display_name') String get displayName;@JsonKey(name: 'is_instance_admin') bool get isInstanceAdmin;@JsonKey(name: 'plan_tier') String get planTier;@JsonKey(name: 'email_verified') bool get emailVerified;@JsonKey(name: 'email_verified_at') DateTime? get emailVerifiedAt;@JsonKey(name: 'personal_scope_id') String get personalScopeId; UserPreferences get preferences;
+@JsonKey(name: 'user_id') String get userId; String get username; String? get email;@JsonKey(name: 'display_name') String get displayName;@JsonKey(name: 'is_instance_admin') bool get isInstanceAdmin;@JsonKey(name: 'email_verified') bool get emailVerified;@JsonKey(name: 'email_verified_at') DateTime? get emailVerifiedAt;@JsonKey(name: 'personal_scope_id') String get personalScopeId; UserPreferences get preferences;
 /// Create a copy of User
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -324,20 +330,20 @@ $UserCopyWith<User> get copyWith => _$UserCopyWithImpl<User>(this as User, _$ide
 @override
 bool operator ==(Object other) {
   final _this = this as User;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is User&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.isInstanceAdmin, _this.isInstanceAdmin) || other.isInstanceAdmin == _this.isInstanceAdmin)&&(identical(other.planTier, _this.planTier) || other.planTier == _this.planTier)&&(identical(other.emailVerified, _this.emailVerified) || other.emailVerified == _this.emailVerified)&&(identical(other.emailVerifiedAt, _this.emailVerifiedAt) || other.emailVerifiedAt == _this.emailVerifiedAt)&&(identical(other.personalScopeId, _this.personalScopeId) || other.personalScopeId == _this.personalScopeId)&&(identical(other.preferences, _this.preferences) || other.preferences == _this.preferences));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is User&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.username, _this.username) || other.username == _this.username)&&(identical(other.email, _this.email) || other.email == _this.email)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.isInstanceAdmin, _this.isInstanceAdmin) || other.isInstanceAdmin == _this.isInstanceAdmin)&&(identical(other.emailVerified, _this.emailVerified) || other.emailVerified == _this.emailVerified)&&(identical(other.emailVerifiedAt, _this.emailVerifiedAt) || other.emailVerifiedAt == _this.emailVerifiedAt)&&(identical(other.personalScopeId, _this.personalScopeId) || other.personalScopeId == _this.personalScopeId)&&(identical(other.preferences, _this.preferences) || other.preferences == _this.preferences));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as User;
-  return Object.hash(runtimeType,_this.userId,_this.username,_this.email,_this.displayName,_this.isInstanceAdmin,_this.planTier,_this.emailVerified,_this.emailVerifiedAt,_this.personalScopeId,_this.preferences);
+  return Object.hash(runtimeType,_this.userId,_this.username,_this.email,_this.displayName,_this.isInstanceAdmin,_this.emailVerified,_this.emailVerifiedAt,_this.personalScopeId,_this.preferences);
 }
 
 @override
 String toString() {
   final _this = this as User;
-  return 'User(userId: ${_this.userId}, username: ${_this.username}, email: ${_this.email}, displayName: ${_this.displayName}, isInstanceAdmin: ${_this.isInstanceAdmin}, planTier: ${_this.planTier}, emailVerified: ${_this.emailVerified}, emailVerifiedAt: ${_this.emailVerifiedAt}, personalScopeId: ${_this.personalScopeId}, preferences: ${_this.preferences})';
+  return 'User(userId: ${_this.userId}, username: ${_this.username}, email: ${_this.email}, displayName: ${_this.displayName}, isInstanceAdmin: ${_this.isInstanceAdmin}, emailVerified: ${_this.emailVerified}, emailVerifiedAt: ${_this.emailVerifiedAt}, personalScopeId: ${_this.personalScopeId}, preferences: ${_this.preferences})';
 }
 
 
@@ -348,7 +354,7 @@ abstract mixin class $UserCopyWith<$Res>  {
   factory $UserCopyWith(User value, $Res Function(User) _then) = _$UserCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'user_id') String userId, String username, String? email,@JsonKey(name: 'display_name') String displayName,@JsonKey(name: 'is_instance_admin') bool isInstanceAdmin,@JsonKey(name: 'plan_tier') String planTier,@JsonKey(name: 'email_verified') bool emailVerified,@JsonKey(name: 'email_verified_at') DateTime? emailVerifiedAt,@JsonKey(name: 'personal_scope_id') String personalScopeId, UserPreferences preferences
+@JsonKey(name: 'user_id') String userId, String username, String? email,@JsonKey(name: 'display_name') String displayName,@JsonKey(name: 'is_instance_admin') bool isInstanceAdmin,@JsonKey(name: 'email_verified') bool emailVerified,@JsonKey(name: 'email_verified_at') DateTime? emailVerifiedAt,@JsonKey(name: 'personal_scope_id') String personalScopeId, UserPreferences preferences
 });
 
 
@@ -365,15 +371,14 @@ class _$UserCopyWithImpl<$Res>
 
 /// Create a copy of User
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? userId = null,Object? username = null,Object? email = freezed,Object? displayName = null,Object? isInstanceAdmin = null,Object? planTier = null,Object? emailVerified = null,Object? emailVerifiedAt = freezed,Object? personalScopeId = null,Object? preferences = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? userId = null,Object? username = null,Object? email = freezed,Object? displayName = null,Object? isInstanceAdmin = null,Object? emailVerified = null,Object? emailVerifiedAt = freezed,Object? personalScopeId = null,Object? preferences = null,}) {
   return _then(User(
 userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
 as String,username: null == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
 as String,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String?,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,isInstanceAdmin: null == isInstanceAdmin ? _self.isInstanceAdmin : isInstanceAdmin // ignore: cast_nullable_to_non_nullable
-as bool,planTier: null == planTier ? _self.planTier : planTier // ignore: cast_nullable_to_non_nullable
-as String,emailVerified: null == emailVerified ? _self.emailVerified : emailVerified // ignore: cast_nullable_to_non_nullable
+as bool,emailVerified: null == emailVerified ? _self.emailVerified : emailVerified // ignore: cast_nullable_to_non_nullable
 as bool,emailVerifiedAt: freezed == emailVerifiedAt ? _self.emailVerifiedAt : emailVerifiedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,personalScopeId: null == personalScopeId ? _self.personalScopeId : personalScopeId // ignore: cast_nullable_to_non_nullable
 as String,preferences: null == preferences ? _self.preferences : preferences // ignore: cast_nullable_to_non_nullable
@@ -471,10 +476,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'user_id')  String userId,  String username,  String? email, @JsonKey(name: 'display_name')  String displayName, @JsonKey(name: 'is_instance_admin')  bool isInstanceAdmin, @JsonKey(name: 'plan_tier')  String planTier, @JsonKey(name: 'email_verified')  bool emailVerified, @JsonKey(name: 'email_verified_at')  DateTime? emailVerifiedAt, @JsonKey(name: 'personal_scope_id')  String personalScopeId,  UserPreferences preferences)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'user_id')  String userId,  String username,  String? email, @JsonKey(name: 'display_name')  String displayName, @JsonKey(name: 'is_instance_admin')  bool isInstanceAdmin, @JsonKey(name: 'email_verified')  bool emailVerified, @JsonKey(name: 'email_verified_at')  DateTime? emailVerifiedAt, @JsonKey(name: 'personal_scope_id')  String personalScopeId,  UserPreferences preferences)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _User() when $default != null:
-return $default(_that.userId,_that.username,_that.email,_that.displayName,_that.isInstanceAdmin,_that.planTier,_that.emailVerified,_that.emailVerifiedAt,_that.personalScopeId,_that.preferences);case _:
+return $default(_that.userId,_that.username,_that.email,_that.displayName,_that.isInstanceAdmin,_that.emailVerified,_that.emailVerifiedAt,_that.personalScopeId,_that.preferences);case _:
   return orElse();
 
 }
@@ -492,10 +497,10 @@ return $default(_that.userId,_that.username,_that.email,_that.displayName,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'user_id')  String userId,  String username,  String? email, @JsonKey(name: 'display_name')  String displayName, @JsonKey(name: 'is_instance_admin')  bool isInstanceAdmin, @JsonKey(name: 'plan_tier')  String planTier, @JsonKey(name: 'email_verified')  bool emailVerified, @JsonKey(name: 'email_verified_at')  DateTime? emailVerifiedAt, @JsonKey(name: 'personal_scope_id')  String personalScopeId,  UserPreferences preferences)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'user_id')  String userId,  String username,  String? email, @JsonKey(name: 'display_name')  String displayName, @JsonKey(name: 'is_instance_admin')  bool isInstanceAdmin, @JsonKey(name: 'email_verified')  bool emailVerified, @JsonKey(name: 'email_verified_at')  DateTime? emailVerifiedAt, @JsonKey(name: 'personal_scope_id')  String personalScopeId,  UserPreferences preferences)  $default,) {final _that = this;
 switch (_that) {
 case _User():
-return $default(_that.userId,_that.username,_that.email,_that.displayName,_that.isInstanceAdmin,_that.planTier,_that.emailVerified,_that.emailVerifiedAt,_that.personalScopeId,_that.preferences);case _:
+return $default(_that.userId,_that.username,_that.email,_that.displayName,_that.isInstanceAdmin,_that.emailVerified,_that.emailVerifiedAt,_that.personalScopeId,_that.preferences);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -512,10 +517,10 @@ return $default(_that.userId,_that.username,_that.email,_that.displayName,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'user_id')  String userId,  String username,  String? email, @JsonKey(name: 'display_name')  String displayName, @JsonKey(name: 'is_instance_admin')  bool isInstanceAdmin, @JsonKey(name: 'plan_tier')  String planTier, @JsonKey(name: 'email_verified')  bool emailVerified, @JsonKey(name: 'email_verified_at')  DateTime? emailVerifiedAt, @JsonKey(name: 'personal_scope_id')  String personalScopeId,  UserPreferences preferences)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'user_id')  String userId,  String username,  String? email, @JsonKey(name: 'display_name')  String displayName, @JsonKey(name: 'is_instance_admin')  bool isInstanceAdmin, @JsonKey(name: 'email_verified')  bool emailVerified, @JsonKey(name: 'email_verified_at')  DateTime? emailVerifiedAt, @JsonKey(name: 'personal_scope_id')  String personalScopeId,  UserPreferences preferences)?  $default,) {final _that = this;
 switch (_that) {
 case _User() when $default != null:
-return $default(_that.userId,_that.username,_that.email,_that.displayName,_that.isInstanceAdmin,_that.planTier,_that.emailVerified,_that.emailVerifiedAt,_that.personalScopeId,_that.preferences);case _:
+return $default(_that.userId,_that.username,_that.email,_that.displayName,_that.isInstanceAdmin,_that.emailVerified,_that.emailVerifiedAt,_that.personalScopeId,_that.preferences);case _:
   return null;
 
 }
@@ -527,7 +532,7 @@ return $default(_that.userId,_that.username,_that.email,_that.displayName,_that.
 @JsonSerializable()
 
 class _User implements User {
-  const _User({@JsonKey(name: 'user_id') required this.userId, required this.username, this.email, @JsonKey(name: 'display_name') required this.displayName, @JsonKey(name: 'is_instance_admin') this.isInstanceAdmin = false, @JsonKey(name: 'plan_tier') this.planTier = 'free', @JsonKey(name: 'email_verified') this.emailVerified = false, @JsonKey(name: 'email_verified_at') this.emailVerifiedAt, @JsonKey(name: 'personal_scope_id') required this.personalScopeId, required this.preferences});
+  const _User({@JsonKey(name: 'user_id') required this.userId, required this.username, this.email, @JsonKey(name: 'display_name') required this.displayName, @JsonKey(name: 'is_instance_admin') this.isInstanceAdmin = false, @JsonKey(name: 'email_verified') this.emailVerified = false, @JsonKey(name: 'email_verified_at') this.emailVerifiedAt, @JsonKey(name: 'personal_scope_id') required this.personalScopeId, required this.preferences});
   factory _User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);
 
 @override@JsonKey(name: 'user_id') final  String userId;
@@ -535,7 +540,6 @@ class _User implements User {
 @override final  String? email;
 @override@JsonKey(name: 'display_name') final  String displayName;
 @override@JsonKey(name: 'is_instance_admin') final  bool isInstanceAdmin;
-@override@JsonKey(name: 'plan_tier') final  String planTier;
 @override@JsonKey(name: 'email_verified') final  bool emailVerified;
 @override@JsonKey(name: 'email_verified_at') final  DateTime? emailVerifiedAt;
 @override@JsonKey(name: 'personal_scope_id') final  String personalScopeId;
@@ -554,18 +558,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _User&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.username, username) || other.username == username)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.isInstanceAdmin, isInstanceAdmin) || other.isInstanceAdmin == isInstanceAdmin)&&(identical(other.planTier, planTier) || other.planTier == planTier)&&(identical(other.emailVerified, emailVerified) || other.emailVerified == emailVerified)&&(identical(other.emailVerifiedAt, emailVerifiedAt) || other.emailVerifiedAt == emailVerifiedAt)&&(identical(other.personalScopeId, personalScopeId) || other.personalScopeId == personalScopeId)&&(identical(other.preferences, preferences) || other.preferences == preferences));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _User&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.username, username) || other.username == username)&&(identical(other.email, email) || other.email == email)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.isInstanceAdmin, isInstanceAdmin) || other.isInstanceAdmin == isInstanceAdmin)&&(identical(other.emailVerified, emailVerified) || other.emailVerified == emailVerified)&&(identical(other.emailVerifiedAt, emailVerifiedAt) || other.emailVerifiedAt == emailVerifiedAt)&&(identical(other.personalScopeId, personalScopeId) || other.personalScopeId == personalScopeId)&&(identical(other.preferences, preferences) || other.preferences == preferences));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,userId,username,email,displayName,isInstanceAdmin,planTier,emailVerified,emailVerifiedAt,personalScopeId,preferences);
+    return Object.hash(runtimeType,userId,username,email,displayName,isInstanceAdmin,emailVerified,emailVerifiedAt,personalScopeId,preferences);
 }
 
 @override
 String toString() {
-    return 'User(userId: $userId, username: $username, email: $email, displayName: $displayName, isInstanceAdmin: $isInstanceAdmin, planTier: $planTier, emailVerified: $emailVerified, emailVerifiedAt: $emailVerifiedAt, personalScopeId: $personalScopeId, preferences: $preferences)';
+    return 'User(userId: $userId, username: $username, email: $email, displayName: $displayName, isInstanceAdmin: $isInstanceAdmin, emailVerified: $emailVerified, emailVerifiedAt: $emailVerifiedAt, personalScopeId: $personalScopeId, preferences: $preferences)';
 }
 
 
@@ -576,7 +580,7 @@ abstract mixin class _$UserCopyWith<$Res> implements $UserCopyWith<$Res> {
   factory _$UserCopyWith(_User value, $Res Function(_User) _then) = __$UserCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'user_id') String userId, String username, String? email,@JsonKey(name: 'display_name') String displayName,@JsonKey(name: 'is_instance_admin') bool isInstanceAdmin,@JsonKey(name: 'plan_tier') String planTier,@JsonKey(name: 'email_verified') bool emailVerified,@JsonKey(name: 'email_verified_at') DateTime? emailVerifiedAt,@JsonKey(name: 'personal_scope_id') String personalScopeId, UserPreferences preferences
+@JsonKey(name: 'user_id') String userId, String username, String? email,@JsonKey(name: 'display_name') String displayName,@JsonKey(name: 'is_instance_admin') bool isInstanceAdmin,@JsonKey(name: 'email_verified') bool emailVerified,@JsonKey(name: 'email_verified_at') DateTime? emailVerifiedAt,@JsonKey(name: 'personal_scope_id') String personalScopeId, UserPreferences preferences
 });
 
 
@@ -593,15 +597,14 @@ class __$UserCopyWithImpl<$Res>
 
 /// Create a copy of User
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? userId = null,Object? username = null,Object? email = freezed,Object? displayName = null,Object? isInstanceAdmin = null,Object? planTier = null,Object? emailVerified = null,Object? emailVerifiedAt = freezed,Object? personalScopeId = null,Object? preferences = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? userId = null,Object? username = null,Object? email = freezed,Object? displayName = null,Object? isInstanceAdmin = null,Object? emailVerified = null,Object? emailVerifiedAt = freezed,Object? personalScopeId = null,Object? preferences = null,}) {
   return _then(_User(
 userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
 as String,username: null == username ? _self.username : username // ignore: cast_nullable_to_non_nullable
 as String,email: freezed == email ? _self.email : email // ignore: cast_nullable_to_non_nullable
 as String?,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,isInstanceAdmin: null == isInstanceAdmin ? _self.isInstanceAdmin : isInstanceAdmin // ignore: cast_nullable_to_non_nullable
-as bool,planTier: null == planTier ? _self.planTier : planTier // ignore: cast_nullable_to_non_nullable
-as String,emailVerified: null == emailVerified ? _self.emailVerified : emailVerified // ignore: cast_nullable_to_non_nullable
+as bool,emailVerified: null == emailVerified ? _self.emailVerified : emailVerified // ignore: cast_nullable_to_non_nullable
 as bool,emailVerifiedAt: freezed == emailVerifiedAt ? _self.emailVerifiedAt : emailVerifiedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,personalScopeId: null == personalScopeId ? _self.personalScopeId : personalScopeId // ignore: cast_nullable_to_non_nullable
 as String,preferences: null == preferences ? _self.preferences : preferences // ignore: cast_nullable_to_non_nullable
@@ -1477,7 +1480,7 @@ as DateTime,
 /// @nodoc
 mixin _$LoginResponse {
 
- User get user;@JsonKey(name: 'session_token') String get sessionToken;@JsonKey(name: 'invite_claimed') InviteClaimInfo? get inviteClaimed;
+ User get user;@JsonKey(name: 'session_token') String get sessionToken;
 /// Create a copy of LoginResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1491,20 +1494,20 @@ $LoginResponseCopyWith<LoginResponse> get copyWith => _$LoginResponseCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as LoginResponse;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginResponse&&(identical(other.user, _this.user) || other.user == _this.user)&&(identical(other.sessionToken, _this.sessionToken) || other.sessionToken == _this.sessionToken)&&(identical(other.inviteClaimed, _this.inviteClaimed) || other.inviteClaimed == _this.inviteClaimed));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LoginResponse&&(identical(other.user, _this.user) || other.user == _this.user)&&(identical(other.sessionToken, _this.sessionToken) || other.sessionToken == _this.sessionToken));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as LoginResponse;
-  return Object.hash(runtimeType,_this.user,_this.sessionToken,_this.inviteClaimed);
+  return Object.hash(runtimeType,_this.user,_this.sessionToken);
 }
 
 @override
 String toString() {
   final _this = this as LoginResponse;
-  return 'LoginResponse(user: ${_this.user}, sessionToken: ${_this.sessionToken}, inviteClaimed: ${_this.inviteClaimed})';
+  return 'LoginResponse(user: ${_this.user}, sessionToken: ${_this.sessionToken})';
 }
 
 
@@ -1515,11 +1518,11 @@ abstract mixin class $LoginResponseCopyWith<$Res>  {
   factory $LoginResponseCopyWith(LoginResponse value, $Res Function(LoginResponse) _then) = _$LoginResponseCopyWithImpl;
 @useResult
 $Res call({
- User user,@JsonKey(name: 'session_token') String sessionToken,@JsonKey(name: 'invite_claimed') InviteClaimInfo? inviteClaimed
+ User user,@JsonKey(name: 'session_token') String sessionToken
 });
 
 
-$UserCopyWith<$Res> get user;$InviteClaimInfoCopyWith<$Res>? get inviteClaimed;
+$UserCopyWith<$Res> get user;
 
 }
 /// @nodoc
@@ -1532,12 +1535,11 @@ class _$LoginResponseCopyWithImpl<$Res>
 
 /// Create a copy of LoginResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? sessionToken = null,Object? inviteClaimed = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? sessionToken = null,}) {
   return _then(LoginResponse(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as User,sessionToken: null == sessionToken ? _self.sessionToken : sessionToken // ignore: cast_nullable_to_non_nullable
-as String,inviteClaimed: freezed == inviteClaimed ? _self.inviteClaimed : inviteClaimed // ignore: cast_nullable_to_non_nullable
-as InviteClaimInfo?,
+as String,
   ));
 }
 /// Create a copy of LoginResponse
@@ -1548,18 +1550,6 @@ $UserCopyWith<$Res> get user {
   
   return $UserCopyWith<$Res>(_self.user, (value) {
     return _then(_self.copyWith(user: value));
-  });
-}/// Create a copy of LoginResponse
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$InviteClaimInfoCopyWith<$Res>? get inviteClaimed {
-    if (_self.inviteClaimed == null) {
-    return null;
-  }
-
-  return $InviteClaimInfoCopyWith<$Res>(_self.inviteClaimed!, (value) {
-    return _then(_self.copyWith(inviteClaimed: value));
   });
 }
 }
@@ -1643,10 +1633,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( User user, @JsonKey(name: 'session_token')  String sessionToken, @JsonKey(name: 'invite_claimed')  InviteClaimInfo? inviteClaimed)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( User user, @JsonKey(name: 'session_token')  String sessionToken)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _LoginResponse() when $default != null:
-return $default(_that.user,_that.sessionToken,_that.inviteClaimed);case _:
+return $default(_that.user,_that.sessionToken);case _:
   return orElse();
 
 }
@@ -1664,10 +1654,10 @@ return $default(_that.user,_that.sessionToken,_that.inviteClaimed);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( User user, @JsonKey(name: 'session_token')  String sessionToken, @JsonKey(name: 'invite_claimed')  InviteClaimInfo? inviteClaimed)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( User user, @JsonKey(name: 'session_token')  String sessionToken)  $default,) {final _that = this;
 switch (_that) {
 case _LoginResponse():
-return $default(_that.user,_that.sessionToken,_that.inviteClaimed);case _:
+return $default(_that.user,_that.sessionToken);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1684,10 +1674,10 @@ return $default(_that.user,_that.sessionToken,_that.inviteClaimed);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( User user, @JsonKey(name: 'session_token')  String sessionToken, @JsonKey(name: 'invite_claimed')  InviteClaimInfo? inviteClaimed)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( User user, @JsonKey(name: 'session_token')  String sessionToken)?  $default,) {final _that = this;
 switch (_that) {
 case _LoginResponse() when $default != null:
-return $default(_that.user,_that.sessionToken,_that.inviteClaimed);case _:
+return $default(_that.user,_that.sessionToken);case _:
   return null;
 
 }
@@ -1699,12 +1689,11 @@ return $default(_that.user,_that.sessionToken,_that.inviteClaimed);case _:
 @JsonSerializable()
 
 class _LoginResponse implements LoginResponse {
-  const _LoginResponse({required this.user, @JsonKey(name: 'session_token') required this.sessionToken, @JsonKey(name: 'invite_claimed') this.inviteClaimed});
+  const _LoginResponse({required this.user, @JsonKey(name: 'session_token') required this.sessionToken});
   factory _LoginResponse.fromJson(Map<String, dynamic> json) => _$LoginResponseFromJson(json);
 
 @override final  User user;
 @override@JsonKey(name: 'session_token') final  String sessionToken;
-@override@JsonKey(name: 'invite_claimed') final  InviteClaimInfo? inviteClaimed;
 
 /// Create a copy of LoginResponse
 /// with the given fields replaced by the non-null parameter values.
@@ -1719,18 +1708,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoginResponse&&(identical(other.user, user) || other.user == user)&&(identical(other.sessionToken, sessionToken) || other.sessionToken == sessionToken)&&(identical(other.inviteClaimed, inviteClaimed) || other.inviteClaimed == inviteClaimed));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _LoginResponse&&(identical(other.user, user) || other.user == user)&&(identical(other.sessionToken, sessionToken) || other.sessionToken == sessionToken));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,user,sessionToken,inviteClaimed);
+    return Object.hash(runtimeType,user,sessionToken);
 }
 
 @override
 String toString() {
-    return 'LoginResponse(user: $user, sessionToken: $sessionToken, inviteClaimed: $inviteClaimed)';
+    return 'LoginResponse(user: $user, sessionToken: $sessionToken)';
 }
 
 
@@ -1741,11 +1730,11 @@ abstract mixin class _$LoginResponseCopyWith<$Res> implements $LoginResponseCopy
   factory _$LoginResponseCopyWith(_LoginResponse value, $Res Function(_LoginResponse) _then) = __$LoginResponseCopyWithImpl;
 @override @useResult
 $Res call({
- User user,@JsonKey(name: 'session_token') String sessionToken,@JsonKey(name: 'invite_claimed') InviteClaimInfo? inviteClaimed
+ User user,@JsonKey(name: 'session_token') String sessionToken
 });
 
 
-@override $UserCopyWith<$Res> get user;@override $InviteClaimInfoCopyWith<$Res>? get inviteClaimed;
+@override $UserCopyWith<$Res> get user;
 
 }
 /// @nodoc
@@ -1758,12 +1747,11 @@ class __$LoginResponseCopyWithImpl<$Res>
 
 /// Create a copy of LoginResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? sessionToken = null,Object? inviteClaimed = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? sessionToken = null,}) {
   return _then(_LoginResponse(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as User,sessionToken: null == sessionToken ? _self.sessionToken : sessionToken // ignore: cast_nullable_to_non_nullable
-as String,inviteClaimed: freezed == inviteClaimed ? _self.inviteClaimed : inviteClaimed // ignore: cast_nullable_to_non_nullable
-as InviteClaimInfo?,
+as String,
   ));
 }
 
@@ -1775,18 +1763,6 @@ $UserCopyWith<$Res> get user {
   
   return $UserCopyWith<$Res>(_self.user, (value) {
     return _then(_self.copyWith(user: value));
-  });
-}/// Create a copy of LoginResponse
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$InviteClaimInfoCopyWith<$Res>? get inviteClaimed {
-    if (_self.inviteClaimed == null) {
-    return null;
-  }
-
-  return $InviteClaimInfoCopyWith<$Res>(_self.inviteClaimed!, (value) {
-    return _then(_self.copyWith(inviteClaimed: value));
   });
 }
 }

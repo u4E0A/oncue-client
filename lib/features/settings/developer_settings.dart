@@ -69,6 +69,9 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
       final token = await api.issueToken(
         name: options.name,
         bot: options.bot,
+        botKind: options.botKind,
+        organizationId: options.organizationId,
+        allowDirectWrite: options.allowDirectWrite,
         scopes: options.scopes,
         permissions: options.permissions,
         days: options.days,
@@ -149,8 +152,14 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
             ref.watch(_tokensProvider),
             () => ref.invalidate(_tokensProvider),
             (token) {
+              final kindLabel = switch (token.botKind) {
+                'personal' => l.botKindPersonal,
+                'organization' => l.botKindOrganization,
+                'workspace' => l.botKindWorkspace,
+                _ => token.type.toUpperCase(),
+              };
               final description = [
-                '${token.prefix}… · ${token.type.toUpperCase()}',
+                '${token.prefix}… · $kindLabel',
                 if (token.scopes.isNotEmpty)
                   l.desktopDevScopesPrefix(
                     token.scopes
@@ -163,49 +172,126 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                 if (token.used != null)
                   l.desktopDevLastUsedPrefix(_date(token.used!)),
               ];
-              return Row(
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(token.name, style: OnCueTextStyles.listTitle(c)),
-                        Text(
-                          description.join(' · '),
-                          style: OnCueTextStyles.bodyMuted(c),
-                        ),
-                        if (token.permissions.isNotEmpty)
-                          Text(
-                            token.permissions.join(' · '),
-                            style: OnCueTextStyles.monoNum(
-                              TextStyle(fontSize: 11, color: c.inkMuted),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              token.name,
+                              style: OnCueTextStyles.listTitle(c),
                             ),
+                            Text(
+                              description.join(' · '),
+                              style: OnCueTextStyles.bodyMuted(c),
+                            ),
+                            if (token.permissions.isNotEmpty)
+                              Text(
+                                token.permissions.join(' · '),
+                                style: OnCueTextStyles.monoNum(
+                                  TextStyle(fontSize: 11, color: c.inkMuted),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      if (token.type == 'bot')
+                        TextButton(
+                          onPressed: () async {
+                            final api = ref.read(apiClientProvider);
+                            if (api == null) return;
+                            final audits = await api.listBotAudits(token.id);
+                            if (!context.mounted) return;
+                            await showDialog<void>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: Text(l.botAuditTitle),
+                                content: SizedBox(
+                                  width: 480,
+                                  child: audits.isEmpty
+                                      ? Text(l.botAuditEmpty)
+                                      : ListView(
+                                          shrinkWrap: true,
+                                          children: [
+                                            for (final a in audits)
+                                              ListTile(
+                                                dense: true,
+                                                title: Text(
+                                                  '${a.action} · ${a.decision}',
+                                                ),
+                                                subtitle: Text(a.summary),
+                                              ),
+                                          ],
+                                        ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: Text(l.commonConfirm),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                          child: Text(l.botAuditBtn),
+                        ),
+                      if (token.revoked)
+                        Text(
+                          l.desktopDevRevoked,
+                          style: OnCueTextStyles.bodyMuted(c),
+                        )
+                      else
+                        TextButton(
+                          onPressed: saving
+                              ? null
+                              : () => _confirm(
+                                  l.desktopDevRevokeConfirm,
+                                  l.desktopRevoke,
+                                  (api) async {
+                                    await api.revokeDeveloperToken(token.id);
+                                    if (mounted) {
+                                      ref.invalidate(_tokensProvider);
+                                    }
+                                  },
+                                ),
+                          child: Text(
+                            l.desktopDevRevokeBtn,
+                            style: TextStyle(color: c.danger),
+                          ),
+                        ),
+                    ],
+                  ),
+                  if (token.type == 'bot' && token.grants.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final g in token.grants)
+                          Chip(
+                            label: Text(
+                              '${scopes[g.scopeId]?.name ?? g.scopeId} (${g.status})',
+                              style: const TextStyle(fontSize: 11),
+                            ),
+                            onDeleted: saving || g.status == 'revoked'
+                                ? null
+                                : () => runAction((api) async {
+                                    await api.revokeBotGrant(
+                                      token.id,
+                                      g.grantId,
+                                    );
+                                    if (mounted) {
+                                      ref.invalidate(_tokensProvider);
+                                    }
+                                  }),
                           ),
                       ],
                     ),
-                  ),
-                  if (token.revoked)
-                    Text(
-                      l.desktopDevRevoked,
-                      style: OnCueTextStyles.bodyMuted(c),
-                    )
-                  else
-                    TextButton(
-                      onPressed: saving
-                          ? null
-                          : () => _confirm(
-                              l.desktopDevRevokeConfirm,
-                              l.desktopRevoke,
-                              (api) async {
-                                await api.revokeDeveloperToken(token.id);
-                                if (mounted) ref.invalidate(_tokensProvider);
-                              },
-                            ),
-                      child: Text(
-                        l.desktopDevRevokeBtn,
-                        style: TextStyle(color: c.danger),
-                      ),
-                    ),
+                  ],
                 ],
               );
             },

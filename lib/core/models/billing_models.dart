@@ -20,13 +20,17 @@ abstract class BillingCurrency with _$BillingCurrency {
 @freezed
 abstract class BillingUserSettings with _$BillingUserSettings {
   const factory BillingUserSettings({
-    @JsonKey(name: 'default_currency') @Default('CNY') String defaultCurrency,
+    @JsonKey(name: 'default_currency') String? defaultCurrency,
     @JsonKey(name: 'enabled_currencies')
     @Default(<BillingCurrency>[])
     List<BillingCurrency> enabledCurrencies,
     @JsonKey(name: 'enforcement_enabled')
     @Default(false)
     bool enforcementEnabled,
+    @JsonKey(name: 'subscription_management_enabled')
+    @Default(false)
+    bool subscriptionManagementEnabled,
+    @JsonKey(name: 'checkout_enabled') @Default(false) bool checkoutEnabled,
     @JsonKey(name: 'grace_period_days') @Default(0) int gracePeriodDays,
     @JsonKey(name: 'contact_email') @Default('') String contactEmail,
     @JsonKey(name: 'invoice_note') @Default('') String invoiceNote,
@@ -67,7 +71,7 @@ abstract class BillingPlanPriceOverride with _$BillingPlanPriceOverride {
 abstract class BillingPlan with _$BillingPlan {
   const factory BillingPlan({
     @JsonKey(name: 'plan_id') required String planId,
-    @Default('free') String tier,
+    @JsonKey(name: 'subject_type') @Default('user') String subjectType,
     @JsonKey(name: 'display_name') required String displayName,
     @Default('') String description,
     @Default('CNY') String currency,
@@ -81,6 +85,8 @@ abstract class BillingPlan with _$BillingPlan {
     Map<String, String> gatewayPriceMap,
     @JsonKey(name: 'daily_ai_limit') int? dailyAiLimit,
     @JsonKey(name: 'max_team_members') int? maxTeamMembers,
+    @JsonKey(name: 'max_org_seats') int? maxOrgSeats,
+    @JsonKey(name: 'max_free_orgs') int? maxFreeOrgs,
     @JsonKey(name: 'max_attachment_bytes') int? maxAttachmentBytes,
     @JsonKey(name: 'max_storage_bytes') int? maxStorageBytes,
     @Default(<String>[]) List<String> features,
@@ -98,9 +104,10 @@ abstract class BillingPlan with _$BillingPlan {
 @freezed
 abstract class BillingEntitlementSummary with _$BillingEntitlementSummary {
   const factory BillingEntitlementSummary({
+    @JsonKey(name: 'subject_type') @Default('user') String subjectType,
+    @JsonKey(name: 'subject_id') @Default('') String subjectId,
     @JsonKey(name: 'plan_id') String? planId,
     @JsonKey(name: 'plan_name') String? planName,
-    @JsonKey(name: 'plan_tier') @Default('free') String planTier,
     @JsonKey(name: 'subscription_status')
     @Default('free')
     String subscriptionStatus,
@@ -112,6 +119,9 @@ abstract class BillingEntitlementSummary with _$BillingEntitlementSummary {
     @JsonKey(name: 'max_owned_scope_members')
     @Default(0)
     int maxOwnedScopeMembers,
+    @JsonKey(name: 'max_org_seats') int? maxOrgSeats,
+    @JsonKey(name: 'max_free_orgs') int? maxFreeOrgs,
+    @JsonKey(name: 'seat_count') @Default(0) int seatCount,
     @JsonKey(name: 'max_attachment_bytes') int? maxAttachmentBytes,
     @JsonKey(name: 'max_storage_bytes') int? maxStorageBytes,
     @JsonKey(name: 'used_storage_bytes') @Default(0) int usedStorageBytes,
@@ -125,12 +135,16 @@ abstract class BillingEntitlementSummary with _$BillingEntitlementSummary {
 abstract class BillingSubscriptionSummary with _$BillingSubscriptionSummary {
   const factory BillingSubscriptionSummary({
     @JsonKey(name: 'subscription_id') String? subscriptionId,
+    @JsonKey(name: 'subject_type') @Default('user') String subjectType,
+    @JsonKey(name: 'subject_id') @Default('') String subjectId,
     @JsonKey(name: 'plan_id') String? planId,
     @JsonKey(name: 'plan_name') String? planName,
-    @JsonKey(name: 'plan_tier') @Default('free') String planTier,
     @JsonKey(name: 'billing_cycle') @Default('manual') String billingCycle,
     @Default('free') String status,
     @JsonKey(name: 'channel_id') @Default('') String channelId,
+    @JsonKey(name: 'external_subscription_active')
+    @Default(false)
+    bool externalSubscriptionActive,
     @JsonKey(name: 'current_period_start') DateTime? currentPeriodStart,
     @JsonKey(name: 'current_period_end') DateTime? currentPeriodEnd,
     @JsonKey(name: 'cancel_at_period_end')
@@ -146,12 +160,17 @@ abstract class BillingSubscriptionSummary with _$BillingSubscriptionSummary {
 abstract class BillingOrderItem with _$BillingOrderItem {
   const factory BillingOrderItem({
     @JsonKey(name: 'order_id') required String orderId,
-    @JsonKey(name: 'user_id') required String userId,
+    @JsonKey(name: 'subject_type') @Default('user') String subjectType,
+    @JsonKey(name: 'subject_id') @Default('') String subjectId,
+    @JsonKey(name: 'buyer_user_id') @Default('') String buyerUserId,
     @JsonKey(name: 'plan_id') required String planId,
     @JsonKey(name: 'plan_name_snapshot') @Default('') String planNameSnapshot,
     @JsonKey(name: 'billing_cycle') @Default('monthly') String billingCycle,
+    @JsonKey(name: 'order_kind') @Default('new') String orderKind,
     @JsonKey(name: 'channel_id') @Default('') String channelId,
     @JsonKey(name: 'amount_cents') @Default(0) int amountCents,
+    @JsonKey(name: 'standard_price_cents') @Default(0) int standardPriceCents,
+    @JsonKey(name: 'credit_applied_cents') @Default(0) int creditAppliedCents,
     @Default('CNY') String currency,
     @JsonKey(name: 'refunded_amount_cents') @Default(0) int refundedAmountCents,
     @Default('pending') String status,
@@ -172,6 +191,61 @@ abstract class BillingOrderItem with _$BillingOrderItem {
 }
 
 @freezed
+abstract class BillingQuotaDecrease with _$BillingQuotaDecrease {
+  const factory BillingQuotaDecrease({
+    required String field,
+    @JsonKey(name: 'current_limit') int? currentLimit,
+    @JsonKey(name: 'new_limit') int? newLimit,
+  }) = _BillingQuotaDecrease;
+
+  factory BillingQuotaDecrease.fromJson(Map<String, dynamic> json) =>
+      _$BillingQuotaDecreaseFromJson(json);
+}
+
+@freezed
+abstract class BillingCheckoutQuote with _$BillingCheckoutQuote {
+  const factory BillingCheckoutQuote({
+    @Default(false) bool eligible,
+    @JsonKey(name: 'subject_type') @Default('user') String subjectType,
+    @JsonKey(name: 'subject_id') @Default('') String subjectId,
+    @JsonKey(name: 'plan_id') required String planId,
+    @JsonKey(name: 'plan_name') @Default('') String planName,
+    @JsonKey(name: 'billing_cycle') @Default('monthly') String billingCycle,
+    @JsonKey(name: 'order_kind') @Default('new') String orderKind,
+    @Default('CNY') String currency,
+    @JsonKey(name: 'standard_price_cents') @Default(0) int standardPriceCents,
+    @JsonKey(name: 'credit_applied_cents') @Default(0) int creditAppliedCents,
+    @JsonKey(name: 'amount_cents') @Default(0) int amountCents,
+    @JsonKey(name: 'current_plan_id') String? currentPlanId,
+    @JsonKey(name: 'current_plan_name') String? currentPlanName,
+    @JsonKey(name: 'current_billing_cycle') String? currentBillingCycle,
+    @JsonKey(name: 'current_period_end') DateTime? currentPeriodEnd,
+    @JsonKey(name: 'projected_period_start') DateTime? projectedPeriodStart,
+    @JsonKey(name: 'projected_period_end') DateTime? projectedPeriodEnd,
+    @JsonKey(name: 'next_renewal_price_cents') int? nextRenewalPriceCents,
+    @JsonKey(name: 'quota_decreases')
+    @Default(<BillingQuotaDecrease>[])
+    List<BillingQuotaDecrease> quotaDecreases,
+    @JsonKey(name: 'requires_quota_decrease_ack')
+    @Default(false)
+    bool requiresQuotaDecreaseAck,
+    @JsonKey(name: 'scheduled_segments_count')
+    @Default(0)
+    int scheduledSegmentsCount,
+    @JsonKey(name: 'reason_code') String? reasonCode,
+    @JsonKey(name: 'reason_message') String? reasonMessage,
+    @JsonKey(name: 'quote_snapshot_hash') String? quoteSnapshotHash,
+    @JsonKey(name: 'expires_at') DateTime? expiresAt,
+    @JsonKey(name: 'credit_items')
+    @Default(<Map<String, dynamic>>[])
+    List<Map<String, dynamic>> creditItems,
+  }) = _BillingCheckoutQuote;
+
+  factory BillingCheckoutQuote.fromJson(Map<String, dynamic> json) =>
+      _$BillingCheckoutQuoteFromJson(json);
+}
+
+@freezed
 abstract class BillingUserSummary with _$BillingUserSummary {
   const factory BillingUserSummary({
     required BillingUserSettings settings,
@@ -187,13 +261,17 @@ abstract class BillingUserSummary with _$BillingUserSummary {
 @freezed
 abstract class BillingPlansResponse with _$BillingPlansResponse {
   const factory BillingPlansResponse({
-    @JsonKey(name: 'default_currency') @Default('CNY') String defaultCurrency,
+    @JsonKey(name: 'default_currency') String? defaultCurrency,
     @JsonKey(name: 'enabled_currencies')
     @Default(<BillingCurrency>[])
     List<BillingCurrency> enabledCurrencies,
     @JsonKey(name: 'enforcement_enabled')
     @Default(false)
     bool enforcementEnabled,
+    @JsonKey(name: 'subscription_management_enabled')
+    @Default(false)
+    bool subscriptionManagementEnabled,
+    @JsonKey(name: 'checkout_enabled') @Default(false) bool checkoutEnabled,
     @Default(<BillingPlan>[]) List<BillingPlan> plans,
     @Default(<BillingChannelPublic>[]) List<BillingChannelPublic> channels,
   }) = _BillingPlansResponse;
@@ -293,30 +371,4 @@ int? parseBillingAmount(String input, int minor) {
     );
   }
   return (cents: null, supported: false);
-}
-
-int billingTierRank(String tier) {
-  return switch (tier.trim().toLowerCase()) {
-    'pro' => 1,
-    'unlimited' => 2,
-    _ => 0,
-  };
-}
-
-bool isDowngradeBlockedByActiveSubscription({
-  required BillingSubscriptionSummary subscription,
-  required BillingPlan targetPlan,
-  DateTime? now,
-}) {
-  final active =
-      subscription.status == 'active' || subscription.status == 'trialing';
-  if (!active || subscription.currentPeriodEnd == null) {
-    return false;
-  }
-  final refTime = (now ?? DateTime.now()).toUtc();
-  if (!subscription.currentPeriodEnd!.toUtc().isAfter(refTime)) {
-    return false;
-  }
-  return billingTierRank(subscription.planTier) >
-      billingTierRank(targetPlan.tier);
 }

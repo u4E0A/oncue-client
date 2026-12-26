@@ -2,26 +2,44 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/l10n_x.dart';
+import '../../core/models/models.dart';
 import '../../core/widgets/widgets.dart';
+import '../auth/auth_controller.dart';
 import '../workspace/workspace_providers.dart';
 
 typedef TokenOptions = ({
   String name,
   bool bot,
+  String? botKind,
+  String? organizationId,
+  bool allowDirectWrite,
   List<String> scopes,
   List<String> permissions,
   int? days,
 });
 
 class TokenDialog extends ConsumerStatefulWidget {
-  const TokenDialog({super.key});
+  const TokenDialog({
+    super.key,
+    this.initialBot = false,
+    this.initialBotKind = 'workspace',
+    this.initialOrganizationId,
+  });
+
+  final bool initialBot;
+  final String initialBotKind;
+  final String? initialOrganizationId;
+
   @override
   ConsumerState<TokenDialog> createState() => _TokenDialogState();
 }
 
 class _TokenDialogState extends ConsumerState<TokenDialog> {
   String _name = '';
-  bool _bot = false;
+  late bool _bot = widget.initialBot;
+  late String _botKind = widget.initialBotKind;
+  late String? _organizationId = widget.initialOrganizationId;
+  bool _allowDirectWrite = false;
   final _selected = <String>{};
   final _permissions = {'schedule:read', 'tasks:read'};
   int _days = 30;
@@ -29,11 +47,23 @@ class _TokenDialogState extends ConsumerState<TokenDialog> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final user = ref.watch(authControllerProvider.select((s) => s.user));
+    final orgs = (ref.watch(organizationsProvider).valueOrNull ?? const <Organization>[])
+        .where(
+          (o) =>
+              o.status == 'active' &&
+              (o.myRole == 'OWNER' || o.myRole == 'ADMIN'),
+        )
+        .toList();
     final teams = {
       for (final s in ref.watch(scopesByIdProvider).values)
         if (s.effectiveTier != 'PERSONAL' && !s.scopeId.startsWith('personal/'))
           s.scopeId: s.name,
     };
+    final effectiveOrgId =
+        _organizationId != null && orgs.any((o) => o.orgId == _organizationId)
+        ? _organizationId
+        : (orgs.isNotEmpty ? orgs.first.orgId : _organizationId);
     final selected = _selected.where(teams.containsKey).toList();
     final permissions = {
       'schedule:read': l.devGrantScheduleRead,
@@ -65,6 +95,20 @@ class _TokenDialogState extends ConsumerState<TokenDialog> {
           ),
       ],
     );
+
+    final personalScope = user?.personalScopeId ?? '';
+    final canSubmit =
+        _name.isNotEmpty &&
+        _permissions.isNotEmpty &&
+        (!_bot ||
+            (_botKind == 'personal' && personalScope.isNotEmpty) ||
+            (_botKind == 'workspace' &&
+                selected.isNotEmpty &&
+                selected.length == _selected.length) ||
+            (_botKind == 'organization' &&
+                effectiveOrgId != null &&
+                effectiveOrgId.isNotEmpty));
+
     return AlertDialog(
       scrollable: true,
       title: Text(l.desktopDevIssueBtn),
@@ -111,6 +155,57 @@ class _TokenDialogState extends ConsumerState<TokenDialog> {
                 ),
               ],
             ),
+            if (_bot) ...[
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                key: ValueKey('bot-kind-$_botKind'),
+                initialValue: _botKind,
+                decoration: InputDecoration(labelText: l.botKindLabel),
+                items: [
+                  DropdownMenuItem(
+                    value: 'personal',
+                    child: Text(l.botKindPersonal),
+                  ),
+                  DropdownMenuItem(
+                    value: 'workspace',
+                    child: Text(l.botKindWorkspace),
+                  ),
+                  DropdownMenuItem(
+                    value: 'organization',
+                    child: Text(l.botKindOrganization),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v == null) return;
+                  setState(() {
+                    _botKind = v;
+                    _selected.clear();
+                  });
+                },
+              ),
+              if (_botKind == 'personal')
+                SwitchListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: _allowDirectWrite,
+                  onChanged: (v) => setState(() => _allowDirectWrite = v),
+                  title: Text(l.botAllowDirectWrite),
+                  subtitle: Text(l.botAllowDirectWriteHint),
+                ),
+              if (_botKind == 'organization' && orgs.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  key: ValueKey('bot-org-$effectiveOrgId'),
+                  initialValue: effectiveOrgId,
+                  decoration: InputDecoration(labelText: l.botSelectOrgLabel),
+                  items: [
+                    for (final org in orgs)
+                      DropdownMenuItem(value: org.orgId, child: Text(org.name)),
+                  ],
+                  onChanged: (v) => setState(() => _organizationId = v),
+                ),
+              ],
+            ],
             const SizedBox(height: 10),
             TextField(
               autofocus: true,
@@ -120,11 +215,15 @@ class _TokenDialogState extends ConsumerState<TokenDialog> {
               maxLength: 60,
               onChanged: (v) => setState(() => _name = v.trim()),
             ),
-            Text(_bot ? l.desktopDevBotScopeLabel : l.desktopDevPatScopeLabel),
-            if (teams.isEmpty)
-              Text(l.desktopDevNoTeamScopes)
-            else
-              choices(teams, _selected),
+            if (!_bot || _botKind != 'personal') ...[
+              Text(
+                _bot ? l.desktopDevBotScopeLabel : l.desktopDevPatScopeLabel,
+              ),
+              if (teams.isEmpty)
+                Text(l.desktopDevNoTeamScopes)
+              else
+                choices(teams, _selected),
+            ],
             const SizedBox(height: 14),
             Text(l.desktopDevShowPerms(_permissions.length)),
             choices(permissions, _permissions),
@@ -137,16 +236,20 @@ class _TokenDialogState extends ConsumerState<TokenDialog> {
           child: Text(l.commonCancel),
         ),
         FilledButton(
-          onPressed:
-              _name.isEmpty ||
-                  _permissions.isEmpty ||
-                  (_bot && selected.isEmpty) ||
-                  selected.length != _selected.length
+          onPressed: !canSubmit
               ? null
               : () => Navigator.pop<TokenOptions>(context, (
                   name: _name,
                   bot: _bot,
-                  scopes: selected,
+                  botKind: _bot ? _botKind : null,
+                  organizationId: _bot && _botKind == 'organization'
+                      ? effectiveOrgId
+                      : null,
+                  allowDirectWrite:
+                      _bot && _botKind == 'personal' && _allowDirectWrite,
+                  scopes: _bot && _botKind == 'personal'
+                      ? [personalScope]
+                      : selected,
                   permissions: _permissions.toList(),
                   days: _days == 0 ? null : _days,
                 )),

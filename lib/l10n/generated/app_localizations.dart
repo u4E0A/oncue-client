@@ -7979,6 +7979,828 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not read the selected file. Choose it again.'**
   String get taskAttReadError;
+
+  /// No description provided for @upgradeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Server upgrade required'**
+  String get upgradeTitle;
+
+  /// No description provided for @upgradeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This OnCue client requires server version 0.4.0 or newer. Connected server reports {version}.'**
+  String upgradeBody(Object version);
+
+  /// No description provided for @upgradeRefreshBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Check again'**
+  String get upgradeRefreshBtn;
+
+  /// No description provided for @upgradeSwitchServerBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch server'**
+  String get upgradeSwitchServerBtn;
+
+  /// No description provided for @errBotSelfApprovalDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'A Bot token cannot approve or resume its own draft. Confirm it from a signed-in user session.'**
+  String get errBotSelfApprovalDenied;
+
+  /// No description provided for @errCoordinationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Realtime coordination service is unavailable. Please retry shortly.'**
+  String get errCoordinationUnavailable;
+
+  /// No description provided for @errPasswordConfirmationRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your current password to confirm this action.'**
+  String get errPasswordConfirmationRequired;
+
+  /// No description provided for @errPersonalScopeImmutable.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Space is private and cannot be modified or shared.'**
+  String get errPersonalScopeImmutable;
+
+  /// No description provided for @errQuoteExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'This quote has expired. Request a fresh quote before paying.'**
+  String get errQuoteExpired;
+
+  /// No description provided for @errQuoteMismatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Pricing changed since this quote. Review the updated quote before paying.'**
+  String get errQuoteMismatch;
+
+  /// No description provided for @errQuotaDecreaseAckRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm that you understand the quota reduction before proceeding.'**
+  String get errQuotaDecreaseAckRequired;
+
+  /// No description provided for @errExternalSubscriptionActive.
+  ///
+  /// In en, this message translates to:
+  /// **'An active external recurring subscription exists. Cancel or wait until it expires before switching.'**
+  String get errExternalSubscriptionActive;
+
+  /// No description provided for @privacyHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Outside-organization privacy'**
+  String get privacyHeading;
+
+  /// No description provided for @privacyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Applies to directory search, independent workspaces, and joining organizations. Inside an organization, admins assign members from the roster.'**
+  String get privacyHint;
+
+  /// No description provided for @privacySearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Search visibility'**
+  String get privacySearchLabel;
+
+  /// No description provided for @privacySearchPublic.
+  ///
+  /// In en, this message translates to:
+  /// **'Public directory'**
+  String get privacySearchPublic;
+
+  /// No description provided for @privacySearchExact.
+  ///
+  /// In en, this message translates to:
+  /// **'Exact username only'**
+  String get privacySearchExact;
+
+  /// No description provided for @privacySearchShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared workspace members only'**
+  String get privacySearchShared;
+
+  /// No description provided for @privacySearchHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden from search'**
+  String get privacySearchHidden;
+
+  /// No description provided for @privacyDirectAddLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Direct add policy'**
+  String get privacyDirectAddLabel;
+
+  /// No description provided for @privacyDirectAddAnyone.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow direct add'**
+  String get privacyDirectAddAnyone;
+
+  /// No description provided for @privacyDirectAddShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow from shared workspaces'**
+  String get privacyDirectAddShared;
+
+  /// No description provided for @privacyDirectAddConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Always require confirmation'**
+  String get privacyDirectAddConfirm;
+
+  /// No description provided for @privacyDirectAddSelfOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite link or self-join only'**
+  String get privacyDirectAddSelfOnly;
+
+  /// No description provided for @wsPendingInvitesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending invitations'**
+  String get wsPendingInvitesTitle;
+
+  /// No description provided for @wsInvitePendingToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation sent to {name}. Waiting for confirmation.'**
+  String wsInvitePendingToast(Object name);
+
+  /// No description provided for @wsInviteRevokedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitation revoked.'**
+  String get wsInviteRevokedToast;
+
+  /// No description provided for @wsInviteStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get wsInviteStatusPending;
+
+  /// No description provided for @wsOrgManagedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization workspace'**
+  String get wsOrgManagedBadge;
+
+  /// No description provided for @inboxSectionInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations ({count})'**
+  String inboxSectionInvites(Object count);
+
+  /// No description provided for @inboxSectionPendingRuns.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending drafts ({count})'**
+  String inboxSectionPendingRuns(Object count);
+
+  /// No description provided for @inboxAcceptBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get inboxAcceptBtn;
+
+  /// No description provided for @inboxDeclineBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get inboxDeclineBtn;
+
+  /// No description provided for @inboxInviteScopeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join workspace \"{scope}\"'**
+  String inboxInviteScopeTitle(Object scope);
+
+  /// No description provided for @inboxInviteOrgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join organization \"{org}\"'**
+  String inboxInviteOrgTitle(Object org);
+
+  /// No description provided for @inboxInviteFrom.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited by {name}'**
+  String inboxInviteFrom(Object name);
+
+  /// No description provided for @inboxRunBotBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Bot draft'**
+  String get inboxRunBotBadge;
+
+  /// No description provided for @inboxRunAiBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'AI draft'**
+  String get inboxRunAiBadge;
+
+  /// No description provided for @inboxRunReviewBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Review'**
+  String get inboxRunReviewBtn;
+
+  /// No description provided for @inboxRunCancelBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get inboxRunCancelBtn;
+
+  /// No description provided for @navOrganizations.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizations'**
+  String get navOrganizations;
+
+  /// No description provided for @orgTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Organizations'**
+  String get orgTitle;
+
+  /// No description provided for @orgCreateBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'New organization'**
+  String get orgCreateBtn;
+
+  /// No description provided for @orgNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization name'**
+  String get orgNameLabel;
+
+  /// No description provided for @orgSlugLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Slug (optional)'**
+  String get orgSlugLabel;
+
+  /// No description provided for @orgEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No organizations yet'**
+  String get orgEmptyTitle;
+
+  /// No description provided for @orgEmptySubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create an organization to manage members, workspaces, seats, and Bot grants together.'**
+  String get orgEmptySubtitle;
+
+  /// No description provided for @orgTabOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Overview'**
+  String get orgTabOverview;
+
+  /// No description provided for @orgTabMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get orgTabMembers;
+
+  /// No description provided for @orgTabScopes.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspaces'**
+  String get orgTabScopes;
+
+  /// No description provided for @orgTabBots.
+  ///
+  /// In en, this message translates to:
+  /// **'Org Bots'**
+  String get orgTabBots;
+
+  /// No description provided for @orgTabAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit log'**
+  String get orgTabAudit;
+
+  /// No description provided for @orgArchivedBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get orgArchivedBadge;
+
+  /// No description provided for @orgRoleOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get orgRoleOwner;
+
+  /// No description provided for @orgRoleAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Admin'**
+  String get orgRoleAdmin;
+
+  /// No description provided for @orgRoleMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get orgRoleMember;
+
+  /// No description provided for @orgSeatsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Seats'**
+  String get orgSeatsLabel;
+
+  /// No description provided for @orgWorkspacesCountLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspaces'**
+  String get orgWorkspacesCountLabel;
+
+  /// No description provided for @orgStorageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage'**
+  String get orgStorageLabel;
+
+  /// No description provided for @orgAiUsageLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'AI usage today'**
+  String get orgAiUsageLabel;
+
+  /// No description provided for @orgRenameBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get orgRenameBtn;
+
+  /// No description provided for @orgTransferOwnerBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer ownership'**
+  String get orgTransferOwnerBtn;
+
+  /// No description provided for @orgArchiveBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive organization'**
+  String get orgArchiveBtn;
+
+  /// No description provided for @orgArchiveConfirmMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Archiving stops new writes and detaches billing changes. Enter your password to confirm.'**
+  String get orgArchiveConfirmMsg;
+
+  /// No description provided for @orgTransferOwnerMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a member to become the new Owner and confirm with your password.'**
+  String get orgTransferOwnerMsg;
+
+  /// No description provided for @orgPasswordDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm with password'**
+  String get orgPasswordDialogTitle;
+
+  /// No description provided for @orgPasswordLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Current password'**
+  String get orgPasswordLabel;
+
+  /// No description provided for @orgInviteUsernameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get orgInviteUsernameLabel;
+
+  /// No description provided for @orgInviteBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get orgInviteBtn;
+
+  /// No description provided for @orgCreateScopeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'New workspace'**
+  String get orgCreateScopeBtn;
+
+  /// No description provided for @orgExplicitJoinBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Join workspace'**
+  String get orgExplicitJoinBtn;
+
+  /// No description provided for @orgExplicitJoinHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Org admins do not read workspace tasks by default. Joining records both organization and workspace audit logs.'**
+  String get orgExplicitJoinHint;
+
+  /// No description provided for @orgAssignMemberBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign member'**
+  String get orgAssignMemberBtn;
+
+  /// No description provided for @orgTransfersHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Adopt / Detach requests'**
+  String get orgTransfersHeading;
+
+  /// No description provided for @orgAdoptBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Request adoption'**
+  String get orgAdoptBtn;
+
+  /// No description provided for @orgDetachBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Request detach'**
+  String get orgDetachBtn;
+
+  /// No description provided for @orgAdoptScopeIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace ID'**
+  String get orgAdoptScopeIdLabel;
+
+  /// No description provided for @orgAdoptTransferFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer existing attachments to organization'**
+  String get orgAdoptTransferFiles;
+
+  /// No description provided for @orgApproveBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get orgApproveBtn;
+
+  /// No description provided for @orgRejectBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Reject'**
+  String get orgRejectBtn;
+
+  /// No description provided for @orgCancelBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get orgCancelBtn;
+
+  /// No description provided for @orgNoAudit.
+  ///
+  /// In en, this message translates to:
+  /// **'No audit events yet.'**
+  String get orgNoAudit;
+
+  /// No description provided for @orgNoBots.
+  ///
+  /// In en, this message translates to:
+  /// **'No organization Bots yet.'**
+  String get orgNoBots;
+
+  /// No description provided for @orgLeaveBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave organization'**
+  String get orgLeaveBtn;
+
+  /// No description provided for @attOwnerOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get attOwnerOrg;
+
+  /// No description provided for @attOwnerUser.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get attOwnerUser;
+
+  /// No description provided for @attTransferBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer ownership'**
+  String get attTransferBtn;
+
+  /// No description provided for @attTransferTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Transfer attachment ownership'**
+  String get attTransferTitle;
+
+  /// No description provided for @attTransferDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Attachment ownership transferred.'**
+  String get attTransferDone;
+
+  /// No description provided for @botKindLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot kind'**
+  String get botKindLabel;
+
+  /// No description provided for @botKindPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Bot'**
+  String get botKindPersonal;
+
+  /// No description provided for @botKindWorkspace.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace Bot'**
+  String get botKindWorkspace;
+
+  /// No description provided for @botKindOrganization.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization Bot'**
+  String get botKindOrganization;
+
+  /// No description provided for @botAllowDirectWrite.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow direct writes without confirmation'**
+  String get botAllowDirectWrite;
+
+  /// No description provided for @botAllowDirectWriteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, drafts from this Personal Bot wait in your Inbox for approval.'**
+  String get botAllowDirectWriteHint;
+
+  /// No description provided for @botSelectOrgLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get botSelectOrgLabel;
+
+  /// No description provided for @botGrantsHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace grants'**
+  String get botGrantsHeading;
+
+  /// No description provided for @botAddGrantBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Add grant'**
+  String get botAddGrantBtn;
+
+  /// No description provided for @botPauseBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get botPauseBtn;
+
+  /// No description provided for @botResumeBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get botResumeBtn;
+
+  /// No description provided for @botAuditBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Audit log'**
+  String get botAuditBtn;
+
+  /// No description provided for @botAuditTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot audit log'**
+  String get botAuditTitle;
+
+  /// No description provided for @botAuditEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No audit entries yet.'**
+  String get botAuditEmpty;
+
+  /// No description provided for @billingSubjectPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal'**
+  String get billingSubjectPersonal;
+
+  /// No description provided for @billingSubjectLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Billing account'**
+  String get billingSubjectLabel;
+
+  /// No description provided for @billingFreeHostedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hosted free mode'**
+  String get billingFreeHostedTitle;
+
+  /// No description provided for @billingFreeHostedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This instance tracks usage quotas without paid subscription management.'**
+  String get billingFreeHostedBody;
+
+  /// No description provided for @billingCheckoutPausedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'New purchases paused'**
+  String get billingCheckoutPausedTitle;
+
+  /// No description provided for @billingCheckoutPausedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You can review plans and order history, while checkout is temporarily disabled.'**
+  String get billingCheckoutPausedBody;
+
+  /// No description provided for @billingOrgSeatsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization seats'**
+  String get billingOrgSeatsLabel;
+
+  /// No description provided for @billingQuoteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm subscription quote'**
+  String get billingQuoteTitle;
+
+  /// No description provided for @billingQuoteStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard price'**
+  String get billingQuoteStandard;
+
+  /// No description provided for @billingQuoteCredit.
+  ///
+  /// In en, this message translates to:
+  /// **'Unused credit applied'**
+  String get billingQuoteCredit;
+
+  /// No description provided for @billingQuotePayable.
+  ///
+  /// In en, this message translates to:
+  /// **'Net payable'**
+  String get billingQuotePayable;
+
+  /// No description provided for @billingQuoteCurrentEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Current period end'**
+  String get billingQuoteCurrentEnd;
+
+  /// No description provided for @billingQuoteProjectedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Projected period end'**
+  String get billingQuoteProjectedEnd;
+
+  /// No description provided for @billingQuoteOrderKind.
+  ///
+  /// In en, this message translates to:
+  /// **'Order type'**
+  String get billingQuoteOrderKind;
+
+  /// No description provided for @billingQuoteQuotaDecrease.
+  ///
+  /// In en, this message translates to:
+  /// **'Quota changes in this plan'**
+  String get billingQuoteQuotaDecrease;
+
+  /// No description provided for @billingQuoteAckCheckbox.
+  ///
+  /// In en, this message translates to:
+  /// **'I understand some quotas will decrease immediately.'**
+  String get billingQuoteAckCheckbox;
+
+  /// No description provided for @billingQuoteConfirmBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Proceed to payment'**
+  String get billingQuoteConfirmBtn;
+
+  /// No description provided for @billingQuoteUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This plan change is not eligible.'**
+  String get billingQuoteUnavailable;
+
+  /// No description provided for @billingKindNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New subscription'**
+  String get billingKindNew;
+
+  /// No description provided for @billingKindRenew.
+  ///
+  /// In en, this message translates to:
+  /// **'Renewal'**
+  String get billingKindRenew;
+
+  /// No description provided for @billingKindUpgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade'**
+  String get billingKindUpgrade;
+
+  /// No description provided for @billingKindMonthlyToYearly.
+  ///
+  /// In en, this message translates to:
+  /// **'Monthly to yearly'**
+  String get billingKindMonthlyToYearly;
+
+  /// No description provided for @admRuntime.
+  ///
+  /// In en, this message translates to:
+  /// **'Runtime coordination'**
+  String get admRuntime;
+
+  /// No description provided for @admRedisHealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Redis healthy'**
+  String get admRedisHealthy;
+
+  /// No description provided for @admRedisUnhealthy.
+  ///
+  /// In en, this message translates to:
+  /// **'Redis unhealthy'**
+  String get admRedisUnhealthy;
+
+  /// No description provided for @admAiQuotaManagedNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily AI quotas are configured per billing plan under Plans.'**
+  String get admAiQuotaManagedNote;
+
+  /// No description provided for @admSubjectType.
+  ///
+  /// In en, this message translates to:
+  /// **'Subject type'**
+  String get admSubjectType;
+
+  /// No description provided for @admSubjectUser.
+  ///
+  /// In en, this message translates to:
+  /// **'User'**
+  String get admSubjectUser;
+
+  /// No description provided for @admSubjectOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization'**
+  String get admSubjectOrg;
+
+  /// No description provided for @admMaxOrgSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Max organization seats'**
+  String get admMaxOrgSeats;
+
+  /// No description provided for @admMaxFreeOrgs.
+  ///
+  /// In en, this message translates to:
+  /// **'Max free organizations'**
+  String get admMaxFreeOrgs;
+
+  /// No description provided for @admSubMgmtEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable subscription management'**
+  String get admSubMgmtEnabled;
+
+  /// No description provided for @admCheckoutEnabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable new checkouts'**
+  String get admCheckoutEnabled;
+
+  /// No description provided for @admSubjectTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or org ID'**
+  String get admSubjectTarget;
 }
 
 class _AppLocalizationsDelegate

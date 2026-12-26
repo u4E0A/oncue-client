@@ -53,8 +53,49 @@ class _WorkspacesSettingsScreenState
   String? _searchError;
   List<DirectoryUser> _searchResults = const <DirectoryUser>[];
   ScopeInviteResponse? _latestInvite;
+  List<ScopeTargetedInvite> _outgoingInvites = const <ScopeTargetedInvite>[];
+  String? _loadedInvitesScopeId;
   bool _creatingInvite = false;
   bool _busyMutation = false;
+
+  Future<void> _loadOutgoingInvites(String scopeId) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null || scopeId.startsWith('personal/')) return;
+    _loadedInvitesScopeId = scopeId;
+    try {
+      final list = await api.listScopeInvites(scopeId);
+      if (mounted && _loadedInvitesScopeId == scopeId) {
+        setState(
+          () => _outgoingInvites =
+              list.where((i) => i.status == 'pending').toList(),
+        );
+      }
+    } on ApiProblemException {
+      if (mounted && _loadedInvitesScopeId == scopeId) {
+        setState(() => _outgoingInvites = const <ScopeTargetedInvite>[]);
+      }
+    }
+  }
+
+  Future<void> _revokeOutgoingInvite(
+    Scope scope,
+    ScopeTargetedInvite inv,
+  ) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    setState(() => _busyMutation = true);
+    try {
+      await api.revokeScopeInvite(scope.scopeId, inv.inviteId);
+      await _loadOutgoingInvites(scope.scopeId);
+      if (mounted) _showSnack(context.l10n.wsInviteRevokedToast);
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    } finally {
+      if (mounted) setState(() => _busyMutation = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -75,6 +116,8 @@ class _WorkspacesSettingsScreenState
       _searchingUsers = false;
       _shadowId = null;
       _latestInvite = null;
+      _outgoingInvites = const <ScopeTargetedInvite>[];
+      _loadedInvitesScopeId = null;
       _searchResults = const <DirectoryUser>[];
       _searchError = null;
       _searchCtrl.clear();
@@ -258,16 +301,19 @@ class _WorkspacesSettingsScreenState
       if (selection != _selectedScopeId) return;
       setState(() => _shadowId = null);
       await _searchUsers(scope);
+      await _loadOutgoingInvites(scope.scopeId);
       if (mounted) {
         final l10n = context.l10n;
-        _showSnack(
-          res.reclaimedTasks > 0
-              ? l10n.wsAddedMemberClaimed(
-                  res.member.displayName,
-                  res.reclaimedTasks,
-                )
-              : l10n.wsAddedMember(res.member.displayName),
-        );
+        if (res.outcome == 'pending') {
+          _showSnack(l10n.wsInvitePendingToast(target.displayName));
+        } else {
+          final memberName = res.member?.displayName ?? target.displayName;
+          _showSnack(
+            res.reclaimedTasks > 0
+                ? l10n.wsAddedMemberClaimed(memberName, res.reclaimedTasks)
+                : l10n.wsAddedMember(memberName),
+          );
+        }
       }
     } on ApiProblemException catch (e) {
       if (mounted) {
@@ -534,6 +580,11 @@ class _WorkspacesSettingsScreenState
         .toList();
     final claim = shadows.any((m) => m.userId == _shadowId) ? _shadowId : null;
     final canManage = isOwner || myRole == ScopeRole.admin;
+    if (canManage && !isOffline && _loadedInvitesScopeId != scope.scopeId) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _loadOutgoingInvites(scope.scopeId);
+      });
+    }
 
     return [
       WorkspaceGovernanceCard(
@@ -571,6 +622,8 @@ class _WorkspacesSettingsScreenState
         const SizedBox(height: 12),
         WorkspaceInvitesCard(
           latestInvite: _latestInvite,
+          outgoingInvites: _outgoingInvites,
+          onRevokeInvite: (inv) => _revokeOutgoingInvite(scope, inv),
           creatingInvite: _creatingInvite,
           searchingUsers: _searchingUsers,
           disabled: isOffline || _busyMutation,

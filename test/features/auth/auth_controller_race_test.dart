@@ -68,7 +68,6 @@ class _RacingAuthApi extends Fake implements OnCueApiClient {
   Future<LoginResponse> login({
     required String usernameOrEmail,
     required String password,
-    String? inviteCode,
   }) async {
     return const LoginResponse(
       sessionToken: 'tok_bob',

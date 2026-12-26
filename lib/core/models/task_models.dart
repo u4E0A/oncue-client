@@ -239,6 +239,10 @@ abstract class TaskAttachmentItem with _$TaskAttachmentItem {
     @JsonKey(name: 'task_id') required String taskId,
     @JsonKey(name: 'scope_id') required String scopeId,
     @JsonKey(name: 'uploader_id') required String uploaderId,
+    @JsonKey(name: 'resource_owner_type')
+    @Default('user')
+    String resourceOwnerType,
+    @JsonKey(name: 'resource_owner_id') @Default('') String resourceOwnerId,
     required String filename,
     @JsonKey(name: 'content_type') required String contentType,
     @JsonKey(name: 'size_bytes') required int sizeBytes,

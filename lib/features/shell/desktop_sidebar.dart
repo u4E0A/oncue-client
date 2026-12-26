@@ -39,6 +39,7 @@ class DesktopSidebar extends StatelessWidget {
     required this.themeMode,
     required this.localePref,
     required this.onSelectBranch,
+    this.onOpenOrganizations,
     required this.onCreateScope,
     required this.onSelectScopeFilter,
     required this.onAccountAction,
@@ -61,6 +62,7 @@ class DesktopSidebar extends StatelessWidget {
   final ThemeMode themeMode;
   final AppLocalePreference localePref;
   final ValueChanged<int> onSelectBranch;
+  final VoidCallback? onOpenOrganizations;
   final VoidCallback onCreateScope;
   final ValueChanged<String> onSelectScopeFilter;
   final ValueChanged<AccountMenuAction> onAccountAction;
@@ -145,6 +147,13 @@ class DesktopSidebar extends StatelessWidget {
                 label: l10n.navSettings,
                 onTap: () => onSelectBranch(4),
               ),
+              if (onOpenOrganizations != null)
+                SidebarNavTile(
+                  selected: false,
+                  icon: Icons.apartment_outlined,
+                  label: l10n.navOrganizations,
+                  onTap: onOpenOrganizations!,
+                ),
               const SizedBox(height: 14),
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 0, 10, 4),

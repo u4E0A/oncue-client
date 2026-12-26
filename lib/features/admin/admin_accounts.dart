@@ -47,8 +47,14 @@ extension _Accounts on _ConsoleState {
     String size(String key) =>
         _stats[key] is int ? formatBytes(_stats[key] as int) : '—';
     final extensions = _rows(_data(_overview['commercial'])['extensions']);
+    final runtime = _data(_overview['runtime']);
     final cfg = _settings;
     final details = <(String, String, _Tab?)>[
+      (
+        l.admRuntime,
+        '${runtime['coordination_mode'] ?? 'memory'}${runtime['coordination_mode'] == 'redis' ? ' · ${runtime['redis_healthy'] == true ? l.admRedisHealthy : l.admRedisUnhealthy}' : ''}${runtime['node_id'] != null ? ' · ${runtime['node_id']}' : ''}',
+        null,
+      ),
       (
         l.admBrand,
         [
@@ -352,11 +358,6 @@ extension _Accounts on _ConsoleState {
                           l.commonAdminBadge,
                           style: TextStyle(color: c.brand, fontSize: 12),
                         ),
-                      if (_commercial)
-                        Text(
-                          '${u['plan_tier'] ?? ''}',
-                          style: OnCueTextStyles.bodyMuted(c),
-                        ),
                       if (u['is_disabled'] == true)
                         Text(l.admDisabled, style: TextStyle(color: c.danger)),
                     ],
@@ -442,8 +443,6 @@ extension _Accounts on _ConsoleState {
           if ((user['email'] as String? ?? '').isNotEmpty)
             AdminField('email_verified', l.admVerified, switchValue: true),
           if (other) AdminField('is_disabled', l.admDisable, switchValue: true),
-          if (_commercial)
-            AdminField('plan_tier', l.admTier, options: _tierOptions),
         ],
         submit: (d) => _write(
           path,

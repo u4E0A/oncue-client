@@ -125,10 +125,6 @@ extension _Settings on _ConsoleState {
         if (cfg['has_llm_api_key'] == true)
           AdminField('clear_llm_api_key', l.admClearKey, switchValue: true),
         AdminField('allow_user_byok', l.admByok, switchValue: true),
-        if (_commercial) ...[
-          AdminField('free_daily_ai_limit', l.admDailyFree, number: true),
-          AdminField('pro_daily_ai_limit', l.admDailyPro, number: true),
-        ],
       ],
     };
     return _stack([
@@ -142,7 +138,7 @@ extension _Settings on _ConsoleState {
           _Tab.mail || _Tab.auth =>
             'SMTP · ${cfg['smtp_configured'] == true ? l.admReady : l.admNotSet}',
           _Tab.ai =>
-            '${cfg['llm_configured'] == true ? l.admReady : l.admNotSet} · ${cfg['llm_source'] == 'env' ? l.admEnvironment : l.admSite}',
+            '${cfg['llm_configured'] == true ? l.admReady : l.admNotSet} · ${cfg['llm_source'] == 'env' ? l.admEnvironment : l.admSite}${_commercial ? '\n${l.admAiQuotaManagedNote}' : ''}',
           _ => null,
         },
         submit: (d) {

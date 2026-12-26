@@ -131,11 +131,14 @@ User _sampleUser({String userId = 'u_1', String username = 'alice'}) => User(
 
 Capabilities _caps({required bool billingEnabled}) => Capabilities(
   apiVersion: 'v1',
-  serverVersion: '0.2.0',
+  serverVersion: '0.4.0',
   initialized: true,
   commercial: CommercialInfo(
     edition: billingEnabled ? 'commercial' : 'community',
     billingEnabled: billingEnabled,
+    subscriptionManagement: billingEnabled,
+    checkoutEnabled: billingEnabled,
+    quotaEnforcementEnabled: billingEnabled,
   ),
 );
 
@@ -231,6 +234,9 @@ void main() {
           });
         }
         if (opts.path.endsWith('/tokens')) {
+          if (opts.method == 'POST') {
+            return _json({'token': 'oc_bot_test_token'});
+          }
           return _json({
             'items': [
               {
@@ -595,7 +601,7 @@ void main() {
   );
 
   test(
-    'Bot token requests reject personal scopes before issuing a request',
+    'Workspace/org Bot requests reject invalid scopes while personal Bot allows personal scope',
     () async {
       final requests = <RequestOptions>[];
       final api = (await desktopContainer(requests)).read(apiClientProvider)!;
@@ -608,6 +614,7 @@ void main() {
           api.issueToken(
             name: 'bot',
             bot: true,
+            botKind: 'workspace',
             scopes: scope,
             permissions: ['tasks:read'],
           ),
@@ -615,6 +622,17 @@ void main() {
         );
       }
       expect(requests, isEmpty);
+      await api.issueToken(
+        name: 'personal-bot',
+        bot: true,
+        botKind: 'personal',
+        scopes: ['personal/u_1'],
+        permissions: ['tasks:read'],
+        allowDirectWrite: false,
+      );
+      expect(requests, hasLength(1));
+      expect(requests.single.data['bot_kind'], 'personal');
+      expect(requests.single.data['allow_direct_write'], isFalse);
     },
   );
 

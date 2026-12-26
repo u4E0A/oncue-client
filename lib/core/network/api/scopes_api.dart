@@ -65,7 +65,7 @@ mixin _ScopesApiMixin on _OnCueApiBase {
     return Scope.fromJson(json['scope'] as Map<String, dynamic>);
   }
 
-  Future<({ScopeMember member, int reclaimedTasks})> addRegisteredMember(
+  Future<AddMemberOutcome> addRegisteredMember(
     String scopeId, {
     String? targetUsername,
     String? targetUserId,
@@ -85,9 +85,20 @@ mixin _ScopesApiMixin on _OnCueApiBase {
       },
       useIdempotency: true,
     );
-    return (
-      member: ScopeMember.fromJson(json['member'] as Map<String, dynamic>),
-      reclaimedTasks: (json['reclaimed_tasks'] as num?)?.toInt() ?? 0,
+    return AddMemberOutcome.fromJson(json);
+  }
+
+  Future<List<ScopeTargetedInvite>> listScopeInvites(String scopeId) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/invites',
+    );
+    return _decodeItems(json, ScopeTargetedInvite.fromJson);
+  }
+
+  Future<void> revokeScopeInvite(String scopeId, String inviteId) async {
+    await _http.deleteJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/invites/${Uri.encodeComponent(inviteId)}',
+      useIdempotency: true,
     );
   }
 

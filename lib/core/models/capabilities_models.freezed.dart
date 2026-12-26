@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$AIQuotaInfo {
 
-@JsonKey(name: 'plan_tier') String get planTier;@JsonKey(name: 'daily_limit') int? get dailyLimit;@JsonKey(name: 'used_today') int get usedToday;@JsonKey(name: 'remaining_today') int? get remainingToday;@JsonKey(name: 'unlimited_reason') String? get unlimitedReason;
+@JsonKey(name: 'owner_type') String get ownerType;@JsonKey(name: 'owner_id') String get ownerId;@JsonKey(name: 'plan_id') String? get planId;@JsonKey(name: 'plan_name') String? get planName;@JsonKey(name: 'daily_limit') int? get dailyLimit;@JsonKey(name: 'used_today') int get usedToday;@JsonKey(name: 'remaining_today') int? get remainingToday;@JsonKey(name: 'unlimited_reason') String? get unlimitedReason;
 /// Create a copy of AIQuotaInfo
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $AIQuotaInfoCopyWith<AIQuotaInfo> get copyWith => _$AIQuotaInfoCopyWithImpl<AIQu
 @override
 bool operator ==(Object other) {
   final _this = this as AIQuotaInfo;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AIQuotaInfo&&(identical(other.planTier, _this.planTier) || other.planTier == _this.planTier)&&(identical(other.dailyLimit, _this.dailyLimit) || other.dailyLimit == _this.dailyLimit)&&(identical(other.usedToday, _this.usedToday) || other.usedToday == _this.usedToday)&&(identical(other.remainingToday, _this.remainingToday) || other.remainingToday == _this.remainingToday)&&(identical(other.unlimitedReason, _this.unlimitedReason) || other.unlimitedReason == _this.unlimitedReason));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AIQuotaInfo&&(identical(other.ownerType, _this.ownerType) || other.ownerType == _this.ownerType)&&(identical(other.ownerId, _this.ownerId) || other.ownerId == _this.ownerId)&&(identical(other.planId, _this.planId) || other.planId == _this.planId)&&(identical(other.planName, _this.planName) || other.planName == _this.planName)&&(identical(other.dailyLimit, _this.dailyLimit) || other.dailyLimit == _this.dailyLimit)&&(identical(other.usedToday, _this.usedToday) || other.usedToday == _this.usedToday)&&(identical(other.remainingToday, _this.remainingToday) || other.remainingToday == _this.remainingToday)&&(identical(other.unlimitedReason, _this.unlimitedReason) || other.unlimitedReason == _this.unlimitedReason));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as AIQuotaInfo;
-  return Object.hash(runtimeType,_this.planTier,_this.dailyLimit,_this.usedToday,_this.remainingToday,_this.unlimitedReason);
+  return Object.hash(runtimeType,_this.ownerType,_this.ownerId,_this.planId,_this.planName,_this.dailyLimit,_this.usedToday,_this.remainingToday,_this.unlimitedReason);
 }
 
 @override
 String toString() {
   final _this = this as AIQuotaInfo;
-  return 'AIQuotaInfo(planTier: ${_this.planTier}, dailyLimit: ${_this.dailyLimit}, usedToday: ${_this.usedToday}, remainingToday: ${_this.remainingToday}, unlimitedReason: ${_this.unlimitedReason})';
+  return 'AIQuotaInfo(ownerType: ${_this.ownerType}, ownerId: ${_this.ownerId}, planId: ${_this.planId}, planName: ${_this.planName}, dailyLimit: ${_this.dailyLimit}, usedToday: ${_this.usedToday}, remainingToday: ${_this.remainingToday}, unlimitedReason: ${_this.unlimitedReason})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $AIQuotaInfoCopyWith<$Res>  {
   factory $AIQuotaInfoCopyWith(AIQuotaInfo value, $Res Function(AIQuotaInfo) _then) = _$AIQuotaInfoCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'plan_tier') String planTier,@JsonKey(name: 'daily_limit') int? dailyLimit,@JsonKey(name: 'used_today') int usedToday,@JsonKey(name: 'remaining_today') int? remainingToday,@JsonKey(name: 'unlimited_reason') String? unlimitedReason
+@JsonKey(name: 'owner_type') String ownerType,@JsonKey(name: 'owner_id') String ownerId,@JsonKey(name: 'plan_id') String? planId,@JsonKey(name: 'plan_name') String? planName,@JsonKey(name: 'daily_limit') int? dailyLimit,@JsonKey(name: 'used_today') int usedToday,@JsonKey(name: 'remaining_today') int? remainingToday,@JsonKey(name: 'unlimited_reason') String? unlimitedReason
 });
 
 
@@ -71,10 +71,13 @@ class _$AIQuotaInfoCopyWithImpl<$Res>
 
 /// Create a copy of AIQuotaInfo
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? planTier = null,Object? dailyLimit = freezed,Object? usedToday = null,Object? remainingToday = freezed,Object? unlimitedReason = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? ownerType = null,Object? ownerId = null,Object? planId = freezed,Object? planName = freezed,Object? dailyLimit = freezed,Object? usedToday = null,Object? remainingToday = freezed,Object? unlimitedReason = freezed,}) {
   return _then(AIQuotaInfo(
-planTier: null == planTier ? _self.planTier : planTier // ignore: cast_nullable_to_non_nullable
-as String,dailyLimit: freezed == dailyLimit ? _self.dailyLimit : dailyLimit // ignore: cast_nullable_to_non_nullable
+ownerType: null == ownerType ? _self.ownerType : ownerType // ignore: cast_nullable_to_non_nullable
+as String,ownerId: null == ownerId ? _self.ownerId : ownerId // ignore: cast_nullable_to_non_nullable
+as String,planId: freezed == planId ? _self.planId : planId // ignore: cast_nullable_to_non_nullable
+as String?,planName: freezed == planName ? _self.planName : planName // ignore: cast_nullable_to_non_nullable
+as String?,dailyLimit: freezed == dailyLimit ? _self.dailyLimit : dailyLimit // ignore: cast_nullable_to_non_nullable
 as int?,usedToday: null == usedToday ? _self.usedToday : usedToday // ignore: cast_nullable_to_non_nullable
 as int,remainingToday: freezed == remainingToday ? _self.remainingToday : remainingToday // ignore: cast_nullable_to_non_nullable
 as int?,unlimitedReason: freezed == unlimitedReason ? _self.unlimitedReason : unlimitedReason // ignore: cast_nullable_to_non_nullable
@@ -163,10 +166,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'plan_tier')  String planTier, @JsonKey(name: 'daily_limit')  int? dailyLimit, @JsonKey(name: 'used_today')  int usedToday, @JsonKey(name: 'remaining_today')  int? remainingToday, @JsonKey(name: 'unlimited_reason')  String? unlimitedReason)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'owner_type')  String ownerType, @JsonKey(name: 'owner_id')  String ownerId, @JsonKey(name: 'plan_id')  String? planId, @JsonKey(name: 'plan_name')  String? planName, @JsonKey(name: 'daily_limit')  int? dailyLimit, @JsonKey(name: 'used_today')  int usedToday, @JsonKey(name: 'remaining_today')  int? remainingToday, @JsonKey(name: 'unlimited_reason')  String? unlimitedReason)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AIQuotaInfo() when $default != null:
-return $default(_that.planTier,_that.dailyLimit,_that.usedToday,_that.remainingToday,_that.unlimitedReason);case _:
+return $default(_that.ownerType,_that.ownerId,_that.planId,_that.planName,_that.dailyLimit,_that.usedToday,_that.remainingToday,_that.unlimitedReason);case _:
   return orElse();
 
 }
@@ -184,10 +187,10 @@ return $default(_that.planTier,_that.dailyLimit,_that.usedToday,_that.remainingT
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'plan_tier')  String planTier, @JsonKey(name: 'daily_limit')  int? dailyLimit, @JsonKey(name: 'used_today')  int usedToday, @JsonKey(name: 'remaining_today')  int? remainingToday, @JsonKey(name: 'unlimited_reason')  String? unlimitedReason)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'owner_type')  String ownerType, @JsonKey(name: 'owner_id')  String ownerId, @JsonKey(name: 'plan_id')  String? planId, @JsonKey(name: 'plan_name')  String? planName, @JsonKey(name: 'daily_limit')  int? dailyLimit, @JsonKey(name: 'used_today')  int usedToday, @JsonKey(name: 'remaining_today')  int? remainingToday, @JsonKey(name: 'unlimited_reason')  String? unlimitedReason)  $default,) {final _that = this;
 switch (_that) {
 case _AIQuotaInfo():
-return $default(_that.planTier,_that.dailyLimit,_that.usedToday,_that.remainingToday,_that.unlimitedReason);case _:
+return $default(_that.ownerType,_that.ownerId,_that.planId,_that.planName,_that.dailyLimit,_that.usedToday,_that.remainingToday,_that.unlimitedReason);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -204,10 +207,10 @@ return $default(_that.planTier,_that.dailyLimit,_that.usedToday,_that.remainingT
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'plan_tier')  String planTier, @JsonKey(name: 'daily_limit')  int? dailyLimit, @JsonKey(name: 'used_today')  int usedToday, @JsonKey(name: 'remaining_today')  int? remainingToday, @JsonKey(name: 'unlimited_reason')  String? unlimitedReason)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'owner_type')  String ownerType, @JsonKey(name: 'owner_id')  String ownerId, @JsonKey(name: 'plan_id')  String? planId, @JsonKey(name: 'plan_name')  String? planName, @JsonKey(name: 'daily_limit')  int? dailyLimit, @JsonKey(name: 'used_today')  int usedToday, @JsonKey(name: 'remaining_today')  int? remainingToday, @JsonKey(name: 'unlimited_reason')  String? unlimitedReason)?  $default,) {final _that = this;
 switch (_that) {
 case _AIQuotaInfo() when $default != null:
-return $default(_that.planTier,_that.dailyLimit,_that.usedToday,_that.remainingToday,_that.unlimitedReason);case _:
+return $default(_that.ownerType,_that.ownerId,_that.planId,_that.planName,_that.dailyLimit,_that.usedToday,_that.remainingToday,_that.unlimitedReason);case _:
   return null;
 
 }
@@ -219,10 +222,13 @@ return $default(_that.planTier,_that.dailyLimit,_that.usedToday,_that.remainingT
 @JsonSerializable()
 
 class _AIQuotaInfo implements AIQuotaInfo {
-  const _AIQuotaInfo({@JsonKey(name: 'plan_tier') this.planTier = 'free', @JsonKey(name: 'daily_limit') this.dailyLimit, @JsonKey(name: 'used_today') this.usedToday = 0, @JsonKey(name: 'remaining_today') this.remainingToday, @JsonKey(name: 'unlimited_reason') this.unlimitedReason});
+  const _AIQuotaInfo({@JsonKey(name: 'owner_type') this.ownerType = 'user', @JsonKey(name: 'owner_id') this.ownerId = '', @JsonKey(name: 'plan_id') this.planId, @JsonKey(name: 'plan_name') this.planName, @JsonKey(name: 'daily_limit') this.dailyLimit, @JsonKey(name: 'used_today') this.usedToday = 0, @JsonKey(name: 'remaining_today') this.remainingToday, @JsonKey(name: 'unlimited_reason') this.unlimitedReason});
   factory _AIQuotaInfo.fromJson(Map<String, dynamic> json) => _$AIQuotaInfoFromJson(json);
 
-@override@JsonKey(name: 'plan_tier') final  String planTier;
+@override@JsonKey(name: 'owner_type') final  String ownerType;
+@override@JsonKey(name: 'owner_id') final  String ownerId;
+@override@JsonKey(name: 'plan_id') final  String? planId;
+@override@JsonKey(name: 'plan_name') final  String? planName;
 @override@JsonKey(name: 'daily_limit') final  int? dailyLimit;
 @override@JsonKey(name: 'used_today') final  int usedToday;
 @override@JsonKey(name: 'remaining_today') final  int? remainingToday;
@@ -241,18 +247,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AIQuotaInfo&&(identical(other.planTier, planTier) || other.planTier == planTier)&&(identical(other.dailyLimit, dailyLimit) || other.dailyLimit == dailyLimit)&&(identical(other.usedToday, usedToday) || other.usedToday == usedToday)&&(identical(other.remainingToday, remainingToday) || other.remainingToday == remainingToday)&&(identical(other.unlimitedReason, unlimitedReason) || other.unlimitedReason == unlimitedReason));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AIQuotaInfo&&(identical(other.ownerType, ownerType) || other.ownerType == ownerType)&&(identical(other.ownerId, ownerId) || other.ownerId == ownerId)&&(identical(other.planId, planId) || other.planId == planId)&&(identical(other.planName, planName) || other.planName == planName)&&(identical(other.dailyLimit, dailyLimit) || other.dailyLimit == dailyLimit)&&(identical(other.usedToday, usedToday) || other.usedToday == usedToday)&&(identical(other.remainingToday, remainingToday) || other.remainingToday == remainingToday)&&(identical(other.unlimitedReason, unlimitedReason) || other.unlimitedReason == unlimitedReason));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,planTier,dailyLimit,usedToday,remainingToday,unlimitedReason);
+    return Object.hash(runtimeType,ownerType,ownerId,planId,planName,dailyLimit,usedToday,remainingToday,unlimitedReason);
 }
 
 @override
 String toString() {
-    return 'AIQuotaInfo(planTier: $planTier, dailyLimit: $dailyLimit, usedToday: $usedToday, remainingToday: $remainingToday, unlimitedReason: $unlimitedReason)';
+    return 'AIQuotaInfo(ownerType: $ownerType, ownerId: $ownerId, planId: $planId, planName: $planName, dailyLimit: $dailyLimit, usedToday: $usedToday, remainingToday: $remainingToday, unlimitedReason: $unlimitedReason)';
 }
 
 
@@ -263,7 +269,7 @@ abstract mixin class _$AIQuotaInfoCopyWith<$Res> implements $AIQuotaInfoCopyWith
   factory _$AIQuotaInfoCopyWith(_AIQuotaInfo value, $Res Function(_AIQuotaInfo) _then) = __$AIQuotaInfoCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'plan_tier') String planTier,@JsonKey(name: 'daily_limit') int? dailyLimit,@JsonKey(name: 'used_today') int usedToday,@JsonKey(name: 'remaining_today') int? remainingToday,@JsonKey(name: 'unlimited_reason') String? unlimitedReason
+@JsonKey(name: 'owner_type') String ownerType,@JsonKey(name: 'owner_id') String ownerId,@JsonKey(name: 'plan_id') String? planId,@JsonKey(name: 'plan_name') String? planName,@JsonKey(name: 'daily_limit') int? dailyLimit,@JsonKey(name: 'used_today') int usedToday,@JsonKey(name: 'remaining_today') int? remainingToday,@JsonKey(name: 'unlimited_reason') String? unlimitedReason
 });
 
 
@@ -280,10 +286,13 @@ class __$AIQuotaInfoCopyWithImpl<$Res>
 
 /// Create a copy of AIQuotaInfo
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? planTier = null,Object? dailyLimit = freezed,Object? usedToday = null,Object? remainingToday = freezed,Object? unlimitedReason = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? ownerType = null,Object? ownerId = null,Object? planId = freezed,Object? planName = freezed,Object? dailyLimit = freezed,Object? usedToday = null,Object? remainingToday = freezed,Object? unlimitedReason = freezed,}) {
   return _then(_AIQuotaInfo(
-planTier: null == planTier ? _self.planTier : planTier // ignore: cast_nullable_to_non_nullable
-as String,dailyLimit: freezed == dailyLimit ? _self.dailyLimit : dailyLimit // ignore: cast_nullable_to_non_nullable
+ownerType: null == ownerType ? _self.ownerType : ownerType // ignore: cast_nullable_to_non_nullable
+as String,ownerId: null == ownerId ? _self.ownerId : ownerId // ignore: cast_nullable_to_non_nullable
+as String,planId: freezed == planId ? _self.planId : planId // ignore: cast_nullable_to_non_nullable
+as String?,planName: freezed == planName ? _self.planName : planName // ignore: cast_nullable_to_non_nullable
+as String?,dailyLimit: freezed == dailyLimit ? _self.dailyLimit : dailyLimit // ignore: cast_nullable_to_non_nullable
 as int?,usedToday: null == usedToday ? _self.usedToday : usedToday // ignore: cast_nullable_to_non_nullable
 as int,remainingToday: freezed == remainingToday ? _self.remainingToday : remainingToday // ignore: cast_nullable_to_non_nullable
 as int?,unlimitedReason: freezed == unlimitedReason ? _self.unlimitedReason : unlimitedReason // ignore: cast_nullable_to_non_nullable
@@ -298,7 +307,7 @@ as String?,
 /// @nodoc
 mixin _$CommercialExtensionSummary {
 
-@JsonKey(name: 'extension_id') String get extensionId;@JsonKey(name: 'display_name') String get displayName; String get version;
+@JsonKey(name: 'extension_id') String get extensionId;@JsonKey(name: 'display_name') String get displayName; String get version;@JsonKey(name: 'spi_version') int? get spiVersion;
 /// Create a copy of CommercialExtensionSummary
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -312,20 +321,20 @@ $CommercialExtensionSummaryCopyWith<CommercialExtensionSummary> get copyWith => 
 @override
 bool operator ==(Object other) {
   final _this = this as CommercialExtensionSummary;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CommercialExtensionSummary&&(identical(other.extensionId, _this.extensionId) || other.extensionId == _this.extensionId)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.version, _this.version) || other.version == _this.version));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CommercialExtensionSummary&&(identical(other.extensionId, _this.extensionId) || other.extensionId == _this.extensionId)&&(identical(other.displayName, _this.displayName) || other.displayName == _this.displayName)&&(identical(other.version, _this.version) || other.version == _this.version)&&(identical(other.spiVersion, _this.spiVersion) || other.spiVersion == _this.spiVersion));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CommercialExtensionSummary;
-  return Object.hash(runtimeType,_this.extensionId,_this.displayName,_this.version);
+  return Object.hash(runtimeType,_this.extensionId,_this.displayName,_this.version,_this.spiVersion);
 }
 
 @override
 String toString() {
   final _this = this as CommercialExtensionSummary;
-  return 'CommercialExtensionSummary(extensionId: ${_this.extensionId}, displayName: ${_this.displayName}, version: ${_this.version})';
+  return 'CommercialExtensionSummary(extensionId: ${_this.extensionId}, displayName: ${_this.displayName}, version: ${_this.version}, spiVersion: ${_this.spiVersion})';
 }
 
 
@@ -336,7 +345,7 @@ abstract mixin class $CommercialExtensionSummaryCopyWith<$Res>  {
   factory $CommercialExtensionSummaryCopyWith(CommercialExtensionSummary value, $Res Function(CommercialExtensionSummary) _then) = _$CommercialExtensionSummaryCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'extension_id') String extensionId,@JsonKey(name: 'display_name') String displayName, String version
+@JsonKey(name: 'extension_id') String extensionId,@JsonKey(name: 'display_name') String displayName, String version,@JsonKey(name: 'spi_version') int? spiVersion
 });
 
 
@@ -353,12 +362,13 @@ class _$CommercialExtensionSummaryCopyWithImpl<$Res>
 
 /// Create a copy of CommercialExtensionSummary
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? extensionId = null,Object? displayName = null,Object? version = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? extensionId = null,Object? displayName = null,Object? version = null,Object? spiVersion = freezed,}) {
   return _then(CommercialExtensionSummary(
 extensionId: null == extensionId ? _self.extensionId : extensionId // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
-as String,
+as String,spiVersion: freezed == spiVersion ? _self.spiVersion : spiVersion // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -443,10 +453,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'extension_id')  String extensionId, @JsonKey(name: 'display_name')  String displayName,  String version)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'extension_id')  String extensionId, @JsonKey(name: 'display_name')  String displayName,  String version, @JsonKey(name: 'spi_version')  int? spiVersion)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CommercialExtensionSummary() when $default != null:
-return $default(_that.extensionId,_that.displayName,_that.version);case _:
+return $default(_that.extensionId,_that.displayName,_that.version,_that.spiVersion);case _:
   return orElse();
 
 }
@@ -464,10 +474,10 @@ return $default(_that.extensionId,_that.displayName,_that.version);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'extension_id')  String extensionId, @JsonKey(name: 'display_name')  String displayName,  String version)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'extension_id')  String extensionId, @JsonKey(name: 'display_name')  String displayName,  String version, @JsonKey(name: 'spi_version')  int? spiVersion)  $default,) {final _that = this;
 switch (_that) {
 case _CommercialExtensionSummary():
-return $default(_that.extensionId,_that.displayName,_that.version);case _:
+return $default(_that.extensionId,_that.displayName,_that.version,_that.spiVersion);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -484,10 +494,10 @@ return $default(_that.extensionId,_that.displayName,_that.version);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'extension_id')  String extensionId, @JsonKey(name: 'display_name')  String displayName,  String version)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'extension_id')  String extensionId, @JsonKey(name: 'display_name')  String displayName,  String version, @JsonKey(name: 'spi_version')  int? spiVersion)?  $default,) {final _that = this;
 switch (_that) {
 case _CommercialExtensionSummary() when $default != null:
-return $default(_that.extensionId,_that.displayName,_that.version);case _:
+return $default(_that.extensionId,_that.displayName,_that.version,_that.spiVersion);case _:
   return null;
 
 }
@@ -499,12 +509,13 @@ return $default(_that.extensionId,_that.displayName,_that.version);case _:
 @JsonSerializable()
 
 class _CommercialExtensionSummary implements CommercialExtensionSummary {
-  const _CommercialExtensionSummary({@JsonKey(name: 'extension_id') required this.extensionId, @JsonKey(name: 'display_name') required this.displayName, required this.version});
+  const _CommercialExtensionSummary({@JsonKey(name: 'extension_id') required this.extensionId, @JsonKey(name: 'display_name') required this.displayName, required this.version, @JsonKey(name: 'spi_version') this.spiVersion});
   factory _CommercialExtensionSummary.fromJson(Map<String, dynamic> json) => _$CommercialExtensionSummaryFromJson(json);
 
 @override@JsonKey(name: 'extension_id') final  String extensionId;
 @override@JsonKey(name: 'display_name') final  String displayName;
 @override final  String version;
+@override@JsonKey(name: 'spi_version') final  int? spiVersion;
 
 /// Create a copy of CommercialExtensionSummary
 /// with the given fields replaced by the non-null parameter values.
@@ -519,18 +530,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CommercialExtensionSummary&&(identical(other.extensionId, extensionId) || other.extensionId == extensionId)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.version, version) || other.version == version));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CommercialExtensionSummary&&(identical(other.extensionId, extensionId) || other.extensionId == extensionId)&&(identical(other.displayName, displayName) || other.displayName == displayName)&&(identical(other.version, version) || other.version == version)&&(identical(other.spiVersion, spiVersion) || other.spiVersion == spiVersion));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,extensionId,displayName,version);
+    return Object.hash(runtimeType,extensionId,displayName,version,spiVersion);
 }
 
 @override
 String toString() {
-    return 'CommercialExtensionSummary(extensionId: $extensionId, displayName: $displayName, version: $version)';
+    return 'CommercialExtensionSummary(extensionId: $extensionId, displayName: $displayName, version: $version, spiVersion: $spiVersion)';
 }
 
 
@@ -541,7 +552,7 @@ abstract mixin class _$CommercialExtensionSummaryCopyWith<$Res> implements $Comm
   factory _$CommercialExtensionSummaryCopyWith(_CommercialExtensionSummary value, $Res Function(_CommercialExtensionSummary) _then) = __$CommercialExtensionSummaryCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'extension_id') String extensionId,@JsonKey(name: 'display_name') String displayName, String version
+@JsonKey(name: 'extension_id') String extensionId,@JsonKey(name: 'display_name') String displayName, String version,@JsonKey(name: 'spi_version') int? spiVersion
 });
 
 
@@ -558,12 +569,13 @@ class __$CommercialExtensionSummaryCopyWithImpl<$Res>
 
 /// Create a copy of CommercialExtensionSummary
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? extensionId = null,Object? displayName = null,Object? version = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? extensionId = null,Object? displayName = null,Object? version = null,Object? spiVersion = freezed,}) {
   return _then(_CommercialExtensionSummary(
 extensionId: null == extensionId ? _self.extensionId : extensionId // ignore: cast_nullable_to_non_nullable
 as String,displayName: null == displayName ? _self.displayName : displayName // ignore: cast_nullable_to_non_nullable
 as String,version: null == version ? _self.version : version // ignore: cast_nullable_to_non_nullable
-as String,
+as String,spiVersion: freezed == spiVersion ? _self.spiVersion : spiVersion // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -574,7 +586,7 @@ as String,
 /// @nodoc
 mixin _$CommercialInfo {
 
- String get edition;@JsonKey(name: 'billing_enabled') bool get billingEnabled; List<CommercialExtensionSummary> get extensions;
+ String get edition;@JsonKey(name: 'billing_enabled') bool get billingEnabled;@JsonKey(name: 'subscription_management') bool get subscriptionManagement;@JsonKey(name: 'checkout_enabled') bool get checkoutEnabled;@JsonKey(name: 'quota_enforcement_enabled') bool get quotaEnforcementEnabled; List<CommercialExtensionSummary> get extensions;
 /// Create a copy of CommercialInfo
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -588,20 +600,20 @@ $CommercialInfoCopyWith<CommercialInfo> get copyWith => _$CommercialInfoCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as CommercialInfo;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is CommercialInfo&&(identical(other.edition, _this.edition) || other.edition == _this.edition)&&(identical(other.billingEnabled, _this.billingEnabled) || other.billingEnabled == _this.billingEnabled)&&const DeepCollectionEquality().equals(other.extensions, _this.extensions));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is CommercialInfo&&(identical(other.edition, _this.edition) || other.edition == _this.edition)&&(identical(other.billingEnabled, _this.billingEnabled) || other.billingEnabled == _this.billingEnabled)&&(identical(other.subscriptionManagement, _this.subscriptionManagement) || other.subscriptionManagement == _this.subscriptionManagement)&&(identical(other.checkoutEnabled, _this.checkoutEnabled) || other.checkoutEnabled == _this.checkoutEnabled)&&(identical(other.quotaEnforcementEnabled, _this.quotaEnforcementEnabled) || other.quotaEnforcementEnabled == _this.quotaEnforcementEnabled)&&const DeepCollectionEquality().equals(other.extensions, _this.extensions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as CommercialInfo;
-  return Object.hash(runtimeType,_this.edition,_this.billingEnabled,const DeepCollectionEquality().hash(_this.extensions));
+  return Object.hash(runtimeType,_this.edition,_this.billingEnabled,_this.subscriptionManagement,_this.checkoutEnabled,_this.quotaEnforcementEnabled,const DeepCollectionEquality().hash(_this.extensions));
 }
 
 @override
 String toString() {
   final _this = this as CommercialInfo;
-  return 'CommercialInfo(edition: ${_this.edition}, billingEnabled: ${_this.billingEnabled}, extensions: ${_this.extensions})';
+  return 'CommercialInfo(edition: ${_this.edition}, billingEnabled: ${_this.billingEnabled}, subscriptionManagement: ${_this.subscriptionManagement}, checkoutEnabled: ${_this.checkoutEnabled}, quotaEnforcementEnabled: ${_this.quotaEnforcementEnabled}, extensions: ${_this.extensions})';
 }
 
 
@@ -612,7 +624,7 @@ abstract mixin class $CommercialInfoCopyWith<$Res>  {
   factory $CommercialInfoCopyWith(CommercialInfo value, $Res Function(CommercialInfo) _then) = _$CommercialInfoCopyWithImpl;
 @useResult
 $Res call({
- String edition,@JsonKey(name: 'billing_enabled') bool billingEnabled, List<CommercialExtensionSummary> extensions
+ String edition,@JsonKey(name: 'billing_enabled') bool billingEnabled,@JsonKey(name: 'subscription_management') bool subscriptionManagement,@JsonKey(name: 'checkout_enabled') bool checkoutEnabled,@JsonKey(name: 'quota_enforcement_enabled') bool quotaEnforcementEnabled, List<CommercialExtensionSummary> extensions
 });
 
 
@@ -629,10 +641,13 @@ class _$CommercialInfoCopyWithImpl<$Res>
 
 /// Create a copy of CommercialInfo
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? edition = null,Object? billingEnabled = null,Object? extensions = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? edition = null,Object? billingEnabled = null,Object? subscriptionManagement = null,Object? checkoutEnabled = null,Object? quotaEnforcementEnabled = null,Object? extensions = null,}) {
   return _then(CommercialInfo(
 edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
 as String,billingEnabled: null == billingEnabled ? _self.billingEnabled : billingEnabled // ignore: cast_nullable_to_non_nullable
+as bool,subscriptionManagement: null == subscriptionManagement ? _self.subscriptionManagement : subscriptionManagement // ignore: cast_nullable_to_non_nullable
+as bool,checkoutEnabled: null == checkoutEnabled ? _self.checkoutEnabled : checkoutEnabled // ignore: cast_nullable_to_non_nullable
+as bool,quotaEnforcementEnabled: null == quotaEnforcementEnabled ? _self.quotaEnforcementEnabled : quotaEnforcementEnabled // ignore: cast_nullable_to_non_nullable
 as bool,extensions: null == extensions ? _self.extensions : extensions // ignore: cast_nullable_to_non_nullable
 as List<CommercialExtensionSummary>,
   ));
@@ -719,10 +734,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String edition, @JsonKey(name: 'billing_enabled')  bool billingEnabled,  List<CommercialExtensionSummary> extensions)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String edition, @JsonKey(name: 'billing_enabled')  bool billingEnabled, @JsonKey(name: 'subscription_management')  bool subscriptionManagement, @JsonKey(name: 'checkout_enabled')  bool checkoutEnabled, @JsonKey(name: 'quota_enforcement_enabled')  bool quotaEnforcementEnabled,  List<CommercialExtensionSummary> extensions)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _CommercialInfo() when $default != null:
-return $default(_that.edition,_that.billingEnabled,_that.extensions);case _:
+return $default(_that.edition,_that.billingEnabled,_that.subscriptionManagement,_that.checkoutEnabled,_that.quotaEnforcementEnabled,_that.extensions);case _:
   return orElse();
 
 }
@@ -740,10 +755,10 @@ return $default(_that.edition,_that.billingEnabled,_that.extensions);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String edition, @JsonKey(name: 'billing_enabled')  bool billingEnabled,  List<CommercialExtensionSummary> extensions)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String edition, @JsonKey(name: 'billing_enabled')  bool billingEnabled, @JsonKey(name: 'subscription_management')  bool subscriptionManagement, @JsonKey(name: 'checkout_enabled')  bool checkoutEnabled, @JsonKey(name: 'quota_enforcement_enabled')  bool quotaEnforcementEnabled,  List<CommercialExtensionSummary> extensions)  $default,) {final _that = this;
 switch (_that) {
 case _CommercialInfo():
-return $default(_that.edition,_that.billingEnabled,_that.extensions);case _:
+return $default(_that.edition,_that.billingEnabled,_that.subscriptionManagement,_that.checkoutEnabled,_that.quotaEnforcementEnabled,_that.extensions);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -760,10 +775,10 @@ return $default(_that.edition,_that.billingEnabled,_that.extensions);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String edition, @JsonKey(name: 'billing_enabled')  bool billingEnabled,  List<CommercialExtensionSummary> extensions)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String edition, @JsonKey(name: 'billing_enabled')  bool billingEnabled, @JsonKey(name: 'subscription_management')  bool subscriptionManagement, @JsonKey(name: 'checkout_enabled')  bool checkoutEnabled, @JsonKey(name: 'quota_enforcement_enabled')  bool quotaEnforcementEnabled,  List<CommercialExtensionSummary> extensions)?  $default,) {final _that = this;
 switch (_that) {
 case _CommercialInfo() when $default != null:
-return $default(_that.edition,_that.billingEnabled,_that.extensions);case _:
+return $default(_that.edition,_that.billingEnabled,_that.subscriptionManagement,_that.checkoutEnabled,_that.quotaEnforcementEnabled,_that.extensions);case _:
   return null;
 
 }
@@ -775,11 +790,14 @@ return $default(_that.edition,_that.billingEnabled,_that.extensions);case _:
 @JsonSerializable()
 
 class _CommercialInfo implements CommercialInfo {
-  const _CommercialInfo({this.edition = 'community', @JsonKey(name: 'billing_enabled') this.billingEnabled = false,  List<CommercialExtensionSummary> extensions = const <CommercialExtensionSummary>[]}): _extensions = extensions;
+  const _CommercialInfo({this.edition = 'community', @JsonKey(name: 'billing_enabled') this.billingEnabled = false, @JsonKey(name: 'subscription_management') this.subscriptionManagement = false, @JsonKey(name: 'checkout_enabled') this.checkoutEnabled = false, @JsonKey(name: 'quota_enforcement_enabled') this.quotaEnforcementEnabled = false,  List<CommercialExtensionSummary> extensions = const <CommercialExtensionSummary>[]}): _extensions = extensions;
   factory _CommercialInfo.fromJson(Map<String, dynamic> json) => _$CommercialInfoFromJson(json);
 
 @override@JsonKey() final  String edition;
 @override@JsonKey(name: 'billing_enabled') final  bool billingEnabled;
+@override@JsonKey(name: 'subscription_management') final  bool subscriptionManagement;
+@override@JsonKey(name: 'checkout_enabled') final  bool checkoutEnabled;
+@override@JsonKey(name: 'quota_enforcement_enabled') final  bool quotaEnforcementEnabled;
  final  List<CommercialExtensionSummary> _extensions;
 @override@JsonKey() List<CommercialExtensionSummary> get extensions {
   if (_extensions is EqualUnmodifiableListView) return _extensions;
@@ -801,18 +819,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CommercialInfo&&(identical(other.edition, edition) || other.edition == edition)&&(identical(other.billingEnabled, billingEnabled) || other.billingEnabled == billingEnabled)&&const DeepCollectionEquality().equals(other.extensions, _extensions));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _CommercialInfo&&(identical(other.edition, edition) || other.edition == edition)&&(identical(other.billingEnabled, billingEnabled) || other.billingEnabled == billingEnabled)&&(identical(other.subscriptionManagement, subscriptionManagement) || other.subscriptionManagement == subscriptionManagement)&&(identical(other.checkoutEnabled, checkoutEnabled) || other.checkoutEnabled == checkoutEnabled)&&(identical(other.quotaEnforcementEnabled, quotaEnforcementEnabled) || other.quotaEnforcementEnabled == quotaEnforcementEnabled)&&const DeepCollectionEquality().equals(other.extensions, _extensions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,edition,billingEnabled,const DeepCollectionEquality().hash(_extensions));
+    return Object.hash(runtimeType,edition,billingEnabled,subscriptionManagement,checkoutEnabled,quotaEnforcementEnabled,const DeepCollectionEquality().hash(_extensions));
 }
 
 @override
 String toString() {
-    return 'CommercialInfo(edition: $edition, billingEnabled: $billingEnabled, extensions: $extensions)';
+    return 'CommercialInfo(edition: $edition, billingEnabled: $billingEnabled, subscriptionManagement: $subscriptionManagement, checkoutEnabled: $checkoutEnabled, quotaEnforcementEnabled: $quotaEnforcementEnabled, extensions: $extensions)';
 }
 
 
@@ -823,7 +841,7 @@ abstract mixin class _$CommercialInfoCopyWith<$Res> implements $CommercialInfoCo
   factory _$CommercialInfoCopyWith(_CommercialInfo value, $Res Function(_CommercialInfo) _then) = __$CommercialInfoCopyWithImpl;
 @override @useResult
 $Res call({
- String edition,@JsonKey(name: 'billing_enabled') bool billingEnabled, List<CommercialExtensionSummary> extensions
+ String edition,@JsonKey(name: 'billing_enabled') bool billingEnabled,@JsonKey(name: 'subscription_management') bool subscriptionManagement,@JsonKey(name: 'checkout_enabled') bool checkoutEnabled,@JsonKey(name: 'quota_enforcement_enabled') bool quotaEnforcementEnabled, List<CommercialExtensionSummary> extensions
 });
 
 
@@ -840,10 +858,13 @@ class __$CommercialInfoCopyWithImpl<$Res>
 
 /// Create a copy of CommercialInfo
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? edition = null,Object? billingEnabled = null,Object? extensions = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? edition = null,Object? billingEnabled = null,Object? subscriptionManagement = null,Object? checkoutEnabled = null,Object? quotaEnforcementEnabled = null,Object? extensions = null,}) {
   return _then(_CommercialInfo(
 edition: null == edition ? _self.edition : edition // ignore: cast_nullable_to_non_nullable
 as String,billingEnabled: null == billingEnabled ? _self.billingEnabled : billingEnabled // ignore: cast_nullable_to_non_nullable
+as bool,subscriptionManagement: null == subscriptionManagement ? _self.subscriptionManagement : subscriptionManagement // ignore: cast_nullable_to_non_nullable
+as bool,checkoutEnabled: null == checkoutEnabled ? _self.checkoutEnabled : checkoutEnabled // ignore: cast_nullable_to_non_nullable
+as bool,quotaEnforcementEnabled: null == quotaEnforcementEnabled ? _self.quotaEnforcementEnabled : quotaEnforcementEnabled // ignore: cast_nullable_to_non_nullable
 as bool,extensions: null == extensions ? _self._extensions : extensions // ignore: cast_nullable_to_non_nullable
 as List<CommercialExtensionSummary>,
   ));
@@ -1738,7 +1759,7 @@ as int,
 /// @nodoc
 mixin _$Capabilities {
 
-@JsonKey(name: 'api_version') String get apiVersion;@JsonKey(name: 'server_version') String get serverVersion; bool get initialized;@JsonKey(name: 'registration_open') bool get registrationOpen;@JsonKey(name: 'registration_mode') String get registrationMode;@JsonKey(name: 'email_verification_required') bool get emailVerificationRequired;@JsonKey(name: 'smtp_configured') bool get smtpConfigured;@JsonKey(name: 'admin_enabled') bool get adminEnabled;@JsonKey(name: 'allow_user_byok') bool get allowUserByok;@JsonKey(name: 'quota_enforcement_enabled') bool get quotaEnforcementEnabled; SiteConfig? get site; I18nCapabilities? get i18n;@JsonKey(name: 'storage_backend') String get storageBackend;@JsonKey(name: 'blob_backend') String get blobBackend;@JsonKey(name: 'max_attachment_bytes') int get maxAttachmentBytes;@JsonKey(name: 'max_attachments_per_task') int get maxAttachmentsPerTask;@JsonKey(name: 'llm_configured') bool get llmConfigured;@JsonKey(name: 'llm_source') String get llmSource;@JsonKey(name: 'ai_quota') AIQuotaInfo? get aiQuota;@JsonKey(name: 'llm_roles') Map<String, bool> get llmRoles; Map<String, bool> get features;@JsonKey(fromJson: _pluginsFromJson) Map<String, List<String>> get plugins; CommercialInfo? get commercial; InstanceLimits? get limits;
+@JsonKey(name: 'api_version') String get apiVersion;@JsonKey(name: 'server_version') String get serverVersion; bool get initialized;@JsonKey(name: 'registration_open') bool get registrationOpen;@JsonKey(name: 'registration_mode') String get registrationMode;@JsonKey(name: 'email_verification_required') bool get emailVerificationRequired;@JsonKey(name: 'smtp_configured') bool get smtpConfigured;@JsonKey(name: 'admin_enabled') bool get adminEnabled;@JsonKey(name: 'allow_user_byok') bool get allowUserByok;@JsonKey(name: 'quota_enforcement_enabled') bool get quotaEnforcementEnabled;@JsonKey(name: 'coordination_mode') String get coordinationMode; SiteConfig? get site; I18nCapabilities? get i18n;@JsonKey(name: 'storage_backend') String get storageBackend;@JsonKey(name: 'blob_backend') String get blobBackend;@JsonKey(name: 'max_attachment_bytes') int get maxAttachmentBytes;@JsonKey(name: 'max_attachments_per_task') int get maxAttachmentsPerTask;@JsonKey(name: 'llm_configured') bool get llmConfigured;@JsonKey(name: 'llm_source') String get llmSource;@JsonKey(name: 'ai_quota') AIQuotaInfo? get aiQuota;@JsonKey(name: 'llm_roles') Map<String, bool> get llmRoles; Map<String, bool> get features;@JsonKey(fromJson: _pluginsFromJson) Map<String, List<String>> get plugins; CommercialInfo? get commercial; InstanceLimits? get limits;
 /// Create a copy of Capabilities
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1752,20 +1773,20 @@ $CapabilitiesCopyWith<Capabilities> get copyWith => _$CapabilitiesCopyWithImpl<C
 @override
 bool operator ==(Object other) {
   final _this = this as Capabilities;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Capabilities&&(identical(other.apiVersion, _this.apiVersion) || other.apiVersion == _this.apiVersion)&&(identical(other.serverVersion, _this.serverVersion) || other.serverVersion == _this.serverVersion)&&(identical(other.initialized, _this.initialized) || other.initialized == _this.initialized)&&(identical(other.registrationOpen, _this.registrationOpen) || other.registrationOpen == _this.registrationOpen)&&(identical(other.registrationMode, _this.registrationMode) || other.registrationMode == _this.registrationMode)&&(identical(other.emailVerificationRequired, _this.emailVerificationRequired) || other.emailVerificationRequired == _this.emailVerificationRequired)&&(identical(other.smtpConfigured, _this.smtpConfigured) || other.smtpConfigured == _this.smtpConfigured)&&(identical(other.adminEnabled, _this.adminEnabled) || other.adminEnabled == _this.adminEnabled)&&(identical(other.allowUserByok, _this.allowUserByok) || other.allowUserByok == _this.allowUserByok)&&(identical(other.quotaEnforcementEnabled, _this.quotaEnforcementEnabled) || other.quotaEnforcementEnabled == _this.quotaEnforcementEnabled)&&(identical(other.site, _this.site) || other.site == _this.site)&&(identical(other.i18n, _this.i18n) || other.i18n == _this.i18n)&&(identical(other.storageBackend, _this.storageBackend) || other.storageBackend == _this.storageBackend)&&(identical(other.blobBackend, _this.blobBackend) || other.blobBackend == _this.blobBackend)&&(identical(other.maxAttachmentBytes, _this.maxAttachmentBytes) || other.maxAttachmentBytes == _this.maxAttachmentBytes)&&(identical(other.maxAttachmentsPerTask, _this.maxAttachmentsPerTask) || other.maxAttachmentsPerTask == _this.maxAttachmentsPerTask)&&(identical(other.llmConfigured, _this.llmConfigured) || other.llmConfigured == _this.llmConfigured)&&(identical(other.llmSource, _this.llmSource) || other.llmSource == _this.llmSource)&&(identical(other.aiQuota, _this.aiQuota) || other.aiQuota == _this.aiQuota)&&const DeepCollectionEquality().equals(other.llmRoles, _this.llmRoles)&&const DeepCollectionEquality().equals(other.features, _this.features)&&const DeepCollectionEquality().equals(other.plugins, _this.plugins)&&(identical(other.commercial, _this.commercial) || other.commercial == _this.commercial)&&(identical(other.limits, _this.limits) || other.limits == _this.limits));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Capabilities&&(identical(other.apiVersion, _this.apiVersion) || other.apiVersion == _this.apiVersion)&&(identical(other.serverVersion, _this.serverVersion) || other.serverVersion == _this.serverVersion)&&(identical(other.initialized, _this.initialized) || other.initialized == _this.initialized)&&(identical(other.registrationOpen, _this.registrationOpen) || other.registrationOpen == _this.registrationOpen)&&(identical(other.registrationMode, _this.registrationMode) || other.registrationMode == _this.registrationMode)&&(identical(other.emailVerificationRequired, _this.emailVerificationRequired) || other.emailVerificationRequired == _this.emailVerificationRequired)&&(identical(other.smtpConfigured, _this.smtpConfigured) || other.smtpConfigured == _this.smtpConfigured)&&(identical(other.adminEnabled, _this.adminEnabled) || other.adminEnabled == _this.adminEnabled)&&(identical(other.allowUserByok, _this.allowUserByok) || other.allowUserByok == _this.allowUserByok)&&(identical(other.quotaEnforcementEnabled, _this.quotaEnforcementEnabled) || other.quotaEnforcementEnabled == _this.quotaEnforcementEnabled)&&(identical(other.coordinationMode, _this.coordinationMode) || other.coordinationMode == _this.coordinationMode)&&(identical(other.site, _this.site) || other.site == _this.site)&&(identical(other.i18n, _this.i18n) || other.i18n == _this.i18n)&&(identical(other.storageBackend, _this.storageBackend) || other.storageBackend == _this.storageBackend)&&(identical(other.blobBackend, _this.blobBackend) || other.blobBackend == _this.blobBackend)&&(identical(other.maxAttachmentBytes, _this.maxAttachmentBytes) || other.maxAttachmentBytes == _this.maxAttachmentBytes)&&(identical(other.maxAttachmentsPerTask, _this.maxAttachmentsPerTask) || other.maxAttachmentsPerTask == _this.maxAttachmentsPerTask)&&(identical(other.llmConfigured, _this.llmConfigured) || other.llmConfigured == _this.llmConfigured)&&(identical(other.llmSource, _this.llmSource) || other.llmSource == _this.llmSource)&&(identical(other.aiQuota, _this.aiQuota) || other.aiQuota == _this.aiQuota)&&const DeepCollectionEquality().equals(other.llmRoles, _this.llmRoles)&&const DeepCollectionEquality().equals(other.features, _this.features)&&const DeepCollectionEquality().equals(other.plugins, _this.plugins)&&(identical(other.commercial, _this.commercial) || other.commercial == _this.commercial)&&(identical(other.limits, _this.limits) || other.limits == _this.limits));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Capabilities;
-  return Object.hashAll([runtimeType,_this.apiVersion,_this.serverVersion,_this.initialized,_this.registrationOpen,_this.registrationMode,_this.emailVerificationRequired,_this.smtpConfigured,_this.adminEnabled,_this.allowUserByok,_this.quotaEnforcementEnabled,_this.site,_this.i18n,_this.storageBackend,_this.blobBackend,_this.maxAttachmentBytes,_this.maxAttachmentsPerTask,_this.llmConfigured,_this.llmSource,_this.aiQuota,const DeepCollectionEquality().hash(_this.llmRoles),const DeepCollectionEquality().hash(_this.features),const DeepCollectionEquality().hash(_this.plugins),_this.commercial,_this.limits]);
+  return Object.hashAll([runtimeType,_this.apiVersion,_this.serverVersion,_this.initialized,_this.registrationOpen,_this.registrationMode,_this.emailVerificationRequired,_this.smtpConfigured,_this.adminEnabled,_this.allowUserByok,_this.quotaEnforcementEnabled,_this.coordinationMode,_this.site,_this.i18n,_this.storageBackend,_this.blobBackend,_this.maxAttachmentBytes,_this.maxAttachmentsPerTask,_this.llmConfigured,_this.llmSource,_this.aiQuota,const DeepCollectionEquality().hash(_this.llmRoles),const DeepCollectionEquality().hash(_this.features),const DeepCollectionEquality().hash(_this.plugins),_this.commercial,_this.limits]);
 }
 
 @override
 String toString() {
   final _this = this as Capabilities;
-  return 'Capabilities(apiVersion: ${_this.apiVersion}, serverVersion: ${_this.serverVersion}, initialized: ${_this.initialized}, registrationOpen: ${_this.registrationOpen}, registrationMode: ${_this.registrationMode}, emailVerificationRequired: ${_this.emailVerificationRequired}, smtpConfigured: ${_this.smtpConfigured}, adminEnabled: ${_this.adminEnabled}, allowUserByok: ${_this.allowUserByok}, quotaEnforcementEnabled: ${_this.quotaEnforcementEnabled}, site: ${_this.site}, i18n: ${_this.i18n}, storageBackend: ${_this.storageBackend}, blobBackend: ${_this.blobBackend}, maxAttachmentBytes: ${_this.maxAttachmentBytes}, maxAttachmentsPerTask: ${_this.maxAttachmentsPerTask}, llmConfigured: ${_this.llmConfigured}, llmSource: ${_this.llmSource}, aiQuota: ${_this.aiQuota}, llmRoles: ${_this.llmRoles}, features: ${_this.features}, plugins: ${_this.plugins}, commercial: ${_this.commercial}, limits: ${_this.limits})';
+  return 'Capabilities(apiVersion: ${_this.apiVersion}, serverVersion: ${_this.serverVersion}, initialized: ${_this.initialized}, registrationOpen: ${_this.registrationOpen}, registrationMode: ${_this.registrationMode}, emailVerificationRequired: ${_this.emailVerificationRequired}, smtpConfigured: ${_this.smtpConfigured}, adminEnabled: ${_this.adminEnabled}, allowUserByok: ${_this.allowUserByok}, quotaEnforcementEnabled: ${_this.quotaEnforcementEnabled}, coordinationMode: ${_this.coordinationMode}, site: ${_this.site}, i18n: ${_this.i18n}, storageBackend: ${_this.storageBackend}, blobBackend: ${_this.blobBackend}, maxAttachmentBytes: ${_this.maxAttachmentBytes}, maxAttachmentsPerTask: ${_this.maxAttachmentsPerTask}, llmConfigured: ${_this.llmConfigured}, llmSource: ${_this.llmSource}, aiQuota: ${_this.aiQuota}, llmRoles: ${_this.llmRoles}, features: ${_this.features}, plugins: ${_this.plugins}, commercial: ${_this.commercial}, limits: ${_this.limits})';
 }
 
 
@@ -1776,7 +1797,7 @@ abstract mixin class $CapabilitiesCopyWith<$Res>  {
   factory $CapabilitiesCopyWith(Capabilities value, $Res Function(Capabilities) _then) = _$CapabilitiesCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'api_version') String apiVersion,@JsonKey(name: 'server_version') String serverVersion, bool initialized,@JsonKey(name: 'registration_open') bool registrationOpen,@JsonKey(name: 'registration_mode') String registrationMode,@JsonKey(name: 'email_verification_required') bool emailVerificationRequired,@JsonKey(name: 'smtp_configured') bool smtpConfigured,@JsonKey(name: 'admin_enabled') bool adminEnabled,@JsonKey(name: 'allow_user_byok') bool allowUserByok,@JsonKey(name: 'quota_enforcement_enabled') bool quotaEnforcementEnabled, SiteConfig? site, I18nCapabilities? i18n,@JsonKey(name: 'storage_backend') String storageBackend,@JsonKey(name: 'blob_backend') String blobBackend,@JsonKey(name: 'max_attachment_bytes') int maxAttachmentBytes,@JsonKey(name: 'max_attachments_per_task') int maxAttachmentsPerTask,@JsonKey(name: 'llm_configured') bool llmConfigured,@JsonKey(name: 'llm_source') String llmSource,@JsonKey(name: 'ai_quota') AIQuotaInfo? aiQuota,@JsonKey(name: 'llm_roles') Map<String, bool> llmRoles, Map<String, bool> features,@JsonKey(fromJson: _pluginsFromJson) Map<String, List<String>> plugins, CommercialInfo? commercial, InstanceLimits? limits
+@JsonKey(name: 'api_version') String apiVersion,@JsonKey(name: 'server_version') String serverVersion, bool initialized,@JsonKey(name: 'registration_open') bool registrationOpen,@JsonKey(name: 'registration_mode') String registrationMode,@JsonKey(name: 'email_verification_required') bool emailVerificationRequired,@JsonKey(name: 'smtp_configured') bool smtpConfigured,@JsonKey(name: 'admin_enabled') bool adminEnabled,@JsonKey(name: 'allow_user_byok') bool allowUserByok,@JsonKey(name: 'quota_enforcement_enabled') bool quotaEnforcementEnabled,@JsonKey(name: 'coordination_mode') String coordinationMode, SiteConfig? site, I18nCapabilities? i18n,@JsonKey(name: 'storage_backend') String storageBackend,@JsonKey(name: 'blob_backend') String blobBackend,@JsonKey(name: 'max_attachment_bytes') int maxAttachmentBytes,@JsonKey(name: 'max_attachments_per_task') int maxAttachmentsPerTask,@JsonKey(name: 'llm_configured') bool llmConfigured,@JsonKey(name: 'llm_source') String llmSource,@JsonKey(name: 'ai_quota') AIQuotaInfo? aiQuota,@JsonKey(name: 'llm_roles') Map<String, bool> llmRoles, Map<String, bool> features,@JsonKey(fromJson: _pluginsFromJson) Map<String, List<String>> plugins, CommercialInfo? commercial, InstanceLimits? limits
 });
 
 
@@ -1793,7 +1814,7 @@ class _$CapabilitiesCopyWithImpl<$Res>
 
 /// Create a copy of Capabilities
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? apiVersion = null,Object? serverVersion = null,Object? initialized = null,Object? registrationOpen = null,Object? registrationMode = null,Object? emailVerificationRequired = null,Object? smtpConfigured = null,Object? adminEnabled = null,Object? allowUserByok = null,Object? quotaEnforcementEnabled = null,Object? site = freezed,Object? i18n = freezed,Object? storageBackend = null,Object? blobBackend = null,Object? maxAttachmentBytes = null,Object? maxAttachmentsPerTask = null,Object? llmConfigured = null,Object? llmSource = null,Object? aiQuota = freezed,Object? llmRoles = null,Object? features = null,Object? plugins = null,Object? commercial = freezed,Object? limits = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? apiVersion = null,Object? serverVersion = null,Object? initialized = null,Object? registrationOpen = null,Object? registrationMode = null,Object? emailVerificationRequired = null,Object? smtpConfigured = null,Object? adminEnabled = null,Object? allowUserByok = null,Object? quotaEnforcementEnabled = null,Object? coordinationMode = null,Object? site = freezed,Object? i18n = freezed,Object? storageBackend = null,Object? blobBackend = null,Object? maxAttachmentBytes = null,Object? maxAttachmentsPerTask = null,Object? llmConfigured = null,Object? llmSource = null,Object? aiQuota = freezed,Object? llmRoles = null,Object? features = null,Object? plugins = null,Object? commercial = freezed,Object? limits = freezed,}) {
   return _then(Capabilities(
 apiVersion: null == apiVersion ? _self.apiVersion : apiVersion // ignore: cast_nullable_to_non_nullable
 as String,serverVersion: null == serverVersion ? _self.serverVersion : serverVersion // ignore: cast_nullable_to_non_nullable
@@ -1805,7 +1826,8 @@ as bool,smtpConfigured: null == smtpConfigured ? _self.smtpConfigured : smtpConf
 as bool,adminEnabled: null == adminEnabled ? _self.adminEnabled : adminEnabled // ignore: cast_nullable_to_non_nullable
 as bool,allowUserByok: null == allowUserByok ? _self.allowUserByok : allowUserByok // ignore: cast_nullable_to_non_nullable
 as bool,quotaEnforcementEnabled: null == quotaEnforcementEnabled ? _self.quotaEnforcementEnabled : quotaEnforcementEnabled // ignore: cast_nullable_to_non_nullable
-as bool,site: freezed == site ? _self.site : site // ignore: cast_nullable_to_non_nullable
+as bool,coordinationMode: null == coordinationMode ? _self.coordinationMode : coordinationMode // ignore: cast_nullable_to_non_nullable
+as String,site: freezed == site ? _self.site : site // ignore: cast_nullable_to_non_nullable
 as SiteConfig?,i18n: freezed == i18n ? _self.i18n : i18n // ignore: cast_nullable_to_non_nullable
 as I18nCapabilities?,storageBackend: null == storageBackend ? _self.storageBackend : storageBackend // ignore: cast_nullable_to_non_nullable
 as String,blobBackend: null == blobBackend ? _self.blobBackend : blobBackend // ignore: cast_nullable_to_non_nullable
@@ -1964,10 +1986,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'api_version')  String apiVersion, @JsonKey(name: 'server_version')  String serverVersion,  bool initialized, @JsonKey(name: 'registration_open')  bool registrationOpen, @JsonKey(name: 'registration_mode')  String registrationMode, @JsonKey(name: 'email_verification_required')  bool emailVerificationRequired, @JsonKey(name: 'smtp_configured')  bool smtpConfigured, @JsonKey(name: 'admin_enabled')  bool adminEnabled, @JsonKey(name: 'allow_user_byok')  bool allowUserByok, @JsonKey(name: 'quota_enforcement_enabled')  bool quotaEnforcementEnabled,  SiteConfig? site,  I18nCapabilities? i18n, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'blob_backend')  String blobBackend, @JsonKey(name: 'max_attachment_bytes')  int maxAttachmentBytes, @JsonKey(name: 'max_attachments_per_task')  int maxAttachmentsPerTask, @JsonKey(name: 'llm_configured')  bool llmConfigured, @JsonKey(name: 'llm_source')  String llmSource, @JsonKey(name: 'ai_quota')  AIQuotaInfo? aiQuota, @JsonKey(name: 'llm_roles')  Map<String, bool> llmRoles,  Map<String, bool> features, @JsonKey(fromJson: _pluginsFromJson)  Map<String, List<String>> plugins,  CommercialInfo? commercial,  InstanceLimits? limits)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'api_version')  String apiVersion, @JsonKey(name: 'server_version')  String serverVersion,  bool initialized, @JsonKey(name: 'registration_open')  bool registrationOpen, @JsonKey(name: 'registration_mode')  String registrationMode, @JsonKey(name: 'email_verification_required')  bool emailVerificationRequired, @JsonKey(name: 'smtp_configured')  bool smtpConfigured, @JsonKey(name: 'admin_enabled')  bool adminEnabled, @JsonKey(name: 'allow_user_byok')  bool allowUserByok, @JsonKey(name: 'quota_enforcement_enabled')  bool quotaEnforcementEnabled, @JsonKey(name: 'coordination_mode')  String coordinationMode,  SiteConfig? site,  I18nCapabilities? i18n, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'blob_backend')  String blobBackend, @JsonKey(name: 'max_attachment_bytes')  int maxAttachmentBytes, @JsonKey(name: 'max_attachments_per_task')  int maxAttachmentsPerTask, @JsonKey(name: 'llm_configured')  bool llmConfigured, @JsonKey(name: 'llm_source')  String llmSource, @JsonKey(name: 'ai_quota')  AIQuotaInfo? aiQuota, @JsonKey(name: 'llm_roles')  Map<String, bool> llmRoles,  Map<String, bool> features, @JsonKey(fromJson: _pluginsFromJson)  Map<String, List<String>> plugins,  CommercialInfo? commercial,  InstanceLimits? limits)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Capabilities() when $default != null:
-return $default(_that.apiVersion,_that.serverVersion,_that.initialized,_that.registrationOpen,_that.registrationMode,_that.emailVerificationRequired,_that.smtpConfigured,_that.adminEnabled,_that.allowUserByok,_that.quotaEnforcementEnabled,_that.site,_that.i18n,_that.storageBackend,_that.blobBackend,_that.maxAttachmentBytes,_that.maxAttachmentsPerTask,_that.llmConfigured,_that.llmSource,_that.aiQuota,_that.llmRoles,_that.features,_that.plugins,_that.commercial,_that.limits);case _:
+return $default(_that.apiVersion,_that.serverVersion,_that.initialized,_that.registrationOpen,_that.registrationMode,_that.emailVerificationRequired,_that.smtpConfigured,_that.adminEnabled,_that.allowUserByok,_that.quotaEnforcementEnabled,_that.coordinationMode,_that.site,_that.i18n,_that.storageBackend,_that.blobBackend,_that.maxAttachmentBytes,_that.maxAttachmentsPerTask,_that.llmConfigured,_that.llmSource,_that.aiQuota,_that.llmRoles,_that.features,_that.plugins,_that.commercial,_that.limits);case _:
   return orElse();
 
 }
@@ -1985,10 +2007,10 @@ return $default(_that.apiVersion,_that.serverVersion,_that.initialized,_that.reg
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'api_version')  String apiVersion, @JsonKey(name: 'server_version')  String serverVersion,  bool initialized, @JsonKey(name: 'registration_open')  bool registrationOpen, @JsonKey(name: 'registration_mode')  String registrationMode, @JsonKey(name: 'email_verification_required')  bool emailVerificationRequired, @JsonKey(name: 'smtp_configured')  bool smtpConfigured, @JsonKey(name: 'admin_enabled')  bool adminEnabled, @JsonKey(name: 'allow_user_byok')  bool allowUserByok, @JsonKey(name: 'quota_enforcement_enabled')  bool quotaEnforcementEnabled,  SiteConfig? site,  I18nCapabilities? i18n, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'blob_backend')  String blobBackend, @JsonKey(name: 'max_attachment_bytes')  int maxAttachmentBytes, @JsonKey(name: 'max_attachments_per_task')  int maxAttachmentsPerTask, @JsonKey(name: 'llm_configured')  bool llmConfigured, @JsonKey(name: 'llm_source')  String llmSource, @JsonKey(name: 'ai_quota')  AIQuotaInfo? aiQuota, @JsonKey(name: 'llm_roles')  Map<String, bool> llmRoles,  Map<String, bool> features, @JsonKey(fromJson: _pluginsFromJson)  Map<String, List<String>> plugins,  CommercialInfo? commercial,  InstanceLimits? limits)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'api_version')  String apiVersion, @JsonKey(name: 'server_version')  String serverVersion,  bool initialized, @JsonKey(name: 'registration_open')  bool registrationOpen, @JsonKey(name: 'registration_mode')  String registrationMode, @JsonKey(name: 'email_verification_required')  bool emailVerificationRequired, @JsonKey(name: 'smtp_configured')  bool smtpConfigured, @JsonKey(name: 'admin_enabled')  bool adminEnabled, @JsonKey(name: 'allow_user_byok')  bool allowUserByok, @JsonKey(name: 'quota_enforcement_enabled')  bool quotaEnforcementEnabled, @JsonKey(name: 'coordination_mode')  String coordinationMode,  SiteConfig? site,  I18nCapabilities? i18n, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'blob_backend')  String blobBackend, @JsonKey(name: 'max_attachment_bytes')  int maxAttachmentBytes, @JsonKey(name: 'max_attachments_per_task')  int maxAttachmentsPerTask, @JsonKey(name: 'llm_configured')  bool llmConfigured, @JsonKey(name: 'llm_source')  String llmSource, @JsonKey(name: 'ai_quota')  AIQuotaInfo? aiQuota, @JsonKey(name: 'llm_roles')  Map<String, bool> llmRoles,  Map<String, bool> features, @JsonKey(fromJson: _pluginsFromJson)  Map<String, List<String>> plugins,  CommercialInfo? commercial,  InstanceLimits? limits)  $default,) {final _that = this;
 switch (_that) {
 case _Capabilities():
-return $default(_that.apiVersion,_that.serverVersion,_that.initialized,_that.registrationOpen,_that.registrationMode,_that.emailVerificationRequired,_that.smtpConfigured,_that.adminEnabled,_that.allowUserByok,_that.quotaEnforcementEnabled,_that.site,_that.i18n,_that.storageBackend,_that.blobBackend,_that.maxAttachmentBytes,_that.maxAttachmentsPerTask,_that.llmConfigured,_that.llmSource,_that.aiQuota,_that.llmRoles,_that.features,_that.plugins,_that.commercial,_that.limits);case _:
+return $default(_that.apiVersion,_that.serverVersion,_that.initialized,_that.registrationOpen,_that.registrationMode,_that.emailVerificationRequired,_that.smtpConfigured,_that.adminEnabled,_that.allowUserByok,_that.quotaEnforcementEnabled,_that.coordinationMode,_that.site,_that.i18n,_that.storageBackend,_that.blobBackend,_that.maxAttachmentBytes,_that.maxAttachmentsPerTask,_that.llmConfigured,_that.llmSource,_that.aiQuota,_that.llmRoles,_that.features,_that.plugins,_that.commercial,_that.limits);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2005,10 +2027,10 @@ return $default(_that.apiVersion,_that.serverVersion,_that.initialized,_that.reg
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'api_version')  String apiVersion, @JsonKey(name: 'server_version')  String serverVersion,  bool initialized, @JsonKey(name: 'registration_open')  bool registrationOpen, @JsonKey(name: 'registration_mode')  String registrationMode, @JsonKey(name: 'email_verification_required')  bool emailVerificationRequired, @JsonKey(name: 'smtp_configured')  bool smtpConfigured, @JsonKey(name: 'admin_enabled')  bool adminEnabled, @JsonKey(name: 'allow_user_byok')  bool allowUserByok, @JsonKey(name: 'quota_enforcement_enabled')  bool quotaEnforcementEnabled,  SiteConfig? site,  I18nCapabilities? i18n, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'blob_backend')  String blobBackend, @JsonKey(name: 'max_attachment_bytes')  int maxAttachmentBytes, @JsonKey(name: 'max_attachments_per_task')  int maxAttachmentsPerTask, @JsonKey(name: 'llm_configured')  bool llmConfigured, @JsonKey(name: 'llm_source')  String llmSource, @JsonKey(name: 'ai_quota')  AIQuotaInfo? aiQuota, @JsonKey(name: 'llm_roles')  Map<String, bool> llmRoles,  Map<String, bool> features, @JsonKey(fromJson: _pluginsFromJson)  Map<String, List<String>> plugins,  CommercialInfo? commercial,  InstanceLimits? limits)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'api_version')  String apiVersion, @JsonKey(name: 'server_version')  String serverVersion,  bool initialized, @JsonKey(name: 'registration_open')  bool registrationOpen, @JsonKey(name: 'registration_mode')  String registrationMode, @JsonKey(name: 'email_verification_required')  bool emailVerificationRequired, @JsonKey(name: 'smtp_configured')  bool smtpConfigured, @JsonKey(name: 'admin_enabled')  bool adminEnabled, @JsonKey(name: 'allow_user_byok')  bool allowUserByok, @JsonKey(name: 'quota_enforcement_enabled')  bool quotaEnforcementEnabled, @JsonKey(name: 'coordination_mode')  String coordinationMode,  SiteConfig? site,  I18nCapabilities? i18n, @JsonKey(name: 'storage_backend')  String storageBackend, @JsonKey(name: 'blob_backend')  String blobBackend, @JsonKey(name: 'max_attachment_bytes')  int maxAttachmentBytes, @JsonKey(name: 'max_attachments_per_task')  int maxAttachmentsPerTask, @JsonKey(name: 'llm_configured')  bool llmConfigured, @JsonKey(name: 'llm_source')  String llmSource, @JsonKey(name: 'ai_quota')  AIQuotaInfo? aiQuota, @JsonKey(name: 'llm_roles')  Map<String, bool> llmRoles,  Map<String, bool> features, @JsonKey(fromJson: _pluginsFromJson)  Map<String, List<String>> plugins,  CommercialInfo? commercial,  InstanceLimits? limits)?  $default,) {final _that = this;
 switch (_that) {
 case _Capabilities() when $default != null:
-return $default(_that.apiVersion,_that.serverVersion,_that.initialized,_that.registrationOpen,_that.registrationMode,_that.emailVerificationRequired,_that.smtpConfigured,_that.adminEnabled,_that.allowUserByok,_that.quotaEnforcementEnabled,_that.site,_that.i18n,_that.storageBackend,_that.blobBackend,_that.maxAttachmentBytes,_that.maxAttachmentsPerTask,_that.llmConfigured,_that.llmSource,_that.aiQuota,_that.llmRoles,_that.features,_that.plugins,_that.commercial,_that.limits);case _:
+return $default(_that.apiVersion,_that.serverVersion,_that.initialized,_that.registrationOpen,_that.registrationMode,_that.emailVerificationRequired,_that.smtpConfigured,_that.adminEnabled,_that.allowUserByok,_that.quotaEnforcementEnabled,_that.coordinationMode,_that.site,_that.i18n,_that.storageBackend,_that.blobBackend,_that.maxAttachmentBytes,_that.maxAttachmentsPerTask,_that.llmConfigured,_that.llmSource,_that.aiQuota,_that.llmRoles,_that.features,_that.plugins,_that.commercial,_that.limits);case _:
   return null;
 
 }
@@ -2020,7 +2042,7 @@ return $default(_that.apiVersion,_that.serverVersion,_that.initialized,_that.reg
 @JsonSerializable()
 
 class _Capabilities implements Capabilities {
-  const _Capabilities({@JsonKey(name: 'api_version') this.apiVersion = 'v1', @JsonKey(name: 'server_version') this.serverVersion = '', this.initialized = true, @JsonKey(name: 'registration_open') this.registrationOpen = true, @JsonKey(name: 'registration_mode') this.registrationMode = 'open', @JsonKey(name: 'email_verification_required') this.emailVerificationRequired = false, @JsonKey(name: 'smtp_configured') this.smtpConfigured = false, @JsonKey(name: 'admin_enabled') this.adminEnabled = false, @JsonKey(name: 'allow_user_byok') this.allowUserByok = false, @JsonKey(name: 'quota_enforcement_enabled') this.quotaEnforcementEnabled = false, this.site, this.i18n, @JsonKey(name: 'storage_backend') this.storageBackend = 'sqlite', @JsonKey(name: 'blob_backend') this.blobBackend = 'local', @JsonKey(name: 'max_attachment_bytes') this.maxAttachmentBytes = 20971520, @JsonKey(name: 'max_attachments_per_task') this.maxAttachmentsPerTask = 20, @JsonKey(name: 'llm_configured') this.llmConfigured = false, @JsonKey(name: 'llm_source') this.llmSource = 'none', @JsonKey(name: 'ai_quota') this.aiQuota, @JsonKey(name: 'llm_roles')  Map<String, bool> llmRoles = const <String, bool>{},  Map<String, bool> features = const <String, bool>{}, @JsonKey(fromJson: _pluginsFromJson)  Map<String, List<String>> plugins = const <String, List<String>>{}, this.commercial, this.limits}): _llmRoles = llmRoles,_features = features,_plugins = plugins;
+  const _Capabilities({@JsonKey(name: 'api_version') this.apiVersion = 'v1', @JsonKey(name: 'server_version') this.serverVersion = '', this.initialized = true, @JsonKey(name: 'registration_open') this.registrationOpen = true, @JsonKey(name: 'registration_mode') this.registrationMode = 'open', @JsonKey(name: 'email_verification_required') this.emailVerificationRequired = false, @JsonKey(name: 'smtp_configured') this.smtpConfigured = false, @JsonKey(name: 'admin_enabled') this.adminEnabled = false, @JsonKey(name: 'allow_user_byok') this.allowUserByok = false, @JsonKey(name: 'quota_enforcement_enabled') this.quotaEnforcementEnabled = false, @JsonKey(name: 'coordination_mode') this.coordinationMode = 'memory', this.site, this.i18n, @JsonKey(name: 'storage_backend') this.storageBackend = 'sqlite', @JsonKey(name: 'blob_backend') this.blobBackend = 'local', @JsonKey(name: 'max_attachment_bytes') this.maxAttachmentBytes = 20971520, @JsonKey(name: 'max_attachments_per_task') this.maxAttachmentsPerTask = 20, @JsonKey(name: 'llm_configured') this.llmConfigured = false, @JsonKey(name: 'llm_source') this.llmSource = 'none', @JsonKey(name: 'ai_quota') this.aiQuota, @JsonKey(name: 'llm_roles')  Map<String, bool> llmRoles = const <String, bool>{},  Map<String, bool> features = const <String, bool>{}, @JsonKey(fromJson: _pluginsFromJson)  Map<String, List<String>> plugins = const <String, List<String>>{}, this.commercial, this.limits}): _llmRoles = llmRoles,_features = features,_plugins = plugins;
   factory _Capabilities.fromJson(Map<String, dynamic> json) => _$CapabilitiesFromJson(json);
 
 @override@JsonKey(name: 'api_version') final  String apiVersion;
@@ -2033,6 +2055,7 @@ class _Capabilities implements Capabilities {
 @override@JsonKey(name: 'admin_enabled') final  bool adminEnabled;
 @override@JsonKey(name: 'allow_user_byok') final  bool allowUserByok;
 @override@JsonKey(name: 'quota_enforcement_enabled') final  bool quotaEnforcementEnabled;
+@override@JsonKey(name: 'coordination_mode') final  String coordinationMode;
 @override final  SiteConfig? site;
 @override final  I18nCapabilities? i18n;
 @override@JsonKey(name: 'storage_backend') final  String storageBackend;
@@ -2079,18 +2102,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Capabilities&&(identical(other.apiVersion, apiVersion) || other.apiVersion == apiVersion)&&(identical(other.serverVersion, serverVersion) || other.serverVersion == serverVersion)&&(identical(other.initialized, initialized) || other.initialized == initialized)&&(identical(other.registrationOpen, registrationOpen) || other.registrationOpen == registrationOpen)&&(identical(other.registrationMode, registrationMode) || other.registrationMode == registrationMode)&&(identical(other.emailVerificationRequired, emailVerificationRequired) || other.emailVerificationRequired == emailVerificationRequired)&&(identical(other.smtpConfigured, smtpConfigured) || other.smtpConfigured == smtpConfigured)&&(identical(other.adminEnabled, adminEnabled) || other.adminEnabled == adminEnabled)&&(identical(other.allowUserByok, allowUserByok) || other.allowUserByok == allowUserByok)&&(identical(other.quotaEnforcementEnabled, quotaEnforcementEnabled) || other.quotaEnforcementEnabled == quotaEnforcementEnabled)&&(identical(other.site, site) || other.site == site)&&(identical(other.i18n, i18n) || other.i18n == i18n)&&(identical(other.storageBackend, storageBackend) || other.storageBackend == storageBackend)&&(identical(other.blobBackend, blobBackend) || other.blobBackend == blobBackend)&&(identical(other.maxAttachmentBytes, maxAttachmentBytes) || other.maxAttachmentBytes == maxAttachmentBytes)&&(identical(other.maxAttachmentsPerTask, maxAttachmentsPerTask) || other.maxAttachmentsPerTask == maxAttachmentsPerTask)&&(identical(other.llmConfigured, llmConfigured) || other.llmConfigured == llmConfigured)&&(identical(other.llmSource, llmSource) || other.llmSource == llmSource)&&(identical(other.aiQuota, aiQuota) || other.aiQuota == aiQuota)&&const DeepCollectionEquality().equals(other.llmRoles, _llmRoles)&&const DeepCollectionEquality().equals(other.features, _features)&&const DeepCollectionEquality().equals(other.plugins, _plugins)&&(identical(other.commercial, commercial) || other.commercial == commercial)&&(identical(other.limits, limits) || other.limits == limits));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Capabilities&&(identical(other.apiVersion, apiVersion) || other.apiVersion == apiVersion)&&(identical(other.serverVersion, serverVersion) || other.serverVersion == serverVersion)&&(identical(other.initialized, initialized) || other.initialized == initialized)&&(identical(other.registrationOpen, registrationOpen) || other.registrationOpen == registrationOpen)&&(identical(other.registrationMode, registrationMode) || other.registrationMode == registrationMode)&&(identical(other.emailVerificationRequired, emailVerificationRequired) || other.emailVerificationRequired == emailVerificationRequired)&&(identical(other.smtpConfigured, smtpConfigured) || other.smtpConfigured == smtpConfigured)&&(identical(other.adminEnabled, adminEnabled) || other.adminEnabled == adminEnabled)&&(identical(other.allowUserByok, allowUserByok) || other.allowUserByok == allowUserByok)&&(identical(other.quotaEnforcementEnabled, quotaEnforcementEnabled) || other.quotaEnforcementEnabled == quotaEnforcementEnabled)&&(identical(other.coordinationMode, coordinationMode) || other.coordinationMode == coordinationMode)&&(identical(other.site, site) || other.site == site)&&(identical(other.i18n, i18n) || other.i18n == i18n)&&(identical(other.storageBackend, storageBackend) || other.storageBackend == storageBackend)&&(identical(other.blobBackend, blobBackend) || other.blobBackend == blobBackend)&&(identical(other.maxAttachmentBytes, maxAttachmentBytes) || other.maxAttachmentBytes == maxAttachmentBytes)&&(identical(other.maxAttachmentsPerTask, maxAttachmentsPerTask) || other.maxAttachmentsPerTask == maxAttachmentsPerTask)&&(identical(other.llmConfigured, llmConfigured) || other.llmConfigured == llmConfigured)&&(identical(other.llmSource, llmSource) || other.llmSource == llmSource)&&(identical(other.aiQuota, aiQuota) || other.aiQuota == aiQuota)&&const DeepCollectionEquality().equals(other.llmRoles, _llmRoles)&&const DeepCollectionEquality().equals(other.features, _features)&&const DeepCollectionEquality().equals(other.plugins, _plugins)&&(identical(other.commercial, commercial) || other.commercial == commercial)&&(identical(other.limits, limits) || other.limits == limits));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hashAll([runtimeType,apiVersion,serverVersion,initialized,registrationOpen,registrationMode,emailVerificationRequired,smtpConfigured,adminEnabled,allowUserByok,quotaEnforcementEnabled,site,i18n,storageBackend,blobBackend,maxAttachmentBytes,maxAttachmentsPerTask,llmConfigured,llmSource,aiQuota,const DeepCollectionEquality().hash(_llmRoles),const DeepCollectionEquality().hash(_features),const DeepCollectionEquality().hash(_plugins),commercial,limits]);
+    return Object.hashAll([runtimeType,apiVersion,serverVersion,initialized,registrationOpen,registrationMode,emailVerificationRequired,smtpConfigured,adminEnabled,allowUserByok,quotaEnforcementEnabled,coordinationMode,site,i18n,storageBackend,blobBackend,maxAttachmentBytes,maxAttachmentsPerTask,llmConfigured,llmSource,aiQuota,const DeepCollectionEquality().hash(_llmRoles),const DeepCollectionEquality().hash(_features),const DeepCollectionEquality().hash(_plugins),commercial,limits]);
 }
 
 @override
 String toString() {
-    return 'Capabilities(apiVersion: $apiVersion, serverVersion: $serverVersion, initialized: $initialized, registrationOpen: $registrationOpen, registrationMode: $registrationMode, emailVerificationRequired: $emailVerificationRequired, smtpConfigured: $smtpConfigured, adminEnabled: $adminEnabled, allowUserByok: $allowUserByok, quotaEnforcementEnabled: $quotaEnforcementEnabled, site: $site, i18n: $i18n, storageBackend: $storageBackend, blobBackend: $blobBackend, maxAttachmentBytes: $maxAttachmentBytes, maxAttachmentsPerTask: $maxAttachmentsPerTask, llmConfigured: $llmConfigured, llmSource: $llmSource, aiQuota: $aiQuota, llmRoles: $llmRoles, features: $features, plugins: $plugins, commercial: $commercial, limits: $limits)';
+    return 'Capabilities(apiVersion: $apiVersion, serverVersion: $serverVersion, initialized: $initialized, registrationOpen: $registrationOpen, registrationMode: $registrationMode, emailVerificationRequired: $emailVerificationRequired, smtpConfigured: $smtpConfigured, adminEnabled: $adminEnabled, allowUserByok: $allowUserByok, quotaEnforcementEnabled: $quotaEnforcementEnabled, coordinationMode: $coordinationMode, site: $site, i18n: $i18n, storageBackend: $storageBackend, blobBackend: $blobBackend, maxAttachmentBytes: $maxAttachmentBytes, maxAttachmentsPerTask: $maxAttachmentsPerTask, llmConfigured: $llmConfigured, llmSource: $llmSource, aiQuota: $aiQuota, llmRoles: $llmRoles, features: $features, plugins: $plugins, commercial: $commercial, limits: $limits)';
 }
 
 
@@ -2101,7 +2124,7 @@ abstract mixin class _$CapabilitiesCopyWith<$Res> implements $CapabilitiesCopyWi
   factory _$CapabilitiesCopyWith(_Capabilities value, $Res Function(_Capabilities) _then) = __$CapabilitiesCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'api_version') String apiVersion,@JsonKey(name: 'server_version') String serverVersion, bool initialized,@JsonKey(name: 'registration_open') bool registrationOpen,@JsonKey(name: 'registration_mode') String registrationMode,@JsonKey(name: 'email_verification_required') bool emailVerificationRequired,@JsonKey(name: 'smtp_configured') bool smtpConfigured,@JsonKey(name: 'admin_enabled') bool adminEnabled,@JsonKey(name: 'allow_user_byok') bool allowUserByok,@JsonKey(name: 'quota_enforcement_enabled') bool quotaEnforcementEnabled, SiteConfig? site, I18nCapabilities? i18n,@JsonKey(name: 'storage_backend') String storageBackend,@JsonKey(name: 'blob_backend') String blobBackend,@JsonKey(name: 'max_attachment_bytes') int maxAttachmentBytes,@JsonKey(name: 'max_attachments_per_task') int maxAttachmentsPerTask,@JsonKey(name: 'llm_configured') bool llmConfigured,@JsonKey(name: 'llm_source') String llmSource,@JsonKey(name: 'ai_quota') AIQuotaInfo? aiQuota,@JsonKey(name: 'llm_roles') Map<String, bool> llmRoles, Map<String, bool> features,@JsonKey(fromJson: _pluginsFromJson) Map<String, List<String>> plugins, CommercialInfo? commercial, InstanceLimits? limits
+@JsonKey(name: 'api_version') String apiVersion,@JsonKey(name: 'server_version') String serverVersion, bool initialized,@JsonKey(name: 'registration_open') bool registrationOpen,@JsonKey(name: 'registration_mode') String registrationMode,@JsonKey(name: 'email_verification_required') bool emailVerificationRequired,@JsonKey(name: 'smtp_configured') bool smtpConfigured,@JsonKey(name: 'admin_enabled') bool adminEnabled,@JsonKey(name: 'allow_user_byok') bool allowUserByok,@JsonKey(name: 'quota_enforcement_enabled') bool quotaEnforcementEnabled,@JsonKey(name: 'coordination_mode') String coordinationMode, SiteConfig? site, I18nCapabilities? i18n,@JsonKey(name: 'storage_backend') String storageBackend,@JsonKey(name: 'blob_backend') String blobBackend,@JsonKey(name: 'max_attachment_bytes') int maxAttachmentBytes,@JsonKey(name: 'max_attachments_per_task') int maxAttachmentsPerTask,@JsonKey(name: 'llm_configured') bool llmConfigured,@JsonKey(name: 'llm_source') String llmSource,@JsonKey(name: 'ai_quota') AIQuotaInfo? aiQuota,@JsonKey(name: 'llm_roles') Map<String, bool> llmRoles, Map<String, bool> features,@JsonKey(fromJson: _pluginsFromJson) Map<String, List<String>> plugins, CommercialInfo? commercial, InstanceLimits? limits
 });
 
 
@@ -2118,7 +2141,7 @@ class __$CapabilitiesCopyWithImpl<$Res>
 
 /// Create a copy of Capabilities
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? apiVersion = null,Object? serverVersion = null,Object? initialized = null,Object? registrationOpen = null,Object? registrationMode = null,Object? emailVerificationRequired = null,Object? smtpConfigured = null,Object? adminEnabled = null,Object? allowUserByok = null,Object? quotaEnforcementEnabled = null,Object? site = freezed,Object? i18n = freezed,Object? storageBackend = null,Object? blobBackend = null,Object? maxAttachmentBytes = null,Object? maxAttachmentsPerTask = null,Object? llmConfigured = null,Object? llmSource = null,Object? aiQuota = freezed,Object? llmRoles = null,Object? features = null,Object? plugins = null,Object? commercial = freezed,Object? limits = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? apiVersion = null,Object? serverVersion = null,Object? initialized = null,Object? registrationOpen = null,Object? registrationMode = null,Object? emailVerificationRequired = null,Object? smtpConfigured = null,Object? adminEnabled = null,Object? allowUserByok = null,Object? quotaEnforcementEnabled = null,Object? coordinationMode = null,Object? site = freezed,Object? i18n = freezed,Object? storageBackend = null,Object? blobBackend = null,Object? maxAttachmentBytes = null,Object? maxAttachmentsPerTask = null,Object? llmConfigured = null,Object? llmSource = null,Object? aiQuota = freezed,Object? llmRoles = null,Object? features = null,Object? plugins = null,Object? commercial = freezed,Object? limits = freezed,}) {
   return _then(_Capabilities(
 apiVersion: null == apiVersion ? _self.apiVersion : apiVersion // ignore: cast_nullable_to_non_nullable
 as String,serverVersion: null == serverVersion ? _self.serverVersion : serverVersion // ignore: cast_nullable_to_non_nullable
@@ -2130,7 +2153,8 @@ as bool,smtpConfigured: null == smtpConfigured ? _self.smtpConfigured : smtpConf
 as bool,adminEnabled: null == adminEnabled ? _self.adminEnabled : adminEnabled // ignore: cast_nullable_to_non_nullable
 as bool,allowUserByok: null == allowUserByok ? _self.allowUserByok : allowUserByok // ignore: cast_nullable_to_non_nullable
 as bool,quotaEnforcementEnabled: null == quotaEnforcementEnabled ? _self.quotaEnforcementEnabled : quotaEnforcementEnabled // ignore: cast_nullable_to_non_nullable
-as bool,site: freezed == site ? _self.site : site // ignore: cast_nullable_to_non_nullable
+as bool,coordinationMode: null == coordinationMode ? _self.coordinationMode : coordinationMode // ignore: cast_nullable_to_non_nullable
+as String,site: freezed == site ? _self.site : site // ignore: cast_nullable_to_non_nullable
 as SiteConfig?,i18n: freezed == i18n ? _self.i18n : i18n // ignore: cast_nullable_to_non_nullable
 as I18nCapabilities?,storageBackend: null == storageBackend ? _self.storageBackend : storageBackend // ignore: cast_nullable_to_non_nullable
 as String,blobBackend: null == blobBackend ? _self.blobBackend : blobBackend // ignore: cast_nullable_to_non_nullable

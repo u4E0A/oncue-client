@@ -74,6 +74,8 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
   int _quietEndMin = 8 * 60;
   int _cooldownMinutes = 240;
   String _timezone = 'Asia/Shanghai';
+  String _searchVisibility = 'exact_username';
+  String _directAddPolicy = 'confirm_always';
 
   @override
   void initState() {
@@ -109,6 +111,8 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
       p.quietEndMin,
       p.cooldownMinutes,
       p.timezone,
+      p.searchVisibility,
+      p.directAddPolicy,
     ].join('|');
   }
 
@@ -131,6 +135,8 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
       _quietEndMin = p.quietEndMin ?? 8 * 60;
       _cooldownMinutes = p.cooldownMinutes;
       _timezone = p.timezone;
+      _searchVisibility = p.searchVisibility;
+      _directAddPolicy = p.directAddPolicy;
     }
   }
 
@@ -249,6 +255,8 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
         'work_end_min': _workEndMin,
         'cooldown_minutes': _cooldownMinutes,
         'timezone': _timezone,
+        'search_visibility': _searchVisibility,
+        'direct_add_policy': _directAddPolicy,
         if (_quietHoursEnabled) ...{
           'quiet_start_min': _quietStartMin,
           'quiet_end_min': _quietEndMin,
@@ -595,6 +603,101 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
                       setState(() {
                         _prefsDirty = true;
                         _timezone = v;
+                      });
+                    },
+            ),
+            const SizedBox(height: 12),
+            Text(
+              l10n.privacyHeading,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: OnCueTextStyles.emphasisWeight,
+                color: c.ink,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(l10n.privacyHint, style: OnCueTextStyles.bodyMuted(c)),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<String>(
+              key: ValueKey('search-vis-$_searchVisibility'),
+              isExpanded: true,
+              initialValue: const {
+                'public',
+                'exact_username',
+                'shared_scope_only',
+                'hidden',
+              }.contains(_searchVisibility)
+                  ? _searchVisibility
+                  : 'exact_username',
+              decoration: InputDecoration(labelText: l10n.privacySearchLabel),
+              items: [
+                DropdownMenuItem(
+                  value: 'exact_username',
+                  child: Text(l10n.privacySearchExact),
+                ),
+                DropdownMenuItem(
+                  value: 'public',
+                  child: Text(l10n.privacySearchPublic),
+                ),
+                DropdownMenuItem(
+                  value: 'shared_scope_only',
+                  child: Text(l10n.privacySearchShared),
+                ),
+                DropdownMenuItem(
+                  value: 'hidden',
+                  child: Text(l10n.privacySearchHidden),
+                ),
+              ],
+              onChanged: isOffline || _savingPrefs
+                  ? null
+                  : (v) {
+                      if (v == null) return;
+                      setState(() {
+                        _prefsDirty = true;
+                        _searchVisibility = v;
+                      });
+                    },
+            ),
+            const SizedBox(height: 10),
+            DropdownButtonFormField<String>(
+              key: ValueKey('direct-add-$_directAddPolicy'),
+              isExpanded: true,
+              initialValue: const {
+                'anyone',
+                'shared_scope_only',
+                'confirm_always',
+                'self_join_only',
+              }.contains(_directAddPolicy)
+                  ? _directAddPolicy
+                  : 'confirm_always',
+              decoration: InputDecoration(
+                labelText: l10n.privacyDirectAddLabel,
+              ),
+              items: [
+                DropdownMenuItem(
+                  value: 'confirm_always',
+                  child: Text(l10n.privacyDirectAddConfirm),
+                ),
+                DropdownMenuItem(
+                  value: 'shared_scope_only',
+                  child: Text(l10n.privacyDirectAddShared),
+                ),
+                DropdownMenuItem(
+                  value: 'anyone',
+                  child: Text(l10n.privacyDirectAddAnyone),
+                ),
+                DropdownMenuItem(
+                  value: 'self_join_only',
+                  child: Text(l10n.privacyDirectAddSelfOnly),
+                ),
+              ],
+              onChanged: isOffline || _savingPrefs
+                  ? null
+                  : (v) {
+                      if (v == null) return;
+                      setState(() {
+                        _prefsDirty = true;
+                        _directAddPolicy = v;
                       });
                     },
             ),

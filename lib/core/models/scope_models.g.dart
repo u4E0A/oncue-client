@@ -38,6 +38,7 @@ _Scope _$ScopeFromJson(Map<String, dynamic> json) => _Scope(
   scopeId: json['scope_id'] as String,
   name: json['name'] as String,
   parentScopeId: json['parent_scope_id'] as String?,
+  organizationId: json['organization_id'] as String?,
   liaisonUserId: json['liaison_user_id'] as String,
   accentColor: json['accent_color'] as String? ?? '#0E7490',
   defaultWorkPreset: json['default_work_preset'] as String? ?? 'STANDARD_9_18',
@@ -61,6 +62,7 @@ Map<String, dynamic> _$ScopeToJson(_Scope instance) => <String, dynamic>{
   'scope_id': instance.scopeId,
   'name': instance.name,
   'parent_scope_id': instance.parentScopeId,
+  'organization_id': instance.organizationId,
   'liaison_user_id': instance.liaisonUserId,
   'accent_color': instance.accentColor,
   'default_work_preset': instance.defaultWorkPreset,
@@ -113,6 +115,7 @@ const _$ScopeRoleEnumMap = {
 
 _DirectoryUser _$DirectoryUserFromJson(Map<String, dynamic> json) =>
     _DirectoryUser(
+      userId: json['user_id'] as String?,
       username: json['username'] as String,
       displayName: json['display_name'] as String,
       emailMasked: json['email_masked'] as String?,
@@ -121,6 +124,7 @@ _DirectoryUser _$DirectoryUserFromJson(Map<String, dynamic> json) =>
 
 Map<String, dynamic> _$DirectoryUserToJson(_DirectoryUser instance) =>
     <String, dynamic>{
+      'user_id': instance.userId,
       'username': instance.username,
       'display_name': instance.displayName,
       'email_masked': instance.emailMasked,
@@ -129,6 +133,7 @@ Map<String, dynamic> _$DirectoryUserToJson(_DirectoryUser instance) =>
 
 _ScopeInviteResponse _$ScopeInviteResponseFromJson(Map<String, dynamic> json) =>
     _ScopeInviteResponse(
+      inviteId: json['invite_id'] as String?,
       inviteCode: json['invite_code'] as String,
       scopeId: json['scope_id'] as String,
       shadowUserId: json['shadow_user_id'] as String?,
@@ -138,11 +143,73 @@ _ScopeInviteResponse _$ScopeInviteResponseFromJson(Map<String, dynamic> json) =>
 Map<String, dynamic> _$ScopeInviteResponseToJson(
   _ScopeInviteResponse instance,
 ) => <String, dynamic>{
+  'invite_id': instance.inviteId,
   'invite_code': instance.inviteCode,
   'scope_id': instance.scopeId,
   'shadow_user_id': instance.shadowUserId,
   'expires_at': instance.expiresAt.toIso8601String(),
 };
+
+_ScopeTargetedInvite _$ScopeTargetedInviteFromJson(Map<String, dynamic> json) =>
+    _ScopeTargetedInvite(
+      inviteId: json['invite_id'] as String,
+      scopeId: json['scope_id'] as String? ?? '',
+      scopeName: json['scope_name'] as String? ?? '',
+      inviteKind: json['invite_kind'] as String? ?? 'targeted',
+      inviterName: json['inviter_name'] as String? ?? '',
+      targetUserId: json['target_user_id'] as String?,
+      targetUsername: json['target_username'] as String?,
+      targetDisplayName: json['target_display_name'] as String?,
+      shadowUserId: json['shadow_user_id'] as String?,
+      shadowDisplayName: json['shadow_display_name'] as String?,
+      status: json['status'] as String? ?? 'pending',
+      expiresAt: DateTime.parse(json['expires_at'] as String),
+      createdAt: json['created_at'] == null
+          ? null
+          : DateTime.parse(json['created_at'] as String),
+    );
+
+Map<String, dynamic> _$ScopeTargetedInviteToJson(
+  _ScopeTargetedInvite instance,
+) => <String, dynamic>{
+  'invite_id': instance.inviteId,
+  'scope_id': instance.scopeId,
+  'scope_name': instance.scopeName,
+  'invite_kind': instance.inviteKind,
+  'inviter_name': instance.inviterName,
+  'target_user_id': instance.targetUserId,
+  'target_username': instance.targetUsername,
+  'target_display_name': instance.targetDisplayName,
+  'shadow_user_id': instance.shadowUserId,
+  'shadow_display_name': instance.shadowDisplayName,
+  'status': instance.status,
+  'expires_at': instance.expiresAt.toIso8601String(),
+  'created_at': instance.createdAt?.toIso8601String(),
+};
+
+_AddMemberOutcome _$AddMemberOutcomeFromJson(Map<String, dynamic> json) =>
+    _AddMemberOutcome(
+      outcome: json['outcome'] as String? ?? 'joined',
+      member: json['member'] == null
+          ? null
+          : ScopeMember.fromJson(json['member'] as Map<String, dynamic>),
+      invite: json['invite'] == null
+          ? null
+          : ScopeTargetedInvite.fromJson(
+              json['invite'] as Map<String, dynamic>,
+            ),
+      inviteId: json['invite_id'] as String?,
+      reclaimedTasks: (json['reclaimed_tasks'] as num?)?.toInt() ?? 0,
+    );
+
+Map<String, dynamic> _$AddMemberOutcomeToJson(_AddMemberOutcome instance) =>
+    <String, dynamic>{
+      'outcome': instance.outcome,
+      'member': instance.member?.toJson(),
+      'invite': instance.invite?.toJson(),
+      'invite_id': instance.inviteId,
+      'reclaimed_tasks': instance.reclaimedTasks,
+    };
 
 _RemoveMemberResponse _$RemoveMemberResponseFromJson(
   Map<String, dynamic> json,

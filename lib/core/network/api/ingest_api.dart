@@ -3,19 +3,26 @@ part of '../oncue_api_client.dart';
 /// Only the server can transition a run or commit drafts.
 class IngestRun {
   IngestRun.fromResponse(Map<String, dynamic> response)
-    : this._(response['run'] as Map<String, dynamic>);
+    : this.fromJson(response['run'] as Map<String, dynamic>);
 
-  IngestRun._(Map<String, dynamic> run)
+  IngestRun.fromJson(Map<String, dynamic> run)
     : id = run['run_id'] as String,
       status = run['status'] as String,
       scopeId = run['scope_id'] as String?,
       stage = run['stage'] as String? ?? '',
       error = run['error_detail'] as String?,
+      initiatorPrincipalType = run['initiator_principal_type'] as String?,
+      initiatorBotKind = run['initiator_bot_kind'] as String?,
+      draftHash = run['draft_hash'] as String?,
+      createdAt = run['created_at'] is String
+          ? DateTime.tryParse(run['created_at'] as String)
+          : null,
       review = run['interrupt_payload'] as Map<String, dynamic>? ?? const {},
       result = run['result'] as Map<String, dynamic>? ?? const {};
 
   final String id, status, stage;
-  final String? scopeId, error;
+  final String? scopeId, error, initiatorPrincipalType, initiatorBotKind, draftHash;
+  final DateTime? createdAt;
   final Map<String, dynamic> review, result;
   bool get waiting =>
       status == 'WAITING_HUMAN' &&
@@ -70,6 +77,17 @@ mixin _IngestApiMixin on _OnCueApiBase {
   );
 
   String _run(String id) => '/api/v1/runs/${Uri.encodeComponent(id)}';
+  Future<List<IngestRun>> listRuns({String? status, int limit = 30}) async {
+    final json = await _http.getJson(
+      '/api/v1/runs',
+      queryParameters: <String, dynamic>{
+        'limit': limit,
+        if (status != null && status.isNotEmpty) 'status': status,
+      },
+    );
+    return _decodeItems(json, IngestRun.fromJson);
+  }
+
   Future<IngestRun> getRun(String id) async =>
       IngestRun.fromResponse(await _http.getJson(_run(id)));
   Future<IngestRun> approveRun(

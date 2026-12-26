@@ -6,7 +6,10 @@ part 'capabilities_models.g.dart';
 @freezed
 abstract class AIQuotaInfo with _$AIQuotaInfo {
   const factory AIQuotaInfo({
-    @JsonKey(name: 'plan_tier') @Default('free') String planTier,
+    @JsonKey(name: 'owner_type') @Default('user') String ownerType,
+    @JsonKey(name: 'owner_id') @Default('') String ownerId,
+    @JsonKey(name: 'plan_id') String? planId,
+    @JsonKey(name: 'plan_name') String? planName,
     @JsonKey(name: 'daily_limit') int? dailyLimit,
     @JsonKey(name: 'used_today') @Default(0) int usedToday,
     @JsonKey(name: 'remaining_today') int? remainingToday,
@@ -23,6 +26,7 @@ abstract class CommercialExtensionSummary with _$CommercialExtensionSummary {
     @JsonKey(name: 'extension_id') required String extensionId,
     @JsonKey(name: 'display_name') required String displayName,
     required String version,
+    @JsonKey(name: 'spi_version') int? spiVersion,
   }) = _CommercialExtensionSummary;
 
   factory CommercialExtensionSummary.fromJson(Map<String, dynamic> json) =>
@@ -34,6 +38,13 @@ abstract class CommercialInfo with _$CommercialInfo {
   const factory CommercialInfo({
     @Default('community') String edition,
     @JsonKey(name: 'billing_enabled') @Default(false) bool billingEnabled,
+    @JsonKey(name: 'subscription_management')
+    @Default(false)
+    bool subscriptionManagement,
+    @JsonKey(name: 'checkout_enabled') @Default(false) bool checkoutEnabled,
+    @JsonKey(name: 'quota_enforcement_enabled')
+    @Default(false)
+    bool quotaEnforcementEnabled,
     @Default(<CommercialExtensionSummary>[])
     List<CommercialExtensionSummary> extensions,
   }) = _CommercialInfo;
@@ -153,6 +164,7 @@ abstract class Capabilities with _$Capabilities {
     @JsonKey(name: 'quota_enforcement_enabled')
     @Default(false)
     bool quotaEnforcementEnabled,
+    @JsonKey(name: 'coordination_mode') @Default('memory') String coordinationMode,
     SiteConfig? site,
     I18nCapabilities? i18n,
     @JsonKey(name: 'storage_backend') @Default('sqlite') String storageBackend,

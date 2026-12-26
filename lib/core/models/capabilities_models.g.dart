@@ -7,7 +7,10 @@ part of 'capabilities_models.dart';
 // **************************************************************************
 
 _AIQuotaInfo _$AIQuotaInfoFromJson(Map<String, dynamic> json) => _AIQuotaInfo(
-  planTier: json['plan_tier'] as String? ?? 'free',
+  ownerType: json['owner_type'] as String? ?? 'user',
+  ownerId: json['owner_id'] as String? ?? '',
+  planId: json['plan_id'] as String?,
+  planName: json['plan_name'] as String?,
   dailyLimit: (json['daily_limit'] as num?)?.toInt(),
   usedToday: (json['used_today'] as num?)?.toInt() ?? 0,
   remainingToday: (json['remaining_today'] as num?)?.toInt(),
@@ -16,7 +19,10 @@ _AIQuotaInfo _$AIQuotaInfoFromJson(Map<String, dynamic> json) => _AIQuotaInfo(
 
 Map<String, dynamic> _$AIQuotaInfoToJson(_AIQuotaInfo instance) =>
     <String, dynamic>{
-      'plan_tier': instance.planTier,
+      'owner_type': instance.ownerType,
+      'owner_id': instance.ownerId,
+      'plan_id': instance.planId,
+      'plan_name': instance.planName,
       'daily_limit': instance.dailyLimit,
       'used_today': instance.usedToday,
       'remaining_today': instance.remainingToday,
@@ -29,6 +35,7 @@ _CommercialExtensionSummary _$CommercialExtensionSummaryFromJson(
   extensionId: json['extension_id'] as String,
   displayName: json['display_name'] as String,
   version: json['version'] as String,
+  spiVersion: (json['spi_version'] as num?)?.toInt(),
 );
 
 Map<String, dynamic> _$CommercialExtensionSummaryToJson(
@@ -37,27 +44,34 @@ Map<String, dynamic> _$CommercialExtensionSummaryToJson(
   'extension_id': instance.extensionId,
   'display_name': instance.displayName,
   'version': instance.version,
+  'spi_version': instance.spiVersion,
 };
 
-_CommercialInfo _$CommercialInfoFromJson(Map<String, dynamic> json) =>
-    _CommercialInfo(
-      edition: json['edition'] as String? ?? 'community',
-      billingEnabled: json['billing_enabled'] as bool? ?? false,
-      extensions:
-          (json['extensions'] as List<dynamic>?)
-              ?.map(
-                (e) => CommercialExtensionSummary.fromJson(
-                  e as Map<String, dynamic>,
-                ),
-              )
-              .toList() ??
-          const <CommercialExtensionSummary>[],
-    );
+_CommercialInfo _$CommercialInfoFromJson(
+  Map<String, dynamic> json,
+) => _CommercialInfo(
+  edition: json['edition'] as String? ?? 'community',
+  billingEnabled: json['billing_enabled'] as bool? ?? false,
+  subscriptionManagement: json['subscription_management'] as bool? ?? false,
+  checkoutEnabled: json['checkout_enabled'] as bool? ?? false,
+  quotaEnforcementEnabled: json['quota_enforcement_enabled'] as bool? ?? false,
+  extensions:
+      (json['extensions'] as List<dynamic>?)
+          ?.map(
+            (e) =>
+                CommercialExtensionSummary.fromJson(e as Map<String, dynamic>),
+          )
+          .toList() ??
+      const <CommercialExtensionSummary>[],
+);
 
 Map<String, dynamic> _$CommercialInfoToJson(_CommercialInfo instance) =>
     <String, dynamic>{
       'edition': instance.edition,
       'billing_enabled': instance.billingEnabled,
+      'subscription_management': instance.subscriptionManagement,
+      'checkout_enabled': instance.checkoutEnabled,
+      'quota_enforcement_enabled': instance.quotaEnforcementEnabled,
       'extensions': instance.extensions.map((e) => e.toJson()).toList(),
     };
 
@@ -157,6 +171,7 @@ _Capabilities _$CapabilitiesFromJson(Map<String, dynamic> json) =>
       allowUserByok: json['allow_user_byok'] as bool? ?? false,
       quotaEnforcementEnabled:
           json['quota_enforcement_enabled'] as bool? ?? false,
+      coordinationMode: json['coordination_mode'] as String? ?? 'memory',
       site: json['site'] == null
           ? null
           : SiteConfig.fromJson(json['site'] as Map<String, dynamic>),
@@ -207,6 +222,7 @@ Map<String, dynamic> _$CapabilitiesToJson(_Capabilities instance) =>
       'admin_enabled': instance.adminEnabled,
       'allow_user_byok': instance.allowUserByok,
       'quota_enforcement_enabled': instance.quotaEnforcementEnabled,
+      'coordination_mode': instance.coordinationMode,
       'site': instance.site?.toJson(),
       'i18n': instance.i18n?.toJson(),
       'storage_backend': instance.storageBackend,

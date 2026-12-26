@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
 Adds organization management, outside-organization privacy controls, pending invite and AI draft review in Inbox, scoped Personal/Workspace/Organization Bot management, attachment ownership transfer, and server-calculated billing quotes. This is a breaking upgrade requiring `oncue-core >= 0.4.0`; older servers are prompted to upgrade.
 
 ### Added
@@ -18,6 +20,10 @@ Adds organization management, outside-organization privacy controls, pending inv
 
 ### Changed
 - **Breaking — v0.4.0 Contract Alignment**: Removed invite codes from sign-in requests, removed fixed plan-tier comparisons and client-side downgrade blocking, cleared the offline cache immediately when a session expires or is revoked (`401`), and handled invite, organization, and Bot grant real-time events.
+- **Bilingual Documentation Screenshots**: Refreshed v0.4.0 desktop and mobile README screenshots with aligned English and Simplified Chinese sets (`docs/screenshots/{desktop,android}/{en,zh-CN}/`).
+
+### Fixed
+- **Week Grid Navigation Clarity**: Moved the week-reset button before the previous/next week arrows, disabled it on the current week (`This week`), switched it to `Back to this week` on offset weeks, and added relative week prefixes (`Last week`, `Next week`, etc.) beside the date range.
 
 ## [0.3.4] - 2026-12-27
 

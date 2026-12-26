@@ -6,15 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Adds organization management, outside-organization privacy controls, pending invite and AI draft review in Inbox, scoped Personal/Workspace/Organization Bot management, attachment ownership transfer, and server-calculated billing quotes. This is a breaking upgrade requiring `oncue-core >= 0.4.0`; older servers are prompted to upgrade.
+
 ### Added
-- **Server Version Gate**: Added `isServerVersionUnsupported` and `/upgrade-required` redirect blocking servers older than `0.4.0`.
-- **Organizations Management Panel**: Added `/organizations` screen, sidebar/account-menu/mobile entries, member roster & invites, workspace creation/assignment, audit-logged explicit admin joins, adopt/detach transfers with single-shot password confirmation, organization Bots, usage summary, and audit logs.
-- **Privacy Preferences, Targeted Invites & Pending Drafts**: Added outside-organization `search_visibility` and `direct_add_policy` selectors, incoming scope/organization invitations with accept/decline in Inbox, outgoing invite listing/revocation in Workspaces, and pending `WAITING_HUMAN` Bot/AI draft review and discard in Inbox.
-- **Three Bot Kinds, Attachment Ownership & Server Quotes**: Added `personal` / `workspace` / `organization` Bot creation (with opt-in `allow_direct_write` for Personal Bot), grant management, and audit viewer; added attachment `resource_owner_type` badges and ownership transfer; added billing subject switcher, 4-state commercial gating (preserving App Store read-only compliance), and server-driven `POST /api/v1/billing/quote` confirmation dialog with quota-decrease acknowledgement.
-- **Admin Console v0.4.0 Alignment**: Displayed runtime coordination and Redis health in Overview, removed legacy `plan_tier` and daily AI limit inputs, and added `subject_type`, `max_org_seats`, `max_free_orgs`, `subscription_management_enabled`, and `checkout_enabled` controls.
+- **Server Version Notice**: Displays an upgrade screen when connecting to servers older than `0.4.0`.
+- **Organizations Management**: Added an Organizations screen in the sidebar, account menu, and mobile settings to manage member rosters, invites, workspace assignments, audit-logged explicit admin joins, workspace adopt/detach transfers with password confirmation, organization Bots, usage summaries, and audit logs.
+- **Privacy Controls, Invites & Draft Review**: Added outside-organization search visibility and direct-add confirmation preferences, incoming workspace and organization invites (accept or decline) in Inbox, outgoing invite revocation in Workspaces, and pending Bot/AI drafts in Inbox for human review or discard.
+- **Scoped Bot Management & Attachment Ownership**: Supports creating and managing Personal, Workspace, and Organization Bots (with opt-in direct write for Personal Bots), viewing Bot grants and audit logs, displaying each attachment's paying owner, and transferring ownership between members or organizations.
+- **Subject Billing & Quote Confirmation**: Added a personal/organization billing switcher, four-state capability gating (preserving read-only behavior on iOS), and a server-quoted confirmation dialog with acknowledgement when any quota decreases.
+- **Admin Console Updates**: Displays multi-node coordination and Redis status in Overview, removes legacy fixed-tier account controls, and supports per-subject plans, seat caps, and subscription/checkout toggles.
 
 ### Changed
-- **Breaking — v0.4.0 Contract Alignment**: Removed `inviteCode` from login requests, removed `planTier`, `billingTierRank`, and client-side downgrade blocking, cleared offline Drift cache on `401` unauthorized handling, and handled `invite.created`, `invite.updated`, `organization.updated`, `organization.member_removed`, and `bot.grant_updated` SSE events.
+- **Breaking — v0.4.0 Contract Alignment**: Removed invite codes from sign-in requests, removed fixed plan-tier comparisons and client-side downgrade blocking, cleared the offline cache immediately when a session expires or is revoked (`401`), and handled invite, organization, and Bot grant real-time events.
 
 ## [0.3.4] - 2026-12-27
 

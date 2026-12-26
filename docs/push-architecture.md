@@ -1,6 +1,6 @@
 # OnCue 多平台消息推送与合规后台同步架构（`oncue-client`）
 
-> 适用范围：`oncue-client` `0.2.1+7`（`io.github.u4e0a.oncue`）及后续 `oncue-core` 远程推送扩展。  
+> 适用范围：`oncue-client` `0.4.0+13`（`io.github.u4e0a.oncue`）及后续 `oncue-core` 远程推送扩展。  
 > 合规后台同步原则：**不使用 1 像素页面、无声音频、互拉唤醒等违规保活手段**，严格遵守 Android Google Play / 厂商规范与 Apple App Store 审核准则。
 
 ---
@@ -9,14 +9,14 @@
 
 ### 第一层：前台实时事件流 + 生命周期 / 断网重连补拉
 
-- **单一长连接**：`OnCueSseClient`（[lib/core/network/sse_client.dart](../lib/core/network/sse_client.dart)）订阅 `GET /api/v1/me/events`，携带 `Authorization: Bearer`、`Accept-Language`、`Last-Event-ID` 与 `?after_event_id=`，处理 15 秒 `: ping` 心跳与指数退避重连（`800ms -> 12s`）；遇到 `401` 清理会话并停止重连，遇到 `429` 按 `Retry-After`（`1–60s`）退避并展示 `rateLimited` 状态。
+- **单一长连接**：`OnCueSseClient`（[lib/core/network/sse_client.dart](../lib/core/network/sse_client.dart)）订阅 `GET /api/v1/me/events`，携带 `Authorization: Bearer`、`Accept-Language`、`Last-Event-ID` 与 `?after_event_id=`，处理 15 秒 `: ping` 心跳与指数退避重连（`800ms -> 12s`）；遇到 `401` 清理会话与当前实例的 Drift 离线缓存并停止重连，遇到 `429` 按 `Retry-After`（`1–60s`）退避并展示 `rateLimited` 状态。
 - **完整帧游标持久化**：每个服务器的 `lastEventId` 独立存储在 `InstanceRegistryStore` 中，仅在成功解码完整事件帧后推进，避免半包丢事件；退出登录或移除服务器时立即清理。
 - **生命周期与网络恢复补偿**：`RealtimeCoordinator`（[lib/app/realtime_coordinator.dart](../lib/app/realtime_coordinator.dart)）监听 `AppLifecycleState.resumed`、`Connectivity.onConnectivityChanged` 及 SSE `reconnected` 事件：
   1. 调用 `sseClient.reconnectNow()` 按最新 `Last-Event-ID` 立即重连并刷新工作区列表与成员；
   2. 执行 `performUnreadCatchup()` 拉取 `GET /api/v1/me/notifications?unread_only=true`，按 `instanceId` 去重后推送错过的系统通知；
   3. 若存在待支付订单，立即刷新订单状态（`GET /api/v1/billing/orders/{order_id}`）。
 - **实时事件与前台免打扰**：
-  - 处理 `instance.settings_updated`、`scope.updated`、`member.added`、`member.shadow_promoted`、`scope.member_removed`、`billing.updated`、`notification.created` 与 `notification.dispatched`。
+  - 处理 `instance.settings_updated`、`scope.updated`、`member.added`、`member.shadow_promoted`、`scope.member_removed`、`invite.created`、`invite.updated`、`organization.updated`、`organization.member_removed`、`bot.grant_updated`、`billing.updated`、`notification.created` 与 `notification.dispatched`。
   - 默认启用前台抑制（`suppressForegroundNotificationsProvider = true`）：主窗口处于前台可见状态时不重复弹出系统通知，切到后台或最小化至托盘后正常弹窗；点击通知直达 `/tasks/:id`、`/inbox`、`/facts`、`/billing` 或 `/notifications`。
 
 ### 第二层：全平台离线准点日程提醒（零服务端依赖）
@@ -71,7 +71,7 @@
        "platform": "ios | android",
        "provider": "apns | fcm | unified_push",
        "push_token": "<vendor-device-token>",
-       "app_version": "0.2.1+7",
+       "app_version": "0.4.0+13",
        "locale": "en"
      }
      ```

@@ -16,15 +16,15 @@
   - Per-instance encrypted token storage (`FlutterSecureStorage`), Drift SQLite offline read-only cache, Windows self-contained portable mode (`portable.mode` + `portable_data/`), and responsive `GoRouter` navigation with Riverpod `.select(...)` narrowing.
 - **Core Workflows**:
   - Welcome onboarding (supporting optional build-time `DEFAULT_SERVER_URL` / `DEFAULT_SERVER_NAME`), multi-server probing, auth, invitation preview, email verification, and self-service password reset (`oncue://reset-password?token=...`).
-  - My Schedule (Timeline, adaptive 7-Day Week Grid with `1 / 3 / 7`-day mobile view and empty-slot quick add, Status Board, zero-LLM Quick Create), Global Search & Command Bar (`Ctrl+K` / `Cmd+K`), and Workspace & Member management.
-  - Pending Inbox (confirmations, conflicts, declines/negotiations, cancellations, missing info requests, cross-team rebalances), Project Facts, Notification Center, and Settings.
+  - My Schedule (Timeline, adaptive 7-Day Week Grid with `1 / 3 / 7`-day mobile view and empty-slot quick add, Status Board, zero-LLM Quick Create), Global Search & Command Bar (`Ctrl+K` / `Cmd+K`), Organizations management (rosters, invites, workspace assignments, audit-logged admin joins, adopt/detach transfers with password confirmation, organization Bots, usage, audits), outside-organization privacy preferences, and Workspace & Member management.
+  - Pending Inbox (confirmations, conflicts, declines/negotiations, cancellations, missing info requests, cross-team rebalances, incoming workspace/organization invites, and pending Bot/AI drafts), Project Facts, Notification Center, and Settings.
   - AI batch import accepts pasted text and documents parsed by the current server. The client displays the server's staging, review or planning drafts and sends only approved tasks and facts to the resume endpoint. If the response is lost, the client checks the run status before offering another submission.
   - Online instance administrators can open the console from their account when the server enables it. The console owns a separate, in-memory step-up session. Expiration locks the console and preserves edits. Leaving the console clears the token and requests revocation.
   - Task Detail Inspector with inline editing, live `ripple-preview`, dependency management, structured task negotiations with deterministic presets, 12 permission-gated actions, 5-second `undo_complete`, linked fact confirmation, attachments (pre-validation, safe image lightbox previews, redirect-safe downloads, delete), and history.
 - **Sync, Reminders & Capability-Gated Billing**:
   - Complete-frame-only `Last-Event-ID` persistence, lifecycle/connectivity unread catch-up, foreground OS notification suppression (configurable in Settings), test-notification trigger, and automatic reminder cancellation on completion, cancellation, sign-out, or server switch/removal.
   - Desktop system tray with unread menu shortcuts, macOS menu bar badge, silent `--minimized` autostart (hidden in Windows Portable mode), opt-in Android `OnCueSyncForegroundService` + WorkManager catch-up (R8 keep rules + `allowBackup="false"`), iOS `BGAppRefreshTask`, and pluggable `PushTransport`.
-  - Structured limit/rate-limit dialogs (`413`/`429`) and capability-gated `/api/v1/billing/*` views with downgrade guards, pending-order notices, partial refund display, and `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance flag.
+  - Structured limit/rate-limit dialogs (`413`/`429`) and capability-gated `/api/v1/billing/*` views with four-state commercial gating (`billing_enabled`, `subscription_management`, `checkout_enabled`, `quota_enforcement_enabled`), personal/organization subject switcher, server-driven `POST /api/v1/billing/quote` confirmation dialog with quota-decrease acknowledgement, pending-order notices, partial refund display, and `ENABLE_IN_APP_EXTERNAL_CHECKOUT` store compliance flag.
 
 ### Schedule and workflow parity
 
@@ -32,7 +32,7 @@
 - Quick Create and negotiations request deterministic suggestions first. AI actions and natural-language parsing fill editable drafts only when requested. Extraction and negotiation use their respective model capabilities.
 - [Web and native client comparison (Chinese)](web-client-parity.zh-CN.md) covers the interaction differences, display constraints and verification scenarios.
 
-### Planned (`v0.3+`)
+### Planned
 
 - External calendar sync.
 - Signed App Store / Google Play distribution, Apple notarization for macOS DMGs, and Windows Authenticode code signing (automated GitHub Releases builds already ship in `.github/workflows/release.yml`).
@@ -46,7 +46,7 @@ lib/
 ├── main.dart                        # Startup: Prefs, Reminders, DesktopTray, DeepLinks & BG entrypoint
 ├── app/                             # Composition root (`main.dart -> app -> features -> core`)
 │   ├── app.dart                     # OnCueApp (lifecycle, theme, locale, MaterialApp.router)
-│   ├── app_router.dart              # GoRouter with auth, instance & billing_enabled guards
+│   ├── app_router.dart              # GoRouter with auth, instance, version-gate & billing_enabled guards
 │   ├── bootstrap.dart               # Provider overrides, deep-link dispatcher & window wake-up
 │   └── realtime_coordinator.dart    # Lifecycle/connectivity catch-up, SSE live sync & reconnect handling
 ├── l10n/                            # Flutter gen-l10n ARB catalogs (`app_en.arb`, `app_zh.arb`) & generated code
@@ -54,15 +54,16 @@ lib/
 │   ├── config/
 │   │   ├── app_build_flags.dart     # DEFAULT_SERVER_URL, DEFAULT_SERVER_NAME, ENABLE_IN_APP_EXTERNAL_CHECKOUT & `oncue://`
 │   │   ├── scope_path.dart          # encodeScopeIdPath() preserving `/` in `personal/{user_id}`
-│   │   └── server_instance.dart     # ServerInstance model + normalizeServerUrl()
+│   │   ├── server_instance.dart     # ServerInstance model + normalizeServerUrl()
+│   │   └── version_gate.dart        # Minimum oncue-core >= 0.4.0 compatibility check
 │   ├── l10n/
 │   │   ├── app_locale.dart          # AppLocalePreference, BCP-47/intl mapping, endonyms & non-Widget lookup
 │   │   ├── api_problem_localizer.dart # Maps ApiProblemException code + meta to AppLocalizations
 │   │   └── l10n_x.dart              # BuildContext.l10n convenience extension
-│   ├── models/                      # Freezed + json_serializable DTOs
+│   ├── models/                      # Freezed + json_serializable DTOs (incl. organization_models.dart)
 │   ├── network/
 │   │   ├── admin_session.dart       # Route-scoped step-up, expiry and logout
-│   │   ├── api/                     # Modular OnCueApiClient mixins (auth, scopes, tasks, notifications, billing)
+│   │   ├── api/                     # Modular OnCueApiClient mixins (auth, scopes, organizations, tasks, notifications, billing)
 │   │   ├── api_problem.dart         # Language-neutral RFC 7807 parser, Retry-After hints & error codes
 │   │   ├── oncue_http_client.dart   # Dio wrapper: Bearer auth, Accept-Language, If-Match, Idempotency-Key, safe redirects
 │   │   ├── oncue_api_client.dart    # Typed REST facade combining domain API mixins
@@ -97,12 +98,13 @@ lib/
 └── features/
     ├── admin/                       # Instance console, audit and optional billing management
     ├── ingest/                      # Document input, source-linked review and approval
-    ├── auth/                        # AuthController (generation-guarded) + Login/Register/Reset/Verify views
-    ├── billing/                     # Capability-gated BillingScreen, cached SVG QR painter, polling & plan cards
+    ├── auth/                        # AuthController (generation-guarded), UpgradeRequiredScreen & Login/Register/Reset/Verify views
+    ├── billing/                     # Capability-gated BillingScreen, subject switcher, server quote confirmation, cached SVG QR painter, polling & plan cards
     ├── facts/                       # CanonicalFact search, create & edit dialogs
-    ├── inbox/                       # Confirmations, conflicts, declines/negotiations, rebalances, slots
+    ├── inbox/                       # Confirmations, conflicts, declines/negotiations, rebalances, slots, invites & pending drafts
     ├── instances/                   # Welcome onboarding, server URL probe & instance switcher
     ├── notifications/               # Notification Center filters, pagination, mark read & deep-link navigation
+    ├── organizations/               # OrganizationsScreen & single-shot password confirmation dialog
     ├── schedule/                    # Timeline, adaptive 7-Day Week Grid, Status Board, Quick Create sheet
     ├── search/                      # Global search & command dialog (`Ctrl+K` / `Cmd+K`)
     ├── settings/                    # Workspace management, Account/Security, Reminders, Billing entry, Sessions, Push & Sync
@@ -117,13 +119,13 @@ lib/
 
 | Requirement | Implementation | Source |
 | ----------- | -------------- | ------ |
-| **Multi-Server Discovery** | Probes `GET /api/v1/capabilities`; reads `initialized`, `registration_mode`, `email_verification_required`, `smtp_configured`, `server_version`, `site`, `i18n`, `blob_backend`, `max_attachment_bytes`, `max_attachments_per_task`, `limits`, `features`, `commercial`. | `lib/core/config/server_instance.dart`, `lib/features/instances/instance_setup_screen.dart` |
+| **Multi-Server Discovery** | Probes `GET /api/v1/capabilities`; gates servers `< 0.4.0` to `/upgrade-required`; reads `initialized`, `registration_mode`, `email_verification_required`, `smtp_configured`, `server_version`, `coordination_mode`, `site`, `i18n`, `blob_backend`, `max_attachment_bytes`, `max_attachments_per_task`, `limits`, `features`, `commercial`. | `lib/core/config/server_instance.dart`, `lib/core/config/version_gate.dart`, `lib/features/instances/instance_setup_screen.dart` |
 | **Locale Negotiation** | Sends `Accept-Language` on REST and SSE requests; `serverLocaleHintProvider` lets `user.preferences.locale` guide `system` mode before falling back to OS locales or `en`. | `lib/core/l10n/app_locale.dart`, `lib/core/providers/core_providers.dart` |
 | **Bearer Auth & Secure Storage** | Sends `Authorization: Bearer <token>`; isolates tokens per `instanceId` in `FlutterSecureStorage` (macOS legacy login Keychain `usesDataProtectionKeychain: false`, iOS `first_unlock_this_device`, Android Keystore with `allowBackup="false"`, Windows Credential Manager); enables ATS `NSAllowsLocalNetworking` on Apple platforms. | `lib/core/storage/secure_token_store.dart`, `macos/Runner/Info.plist`, `ios/Runner/Info.plist`, `lib/features/settings/session_settings_card.dart` |
 | **Slash-Preserving `{scope_id:path}`** | `encodeScopeIdPath("personal/u_123")` encodes segments while keeping `/`. | `lib/core/config/scope_path.dart` |
-| **RFC 7807 Errors & Limits** | Parses `application/problem+json` + `Retry-After` headers; localizes `VERSION_CONFLICT`, `HARD_LOCK_CONFLICT`, `RATE_LIMITED` (`429`), `INPUT_TOO_LARGE` / `REQUEST_TOO_LARGE` / `PARSER_FILE_TOO_LARGE` / `ATTACHMENT_TOO_LARGE` (`413`), `PLAN_LIMIT_EXCEEDED`, `AI_QUOTA_EXCEEDED`, `EMAIL_NOT_VERIFIED`, `IDEMPOTENCY_CONFLICT`, and `INVALID_REDIRECT`. | `lib/core/network/api_problem.dart`, `lib/core/l10n/api_problem_localizer.dart`, `lib/core/widgets/api_error_dialog.dart` |
+| **RFC 7807 Errors & Limits** | Parses `application/problem+json` + `Retry-After` headers; localizes `VERSION_CONFLICT`, `HARD_LOCK_CONFLICT`, `RATE_LIMITED` (`429`), `INPUT_TOO_LARGE` / `REQUEST_TOO_LARGE` / `PARSER_FILE_TOO_LARGE` / `ATTACHMENT_TOO_LARGE` (`413`), `PLAN_LIMIT_EXCEEDED`, `AI_QUOTA_EXCEEDED`, `BOT_SELF_APPROVAL_DENIED`, `COORDINATION_UNAVAILABLE`, `PASSWORD_CONFIRMATION_REQUIRED`, `PERSONAL_SCOPE_IMMUTABLE`, `QUOTE_*` / `QUOTA_DECREASE_ACK_REQUIRED` / `EXTERNAL_SUBSCRIPTION_ACTIVE`, `EMAIL_NOT_VERIFIED`, `IDEMPOTENCY_CONFLICT`, and `INVALID_REDIRECT`. | `lib/core/network/api_problem.dart`, `lib/core/l10n/api_problem_localizer.dart`, `lib/core/widgets/api_error_dialog.dart` |
 | **Concurrency & Idempotency** | Sends `If-Match: "v{version}"` on task/fact mutations and generates UUID v4 `Idempotency-Key` headers. | `lib/core/network/oncue_http_client.dart` |
-| **Real-Time SSE Sync** | Subscribes to `GET /api/v1/me/events` with `Last-Event-ID` + `?after_event_id=`, advances cursors only on complete decoded frames, skips 15s `: ping`, stops cleanly on `401`, and applies `429 Retry-After` backoff. | `lib/core/network/sse_client.dart`, `lib/app/realtime_coordinator.dart` |
+| **Real-Time SSE Sync** | Subscribes to `GET /api/v1/me/events` with `Last-Event-ID` + `?after_event_id=`, handles invite, organization, and Bot grant events (`invite.created`, `invite.updated`, `organization.updated`, `organization.member_removed`, `bot.grant_updated`), advances cursors only on complete decoded frames, skips 15s `: ping`, clears Drift cache and stops cleanly on `401`, and applies `429 Retry-After` backoff. | `lib/core/network/sse_client.dart`, `lib/app/realtime_coordinator.dart` |
 | **Redirect-Safe Downloads** | Rejects non-`http(s)` redirect schemes (`INVALID_REDIRECT`) and follows `301/302/303/307/308` redirects with a bare Dio client **without** forwarding `Authorization`. Raster inline previews use `?inline=true`. | `lib/core/network/oncue_http_client.dart`, `lib/features/task_detail/task_attachments_section.dart` |
 | **Zero-Mock Production Policy** | `lib/` contains zero mock data or stubbed endpoints; all test doubles live under `test/`. | `lib/` vs `test/` |
 

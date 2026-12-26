@@ -65,6 +65,7 @@ Requires an [`oncue-core`](https://github.com/u4E0A/oncue-core) server (`>= 0.4.
 - **Timeline, 7-Day Week Grid & Status Board**: Switch across daily schedules, an adaptive weekly grid (`1 / 3 / 7`-day mobile view), and status columns, plus quick task creation that needs no AI or LLM.
 - **Light, Dark & System themes + Bilingual UI**: Supports English and Simplified Chinese with an in-app language switcher and OS appearance sync.
 - **Global Search, Workspaces & Recovery**: Jump to tasks or facts with `Ctrl+K` / `Cmd+K`, manage workspace members and roles, and reset forgotten passwords via email.
+- **Organizations, privacy & Bot access**: Manage organization members, workspace assignments, and auditable admin joins; control outside-organization search and invite confirmation rules; and manage Personal, Workspace, and Organization Bots with per-workspace grants.
 - **Inbox, dependencies & attachments**: Confirm, negotiate, hand off, or decline tasks; preview schedule impact before saving edits; manage dependencies; review project fact changes; and preview image attachments inline.
 - **Offline read-only cache & local reminders**: Review cached schedules when offline (write actions pause automatically) and get upcoming reminders that cancel automatically when tasks finish.
 - **Desktop tray & compliant mobile sync**: Optional Windows/macOS tray minimize and autostart (hidden in Windows Portable mode), unread count on the macOS menu bar, instant catch-up on resume, and opt-in background sync on Android and iOS.
@@ -164,7 +165,7 @@ When testing against a local `oncue-core` server: use `http://10.0.2.2:8000` in 
 ## Technical Details & Documentation
 
 - **Application ID & Deep Link Scheme**: `io.github.u4e0a.oncue` (`oncue://`)
-- **Architecture & Sync**: Targets `oncue-core >= 0.1.0` (`/api/v1/*`); see [docs/architecture.md](docs/architecture.md) and [docs/push-architecture.md](docs/push-architecture.md).
+- **Architecture & Sync**: Targets `oncue-core >= 0.4.0` (`/api/v1/*`); see [docs/architecture.md](docs/architecture.md) and [docs/push-architecture.md](docs/push-architecture.md).
 - **Localization & Translations**: Add or refine app languages via [docs/localization.md](docs/localization.md).
 - **Default Server Flags**: Pass `--dart-define=DEFAULT_SERVER_URL=<url>` and `--dart-define=DEFAULT_SERVER_NAME=<label>` at build time to pre-configure a one-tap hosted server alongside self-hosted instances (empty by default in source builds).
 - **Store Compliance Flag**: Override `--dart-define=ENABLE_IN_APP_EXTERNAL_CHECKOUT=true|false` at build time (defaults `false` on iOS, `true` on Android/Windows/macOS; billing views stay hidden on community servers).

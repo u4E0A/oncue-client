@@ -21,6 +21,7 @@ import '../push/push_transport.dart';
 import '../routing/deep_link_handler.dart';
 import '../storage/app_database.dart';
 import '../storage/instance_registry_store.dart';
+import '../storage/notification_sync_store.dart';
 import '../storage/secure_token_store.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
@@ -77,8 +78,17 @@ final deepLinkHandlerProvider = Provider<DeepLinkHandler>((ref) {
   return handler;
 });
 
+final notificationSyncStoreProvider = Provider<NotificationSyncStore>((ref) {
+  final store = MemoryNotificationSyncStore();
+  ref.onDispose(store.close);
+  return store;
+});
+
 final instanceRegistryStoreProvider = Provider<InstanceRegistryStore>(
-  (ref) => InstanceRegistryStore(ref.watch(sharedPreferencesProvider)),
+  (ref) => InstanceRegistryStore(
+    ref.watch(sharedPreferencesProvider),
+    syncStore: ref.watch(notificationSyncStoreProvider),
+  ),
 );
 
 class InstanceRegistryState {
@@ -122,11 +132,13 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
     final savedActive = store.loadActiveInstanceId();
     final activeExists =
         savedActive != null && instances.any((e) => e.id == savedActive);
+    final resolvedActiveId = activeExists
+        ? savedActive
+        : (instances.isNotEmpty ? instances.first.id : null);
+    store.ensureSyncInitialized(activeInstanceId: resolvedActiveId);
     return InstanceRegistryState(
       instances: instances,
-      activeInstanceId: activeExists
-          ? savedActive
-          : (instances.isNotEmpty ? instances.first.id : null),
+      activeInstanceId: resolvedActiveId,
     );
   }
 
@@ -168,12 +180,18 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
       nextList = [saved, ...state.instances];
     }
 
-    final changed =
-        state.activeInstanceId != null && state.activeInstanceId != saved.id;
+    final prevActiveId = state.activeInstanceId;
+    final changed = prevActiveId != null && prevActiveId != saved.id;
     state = InstanceRegistryState(
       instances: nextList,
       activeInstanceId: saved.id,
     );
+    if (prevActiveId != saved.id) {
+      store.bumpSession(
+        activeInstanceId: saved.id,
+        updateActiveInstance: true,
+      );
+    }
     final cancelFuture = changed
         ? ref.read(reminderServiceProvider).cancelAll()
         : null;
@@ -197,6 +215,9 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
         )
         .toList();
     state = InstanceRegistryState(instances: nextList, activeInstanceId: id);
+    if (changed) {
+      store.bumpSession(activeInstanceId: id, updateActiveInstance: true);
+    }
     final cancelFuture = changed
         ? ref.read(reminderServiceProvider).cancelAll()
         : null;
@@ -232,6 +253,11 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
     state = InstanceRegistryState(
       instances: nextList,
       activeInstanceId: nextActive,
+    );
+    store.bumpSession(
+      activeInstanceId: nextActive,
+      updateActiveInstance: removedActive,
+      clearInstanceId: id,
     );
     final cancelFuture = removedActive
         ? ref.read(reminderServiceProvider).cancelAll()

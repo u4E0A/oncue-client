@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/notifications/local_reminder_service.dart';
 import '../core/providers/core_providers.dart';
 import '../core/routing/deep_link_handler.dart';
+import '../core/storage/notification_sync_store.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/billing/billing_providers.dart';
 import 'app_router.dart';
@@ -25,10 +26,13 @@ const Set<String> _kRootShellRoutes = <String>{
 List<Override> buildAppProviderOverrides({
   required SharedPreferences prefs,
   required ReminderService reminderService,
+  NotificationSyncStore? notificationSyncStore,
 }) {
   return [
     sharedPreferencesProvider.overrideWithValue(prefs),
     reminderServiceProvider.overrideWithValue(reminderService),
+    if (notificationSyncStore != null)
+      notificationSyncStoreProvider.overrideWithValue(notificationSyncStore),
     unauthorizedHandlerProvider.overrideWith(
       (ref) => () {
         Future.microtask(

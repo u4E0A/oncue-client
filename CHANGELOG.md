@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 - **Localized Fallback for Non-JSON HTTP 5xx/Error Responses**: Stripped raw Dio `badResponse` developer messages (such as `This exception was thrown because the response has a status code of 500...`) and cleared fallback detail for `>= 500` non-JSON responses in `ApiProblemException`, so screens render concise localized messages (`Request failed (500)` / `请求失败（500）`) instead of leaking transport boilerplate.
+- **Cross-Engine Session Isolation & Concurrent Notification Dedup**: Added a shared SQLite WAL `NotificationSyncStore` (`oncue_notification_sync.sqlite`, `BEGIN IMMEDIATE` transactions with an in-memory fallback for Web/tests) persisting `session_epoch`, `active_instance_id`, leased `inflight_notifications` delivery claims, and atomically merged `seen_notifications` across the foreground UI engine and headless background catch-up engines (Android WorkManager / iOS `BGAppRefreshTask`). Prevents delayed background catch-up requests from popping stale notifications or polluting seen IDs after switching instances, removing an instance, or signing out (even with stale `SharedPreferences`), coalesces concurrent SSE/background sends across notification ID aliases while preserving retry on failure, and migrates legacy `SharedPreferences` seen IDs automatically.
 
 ## [0.4.1] - 2026-12-27
 

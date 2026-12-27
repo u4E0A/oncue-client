@@ -10,6 +10,7 @@ import 'app/bootstrap.dart';
 import 'core/notifications/local_reminder_service.dart';
 import 'core/providers/core_providers.dart';
 import 'core/realtime/background_catchup.dart';
+import 'core/storage/notification_sync_store.dart';
 import 'core/storage/portable_storage.dart';
 
 /// Headless background isolate entrypoint registered directly in the root
@@ -24,12 +25,14 @@ Future<void> main(List<String> args) async {
   await configureWindowsPortableStorageIfNeeded();
   final startMinimized = args.contains('--minimized');
   final prefs = await SharedPreferences.getInstance();
+  final notificationSyncStore = await openDefaultNotificationSyncStore();
   final reminderService = LocalReminderService(prefs: prefs);
 
   final container = ProviderContainer(
     overrides: buildAppProviderOverrides(
       prefs: prefs,
       reminderService: reminderService,
+      notificationSyncStore: notificationSyncStore,
     ),
   );
   final initialLocale = container.read(resolvedLocaleProvider);

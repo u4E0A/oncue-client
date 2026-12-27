@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -21,9 +22,12 @@ import 'package:oncue_client/core/push/push_transport.dart';
 import 'package:oncue_client/core/realtime/background_catchup.dart';
 import 'package:oncue_client/core/routing/deep_link_handler.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
+import 'package:oncue_client/core/storage/instance_registry_store.dart';
+import 'package:oncue_client/core/storage/notification_sync_store.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
+import 'package:path/path.dart' as p;
 import 'package:shared_preferences/shared_preferences.dart';
 
 class _RecordingReminderService implements ReminderService {
@@ -1553,6 +1557,341 @@ void main() {
         store.loadSeenNotifIds(inst.id),
         containsAll(<String>['unot_same', 'ntf_same', 'unot_d1', 'unot_d2']),
       );
+    },
+  );
+
+  test(
+    'cross-engine SQLite WAL blocks stale background catch-up across switch, remove, and logout even with stale SharedPreferences',
+    () async {
+      final tmpDir = Directory.systemTemp.createTempSync('oncue_xe_session_');
+      final dbPath = p.join(tmpDir.path, 'oncue_notification_sync.sqlite');
+      addTearDown(() {
+        try {
+          tmpDir.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefsFg = await SharedPreferences.getInstance();
+      final prefsBg = await SharedPreferences.getInstance();
+      final fgSync = SqliteNotificationSyncStore.openFile(dbPath);
+      final bgSync = SqliteNotificationSyncStore.openFile(dbPath);
+      addTearDown(fgSync.close);
+      addTearDown(bgSync.close);
+
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final fgReminders = _RecordingReminderService();
+      final bgReminders = _RecordingReminderService();
+      final bgStore = InstanceRegistryStore(prefsBg, syncStore: bgSync);
+      final nowUtc = DateTime.now().toUtc();
+
+      OnCueApiClient buildDelayedApi(
+        String baseUrl,
+        Completer<void> gate,
+        String notifId,
+      ) {
+        final dio = Dio();
+        dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+          await gate.future;
+          return ResponseBody.fromString(
+            jsonEncode(<String, dynamic>{
+              'items': <Map<String, dynamic>>[
+                <String, dynamic>{
+                  'notif_id': notifId,
+                  'category': 'schedule',
+                  'kind': 'DUE_SOON',
+                  'title': 'BG $notifId',
+                  'body': 'Body',
+                  'read': false,
+                  'created_at': nowUtc.toIso8601String(),
+                },
+              ],
+              'unread_count': 1,
+              'total': 1,
+            }),
+            200,
+            headers: const <String, List<String>>{
+              Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+            },
+          );
+        });
+        return OnCueApiClient(
+          OnCueHttpClient(
+            baseUrl: baseUrl,
+            tokenProvider: () async => 'tok_bg',
+            dioOverride: dio,
+          ),
+        );
+      }
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefsFg),
+          notificationSyncStoreProvider.overrideWithValue(fgSync),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(fgReminders),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // 1) Switch A -> B in foreground engine while background catch-up for A is in-flight.
+      final instA = await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://xe-a.example.com', name: 'A');
+      final gateSwitch = Completer<void>();
+      final bgSwitchFuture = performUnreadCatchup(
+        api: buildDelayedApi(instA.baseUrl, gateSwitch, 'unot_xe_switch'),
+        store: bgStore,
+        instanceId: instA.id,
+        reminders: bgReminders,
+      );
+      await Future<void>.delayed(Duration.zero);
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://xe-b.example.com', name: 'B');
+      gateSwitch.complete();
+      expect(await bgSwitchFuture, 0);
+      expect(bgReminders.instantNotifications, isEmpty);
+      expect(fgSync.loadSeenNotifIds(instA.id), isEmpty);
+
+      // 2) Remove instance B in foreground engine while background catch-up for B is in-flight.
+      final instB = container.read(instanceRegistryProvider).activeInstance!;
+      final gateRemove = Completer<void>();
+      final bgRemoveFuture = performUnreadCatchup(
+        api: buildDelayedApi(instB.baseUrl, gateRemove, 'unot_xe_remove'),
+        store: bgStore,
+        instanceId: instB.id,
+        reminders: bgReminders,
+      );
+      await Future<void>.delayed(Duration.zero);
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .removeInstance(instB.id);
+      gateRemove.complete();
+      expect(await bgRemoveFuture, 0);
+      expect(bgReminders.instantNotifications, isEmpty);
+      expect(fgSync.loadSeenNotifIds(instB.id), isEmpty);
+
+      // 3) Logout on A in foreground engine while background catch-up for A is in-flight.
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .selectInstance(instA.id);
+      final gateLogout = Completer<void>();
+      final bgLogoutFuture = performUnreadCatchup(
+        api: buildDelayedApi(instA.baseUrl, gateLogout, 'unot_xe_logout'),
+        store: bgStore,
+        instanceId: instA.id,
+        reminders: bgReminders,
+      );
+      await Future<void>.delayed(Duration.zero);
+      // Simulate AuthController.logout() bumping the cross-engine epoch immediately.
+      fgSync.bumpSession(clearInstanceId: instA.id);
+      gateLogout.complete();
+      expect(await bgLogoutFuture, 0);
+      expect(bgReminders.instantNotifications, isEmpty);
+      expect(fgSync.loadSeenNotifIds(instA.id), isEmpty);
+    },
+  );
+
+  test(
+    'cross-engine SQLite WAL coalesces concurrent SSE and background sends across aliases, merges distinct IDs, and retries failures',
+    () async {
+      final tmpDir = Directory.systemTemp.createTempSync('oncue_xe_dedup_');
+      final dbPath = p.join(tmpDir.path, 'oncue_notification_sync.sqlite');
+      addTearDown(() {
+        try {
+          tmpDir.deleteSync(recursive: true);
+        } catch (_) {}
+      });
+
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefsFg = await SharedPreferences.getInstance();
+      final prefsBg = await SharedPreferences.getInstance();
+      final fgSync = SqliteNotificationSyncStore.openFile(dbPath);
+      final bgSync = SqliteNotificationSyncStore.openFile(dbPath);
+      addTearDown(fgSync.close);
+      addTearDown(bgSync.close);
+
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final sharedDriver = _GatedNotificationDriver();
+      final fgReminders = LocalReminderService(
+        driver: sharedDriver,
+        prefs: prefsFg,
+      );
+      final bgReminders = LocalReminderService(
+        driver: sharedDriver,
+        prefs: prefsBg,
+      );
+      await fgReminders.initialize();
+      await bgReminders.initialize();
+
+      final bgStore = InstanceRegistryStore(prefsBg, syncStore: bgSync);
+      final nowUtc = DateTime.now().toUtc();
+      var bgItems = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'notif_id': 'unot_xe_same',
+          'category': 'schedule',
+          'kind': 'DUE_SOON',
+          'title': 'Same XE',
+          'body': 'Body',
+          'detail': <String, dynamic>{'pending_notif_id': 'ntf_xe_same'},
+          'read': false,
+          'created_at': nowUtc.toIso8601String(),
+        },
+      ];
+      final bgDio = Dio();
+      bgDio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        return ResponseBody.fromString(
+          jsonEncode(<String, dynamic>{
+            'items': bgItems,
+            'unread_count': bgItems.length,
+            'total': bgItems.length,
+          }),
+          200,
+          headers: const <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        );
+      });
+      final bgApi = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://xe-dedup.example.com',
+          tokenProvider: () async => 'tok_xe',
+          dioOverride: bgDio,
+        ),
+      );
+      final tray = DesktopTrayService(platformOverride: TargetPlatform.windows);
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefsFg),
+          notificationSyncStoreProvider.overrideWithValue(fgSync),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(fgReminders),
+          desktopTrayServiceProvider.overrideWithValue(tray),
+          authControllerProvider.overrideWith(
+            () => _StaticAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final inst = await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(
+            baseUrl: 'https://xe-dedup.example.com',
+            name: 'XE',
+          );
+      final coord = container.read(realtimeCoordinatorProvider);
+      await coord.onAppLifecycleChanged(AppLifecycleState.paused);
+
+      // 1) Initial concurrent failure across FG (alias ntf_xe_same only) and BG (unot_xe_same + ntf_xe_same).
+      sharedDriver.gate = Completer<void>();
+      sharedDriver.failuresRemaining = 1;
+      final fgEventAlias = OnCueDomainEvent(
+        eventId: 1001,
+        eventUid: 'evt_1001',
+        eventType: 'notification.dispatched',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{
+          'pending_notif_id': 'ntf_xe_same',
+          'title': 'Same XE',
+          'body': 'Body',
+        },
+      );
+      final fFailFg = coord.handleDomainEvent(fgEventAlias);
+      final fFailBg = performUnreadCatchup(
+        api: bgApi,
+        store: bgStore,
+        instanceId: inst.id,
+        reminders: bgReminders,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      sharedDriver.gate!.complete();
+      await Future.wait(<Future<Object?>>[fFailFg, fFailBg]);
+      expect(sharedDriver.calls, 1);
+      expect(sharedDriver.shown, isEmpty);
+      expect(fgSync.loadSeenNotifIds(inst.id), isEmpty);
+      expect(bgSync.loadSeenNotifIds(inst.id), isEmpty);
+
+      // 2) Concurrent retry succeeds once across BOTH engines and records BOTH aliases.
+      sharedDriver.gate = Completer<void>();
+      final fOkFg = coord.handleDomainEvent(fgEventAlias);
+      final fOkBg = performUnreadCatchup(
+        api: bgApi,
+        store: bgStore,
+        instanceId: inst.id,
+        reminders: bgReminders,
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      sharedDriver.gate!.complete();
+      await Future.wait(<Future<Object?>>[fOkFg, fOkBg]);
+      expect(sharedDriver.calls, 2);
+      expect(sharedDriver.shown, hasLength(1));
+      expect(
+        fgSync.loadSeenNotifIds(inst.id),
+        containsAll(<String>['unot_xe_same', 'ntf_xe_same']),
+      );
+      expect(
+        bgSync.loadSeenNotifIds(inst.id),
+        containsAll(<String>['unot_xe_same', 'ntf_xe_same']),
+      );
+
+      // 3) Distinct concurrent notifications from FG SSE and BG catch-up are atomically merged.
+      sharedDriver.gate = null;
+      bgItems = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'notif_id': 'unot_xe_bg_distinct',
+          'category': 'schedule',
+          'kind': 'DUE_SOON',
+          'title': 'BG Distinct',
+          'body': 'Body',
+          'read': false,
+          'created_at': nowUtc.toIso8601String(),
+        },
+      ];
+      final fgDistinct = OnCueDomainEvent(
+        eventId: 1002,
+        eventUid: 'evt_1002',
+        eventType: 'notification.created',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{
+          'notif_id': 'unot_xe_fg_distinct',
+          'title': 'FG Distinct',
+          'body': 'Body',
+        },
+      );
+      await Future.wait(<Future<Object?>>[
+        coord.handleDomainEvent(fgDistinct),
+        performUnreadCatchup(
+          api: bgApi,
+          store: bgStore,
+          instanceId: inst.id,
+          reminders: bgReminders,
+        ),
+      ]);
+      final expectedAll = <String>[
+        'unot_xe_same',
+        'ntf_xe_same',
+        'unot_xe_fg_distinct',
+        'unot_xe_bg_distinct',
+      ];
+      expect(fgSync.loadSeenNotifIds(inst.id), containsAll(expectedAll));
+      expect(bgSync.loadSeenNotifIds(inst.id), containsAll(expectedAll));
     },
   );
 }

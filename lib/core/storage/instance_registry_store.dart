@@ -6,29 +6,102 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/server_instance.dart';
 import '../l10n/app_locale.dart';
 import '../models/models.dart';
+import 'notification_sync_store.dart';
 
 /// Persists configured OnCue server instances, the active instance ID,
 /// cached authenticated user profiles per instance, and theme mode.
 class InstanceRegistryStore {
-  InstanceRegistryStore(this._prefs);
+  InstanceRegistryStore(this._prefs, {NotificationSyncStore? syncStore})
+    : _syncStore = syncStore ?? MemoryNotificationSyncStore();
 
   final SharedPreferences _prefs;
-  final Map<String, Future<void>> _seenNotifWriteChains =
-      <String, Future<void>>{};
+  final NotificationSyncStore _syncStore;
+  final Set<String> _migratedLegacySeenInstances = <String>{};
 
-  Future<void> _serializeSeenWrite(
-    String instanceId,
-    Future<void> Function() action,
-  ) {
-    final prev = _seenNotifWriteChains[instanceId] ?? Future<void>.value();
-    final next = prev.catchError((_) {}).then((_) => action());
-    _seenNotifWriteChains[instanceId] = next;
-    return next.whenComplete(() {
-      if (identical(_seenNotifWriteChains[instanceId], next)) {
-        _seenNotifWriteChains.remove(instanceId);
-      }
-    });
+  NotificationSyncStore get syncStore => _syncStore;
+
+  Future<void> reload() async {
+    try {
+      await _prefs.reload();
+    } catch (_) {}
   }
+
+  void _migrateLegacySeenIfNeeded(String instanceId) {
+    if (instanceId.isEmpty || _migratedLegacySeenInstances.contains(instanceId)) {
+      return;
+    }
+    _migratedLegacySeenInstances.add(instanceId);
+    final legacy = _prefs.getStringList(_seenNotifIdsKey(instanceId));
+    if (legacy != null && legacy.isNotEmpty) {
+      _syncStore.addSeenNotifIds(instanceId, legacy);
+      _prefs.remove(_seenNotifIdsKey(instanceId)).ignore();
+    }
+  }
+
+  void ensureSyncInitialized({String? activeInstanceId}) =>
+      _syncStore.ensureInitialized(activeInstanceId: activeInstanceId);
+
+  SyncSessionSnapshot readSessionSnapshot() => _syncStore.readSessionSnapshot();
+
+  bool isSessionValid({
+    required String instanceId,
+    required int expectedEpoch,
+  }) => _syncStore.isSessionValid(
+    instanceId: instanceId,
+    expectedEpoch: expectedEpoch,
+  );
+
+  int bumpSession({
+    String? activeInstanceId,
+    bool updateActiveInstance = false,
+    String? clearInstanceId,
+  }) => _syncStore.bumpSession(
+    activeInstanceId: activeInstanceId,
+    updateActiveInstance: updateActiveInstance,
+    clearInstanceId: clearInstanceId,
+  );
+
+  bool markSeenIfValid({
+    required String instanceId,
+    required Iterable<String> keys,
+    required int expectedEpoch,
+  }) {
+    _migrateLegacySeenIfNeeded(instanceId);
+    return _syncStore.markSeenIfValid(
+      instanceId: instanceId,
+      keys: keys,
+      expectedEpoch: expectedEpoch,
+    );
+  }
+
+  DeliveryClaimResult tryClaimDelivery({
+    required String instanceId,
+    required Iterable<String> keys,
+    required int expectedEpoch,
+    Duration lease = const Duration(seconds: 30),
+  }) {
+    _migrateLegacySeenIfNeeded(instanceId);
+    return _syncStore.tryClaimDelivery(
+      instanceId: instanceId,
+      keys: keys,
+      expectedEpoch: expectedEpoch,
+      lease: lease,
+    );
+  }
+
+  void completeClaim({
+    required String instanceId,
+    required String claimToken,
+    required Iterable<String> keys,
+    required int expectedEpoch,
+    required bool succeeded,
+  }) => _syncStore.completeClaim(
+    instanceId: instanceId,
+    claimToken: claimToken,
+    keys: keys,
+    expectedEpoch: expectedEpoch,
+    succeeded: succeeded,
+  );
 
   static const _instancesKey = 'oncue_server_instances_v1';
   static const _activeIdKey = 'oncue_active_instance_id_v1';
@@ -137,49 +210,25 @@ class InstanceRegistryStore {
   }
 
   Set<String> loadSeenNotifIds(String instanceId) {
-    final list = _prefs.getStringList(_seenNotifIdsKey(instanceId));
-    if (list == null) return <String>{};
-    return list.where((e) => e.isNotEmpty).toSet();
+    _migrateLegacySeenIfNeeded(instanceId);
+    return _syncStore.loadSeenNotifIds(instanceId);
   }
 
-  Future<void> saveSeenNotifIds(String instanceId, Iterable<String> ids) {
-    return _serializeSeenWrite(instanceId, () {
-      final list = ids.where((e) => e.isNotEmpty).toList();
-      final capped = list.length > 200
-          ? list.sublist(list.length - 200)
-          : list;
-      return _prefs.setStringList(_seenNotifIdsKey(instanceId), capped);
-    });
+  Future<void> saveSeenNotifIds(String instanceId, Iterable<String> ids) async {
+    _migratedLegacySeenInstances.add(instanceId);
+    _syncStore.replaceSeenNotifIds(instanceId, ids);
+    await _prefs.remove(_seenNotifIdsKey(instanceId));
   }
 
-  Future<void> addSeenNotifIds(String instanceId, Iterable<String> ids) {
-    return _serializeSeenWrite(instanceId, () {
-      final merged = _prefs.getStringList(_seenNotifIdsKey(instanceId)) ??
-          const <String>[];
-      final ordered = <String>[
-        for (final id in merged)
-          if (id.isNotEmpty) id,
-      ];
-      final existing = ordered.toSet();
-      var changed = false;
-      for (final raw in ids) {
-        if (raw.isEmpty || existing.contains(raw)) continue;
-        existing.add(raw);
-        ordered.add(raw);
-        changed = true;
-      }
-      if (!changed) return Future<void>.value();
-      final capped = ordered.length > 200
-          ? ordered.sublist(ordered.length - 200)
-          : ordered;
-      return _prefs.setStringList(_seenNotifIdsKey(instanceId), capped);
-    });
+  Future<void> addSeenNotifIds(String instanceId, Iterable<String> ids) async {
+    _migrateLegacySeenIfNeeded(instanceId);
+    _syncStore.addSeenNotifIds(instanceId, ids);
   }
 
-  Future<void> clearSeenNotifIds(String instanceId) {
-    return _serializeSeenWrite(instanceId, () {
-      return _prefs.remove(_seenNotifIdsKey(instanceId));
-    });
+  Future<void> clearSeenNotifIds(String instanceId) async {
+    _migratedLegacySeenInstances.add(instanceId);
+    _syncStore.clearInstance(instanceId);
+    await _prefs.remove(_seenNotifIdsKey(instanceId));
   }
 
   String? loadPendingInviteCode(String instanceId) {

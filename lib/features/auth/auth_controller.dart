@@ -192,6 +192,9 @@ class AuthController extends Notifier<AuthState> {
     );
     await ref.read(appDatabaseProvider).saveCapabilities(active.id, caps);
     if (generation != _refreshGeneration) return;
+    ref
+        .read(instanceRegistryStoreProvider)
+        .bumpSession(activeInstanceId: active.id, updateActiveInstance: true);
     state = AuthState(
       status: AuthStatus.authenticated,
       user: res.user,
@@ -241,6 +244,9 @@ class AuthController extends Notifier<AuthState> {
       );
       await ref.read(appDatabaseProvider).saveCapabilities(active.id, caps);
       if (generation != _refreshGeneration) return res;
+      ref
+          .read(instanceRegistryStoreProvider)
+          .bumpSession(activeInstanceId: active.id, updateActiveInstance: true);
       state = AuthState(
         status: AuthStatus.authenticated,
         user: res.user,
@@ -284,8 +290,11 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> logout({bool revokeAll = false}) async {
     _refreshGeneration++;
-    final cancelFuture = ref.read(reminderServiceProvider).cancelAll();
     final active = ref.read(instanceRegistryProvider).activeInstance;
+    ref
+        .read(instanceRegistryStoreProvider)
+        .bumpSession(clearInstanceId: active?.id);
+    final cancelFuture = ref.read(reminderServiceProvider).cancelAll();
     final api = ref.read(apiClientProvider);
     if (api != null) {
       try {
@@ -316,8 +325,11 @@ class AuthController extends Notifier<AuthState> {
   Future<void> handleUnauthorized() async {
     _refreshGeneration++;
     if (state.status == AuthStatus.unauthenticated) return;
-    final cancelFuture = ref.read(reminderServiceProvider).cancelAll();
     final active = ref.read(instanceRegistryProvider).activeInstance;
+    ref
+        .read(instanceRegistryStoreProvider)
+        .bumpSession(clearInstanceId: active?.id);
+    final cancelFuture = ref.read(reminderServiceProvider).cancelAll();
     if (active != null) {
       await ref.read(tokenStoreProvider).deleteToken(active.id);
       await ref.read(instanceRegistryStoreProvider).clearCachedUser(active.id);

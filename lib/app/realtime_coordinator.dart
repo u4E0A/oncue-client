@@ -10,6 +10,7 @@ import '../core/network/sse_client.dart';
 import '../core/notifications/local_reminder_service.dart';
 import '../core/providers/core_providers.dart';
 import '../core/realtime/background_catchup.dart';
+import '../core/storage/notification_sync_store.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/billing/billing_providers.dart';
 import '../features/workspace/workspace_providers.dart';
@@ -311,14 +312,21 @@ class RealtimeCoordinator {
     final store = _ref.read(instanceRegistryStoreProvider);
     final reminders = _ref.read(reminderServiceProvider);
     final originReminderEpoch = reminders.sessionEpoch;
+    store.ensureSyncInitialized(activeInstanceId: originInstanceId);
+    final startSyncEpoch = store.readSessionSnapshot().sessionEpoch;
 
-    bool stillValid() => _isSessionValid(
-      instanceId: originInstanceId,
-      userId: originUserId,
-      api: null,
-      sessionEpoch: originSessionEpoch,
-      reminderEpoch: originReminderEpoch,
-    );
+    bool stillValid() =>
+        store.isSessionValid(
+          instanceId: originInstanceId,
+          expectedEpoch: startSyncEpoch,
+        ) &&
+        _isSessionValid(
+          instanceId: originInstanceId,
+          userId: originUserId,
+          api: null,
+          sessionEpoch: originSessionEpoch,
+          reminderEpoch: originReminderEpoch,
+        );
 
     final diff = _clock().toUtc().difference(ev.occurredAt.toUtc()).abs();
     if (diff > const Duration(minutes: 5)) return;
@@ -330,22 +338,26 @@ class RealtimeCoordinator {
     if (keys.isEmpty) return;
     final primaryKey = keys.first;
 
-    final seen = store.loadSeenNotifIds(originInstanceId);
-    if (keys.any(seen.contains)) {
-      if (keys.any((k) => !seen.contains(k)) && stillValid()) {
-        await store.addSeenNotifIds(originInstanceId, keys);
-      }
-      return;
-    }
-
     final suppressForeground = store.loadSuppressForegroundNotifications();
     final windowHidden = _ref.read(desktopTrayServiceProvider).isWindowHidden;
     if (suppressForeground &&
         _lifecycleState == AppLifecycleState.resumed &&
         !windowHidden) {
-      if (stillValid()) {
-        await store.addSeenNotifIds(originInstanceId, keys);
-      }
+      store.markSeenIfValid(
+        instanceId: originInstanceId,
+        keys: keys,
+        expectedEpoch: startSyncEpoch,
+      );
+      return;
+    }
+
+    final claim = store.tryClaimDelivery(
+      instanceId: originInstanceId,
+      keys: keys,
+      expectedEpoch: startSyncEpoch,
+    );
+    if (claim.status != DeliveryClaimStatus.claimed ||
+        claim.claimToken == null) {
       return;
     }
 
@@ -360,15 +372,23 @@ class RealtimeCoordinator {
       kind: ev.payload['kind']?.toString(),
     );
 
-    final shown = await reminders.showInstantNotification(
-      dedupeKey: primaryKey,
-      dedupeKeys: keys,
-      title: title,
-      body: body,
-      routePayload: route,
-    );
-    if (shown && stillValid()) {
-      await store.addSeenNotifIds(originInstanceId, keys);
+    var shown = false;
+    try {
+      shown = await reminders.showInstantNotification(
+        dedupeKey: primaryKey,
+        dedupeKeys: keys,
+        title: title,
+        body: body,
+        routePayload: route,
+      );
+    } finally {
+      store.completeClaim(
+        instanceId: originInstanceId,
+        claimToken: claim.claimToken!,
+        keys: keys,
+        expectedEpoch: startSyncEpoch,
+        succeeded: shown && stillValid(),
+      );
     }
   }
 }
@@ -390,6 +410,16 @@ final realtimeCoordinatorProvider = Provider<RealtimeCoordinator>((ref) {
     (prev, next) {
       if (prev != next) {
         coordinator.invalidateSession();
+        if ((prev?.$1 ?? false) && !next.$1) {
+          final active = ref.read(instanceRegistryProvider).activeInstance;
+          final store = ref.read(instanceRegistryStoreProvider);
+          final snap = store.readSessionSnapshot();
+          if (active != null &&
+              snap.initialized &&
+              snap.activeInstanceId == active.id) {
+            store.bumpSession();
+          }
+        }
       }
     },
   );

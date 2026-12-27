@@ -214,13 +214,155 @@ void main() {
         expect(driver.instant.single.title, 'Retry Title');
 
         // Duplicate calls after success remain deduplicated.
-        await service.showInstantNotification(
+        final okAfter = await service.showInstantNotification(
           dedupeKey: 'evt_retry_1',
           title: 'Retry Title',
           body: 'Retry Body',
           routePayload: '/notifications',
         );
+        expect(okAfter, isTrue);
         expect(driver.instant, hasLength(1));
+      },
+    );
+
+    test(
+      'computeReminderSchedule restricts scope to EXACT + READY/PENDING_CONFIRM and honors quiet hours',
+      () {
+        final now = DateTime(2026, 12, 3, 9, 0);
+        final dueSoon = DateTime(2026, 12, 3, 10, 0);
+        final tasks = [
+          TaskCard(
+            taskId: 't_ready',
+            scopeId: 's',
+            creatorId: 'u',
+            assigneeId: 'u',
+            state: TaskState.ready,
+            title: 'Ready Exact',
+            timeMode: TimeMode.exact,
+            dueAt: dueSoon,
+          ),
+          TaskCard(
+            taskId: 't_pc',
+            scopeId: 's',
+            creatorId: 'u',
+            assigneeId: 'u',
+            state: TaskState.pendingConfirm,
+            title: 'Pending Exact',
+            timeMode: TimeMode.exact,
+            dueAt: dueSoon,
+          ),
+          TaskCard(
+            taskId: 't_wait',
+            scopeId: 's',
+            creatorId: 'u',
+            assigneeId: 'u',
+            state: TaskState.waiting,
+            title: 'Waiting Exact',
+            timeMode: TimeMode.exact,
+            dueAt: dueSoon,
+          ),
+          TaskCard(
+            taskId: 't_conf',
+            scopeId: 's',
+            creatorId: 'u',
+            assigneeId: 'u',
+            state: TaskState.conflict,
+            title: 'Conflict Exact',
+            timeMode: TimeMode.exact,
+            dueAt: dueSoon,
+          ),
+          TaskCard(
+            taskId: 't_canc',
+            scopeId: 's',
+            creatorId: 'u',
+            assigneeId: 'u',
+            state: TaskState.cancelledNotice,
+            title: 'Cancelled Exact',
+            timeMode: TimeMode.exact,
+            dueAt: dueSoon,
+          ),
+          TaskCard(
+            taskId: 't_flex',
+            scopeId: 's',
+            creatorId: 'u',
+            assigneeId: 'u',
+            state: TaskState.ready,
+            title: 'Flex Task',
+            timeMode: TimeMode.flexible,
+            dueAt: dueSoon,
+          ),
+        ];
+
+        final plans = computeReminderSchedule(
+          tasks,
+          now: now,
+          dueSoonMinutes: 60,
+        );
+        expect(plans.map((p) => p.taskId).toSet(), {'t_ready', 't_pc'});
+
+        // Quiet hours 22:00-09:00 defers 23:00 reminder past deadline 23:30 -> skipped.
+        final nightTask = TaskCard(
+          taskId: 't_night',
+          scopeId: 's',
+          creatorId: 'u',
+          assigneeId: 'u',
+          state: TaskState.ready,
+          title: 'Night',
+          timeMode: TimeMode.exact,
+          dueAt: DateTime(2026, 12, 3, 23, 30),
+        );
+        expect(
+          computeReminderSchedule(
+            [nightTask],
+            now: DateTime(2026, 12, 3, 22, 0),
+            dueSoonMinutes: 60,
+            quietStartMin: 22 * 60,
+            quietEndMin: 9 * 60,
+            workStartMin: 9 * 60,
+          ),
+          isEmpty,
+        );
+      },
+    );
+
+    test(
+      'syncDueReminders does not re-schedule inside due-soon window and re-arms on reschedule',
+      () async {
+        var now = DateTime(2026, 12, 3, 10, 0);
+        final driver = _FakeNotificationDriver();
+        final service = LocalReminderService(
+          driver: driver,
+          clock: () => now,
+        );
+        await service.initialize();
+
+        final task = TaskCard(
+          taskId: 't_win',
+          scopeId: 'default',
+          creatorId: 'u_1',
+          assigneeId: 'u_1',
+          state: TaskState.ready,
+          title: 'Noon Meeting',
+          timeMode: TimeMode.exact,
+          dueAt: DateTime(2026, 12, 3, 12, 0),
+        );
+
+        await service.syncDueReminders([task], dueSoonMinutes: 60);
+        expect(driver.scheduled, hasLength(1));
+        expect(driver.scheduled.single.fireAt, DateTime(2026, 12, 3, 11, 0));
+
+        // Refreshes inside the window (11:10, 11:20) must NOT schedule now+5s repeats.
+        now = DateTime(2026, 12, 3, 11, 10);
+        await service.syncDueReminders([task], dueSoonMinutes: 60);
+        now = DateTime(2026, 12, 3, 11, 20);
+        await service.syncDueReminders([task], dueSoonMinutes: 60);
+        expect(driver.scheduled, hasLength(1));
+
+        // Rescheduling task to 12:30 re-arms a fresh reminder.
+        final moved = task.copyWith(dueAt: DateTime(2026, 12, 3, 12, 30));
+        await service.syncDueReminders([moved], dueSoonMinutes: 60);
+        expect(driver.scheduled, hasLength(2));
+        expect(driver.scheduled.last.fireAt, DateTime(2026, 12, 3, 11, 30));
       },
     );
   });

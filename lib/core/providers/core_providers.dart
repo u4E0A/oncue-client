@@ -168,12 +168,20 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
       nextList = [saved, ...state.instances];
     }
 
+    final changed =
+        state.activeInstanceId != null && state.activeInstanceId != saved.id;
     state = InstanceRegistryState(
       instances: nextList,
       activeInstanceId: saved.id,
     );
+    final cancelFuture = changed
+        ? ref.read(reminderServiceProvider).cancelAll()
+        : null;
     await store.saveInstances(nextList);
     await store.saveActiveInstanceId(saved.id);
+    if (cancelFuture != null) {
+      await cancelFuture;
+    }
     return saved;
   }
 
@@ -189,10 +197,13 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
         )
         .toList();
     state = InstanceRegistryState(instances: nextList, activeInstanceId: id);
+    final cancelFuture = changed
+        ? ref.read(reminderServiceProvider).cancelAll()
+        : null;
     await store.saveInstances(nextList);
     await store.saveActiveInstanceId(id);
-    if (changed) {
-      await ref.read(reminderServiceProvider).cancelAll();
+    if (cancelFuture != null) {
+      await cancelFuture;
     }
   }
 
@@ -222,6 +233,9 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
       instances: nextList,
       activeInstanceId: nextActive,
     );
+    final cancelFuture = removedActive
+        ? ref.read(reminderServiceProvider).cancelAll()
+        : null;
     await store.saveInstances(nextList);
     await store.saveActiveInstanceId(nextActive);
     await ref.read(tokenStoreProvider).deleteToken(id);
@@ -230,8 +244,8 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
     await ref.read(instanceRegistryStoreProvider).clearSeenNotifIds(id);
     await ref.read(instanceRegistryStoreProvider).clearPendingInviteCode(id);
     await ref.read(appDatabaseProvider).clearInstance(id);
-    if (removedActive) {
-      await ref.read(reminderServiceProvider).cancelAll();
+    if (cancelFuture != null) {
+      await cancelFuture;
     }
   }
 }

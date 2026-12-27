@@ -14,6 +14,7 @@ import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/network/oncue_api_client.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
 import 'package:oncue_client/core/network/sse_client.dart';
+import 'package:oncue_client/core/notifications/local_reminder_service.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/routing/deep_link_handler.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
@@ -2128,6 +2129,113 @@ void main() {
       expect(prefs.getString('oncue_pending_invite_code_inst_r8_b'), isNull);
     },
   );
+
+  test(
+    'Delayed myScheduleProvider response after switching instance does not sync old reminders (#10)',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final reqStarted = Completer<void>();
+      final gate = Completer<ResponseBody>();
+      final reminders = _SpyReminderService();
+
+      final dio = Dio();
+      final adapter = _RecordingAdapter((opts) async {
+        if (opts.path == '/api/v1/me/schedule') {
+          if (!reqStarted.isCompleted) {
+            reqStarted.complete();
+            return gate.future;
+          }
+          return _json(<String, dynamic>{
+            'scheduled_tasks': <Object>[],
+            'flex_tasks': <Object>[],
+          });
+        }
+        return _json(<String, dynamic>{});
+      });
+      dio.httpClientAdapter = adapter;
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://srv-a.example.com',
+          tokenProvider: () async => 'tok_audit_test',
+          dioOverride: dio,
+        ),
+      );
+      final instA = ServerInstance(
+        id: 'inst_a_r9',
+        baseUrl: 'https://srv-a.example.com',
+        name: 'A',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final instB = ServerInstance(
+        id: 'inst_b_r9',
+        baseUrl: 'https://srv-b.example.com',
+        name: 'B',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final registryNotifier = _TestInstanceRegistryNotifier(
+        InstanceRegistryState(
+          instances: <ServerInstance>[instA, instB],
+          activeInstanceId: instA.id,
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          apiClientProvider.overrideWithValue(api),
+          reminderServiceProvider.overrideWithValue(reminders),
+          instanceRegistryProvider.overrideWith(() => registryNotifier),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(dueSoonMinutes: 60),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final sub = container.listen(myScheduleProvider, (_, _) {});
+      addTearDown(sub.close);
+      await reqStarted.future;
+
+      registryNotifier.setActive(instB.id);
+      await Future<void>.delayed(Duration.zero);
+
+      gate.complete(
+        _json(<String, dynamic>{
+          'scheduled_tasks': <Map<String, dynamic>>[
+            <String, dynamic>{
+              'task_id': 't_stale_a',
+              'scope_id': 'personal/u_1',
+              'creator_id': 'u_1',
+              'assignee_id': 'u_1',
+              'state': 'READY',
+              'title': 'Stale Task A',
+              'time_mode': 'EXACT',
+              'due_at': DateTime.utc(2026, 12, 28, 10).toIso8601String(),
+            },
+          ],
+          'flex_tasks': <Object>[],
+        }),
+      );
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      expect(reminders.syncedTaskIds, isNot(contains('t_stale_a')));
+    },
+  );
 }
 
 class _DelayedSaveInstanceRegistryStore extends InstanceRegistryStore {
@@ -2152,5 +2260,28 @@ class _SpyAuthController extends _FixedAuthController {
   @override
   Future<void> refreshCapabilitiesOnly() async {
     onCapRefresh();
+  }
+}
+
+class _SpyReminderService extends Fake implements ReminderService {
+  int syncCalls = 0;
+  int cancelAllCalls = 0;
+  final List<String> syncedTaskIds = <String>[];
+
+  @override
+  Future<void> cancelAll() async {
+    cancelAllCalls++;
+  }
+
+  @override
+  Future<void> syncDueReminders(
+    List<TaskCard> tasks, {
+    required int dueSoonMinutes,
+    int? quietStartMin,
+    int? quietEndMin,
+    int workStartMin = 540,
+  }) async {
+    syncCalls++;
+    syncedTaskIds.addAll(tasks.map((t) => t.taskId));
   }
 }

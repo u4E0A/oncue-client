@@ -19,11 +19,18 @@ class AdminField {
     this.help,
     this.full = false,
     this.optionalNumber = false,
+    this.readOnly = false,
     this.currencyDigits,
   });
   final String key, label;
   final Map<String, String>? options;
-  final bool switchValue, secret, number, required, full, optionalNumber;
+  final bool switchValue,
+      secret,
+      number,
+      required,
+      full,
+      optionalNumber,
+      readOnly;
   final int lines;
   final int? currencyDigits;
   final String? help;
@@ -92,7 +99,7 @@ class _AdminFormState extends State<AdminForm> {
         key: key,
         title: Text(f.label),
         value: value == true,
-        onChanged: update,
+        onChanged: f.readOnly ? null : update,
         subtitle: f.help == null ? null : Text(f.help!),
       );
     }
@@ -120,12 +127,13 @@ class _AdminFormState extends State<AdminForm> {
               ),
             ),
         ],
-        onChanged: update,
+        onChanged: f.readOnly ? null : update,
         validator: (v) => f.required && v == null ? l.admRequired : null,
       );
     }
     return TextFormField(
       key: key,
+      enabled: !f.readOnly,
       initialValue: value?.toString() ?? '',
       decoration: decoration,
       obscureText: f.secret,

@@ -11,6 +11,7 @@ import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
 import '../workspace/desktop_navigation.dart';
+import '../workspace/workspace_providers.dart';
 import 'profile_editor_section.dart';
 import 'security_password_section.dart';
 import 'session_settings_card.dart';
@@ -265,8 +266,20 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
           'clear_quiet_hours': true,
       };
       final updated = await api.patchPreferences(payload);
+      if (!mounted || !identical(ref.read(apiClientProvider), api)) return;
       _prefsDirty = false;
       ref.read(authControllerProvider.notifier).updateUser(updated);
+      final sched = ref.read(myScheduleProvider).valueOrNull?.data;
+      if (sched != null) {
+        final prefs = updated.preferences;
+        await ref.read(reminderServiceProvider).syncDueReminders(
+          [...sched.scheduledTasks, ...sched.flexTasks],
+          dueSoonMinutes: prefs.dueSoonMinutes,
+          quietStartMin: prefs.quietStartMin,
+          quietEndMin: prefs.quietEndMin,
+          workStartMin: prefs.workStartMin,
+        );
+      }
       if (mounted) _showSnack(context.l10n.settingsPrefsSaved);
     } on ApiProblemException catch (e) {
       if (mounted) {

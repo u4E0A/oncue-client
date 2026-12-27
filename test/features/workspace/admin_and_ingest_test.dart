@@ -482,6 +482,10 @@ void main() {
       await tester.tap(find.textContaining('团队版').first);
       await tester.pumpAndSettle();
       expect(find.text('12.34'), findsOneWidget);
+      final subjectField = tester.widget<DropdownButtonFormField<String>>(
+        _key('admin-field-subject_type'),
+      );
+      expect(subjectField.onChanged, isNull);
       for (final tab in ['currencies', 'orders', 'subscriptions']) {
         await _tap(tester, 'billing-$tab');
       }

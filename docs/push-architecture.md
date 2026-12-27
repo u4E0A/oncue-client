@@ -21,12 +21,14 @@
 
 ### 第二层：全平台离线准点日程提醒（零服务端依赖）
 
-- 基于 `flutter_local_notifications` + `timezone`，按 `mySchedule` 与用户偏好 `due_soon_minutes` 为未来 `EXACT` 未完成任务计算本地定时提醒（`LocalReminderService`，[lib/core/notifications/local_reminder_service.dart](../lib/core/notifications/local_reminder_service.dart)）。
+- 基于 `flutter_local_notifications` + `timezone`，按 `mySchedule` 与用户偏好 `due_soon_minutes`、`quiet_start_min`/`quiet_end_min` 为未来 `EXACT` 且处于 `READY` / `PENDING_CONFIRM` 状态的任务计算本地定时提醒（排除 `WAITING`、`CONFLICT`、`DONE`、`CANCELLED_NOTICE`、`FLEXIBLE` 与 `TBD`，`LocalReminderService`，[lib/core/notifications/local_reminder_service.dart](../lib/core/notifications/local_reminder_service.dart)）。
+- **窗口去重与改期重算**：按 `(taskId, dueAt, fireAt)` 持久化调度记录；进入临期窗口后刷新日程不会反复安排 `now + 5s` 提醒，任务改期或调整提醒偏好后会重新调度。
 - **Android 精确闹钟降级**：调度前检测 `canScheduleExactNotifications()`，已授权使用 `exactAllowWhileIdle`，未授权自动降级为 `inexactAllowWhileIdle`，并在设置页提供快捷授权入口与 **发送测试通知** 按钮（`sendTestNotification()`）。
-- **即时通知重试与彻底清理**：
-  - 即时系统通知发送失败时允许后续重试，不会永久去重吞掉；
+- **统一去重 ID、失败重试与彻底清理**：
+  - 实时 SSE（`notification.dispatched` / `notification.created`）与未读补拉（`GET /api/v1/me/notifications?unread_only=true`）共享 `notif_id`（`unot_*`）、`pending_notif_id`（`ntf_*`）与 `broadcast_id`（`bcast_*`）去重键集合；
+  - 系统通知仅在发送成功（或主动前台抑制 / 首次静默建基线）后持久化已处理 ID，插件发送失败时允许后续重试；
   - 本地或 SSE 收到 `task.completed` / `task.cancelled` 时立即调用 `cancelForTask(taskId)` 撤销待触发提醒；
-  - 退出登录、401 会话失效、**切换服务器或移除当前服务器** 时调用 `cancelAll()` 清空所有待触发提醒。
+  - 退出登录、401 会话失效、**任何切换或移除服务器路径（含 `upsertAndActivate`、`selectInstance`、`removeInstance`）** 时同步递增调度代数并调用 `cancelAll()` 清空所有待触发提醒；过期实例的延迟日程响应不会写入缓存或重新排期提醒。
 
 ### 第三层：分平台合规后台同步策略
 

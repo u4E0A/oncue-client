@@ -266,15 +266,22 @@ class RealtimeCoordinator {
     final diff = _clock().toUtc().difference(ev.occurredAt.toUtc()).abs();
     if (diff > const Duration(minutes: 5)) return;
 
-    final notifId = ev.payload['notif_id']?.toString().trim().isNotEmpty == true
-        ? ev.payload['notif_id'].toString().trim()
-        : 'evt_${ev.eventId}';
+    final keys = notificationDedupeKeysFromPayload(
+      ev.payload,
+      eventId: ev.eventId,
+    );
+    final primaryKey = keys.first;
 
     if (active != null) {
       final seen = store.loadSeenNotifIds(active.id);
-      if (seen.contains(notifId)) return;
-      seen.add(notifId);
-      await store.saveSeenNotifIds(active.id, seen);
+      if (keys.any(seen.contains)) {
+        final beforeLen = seen.length;
+        seen.addAll(keys);
+        if (seen.length != beforeLen) {
+          await store.saveSeenNotifIds(active.id, seen);
+        }
+        return;
+      }
     }
 
     final suppressForeground = store.loadSuppressForegroundNotifications();
@@ -282,6 +289,11 @@ class RealtimeCoordinator {
     if (suppressForeground &&
         _lifecycleState == AppLifecycleState.resumed &&
         !windowHidden) {
+      if (active != null) {
+        final seen = store.loadSeenNotifIds(active.id);
+        seen.addAll(keys);
+        await store.saveSeenNotifIds(active.id, seen);
+      }
       return;
     }
 
@@ -296,12 +308,17 @@ class RealtimeCoordinator {
       kind: ev.payload['kind']?.toString(),
     );
 
-    await reminders.showInstantNotification(
-      dedupeKey: notifId,
+    final shown = await reminders.showInstantNotification(
+      dedupeKey: primaryKey,
       title: title,
       body: body,
       routePayload: route,
     );
+    if (shown && active != null) {
+      final seen = store.loadSeenNotifIds(active.id);
+      seen.addAll(keys);
+      await store.saveSeenNotifIds(active.id, seen);
+    }
   }
 }
 

@@ -19,6 +19,8 @@ class PlannedReminder {
     required this.title,
     required this.body,
     required this.fireAt,
+    required this.dueAt,
+    required this.candidateAt,
   });
 
   final int notificationId;
@@ -26,6 +28,47 @@ class PlannedReminder {
   final String title;
   final String body;
   final DateTime fireAt;
+  final DateTime dueAt;
+  final DateTime candidateAt;
+}
+
+/// Extracts ordered unique dedup keys shared across SSE events and unread
+/// notification catch-up (`unot_*`, `ntf_*`, `broadcast_id`).
+List<String> notificationDedupeKeysFromPayload(
+  Map<String, dynamic> payload, {
+  int? eventId,
+}) {
+  final keys = <String>[];
+  void addKey(Object? raw) {
+    final clean = raw?.toString().trim() ?? '';
+    if (clean.isNotEmpty && !keys.contains(clean)) {
+      keys.add(clean);
+    }
+  }
+
+  addKey(payload['notif_id']);
+  addKey(payload['pending_notif_id']);
+  addKey(payload['broadcast_id']);
+  if (keys.isEmpty && eventId != null) {
+    keys.add('evt_$eventId');
+  }
+  return keys;
+}
+
+/// Extracts ordered unique dedup keys from an unread `UserNotificationItem`.
+List<String> notificationDedupeKeysForItem(UserNotificationItem item) {
+  final keys = <String>[];
+  void addKey(Object? raw) {
+    final clean = raw?.toString().trim() ?? '';
+    if (clean.isNotEmpty && !keys.contains(clean)) {
+      keys.add(clean);
+    }
+  }
+
+  addKey(item.notifId);
+  addKey(item.detail['pending_notif_id']);
+  addKey(item.detail['broadcast_id']);
+  return keys;
 }
 
 /// Deterministic 31-bit non-negative notification ID from an arbitrary key.
@@ -100,11 +143,15 @@ String normalizeNotificationPayloadToRoute(String payload) {
   return '/tasks/$trimmed';
 }
 
-/// Pure reminder schedule planner using the user's `due_soon_minutes` lead time.
+/// Pure reminder schedule planner using the user's `due_soon_minutes` lead
+/// time, reminder state/mode rules, and quiet hours deferral.
 List<PlannedReminder> computeReminderSchedule(
   List<TaskCard> tasks, {
   required DateTime now,
   required int dueSoonMinutes,
+  int? quietStartMin,
+  int? quietEndMin,
+  int workStartMin = 540,
   Locale locale = const Locale('en'),
 }) {
   if (dueSoonMinutes <= 0) return const <PlannedReminder>[];
@@ -114,8 +161,8 @@ List<PlannedReminder> computeReminderSchedule(
 
   for (final task in tasks) {
     if (task.timeMode != TimeMode.exact || task.dueAt == null) continue;
-    if (task.state == TaskState.done ||
-        task.state == TaskState.cancelledNotice) {
+    if (task.state != TaskState.ready &&
+        task.state != TaskState.pendingConfirm) {
       continue;
     }
 
@@ -123,10 +170,44 @@ List<PlannedReminder> computeReminderSchedule(
     if (!dueLocal.isAfter(now)) continue;
 
     final candidate = dueLocal.subtract(lead);
-    final fireAt = candidate.isAfter(now)
-        ? candidate
-        : now.add(const Duration(seconds: 5));
-    if (!fireAt.isBefore(dueLocal) && dueSoonMinutes > 0) {
+    final inWindow = !candidate.isAfter(now);
+    var fireAt = inWindow ? now.add(const Duration(seconds: 5)) : candidate;
+    if (inWindow && dueLocal.difference(now) <= const Duration(seconds: 5)) {
+      continue;
+    }
+
+    if (quietStartMin != null &&
+        quietEndMin != null &&
+        quietStartMin != quietEndMin) {
+      final minuteOfDay = fireAt.hour * 60 + fireAt.minute;
+      final bool inQuiet;
+      final DateTime targetDay;
+      if (quietStartMin > quietEndMin) {
+        inQuiet = minuteOfDay >= quietStartMin || minuteOfDay < quietEndMin;
+        targetDay = minuteOfDay >= quietStartMin
+            ? DateTime(fireAt.year, fireAt.month, fireAt.day + 1)
+            : DateTime(fireAt.year, fireAt.month, fireAt.day);
+      } else {
+        inQuiet = minuteOfDay >= quietStartMin && minuteOfDay < quietEndMin;
+        targetDay = DateTime(fireAt.year, fireAt.month, fireAt.day);
+      }
+      if (inQuiet) {
+        final wakeMin = workStartMin > quietEndMin ? workStartMin : quietEndMin;
+        fireAt = DateTime(
+          targetDay.year,
+          targetDay.month,
+          targetDay.day,
+          wakeMin ~/ 60,
+          wakeMin % 60,
+        );
+        if (!fireAt.isBefore(dueLocal)) continue;
+        if (!fireAt.isAfter(now)) {
+          fireAt = now.add(const Duration(seconds: 5));
+        }
+      }
+    }
+
+    if (!fireAt.isBefore(dueLocal)) {
       if (dueLocal.difference(now) <= const Duration(seconds: 5)) continue;
     }
 
@@ -144,6 +225,8 @@ List<PlannedReminder> computeReminderSchedule(
         title: 'OnCue · ${task.title}',
         body: body,
         fireAt: fireAt,
+        dueAt: dueLocal,
+        candidateAt: candidate,
       ),
     );
   }
@@ -163,11 +246,14 @@ abstract class ReminderService {
   Future<void> syncDueReminders(
     List<TaskCard> tasks, {
     required int dueSoonMinutes,
+    int? quietStartMin,
+    int? quietEndMin,
+    int workStartMin = 540,
   });
 
   Future<void> cancelForTask(String taskId);
 
-  Future<void> showInstantNotification({
+  Future<bool> showInstantNotification({
     required String dedupeKey,
     required String title,
     required String body,
@@ -349,6 +435,39 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
   Future<void> cancelAll() => _plugin.cancelAll();
 }
 
+class _ScheduledReminderRecord {
+  const _ScheduledReminderRecord({
+    required this.dueAtMs,
+    required this.fireAtMs,
+    required this.title,
+  });
+
+  final int dueAtMs;
+  final int fireAtMs;
+  final String title;
+
+  Map<String, dynamic> toJson() => <String, dynamic>{
+    'dueAtMs': dueAtMs,
+    'fireAtMs': fireAtMs,
+    'title': title,
+  };
+
+  static _ScheduledReminderRecord? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final due = raw['dueAtMs'];
+    final fire = raw['fireAtMs'];
+    final title = raw['title'];
+    if (due is num && fire is num && title is String) {
+      return _ScheduledReminderRecord(
+        dueAtMs: due.toInt(),
+        fireAtMs: fire.toInt(),
+        title: title,
+      );
+    }
+    return null;
+  }
+}
+
 /// Manages local due-soon reminders and instant notifications synced with the
 /// user's schedule and SSE / background catch-up events.
 class LocalReminderService implements ReminderService {
@@ -365,14 +484,25 @@ class LocalReminderService implements ReminderService {
   }
 
   static const _scheduledIdsKey = 'oncue_scheduled_reminder_ids_v1';
+  static const _scheduledRecordsKey = 'oncue_scheduled_reminder_records_v1';
 
   final NotificationDriver _driver;
   final DateTime Function() _clock;
   final SharedPreferences? _prefs;
   Locale _locale;
   bool _initialized = false;
+  int _epoch = 0;
+  Future<void> _opChain = Future<void>.value();
   final Set<int> _scheduledIds = <int>{};
+  final Map<String, _ScheduledReminderRecord> _scheduledRecords =
+      <String, _ScheduledReminderRecord>{};
   final Set<String> _shownInstantKeys = <String>{};
+
+  Future<void> _serialized(Future<void> Function() action) {
+    final next = _opChain.catchError((_) {}).then((_) => action());
+    _opChain = next;
+    return next;
+  }
 
   @override
   void updateLocale(Locale locale) {
@@ -382,23 +512,44 @@ class LocalReminderService implements ReminderService {
 
   void _loadPersistedIds() {
     final raw = _prefs?.getString(_scheduledIdsKey);
-    if (raw == null || raw.isEmpty) return;
-    try {
-      final decoded = jsonDecode(raw);
-      if (decoded is List) {
-        for (final item in decoded) {
-          if (item is num) {
-            _scheduledIds.add(item.toInt());
+    if (raw != null && raw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(raw);
+        if (decoded is List) {
+          for (final item in decoded) {
+            if (item is num) {
+              _scheduledIds.add(item.toInt());
+            }
           }
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
+    final rawRecs = _prefs?.getString(_scheduledRecordsKey);
+    if (rawRecs != null && rawRecs.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(rawRecs);
+        if (decoded is Map) {
+          for (final entry in decoded.entries) {
+            final rec = _ScheduledReminderRecord.fromJson(entry.value);
+            if (rec != null) {
+              _scheduledRecords[entry.key.toString()] = rec;
+            }
+          }
+        }
+      } catch (_) {}
+    }
   }
 
   Future<void> _persistScheduledIds() async {
     final prefs = _prefs;
     if (prefs == null) return;
     await prefs.setString(_scheduledIdsKey, jsonEncode(_scheduledIds.toList()));
+    await prefs.setString(
+      _scheduledRecordsKey,
+      jsonEncode(
+        _scheduledRecords.map((key, value) => MapEntry(key, value.toJson())),
+      ),
+    );
   }
 
   @override
@@ -435,54 +586,104 @@ class LocalReminderService implements ReminderService {
   Future<void> syncDueReminders(
     List<TaskCard> tasks, {
     required int dueSoonMinutes,
-  }) async {
-    if (!_initialized) return;
-    final plans = computeReminderSchedule(
-      tasks,
-      now: _clock(),
-      dueSoonMinutes: dueSoonMinutes,
-      locale: _locale,
-    );
-    final nextIds = plans.map((p) => p.notificationId).toSet();
-    final staleIds = _scheduledIds.difference(nextIds).toList();
+    int? quietStartMin,
+    int? quietEndMin,
+    int workStartMin = 540,
+  }) {
+    final startEpoch = _epoch;
+    return _serialized(() async {
+      if (!_initialized || _epoch != startEpoch) return;
+      final now = _clock();
+      final nowMs = now.toUtc().millisecondsSinceEpoch;
+      final plans = computeReminderSchedule(
+        tasks,
+        now: now,
+        dueSoonMinutes: dueSoonMinutes,
+        quietStartMin: quietStartMin,
+        quietEndMin: quietEndMin,
+        workStartMin: workStartMin,
+        locale: _locale,
+      );
+      _scheduledRecords.removeWhere((_, rec) => rec.dueAtMs <= nowMs);
+      final nextIds = plans.map((p) => p.notificationId).toSet();
+      final nextTaskIds = plans.map((p) => p.taskId).toSet();
+      final staleIds = _scheduledIds.difference(nextIds).toList();
 
-    for (final stale in staleIds) {
-      try {
-        await _driver.cancel(stale);
-      } catch (_) {}
-      _scheduledIds.remove(stale);
-    }
+      for (final stale in staleIds) {
+        if (_epoch != startEpoch) return;
+        try {
+          await _driver.cancel(stale);
+        } catch (_) {}
+        _scheduledIds.remove(stale);
+      }
+      _scheduledRecords.removeWhere((tid, _) => !nextTaskIds.contains(tid));
 
-    for (final item in plans) {
-      try {
-        await _driver.schedule(item);
-        _scheduledIds.add(item.notificationId);
-      } catch (_) {}
-    }
-    await _persistScheduledIds();
+      for (final item in plans) {
+        if (_epoch != startEpoch) return;
+        final dueAtMs = item.dueAt.toUtc().millisecondsSinceEpoch;
+        final fireAtMs = item.fireAt.toUtc().millisecondsSinceEpoch;
+        final existing = _scheduledRecords[item.taskId];
+        if (existing != null && existing.dueAtMs == dueAtMs) {
+          if (!item.candidateAt.isAfter(now)) {
+            if (existing.fireAtMs > nowMs) {
+              _scheduledIds.add(item.notificationId);
+            } else {
+              _scheduledIds.remove(item.notificationId);
+            }
+            continue;
+          }
+          if (existing.fireAtMs == fireAtMs &&
+              existing.title == item.title &&
+              _scheduledIds.contains(item.notificationId)) {
+            continue;
+          }
+        }
+        try {
+          await _driver.schedule(item);
+          if (_epoch != startEpoch) {
+            try {
+              await _driver.cancel(item.notificationId);
+            } catch (_) {}
+            return;
+          }
+          _scheduledIds.add(item.notificationId);
+          _scheduledRecords[item.taskId] = _ScheduledReminderRecord(
+            dueAtMs: dueAtMs,
+            fireAtMs: fireAtMs,
+            title: item.title,
+          );
+        } catch (_) {}
+      }
+      if (_epoch == startEpoch) {
+        await _persistScheduledIds();
+      }
+    });
   }
 
   @override
-  Future<void> cancelForTask(String taskId) async {
+  Future<void> cancelForTask(String taskId) {
     final id = stableReminderId(taskId);
     _scheduledIds.remove(id);
-    await _persistScheduledIds();
-    if (!_initialized) return;
-    try {
-      await _driver.cancel(id);
-    } catch (_) {}
+    _scheduledRecords.remove(taskId);
+    return _serialized(() async {
+      await _persistScheduledIds();
+      if (!_initialized) return;
+      try {
+        await _driver.cancel(id);
+      } catch (_) {}
+    });
   }
 
   @override
-  Future<void> showInstantNotification({
+  Future<bool> showInstantNotification({
     required String dedupeKey,
     required String title,
     required String body,
     required String routePayload,
   }) async {
-    if (!_initialized) return;
+    if (!_initialized) return false;
     if (dedupeKey.isNotEmpty && _shownInstantKeys.contains(dedupeKey)) {
-      return;
+      return true;
     }
     try {
       await _driver.showInstant(
@@ -497,7 +698,10 @@ class LocalReminderService implements ReminderService {
           _shownInstantKeys.remove(_shownInstantKeys.first);
         }
       }
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   @override
@@ -537,13 +741,17 @@ class LocalReminderService implements ReminderService {
   }
 
   @override
-  Future<void> cancelAll() async {
+  Future<void> cancelAll() {
+    _epoch++;
     _scheduledIds.clear();
+    _scheduledRecords.clear();
     _shownInstantKeys.clear();
-    await _persistScheduledIds();
-    if (!_initialized) return;
-    try {
-      await _driver.cancelAll();
-    } catch (_) {}
+    return _serialized(() async {
+      await _persistScheduledIds();
+      if (!_initialized) return;
+      try {
+        await _driver.cancelAll();
+      } catch (_) {}
+    });
   }
 }

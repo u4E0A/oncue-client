@@ -66,17 +66,20 @@ class _StubReminderService implements ReminderService {
   Future<bool> sendTestNotification() async => true;
 
   @override
-  Future<void> showInstantNotification({
+  Future<bool> showInstantNotification({
     required String dedupeKey,
     required String title,
     required String body,
     required String routePayload,
-  }) async {}
+  }) async => true;
 
   @override
   Future<void> syncDueReminders(
     List<TaskCard> tasks, {
     required int dueSoonMinutes,
+    int? quietStartMin,
+    int? quietEndMin,
+    int workStartMin = 540,
   }) async {}
 }
 

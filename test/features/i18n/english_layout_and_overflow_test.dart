@@ -55,6 +55,9 @@ class _NoopReminderService extends Fake implements ReminderService {
   Future<void> syncDueReminders(
     List<TaskCard> tasks, {
     required int dueSoonMinutes,
+    int? quietStartMin,
+    int? quietEndMin,
+    int workStartMin = 540,
   }) async {}
 }
 

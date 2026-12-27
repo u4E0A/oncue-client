@@ -38,10 +38,14 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
       ref.read(authControllerProvider.notifier).updateUser(updatedUser);
       final sched = ref.read(myScheduleProvider).valueOrNull?.data;
       if (sched != null) {
-        await ref.read(reminderServiceProvider).syncDueReminders([
-          ...sched.scheduledTasks,
-          ...sched.flexTasks,
-        ], dueSoonMinutes: updatedUser.preferences.dueSoonMinutes);
+        final prefs = updatedUser.preferences;
+        await ref.read(reminderServiceProvider).syncDueReminders(
+          [...sched.scheduledTasks, ...sched.flexTasks],
+          dueSoonMinutes: prefs.dueSoonMinutes,
+          quietStartMin: prefs.quietStartMin,
+          quietEndMin: prefs.quietEndMin,
+          workStartMin: prefs.workStartMin,
+        );
       }
       if (mounted) {
         showOnCueSnackBar(context, context.l10n.settingsDueSoonSaved);

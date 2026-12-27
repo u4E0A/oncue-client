@@ -34,6 +34,8 @@ class _RecordingReminderService implements ReminderService {
       <({String dedupeKey, String title, String body, String routePayload})>[];
   final Set<String> _shownKeys = <String>{};
   bool cancelledAll = false;
+  bool failNextInstant = false;
+  final List<List<TaskCard>> syncedTaskBatches = <List<TaskCard>>[];
 
   @override
   Future<bool> canScheduleExactAlarms() async => true;
@@ -61,13 +63,17 @@ class _RecordingReminderService implements ReminderService {
   Future<void> requestExactAlarmPermission() async {}
 
   @override
-  Future<void> showInstantNotification({
+  Future<bool> showInstantNotification({
     required String dedupeKey,
     required String title,
     required String body,
     required String routePayload,
   }) async {
-    if (_shownKeys.contains(dedupeKey)) return;
+    if (failNextInstant) {
+      failNextInstant = false;
+      return false;
+    }
+    if (_shownKeys.contains(dedupeKey)) return true;
     _shownKeys.add(dedupeKey);
     instantNotifications.add((
       dedupeKey: dedupeKey,
@@ -75,6 +81,7 @@ class _RecordingReminderService implements ReminderService {
       body: body,
       routePayload: routePayload,
     ));
+    return true;
   }
 
   @override
@@ -84,7 +91,12 @@ class _RecordingReminderService implements ReminderService {
   Future<void> syncDueReminders(
     List<TaskCard> tasks, {
     required int dueSoonMinutes,
-  }) async {}
+    int? quietStartMin,
+    int? quietEndMin,
+    int workStartMin = 540,
+  }) async {
+    syncedTaskBatches.add(tasks);
+  }
 }
 
 class _MemoryTokenStore implements TokenStore {
@@ -703,7 +715,7 @@ void main() {
     final dio = Dio();
     final unreadIds = <Map<String, dynamic>>[];
     dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
-      if (opts.path == '/api/v1/notifications') {
+      if (opts.path == '/api/v1/me/notifications') {
         return ResponseBody.fromString(
           jsonEncode(<String, dynamic>{
             'items': unreadIds,
@@ -976,4 +988,153 @@ void main() {
       '/auth?reset_token=tok_reset_123',
     );
   });
+
+  test(
+    'upsertAndActivate clears old reminders, deduplicates unot/ntf/broadcast IDs, and retries failed OS sends',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final reminders = _RecordingReminderService();
+      final nowUtc = DateTime.now().toUtc();
+      final unreadItems = <Map<String, dynamic>>[];
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        if (opts.path == '/api/v1/me/notifications') {
+          return ResponseBody.fromString(
+            jsonEncode(<String, dynamic>{
+              'items': unreadItems,
+              'unread_count': unreadItems.length,
+            }),
+            200,
+            headers: const <String, List<String>>{
+              Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+            },
+          );
+        }
+        return ResponseBody.fromString(
+          '{}',
+          200,
+          headers: const <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        );
+      });
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://srv-b.example.com',
+          tokenProvider: () async => 'tok_r9',
+          dioOverride: dio,
+        ),
+      );
+      final tray = DesktopTrayService(platformOverride: TargetPlatform.windows);
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(reminders),
+          apiClientProvider.overrideWithValue(api),
+          desktopTrayServiceProvider.overrideWithValue(tray),
+          authControllerProvider.overrideWith(
+            () => _StaticAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      // #10: upsertAndActivate switching from A to B calls cancelAll().
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://srv-a.example.com', name: 'A');
+      reminders.cancelledAll = false;
+      final instB = await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://srv-b.example.com', name: 'B');
+      expect(reminders.cancelledAll, isTrue);
+
+      final coord = container.read(realtimeCoordinatorProvider);
+      final store = container.read(instanceRegistryStoreProvider);
+      await coord.onAppLifecycleChanged(AppLifecycleState.paused);
+
+      // #12: failed OS notification send does NOT persist seen ID and retries successfully.
+      reminders.failNextInstant = true;
+      final sseEvent = OnCueDomainEvent(
+        eventId: 700,
+        eventUid: 'evt_700',
+        eventType: 'notification.dispatched',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{
+          'notif_id': 'unot_700',
+          'pending_notif_id': 'ntf_700',
+          'title': 'Reminder',
+          'body': 'Body',
+        },
+      );
+      await coord.handleDomainEvent(sseEvent);
+      expect(reminders.instantNotifications, isEmpty);
+      expect(store.loadSeenNotifIds(instB.id), isEmpty);
+
+      // Retry succeeds and persists BOTH unot_700 and ntf_700.
+      await coord.handleDomainEvent(sseEvent);
+      expect(reminders.instantNotifications, hasLength(1));
+      expect(
+        store.loadSeenNotifIds(instB.id),
+        containsAll(<String>['unot_700', 'ntf_700']),
+      );
+
+      // #11: catchUpUnread returning the same notification does NOT pop up again.
+      unreadItems.add(<String, dynamic>{
+        'notif_id': 'unot_700',
+        'kind': 'DUE_SOON',
+        'title': 'Reminder',
+        'body': 'Body',
+        'detail': <String, dynamic>{'pending_notif_id': 'ntf_700'},
+        'read': false,
+        'created_at': nowUtc.toIso8601String(),
+      });
+      await coord.catchUpUnread();
+      expect(reminders.instantNotifications, hasLength(1));
+
+      // Broadcast ID also deduplicates SSE notification.created against unread catch-up.
+      await coord.handleDomainEvent(
+        OnCueDomainEvent(
+          eventId: 701,
+          eventUid: 'evt_701',
+          eventType: 'notification.created',
+          occurredAt: nowUtc,
+          payload: <String, dynamic>{
+            'broadcast_id': 'bcast_701',
+            'title': 'Notice',
+            'body': 'Maintenance',
+          },
+        ),
+      );
+      expect(reminders.instantNotifications, hasLength(2));
+      unreadItems.add(<String, dynamic>{
+        'notif_id': 'unot_b_701',
+        'kind': 'PLATFORM_NOTICE',
+        'title': 'Notice',
+        'body': 'Maintenance',
+        'detail': <String, dynamic>{'broadcast_id': 'bcast_701'},
+        'read': false,
+        'created_at': nowUtc.toIso8601String(),
+      });
+      await coord.catchUpUnread();
+      expect(reminders.instantNotifications, hasLength(2));
+    },
+  );
 }

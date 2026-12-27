@@ -22,17 +22,26 @@ Future<int> performUnreadCatchup({
   final isInitialSeed = seen.isEmpty;
   final now = DateTime.now().toUtc();
   var alerted = 0;
+  var seenDirty = false;
 
   for (final item in res.items) {
     if (item.read) continue;
-    final alreadySeen = seen.contains(item.notifId);
-    seen.add(item.notifId);
-    if (alreadySeen) continue;
+    final keys = notificationDedupeKeysForItem(item);
+    if (keys.any(seen.contains)) {
+      final beforeLen = seen.length;
+      seen.addAll(keys);
+      if (seen.length != beforeLen) {
+        seenDirty = true;
+      }
+      continue;
+    }
 
     final createdUtc = item.createdAt?.toUtc();
     final isRecent =
         createdUtc != null && now.difference(createdUtc).inMinutes.abs() <= 15;
     if (isInitialSeed && !isRecent) {
+      seen.addAll(keys);
+      seenDirty = true;
       continue;
     }
 
@@ -42,16 +51,22 @@ Future<int> performUnreadCatchup({
       payload: item.detail,
       kind: item.kind,
     );
-    await reminders.showInstantNotification(
+    final shown = await reminders.showInstantNotification(
       dedupeKey: item.notifId,
       title: item.title,
       body: item.body,
       routePayload: route,
     );
-    alerted++;
+    if (shown) {
+      seen.addAll(keys);
+      seenDirty = true;
+      alerted++;
+    }
   }
 
-  await store.saveSeenNotifIds(instanceId, seen);
+  if (seenDirty) {
+    await store.saveSeenNotifIds(instanceId, seen);
+  }
   return alerted;
 }
 

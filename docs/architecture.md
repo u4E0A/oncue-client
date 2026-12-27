@@ -135,7 +135,7 @@ lib/
 
 - **Instance Isolation**: Every Drift table (`cached_capabilities`, `cached_scopes`, `cached_scope_members`, `cached_tasks`, `cached_facts`, `cached_inbox`, `cached_notifications`) keys rows by `instance_id` so switching servers or signing out leaves no cross-server residue.
 - **Read-Only Fallback**: Views wrap data in `CachedData<T>(data, isFromOfflineCache, cachedAt)`. When network calls fail, cached snapshots render with an offline read-only banner while mutating actions stay disabled.
-- **Due Reminders**: `LocalReminderService` assigns deterministic 31-bit notification IDs to upcoming `EXACT` tasks using `dueAt - preferences.dueSoonMinutes` and cancels stale IDs on task completion, cancellation, sign-out, or switching/removing the active server instance.
+- **Due Reminders**: `LocalReminderService` assigns deterministic 31-bit notification IDs to upcoming `EXACT` tasks in `READY` or `PENDING_CONFIRM` (skipping `WAITING`, `CONFLICT`, `DONE`, `CANCELLED_NOTICE`, `FLEXIBLE`, and `TBD`) using `dueAt - preferences.dueSoonMinutes`, defers alerts past `quiet_start_min..quiet_end_min` (skipping if deferred past `dueAt`), persists per-task `(dueAt, fireAt)` records so refreshes inside the due-soon window do not re-trigger `now + 5s` repeats while rescheduling re-arms a fresh alert, and cancels stale IDs on task completion, cancellation, sign-out, or any active-instance change (`upsertAndActivate`, `selectInstance`, `removeInstance`). In-flight schedule fetches are guarded against instance/user switches before writing cache or syncing reminders.
 
 ---
 

@@ -251,21 +251,43 @@ final myScheduleProvider = FutureProvider<CachedData<MyScheduleResponse>>((
 ) {
   final db = ref.watch(appDatabaseProvider);
   final reminders = ref.watch(reminderServiceProvider);
-  final leadMin = ref.watch(
+  final originUserId = ref.watch(
+    authControllerProvider.select((a) => a.user?.userId),
+  );
+  final reminderPrefs = ref.watch(
     authControllerProvider.select(
-      (a) => a.user?.preferences.dueSoonMinutes ?? 120,
+      (a) => (
+        a.user?.preferences.dueSoonMinutes ?? 120,
+        a.user?.preferences.quietStartMin,
+        a.user?.preferences.quietEndMin,
+        a.user?.preferences.workStartMin ?? 540,
+      ),
     ),
   );
+  var disposed = false;
+  ref.onDispose(() => disposed = true);
+
   return _fetchWithOfflineCache<MyScheduleResponse>(
     ref,
     emptyValue: const MyScheduleResponse(),
     fetchAndPersist: (api, instanceId) async {
+      bool stillCurrent() =>
+          !disposed &&
+          ref.read(instanceRegistryProvider).activeInstanceId == instanceId &&
+          ref.read(authControllerProvider).isAuthenticated &&
+          ref.read(authControllerProvider).user?.userId == originUserId;
+
       final res = await api.mySchedule(includeDone: true);
+      if (!stillCurrent()) return res;
       await db.replaceMySchedule(instanceId, res);
-      await reminders.syncDueReminders([
-        ...res.scheduledTasks,
-        ...res.flexTasks,
-      ], dueSoonMinutes: leadMin);
+      if (!stillCurrent()) return res;
+      await reminders.syncDueReminders(
+        [...res.scheduledTasks, ...res.flexTasks],
+        dueSoonMinutes: reminderPrefs.$1,
+        quietStartMin: reminderPrefs.$2,
+        quietEndMin: reminderPrefs.$3,
+        workStartMin: reminderPrefs.$4,
+      );
       return res;
     },
     readCache: db.readMySchedule,

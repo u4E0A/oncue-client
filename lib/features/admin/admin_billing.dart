@@ -318,6 +318,7 @@ extension _Billing on _ConsoleState {
                 'currency': _policy['default_currency'],
                 'subject_type': 'user',
                 'sort_order': 0,
+                'is_active': true,
               },
             ),
             child: Text(l.commonAdd),
@@ -339,6 +340,7 @@ extension _Billing on _ConsoleState {
       ]);
     }
     final create = plan['plan_id'] == null;
+    final isDefaultFree = plan['is_default_free'] == true;
     final prices = {
       ..._data(plan['pricing_overrides']),
       plan['currency'] as String: plan,
@@ -358,6 +360,7 @@ extension _Billing on _ConsoleState {
         ),
       ),
       AdminForm(
+        key: ValueKey('admin-plan-form-${plan['plan_id'] ?? 'new'}'),
         title: plan['display_name'] as String? ?? l.admPlans,
         note: l.admPriceHint,
         initial: {
@@ -381,6 +384,7 @@ extension _Billing on _ConsoleState {
             l.admSubjectType,
             options: _subjectOptions,
             required: true,
+            readOnly: !create,
           ),
           AdminField(
             'currency',
@@ -408,8 +412,18 @@ extension _Billing on _ConsoleState {
           }.entries)
             AdminField(e.key, e.value, number: true, optionalNumber: true),
           AdminField('sort_order', l.admSort, number: true),
-          AdminField('is_active', l.admEnabled, switchValue: true),
-          AdminField('is_default_free', l.admDefaultFree, switchValue: true),
+          AdminField(
+            'is_active',
+            l.admEnabled,
+            switchValue: true,
+            readOnly: isDefaultFree,
+          ),
+          AdminField(
+            'is_default_free',
+            l.admDefaultFree,
+            switchValue: true,
+            readOnly: isDefaultFree,
+          ),
         ],
         submit: (d) {
           final primary = d['currency'];
@@ -442,6 +456,10 @@ extension _Billing on _ConsoleState {
             map[line.substring(0, i).trim()] = line.substring(i + 1).trim();
           }
           d['plan_id'] ??= plan['plan_id'];
+          d['subject_type'] ??= plan['subject_type'];
+          if (d['is_default_free'] == true) {
+            d['is_active'] = true;
+          }
           d['gateway_price_map'] = map;
           d['pricing_overrides'] = overrides;
           d['features'] = (d['features'] as String)

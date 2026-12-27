@@ -6,6 +6,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-27
+
+Fixes organization detail loading and workspace adoption flows for regular organization members, sends `draft_hash` when confirming AI drafts, and completes renewal labels, credit breakdowns, next-renewal pricing, and formatted byte limits in subscription quotes. Requires `oncue-core >= 0.4.0`.
+
 ### Fixed
 - **Draft Confirmation Version Check**: Sent `draft_hash` on `POST /api/v1/runs/{run_id}/resume` from Inbox and Ingest dialogs so stale or concurrent edits are rejected cleanly.
 - **Organization Member Loading & Adoption Flow**: Split regular member fetches from admin-only endpoints in `OrganizationsScreen` to prevent 403 errors from clearing workspace/member lists, hid admin-only tabs (`Org Bots`, `Audit log`) for regular members, skipped token fetches on archived organizations, showed a concise member overview card, opened workspace adoption requests to regular members using a dropdown filtered to owned independent workspaces, and restricted `Approve`/`Reject` transfer buttons to organization `OWNER`s.

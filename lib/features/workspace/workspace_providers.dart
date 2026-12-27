@@ -261,6 +261,9 @@ final myScheduleProvider = FutureProvider<CachedData<MyScheduleResponse>>((
         a.user?.preferences.quietStartMin,
         a.user?.preferences.quietEndMin,
         a.user?.preferences.workStartMin ?? 540,
+        a.user?.preferences.timezone ?? 'Asia/Shanghai',
+        a.user?.preferences.workPreset ?? 'STANDARD_9_18',
+        a.user?.preferences.workEndMin ?? 1080,
       ),
     ),
   );
@@ -287,6 +290,9 @@ final myScheduleProvider = FutureProvider<CachedData<MyScheduleResponse>>((
         quietStartMin: reminderPrefs.$2,
         quietEndMin: reminderPrefs.$3,
         workStartMin: reminderPrefs.$4,
+        timezone: reminderPrefs.$5,
+        workPreset: reminderPrefs.$6,
+        workEndMin: reminderPrefs.$7,
       );
       return res;
     },

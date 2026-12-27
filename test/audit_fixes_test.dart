@@ -2268,8 +2268,14 @@ class _SpyReminderService extends Fake implements ReminderService {
   int cancelAllCalls = 0;
   final List<String> syncedTaskIds = <String>[];
 
+  int _epoch = 0;
+
+  @override
+  int get sessionEpoch => _epoch;
+
   @override
   Future<void> cancelAll() async {
+    _epoch++;
     cancelAllCalls++;
   }
 
@@ -2280,6 +2286,9 @@ class _SpyReminderService extends Fake implements ReminderService {
     int? quietStartMin,
     int? quietEndMin,
     int workStartMin = 540,
+    String timezone = 'Asia/Shanghai',
+    String workPreset = 'STANDARD_9_18',
+    int workEndMin = 1080,
   }) async {
     syncCalls++;
     syncedTaskIds.addAll(tasks.map((t) => t.taskId));

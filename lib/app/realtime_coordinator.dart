@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/models/models.dart';
+import '../core/network/oncue_api_client.dart';
 import '../core/network/sse_client.dart';
 import '../core/notifications/local_reminder_service.dart';
 import '../core/providers/core_providers.dart';
@@ -23,10 +24,36 @@ class RealtimeCoordinator {
   final Ref _ref;
   final DateTime Function() _clock;
   bool _wasOffline = false;
-  bool _catchingUp = false;
+  int _sessionEpoch = 0;
+  final Set<String> _inFlightCatchupKeys = <String>{};
   AppLifecycleState _lifecycleState = AppLifecycleState.resumed;
 
   AppLifecycleState get lifecycleState => _lifecycleState;
+
+  void invalidateSession() {
+    _sessionEpoch++;
+  }
+
+  bool _isSessionValid({
+    required String instanceId,
+    required String? userId,
+    required OnCueApiClient? api,
+    required int sessionEpoch,
+    required int reminderEpoch,
+  }) {
+    if (_sessionEpoch != sessionEpoch) return false;
+    if (_ref.read(reminderServiceProvider).sessionEpoch != reminderEpoch) {
+      return false;
+    }
+    final auth = _ref.read(authControllerProvider);
+    if (!auth.isAuthenticated || auth.user?.userId != userId) return false;
+    final active = _ref.read(instanceRegistryProvider).activeInstance;
+    if (active?.id != instanceId) return false;
+    if (api != null && !identical(_ref.read(apiClientProvider), api)) {
+      return false;
+    }
+    return true;
+  }
 
   Future<void> syncKeepAlivePreferences() async {
     final store = _ref.read(instanceRegistryStoreProvider);
@@ -52,29 +79,45 @@ class RealtimeCoordinator {
   }
 
   Future<int> catchUpUnread() async {
-    if (_catchingUp) return 0;
     final auth = _ref.read(authControllerProvider);
     final active = _ref.read(instanceRegistryProvider).activeInstance;
     final api = _ref.read(apiClientProvider);
     if (!auth.isAuthenticated || active == null || api == null) {
       return 0;
     }
+    final originInstanceId = active.id;
+    final originUserId = auth.user?.userId;
+    final originSessionEpoch = _sessionEpoch;
+    final reminders = _ref.read(reminderServiceProvider);
+    final originReminderEpoch = reminders.sessionEpoch;
+    final flightKey = '$originInstanceId|$originUserId|$originSessionEpoch';
+    if (!_inFlightCatchupKeys.add(flightKey)) return 0;
 
-    _catchingUp = true;
+    bool stillValid() => _isSessionValid(
+      instanceId: originInstanceId,
+      userId: originUserId,
+      api: api,
+      sessionEpoch: originSessionEpoch,
+      reminderEpoch: originReminderEpoch,
+    );
+
     try {
       final count = await performUnreadCatchup(
         api: api,
         store: _ref.read(instanceRegistryStoreProvider),
-        instanceId: active.id,
-        reminders: _ref.read(reminderServiceProvider),
+        instanceId: originInstanceId,
+        reminders: reminders,
+        isStillValid: stillValid,
       );
-      _ref.read(lastCatchupSyncAtProvider.notifier).record(_clock());
-      _ref.invalidate(notificationsProvider);
+      if (stillValid()) {
+        _ref.read(lastCatchupSyncAtProvider.notifier).record(_clock());
+        _ref.invalidate(notificationsProvider);
+      }
       return count;
     } catch (_) {
       return 0;
     } finally {
-      _catchingUp = false;
+      _inFlightCatchupKeys.remove(flightKey);
     }
   }
 
@@ -259,9 +302,23 @@ class RealtimeCoordinator {
   }
 
   Future<void> _dispatchRealtimeOsNotification(OnCueDomainEvent ev) async {
+    final auth = _ref.read(authControllerProvider);
     final active = _ref.read(instanceRegistryProvider).activeInstance;
+    if (!auth.isAuthenticated || active == null) return;
+    final originInstanceId = active.id;
+    final originUserId = auth.user?.userId;
+    final originSessionEpoch = _sessionEpoch;
     final store = _ref.read(instanceRegistryStoreProvider);
     final reminders = _ref.read(reminderServiceProvider);
+    final originReminderEpoch = reminders.sessionEpoch;
+
+    bool stillValid() => _isSessionValid(
+      instanceId: originInstanceId,
+      userId: originUserId,
+      api: null,
+      sessionEpoch: originSessionEpoch,
+      reminderEpoch: originReminderEpoch,
+    );
 
     final diff = _clock().toUtc().difference(ev.occurredAt.toUtc()).abs();
     if (diff > const Duration(minutes: 5)) return;
@@ -270,18 +327,15 @@ class RealtimeCoordinator {
       ev.payload,
       eventId: ev.eventId,
     );
+    if (keys.isEmpty) return;
     final primaryKey = keys.first;
 
-    if (active != null) {
-      final seen = store.loadSeenNotifIds(active.id);
-      if (keys.any(seen.contains)) {
-        final beforeLen = seen.length;
-        seen.addAll(keys);
-        if (seen.length != beforeLen) {
-          await store.saveSeenNotifIds(active.id, seen);
-        }
-        return;
+    final seen = store.loadSeenNotifIds(originInstanceId);
+    if (keys.any(seen.contains)) {
+      if (keys.any((k) => !seen.contains(k)) && stillValid()) {
+        await store.addSeenNotifIds(originInstanceId, keys);
       }
+      return;
     }
 
     final suppressForeground = store.loadSuppressForegroundNotifications();
@@ -289,10 +343,8 @@ class RealtimeCoordinator {
     if (suppressForeground &&
         _lifecycleState == AppLifecycleState.resumed &&
         !windowHidden) {
-      if (active != null) {
-        final seen = store.loadSeenNotifIds(active.id);
-        seen.addAll(keys);
-        await store.saveSeenNotifIds(active.id, seen);
+      if (stillValid()) {
+        await store.addSeenNotifIds(originInstanceId, keys);
       }
       return;
     }
@@ -310,20 +362,37 @@ class RealtimeCoordinator {
 
     final shown = await reminders.showInstantNotification(
       dedupeKey: primaryKey,
+      dedupeKeys: keys,
       title: title,
       body: body,
       routePayload: route,
     );
-    if (shown && active != null) {
-      final seen = store.loadSeenNotifIds(active.id);
-      seen.addAll(keys);
-      await store.saveSeenNotifIds(active.id, seen);
+    if (shown && stillValid()) {
+      await store.addSeenNotifIds(originInstanceId, keys);
     }
   }
 }
 
 final realtimeCoordinatorProvider = Provider<RealtimeCoordinator>((ref) {
   final coordinator = RealtimeCoordinator(ref);
+
+  ref.listen<String?>(
+    instanceRegistryProvider.select((s) => s.activeInstanceId),
+    (prev, next) {
+      if (prev != next) {
+        coordinator.invalidateSession();
+      }
+    },
+  );
+
+  ref.listen<(bool, String?)>(
+    authControllerProvider.select((s) => (s.isAuthenticated, s.user?.userId)),
+    (prev, next) {
+      if (prev != next) {
+        coordinator.invalidateSession();
+      }
+    },
+  );
 
   ref.listen<AsyncValue<List<ConnectivityResult>>>(connectivityStreamProvider, (
     _,

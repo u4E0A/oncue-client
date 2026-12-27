@@ -16,22 +16,40 @@ Future<int> performUnreadCatchup({
   required InstanceRegistryStore store,
   required String instanceId,
   required ReminderService reminders,
+  bool Function()? isStillValid,
 }) async {
+  final startEpoch = reminders.sessionEpoch;
+  final startActiveId = store.loadActiveInstanceId();
+  bool stillValid() {
+    if (reminders.sessionEpoch != startEpoch) return false;
+    final curActiveId = store.loadActiveInstanceId();
+    if (startActiveId != null && curActiveId != startActiveId) return false;
+    if (curActiveId != null && curActiveId != instanceId) return false;
+    final instances = store.loadInstances();
+    if (instances.isNotEmpty && !instances.any((e) => e.id == instanceId)) {
+      return false;
+    }
+    if (isStillValid != null && !isStillValid()) return false;
+    return true;
+  }
+
   final res = await api.listNotifications(unreadOnly: true, limit: 25);
-  final seen = store.loadSeenNotifIds(instanceId);
-  final isInitialSeed = seen.isEmpty;
+  if (!stillValid()) return 0;
+
+  final isInitialSeed = store.loadSeenNotifIds(instanceId).isEmpty;
   final now = DateTime.now().toUtc();
   var alerted = 0;
-  var seenDirty = false;
 
   for (final item in res.items) {
+    if (!stillValid()) return alerted;
     if (item.read) continue;
     final keys = notificationDedupeKeysForItem(item);
-    if (keys.any(seen.contains)) {
-      final beforeLen = seen.length;
-      seen.addAll(keys);
-      if (seen.length != beforeLen) {
-        seenDirty = true;
+    if (keys.isEmpty) continue;
+
+    final currentSeen = store.loadSeenNotifIds(instanceId);
+    if (keys.any(currentSeen.contains)) {
+      if (keys.any((k) => !currentSeen.contains(k)) && stillValid()) {
+        await store.addSeenNotifIds(instanceId, keys);
       }
       continue;
     }
@@ -40,8 +58,9 @@ Future<int> performUnreadCatchup({
     final isRecent =
         createdUtc != null && now.difference(createdUtc).inMinutes.abs() <= 15;
     if (isInitialSeed && !isRecent) {
-      seen.addAll(keys);
-      seenDirty = true;
+      if (stillValid()) {
+        await store.addSeenNotifIds(instanceId, keys);
+      }
       continue;
     }
 
@@ -52,21 +71,19 @@ Future<int> performUnreadCatchup({
       kind: item.kind,
     );
     final shown = await reminders.showInstantNotification(
-      dedupeKey: item.notifId,
+      dedupeKey: keys.first,
+      dedupeKeys: keys,
       title: item.title,
       body: item.body,
       routePayload: route,
     );
+    if (!stillValid()) return alerted;
     if (shown) {
-      seen.addAll(keys);
-      seenDirty = true;
+      await store.addSeenNotifIds(instanceId, keys);
       alerted++;
     }
   }
 
-  if (seenDirty) {
-    await store.saveSeenNotifIds(instanceId, seen);
-  }
   return alerted;
 }
 

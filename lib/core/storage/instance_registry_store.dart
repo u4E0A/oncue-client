@@ -13,6 +13,22 @@ class InstanceRegistryStore {
   InstanceRegistryStore(this._prefs);
 
   final SharedPreferences _prefs;
+  final Map<String, Future<void>> _seenNotifWriteChains =
+      <String, Future<void>>{};
+
+  Future<void> _serializeSeenWrite(
+    String instanceId,
+    Future<void> Function() action,
+  ) {
+    final prev = _seenNotifWriteChains[instanceId] ?? Future<void>.value();
+    final next = prev.catchError((_) {}).then((_) => action());
+    _seenNotifWriteChains[instanceId] = next;
+    return next.whenComplete(() {
+      if (identical(_seenNotifWriteChains[instanceId], next)) {
+        _seenNotifWriteChains.remove(instanceId);
+      }
+    });
+  }
 
   static const _instancesKey = 'oncue_server_instances_v1';
   static const _activeIdKey = 'oncue_active_instance_id_v1';
@@ -127,13 +143,43 @@ class InstanceRegistryStore {
   }
 
   Future<void> saveSeenNotifIds(String instanceId, Iterable<String> ids) {
-    final list = ids.where((e) => e.isNotEmpty).toList();
-    final capped = list.length > 200 ? list.sublist(list.length - 200) : list;
-    return _prefs.setStringList(_seenNotifIdsKey(instanceId), capped);
+    return _serializeSeenWrite(instanceId, () {
+      final list = ids.where((e) => e.isNotEmpty).toList();
+      final capped = list.length > 200
+          ? list.sublist(list.length - 200)
+          : list;
+      return _prefs.setStringList(_seenNotifIdsKey(instanceId), capped);
+    });
+  }
+
+  Future<void> addSeenNotifIds(String instanceId, Iterable<String> ids) {
+    return _serializeSeenWrite(instanceId, () {
+      final merged = _prefs.getStringList(_seenNotifIdsKey(instanceId)) ??
+          const <String>[];
+      final ordered = <String>[
+        for (final id in merged)
+          if (id.isNotEmpty) id,
+      ];
+      final existing = ordered.toSet();
+      var changed = false;
+      for (final raw in ids) {
+        if (raw.isEmpty || existing.contains(raw)) continue;
+        existing.add(raw);
+        ordered.add(raw);
+        changed = true;
+      }
+      if (!changed) return Future<void>.value();
+      final capped = ordered.length > 200
+          ? ordered.sublist(ordered.length - 200)
+          : ordered;
+      return _prefs.setStringList(_seenNotifIdsKey(instanceId), capped);
+    });
   }
 
   Future<void> clearSeenNotifIds(String instanceId) {
-    return _prefs.remove(_seenNotifIdsKey(instanceId));
+    return _serializeSeenWrite(instanceId, () {
+      return _prefs.remove(_seenNotifIdsKey(instanceId));
+    });
   }
 
   String? loadPendingInviteCode(String instanceId) {

@@ -18,6 +18,7 @@ import 'package:oncue_client/core/notifications/local_reminder_service.dart';
 import 'package:oncue_client/core/platform/background_keepalive_service.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/push/push_transport.dart';
+import 'package:oncue_client/core/realtime/background_catchup.dart';
 import 'package:oncue_client/core/routing/deep_link_handler.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
@@ -33,15 +34,20 @@ class _RecordingReminderService implements ReminderService {
   instantNotifications =
       <({String dedupeKey, String title, String body, String routePayload})>[];
   final Set<String> _shownKeys = <String>{};
+  int _sessionEpoch = 0;
   bool cancelledAll = false;
   bool failNextInstant = false;
   final List<List<TaskCard>> syncedTaskBatches = <List<TaskCard>>[];
+
+  @override
+  int get sessionEpoch => _sessionEpoch;
 
   @override
   Future<bool> canScheduleExactAlarms() async => true;
 
   @override
   Future<void> cancelAll() async {
+    _sessionEpoch++;
     cancelledAll = true;
   }
 
@@ -65,6 +71,7 @@ class _RecordingReminderService implements ReminderService {
   @override
   Future<bool> showInstantNotification({
     required String dedupeKey,
+    Iterable<String> dedupeKeys = const <String>[],
     required String title,
     required String body,
     required String routePayload,
@@ -73,8 +80,9 @@ class _RecordingReminderService implements ReminderService {
       failNextInstant = false;
       return false;
     }
-    if (_shownKeys.contains(dedupeKey)) return true;
-    _shownKeys.add(dedupeKey);
+    final keys = <String>{dedupeKey, ...dedupeKeys}..removeWhere((e) => e.isEmpty);
+    if (keys.any(_shownKeys.contains)) return true;
+    _shownKeys.addAll(keys);
     instantNotifications.add((
       dedupeKey: dedupeKey,
       title: title,
@@ -94,6 +102,9 @@ class _RecordingReminderService implements ReminderService {
     int? quietStartMin,
     int? quietEndMin,
     int workStartMin = 540,
+    String timezone = 'Asia/Shanghai',
+    String workPreset = 'STANDARD_9_18',
+    int workEndMin = 1080,
   }) async {
     syncedTaskBatches.add(tasks);
   }
@@ -1137,4 +1148,468 @@ void main() {
       expect(reminders.instantNotifications, hasLength(2));
     },
   );
+
+  test(
+    'performUnreadCatchup drops delayed response after switching instance and cancelAll',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final reminders = _RecordingReminderService();
+      final gateA = Completer<void>();
+      final nowUtc = DateTime.now().toUtc();
+
+      final dioA = Dio();
+      dioA.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        await gateA.future;
+        return ResponseBody.fromString(
+          jsonEncode(<String, dynamic>{
+            'items': <Map<String, dynamic>>[
+              <String, dynamic>{
+                'notif_id': 'unot_stale_a',
+                'category': 'schedule',
+                'kind': 'DUE_SOON',
+                'title': 'Stale A',
+                'body': 'From A',
+                'read': false,
+                'created_at': nowUtc.toIso8601String(),
+              },
+            ],
+            'unread_count': 1,
+            'total': 1,
+          }),
+          200,
+          headers: const <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        );
+      });
+      final apiA = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://srv-a.example.com',
+          tokenProvider: () async => 'tok_a',
+          dioOverride: dioA,
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(reminders),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final instA = await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://srv-a.example.com', name: 'A');
+      final store = container.read(instanceRegistryStoreProvider);
+
+      final futureA = performUnreadCatchup(
+        api: apiA,
+        store: store,
+        instanceId: instA.id,
+        reminders: reminders,
+      );
+      await Future<void>.delayed(Duration.zero);
+
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://srv-b.example.com', name: 'B');
+      gateA.complete();
+      final alerted = await futureA;
+      expect(alerted, 0);
+      expect(reminders.instantNotifications, isEmpty);
+      expect(store.loadSeenNotifIds(instA.id), isEmpty);
+    },
+  );
+
+  test(
+    'RealtimeCoordinator.catchUpUnread ignores stale responses across switch, remove, and logout',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final reminders = _RecordingReminderService();
+      final nowUtc = DateTime.now().toUtc();
+      final gateA = Completer<void>();
+
+      OnCueApiClient buildApi(String baseUrl, Future<void>? gate, String id) {
+        final dio = Dio();
+        dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+          if (opts.path.endsWith('/api/v1/me/notifications')) {
+            if (gate != null) await gate;
+            return ResponseBody.fromString(
+              jsonEncode(<String, dynamic>{
+                'items': <Map<String, dynamic>>[
+                  <String, dynamic>{
+                    'notif_id': id,
+                    'category': 'schedule',
+                    'kind': 'DUE_SOON',
+                    'title': 'Title $id',
+                    'body': 'Body $id',
+                    'read': false,
+                    'created_at': nowUtc.toIso8601String(),
+                  },
+                ],
+                'unread_count': 1,
+                'total': 1,
+              }),
+              200,
+              headers: const <String, List<String>>{
+                Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+              },
+            );
+          }
+          return ResponseBody.fromString(
+            '{}',
+            200,
+            headers: const <String, List<String>>{
+              Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+            },
+          );
+        });
+        return OnCueApiClient(
+          OnCueHttpClient(
+            baseUrl: baseUrl,
+            tokenProvider: () async => 'tok_$id',
+            dioOverride: dio,
+          ),
+        );
+      }
+
+      var curApi = buildApi(
+        'https://srv-a.example.com',
+        gateA.future,
+        'unot_a_old',
+      );
+      final authState = _MutableAuthController(
+        const AuthState(
+          status: AuthStatus.authenticated,
+          user: User(
+            userId: 'u_1',
+            username: 'alice',
+            displayName: 'Alice',
+            personalScopeId: 'personal/u_1',
+            preferences: UserPreferences(),
+          ),
+        ),
+      );
+      final tray = DesktopTrayService(platformOverride: TargetPlatform.windows);
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(reminders),
+          apiClientProvider.overrideWith((ref) {
+            ref.watch(
+              instanceRegistryProvider.select((s) => s.activeInstanceId),
+            );
+            return curApi;
+          }),
+          desktopTrayServiceProvider.overrideWithValue(tray),
+          authControllerProvider.overrideWith(() => authState),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final instA = await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://srv-a.example.com', name: 'A');
+      final coord = container.read(realtimeCoordinatorProvider);
+      final store = container.read(instanceRegistryStoreProvider);
+      await coord.onAppLifecycleChanged(AppLifecycleState.paused);
+
+      // Start catch-up on A, switch to B, run B's catch-up unblocked.
+      final catchA = coord.catchUpUnread();
+      await Future<void>.delayed(Duration.zero);
+      curApi = buildApi('https://srv-b.example.com', null, 'unot_b_live');
+      final instB = await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://srv-b.example.com', name: 'B');
+      await coord.catchUpUnread();
+      final bSyncAt = container.read(lastCatchupSyncAtProvider);
+      expect(
+        reminders.instantNotifications.map((e) => e.dedupeKey),
+        <String>['unot_b_live'],
+      );
+
+      // Complete A's stale request: must NOT emit or touch B's sync timestamp.
+      gateA.complete();
+      await catchA;
+      expect(
+        reminders.instantNotifications.map((e) => e.dedupeKey),
+        <String>['unot_b_live'],
+      );
+      expect(store.loadSeenNotifIds(instA.id), isEmpty);
+      expect(container.read(lastCatchupSyncAtProvider), bSyncAt);
+
+      // Remove instance A while a request is in-flight.
+      final gateRemove = Completer<void>();
+      curApi = buildApi(
+        'https://srv-c.example.com',
+        gateRemove.future,
+        'unot_c_rem',
+      );
+      final instC = await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://srv-c.example.com', name: 'C');
+      final catchC = coord.catchUpUnread();
+      await Future<void>.delayed(Duration.zero);
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .removeInstance(instC.id);
+      gateRemove.complete();
+      await catchC;
+      expect(
+        reminders.instantNotifications.map((e) => e.dedupeKey),
+        isNot(contains('unot_c_rem')),
+      );
+      expect(store.loadSeenNotifIds(instC.id), isEmpty);
+
+      // Logout while catch-up is in-flight.
+      final gateLogout = Completer<void>();
+      curApi = buildApi(
+        'https://srv-b.example.com',
+        gateLogout.future,
+        'unot_b_logout',
+      );
+      await container
+          .read(instanceRegistryProvider.notifier)
+          .selectInstance(instB.id);
+      final catchLogout = coord.catchUpUnread();
+      await Future<void>.delayed(Duration.zero);
+      authState.setStateValue(const AuthState.unauthenticated());
+      await reminders.cancelAll();
+      gateLogout.complete();
+      await catchLogout;
+      expect(
+        reminders.instantNotifications.map((e) => e.dedupeKey),
+        isNot(contains('unot_b_logout')),
+      );
+    },
+  );
+
+  test(
+    'concurrent SSE and unread catch-up coalesce duplicate sends, retain distinct IDs, and retry failures',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      final driver = _GatedNotificationDriver();
+      final reminders = LocalReminderService(driver: driver, prefs: prefs);
+      await reminders.initialize();
+      final nowUtc = DateTime.now().toUtc();
+      var items = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'notif_id': 'unot_same',
+          'category': 'schedule',
+          'kind': 'DUE_SOON',
+          'title': 'Same',
+          'body': 'Body',
+          'detail': <String, dynamic>{'pending_notif_id': 'ntf_same'},
+          'read': false,
+          'created_at': nowUtc.toIso8601String(),
+        },
+      ];
+
+      final dio = Dio();
+      dio.httpClientAdapter = _FakeHttpClientAdapter((opts) async {
+        if (opts.path.endsWith('/api/v1/me/notifications')) {
+          return ResponseBody.fromString(
+            jsonEncode(<String, dynamic>{
+              'items': items,
+              'unread_count': items.length,
+              'total': items.length,
+            }),
+            200,
+            headers: const <String, List<String>>{
+              Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+            },
+          );
+        }
+        return ResponseBody.fromString(
+          '{}',
+          200,
+          headers: const <String, List<String>>{
+            Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+          },
+        );
+      });
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://srv-d.example.com',
+          tokenProvider: () async => 'tok_d',
+          dioOverride: dio,
+        ),
+      );
+      final tray = DesktopTrayService(platformOverride: TargetPlatform.windows);
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(reminders),
+          apiClientProvider.overrideWithValue(api),
+          desktopTrayServiceProvider.overrideWithValue(tray),
+          authControllerProvider.overrideWith(
+            () => _StaticAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final inst = await container
+          .read(instanceRegistryProvider.notifier)
+          .upsertAndActivate(baseUrl: 'https://srv-d.example.com', name: 'D');
+      final coord = container.read(realtimeCoordinatorProvider);
+      final store = container.read(instanceRegistryStoreProvider);
+      await coord.onAppLifecycleChanged(AppLifecycleState.paused);
+
+      // 1) Initial concurrent failure leaves seenNotifIds empty so retry succeeds.
+      driver.gate = Completer<void>();
+      driver.failuresRemaining = 1;
+      final sameSse = OnCueDomainEvent(
+        eventId: 900,
+        eventUid: 'evt_900',
+        eventType: 'notification.dispatched',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{
+          'notif_id': 'unot_same',
+          'pending_notif_id': 'ntf_same',
+          'title': 'Same',
+          'body': 'Body',
+        },
+      );
+      final failSse = coord.handleDomainEvent(sameSse);
+      final failCatch = coord.catchUpUnread();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      driver.gate!.complete();
+      await Future.wait(<Future<Object?>>[failSse, failCatch]);
+      expect(driver.calls, 1);
+      expect(driver.shown, isEmpty);
+      expect(store.loadSeenNotifIds(inst.id), isEmpty);
+
+      // 2) Concurrent SSE + catch-up retry invokes driver exactly ONCE.
+      driver.gate = Completer<void>();
+      final okSse = coord.handleDomainEvent(sameSse);
+      final okCatch = coord.catchUpUnread();
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      driver.gate!.complete();
+      await Future.wait(<Future<Object?>>[okSse, okCatch]);
+      expect(driver.calls, 2);
+      expect(driver.shown, hasLength(1));
+      expect(
+        store.loadSeenNotifIds(inst.id),
+        containsAll(<String>['unot_same', 'ntf_same']),
+      );
+
+      // 3) Distinct concurrent notifications preserve both IDs without overwrite.
+      driver.gate = null;
+      items = <Map<String, dynamic>>[
+        <String, dynamic>{
+          'notif_id': 'unot_d1',
+          'category': 'schedule',
+          'kind': 'DUE_SOON',
+          'title': 'D1',
+          'body': 'Body D1',
+          'read': false,
+          'created_at': nowUtc.toIso8601String(),
+        },
+      ];
+      final d2Sse = OnCueDomainEvent(
+        eventId: 901,
+        eventUid: 'evt_901',
+        eventType: 'notification.created',
+        occurredAt: nowUtc,
+        payload: <String, dynamic>{
+          'notif_id': 'unot_d2',
+          'title': 'D2',
+          'body': 'Body D2',
+        },
+      );
+      await Future.wait(<Future<Object?>>[
+        coord.catchUpUnread(),
+        coord.handleDomainEvent(d2Sse),
+      ]);
+      expect(
+        store.loadSeenNotifIds(inst.id),
+        containsAll(<String>['unot_same', 'ntf_same', 'unot_d1', 'unot_d2']),
+      );
+    },
+  );
+}
+
+class _MutableAuthController extends AuthController {
+  _MutableAuthController(this._initial);
+
+  final AuthState _initial;
+
+  @override
+  AuthState build() => _initial;
+
+  void setStateValue(AuthState next) => state = next;
+}
+
+class _GatedNotificationDriver implements NotificationDriver {
+  Completer<void>? gate;
+  int failuresRemaining = 0;
+  int calls = 0;
+  final List<String> shown = <String>[];
+
+  @override
+  void updateLocale(Locale locale) {}
+
+  @override
+  Future<void> initialize({void Function(String? payload)? onSelect}) async {}
+
+  @override
+  Future<void> schedule(PlannedReminder item) async {}
+
+  @override
+  Future<void> showInstant({
+    required int id,
+    required String title,
+    required String body,
+    String? payload,
+  }) async {
+    calls++;
+    if (gate != null) {
+      await gate!.future;
+    }
+    if (failuresRemaining > 0) {
+      failuresRemaining--;
+      throw StateError('transient error');
+    }
+    shown.add(title);
+  }
+
+  @override
+  Future<void> cancel(int id) async {}
+
+  @override
+  Future<void> cancelAll() async {}
+
+  @override
+  Future<bool> canScheduleExactAlarms() async => true;
+
+  @override
+  Future<void> requestExactAlarmPermission() async {}
 }

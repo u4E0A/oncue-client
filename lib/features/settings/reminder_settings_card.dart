@@ -45,6 +45,9 @@ class _ReminderSettingsCardState extends ConsumerState<ReminderSettingsCard>
           quietStartMin: prefs.quietStartMin,
           quietEndMin: prefs.quietEndMin,
           workStartMin: prefs.workStartMin,
+          timezone: prefs.timezone,
+          workPreset: prefs.workPreset,
+          workEndMin: prefs.workEndMin,
         );
       }
       if (mounted) {

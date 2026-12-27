@@ -43,6 +43,9 @@ class _MemoryTokenStore implements TokenStore {
 
 class _NoopReminderService implements ReminderService {
   @override
+  int get sessionEpoch => 0;
+
+  @override
   Future<bool> canScheduleExactAlarms() async => true;
 
   @override
@@ -66,6 +69,7 @@ class _NoopReminderService implements ReminderService {
   @override
   Future<bool> showInstantNotification({
     required String dedupeKey,
+    Iterable<String> dedupeKeys = const <String>[],
     required String title,
     required String body,
     required String routePayload,
@@ -81,6 +85,9 @@ class _NoopReminderService implements ReminderService {
     int? quietStartMin,
     int? quietEndMin,
     int workStartMin = 540,
+    String timezone = 'Asia/Shanghai',
+    String workPreset = 'STANDARD_9_18',
+    int workEndMin = 1080,
   }) async {}
 }
 

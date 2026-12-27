@@ -58,6 +58,9 @@ class _NoopReminderService extends Fake implements ReminderService {
     int? quietStartMin,
     int? quietEndMin,
     int workStartMin = 540,
+    String timezone = 'Asia/Shanghai',
+    String workPreset = 'STANDARD_9_18',
+    int workEndMin = 1080,
   }) async {}
 }
 

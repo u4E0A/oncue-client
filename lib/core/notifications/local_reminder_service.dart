@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:ui';
 
@@ -12,6 +13,43 @@ import '../l10n/app_locale.dart';
 import '../models/models.dart';
 import '../utils/date_utils.dart';
 
+bool _reminderTimeZonesInitialized = false;
+
+void ensureReminderTimeZonesInitialized() {
+  if (_reminderTimeZonesInitialized) return;
+  tz_data.initializeTimeZones();
+  _reminderTimeZonesInitialized = true;
+}
+
+tz.Location _resolveTimezoneLocation(String timezoneName) {
+  ensureReminderTimeZonesInitialized();
+  final clean = timezoneName.trim();
+  if (clean.isEmpty || clean.toUpperCase() == 'UTC' || clean == 'Etc/UTC') {
+    return tz.UTC;
+  }
+  try {
+    return tz.getLocation(clean);
+  } catch (_) {
+    try {
+      return tz.getLocation('Asia/Shanghai');
+    } catch (_) {
+      return tz.UTC;
+    }
+  }
+}
+
+int _resolveWorkStartMin({
+  required String workPreset,
+  required int workStartMin,
+  required int workEndMin,
+}) {
+  if (workPreset == 'CUSTOM' || workStartMin != 540 || workEndMin != 1080) {
+    return workStartMin;
+  }
+  if (workPreset == 'DEV_10_20') return 600;
+  return 540;
+}
+
 class PlannedReminder {
   const PlannedReminder({
     required this.notificationId,
@@ -21,6 +59,7 @@ class PlannedReminder {
     required this.fireAt,
     required this.dueAt,
     required this.candidateAt,
+    this.isImmediate = false,
   });
 
   final int notificationId;
@@ -30,6 +69,7 @@ class PlannedReminder {
   final DateTime fireAt;
   final DateTime dueAt;
   final DateTime candidateAt;
+  final bool isImmediate;
 }
 
 /// Extracts ordered unique dedup keys shared across SSE events and unread
@@ -144,7 +184,7 @@ String normalizeNotificationPayloadToRoute(String payload) {
 }
 
 /// Pure reminder schedule planner using the user's `due_soon_minutes` lead
-/// time, reminder state/mode rules, and quiet hours deferral.
+/// time, reminder state/mode rules, and IANA timezone-aware quiet hours deferral.
 List<PlannedReminder> computeReminderSchedule(
   List<TaskCard> tasks, {
   required DateTime now,
@@ -152,11 +192,15 @@ List<PlannedReminder> computeReminderSchedule(
   int? quietStartMin,
   int? quietEndMin,
   int workStartMin = 540,
+  String timezone = 'Asia/Shanghai',
+  String workPreset = 'STANDARD_9_18',
+  int workEndMin = 1080,
   Locale locale = const Locale('en'),
 }) {
   if (dueSoonMinutes <= 0) return const <PlannedReminder>[];
   final l10n = lookupAppL10n(locale);
   final lead = Duration(minutes: dueSoonMinutes);
+  final nowUtc = now.toUtc();
   final plans = <PlannedReminder>[];
 
   for (final task in tasks) {
@@ -166,51 +210,65 @@ List<PlannedReminder> computeReminderSchedule(
       continue;
     }
 
-    final dueLocal = task.dueAt!.toLocal();
-    if (!dueLocal.isAfter(now)) continue;
+    final dueUtc = task.dueAt!.toUtc();
+    if (!dueUtc.isAfter(nowUtc)) continue;
 
-    final candidate = dueLocal.subtract(lead);
-    final inWindow = !candidate.isAfter(now);
-    var fireAt = inWindow ? now.add(const Duration(seconds: 5)) : candidate;
-    if (inWindow && dueLocal.difference(now) <= const Duration(seconds: 5)) {
+    final candidateUtc = dueUtc.subtract(lead);
+    final inWindow = !candidateUtc.isAfter(nowUtc);
+    if (inWindow && dueUtc.difference(nowUtc) <= const Duration(seconds: 5)) {
       continue;
     }
+    var isImmediate = inWindow;
+    var fireUtc = inWindow ? nowUtc.add(const Duration(seconds: 5)) : candidateUtc;
 
     if (quietStartMin != null &&
         quietEndMin != null &&
         quietStartMin != quietEndMin) {
-      final minuteOfDay = fireAt.hour * 60 + fireAt.minute;
+      final loc = _resolveTimezoneLocation(timezone);
+      final fireInTz = tz.TZDateTime.from(fireUtc, loc);
+      final minuteOfDay = fireInTz.hour * 60 + fireInTz.minute;
       final bool inQuiet;
-      final DateTime targetDay;
+      final DateTime targetDate;
       if (quietStartMin > quietEndMin) {
         inQuiet = minuteOfDay >= quietStartMin || minuteOfDay < quietEndMin;
-        targetDay = minuteOfDay >= quietStartMin
-            ? DateTime(fireAt.year, fireAt.month, fireAt.day + 1)
-            : DateTime(fireAt.year, fireAt.month, fireAt.day);
+        targetDate = minuteOfDay >= quietStartMin
+            ? DateTime.utc(fireInTz.year, fireInTz.month, fireInTz.day + 1)
+            : DateTime.utc(fireInTz.year, fireInTz.month, fireInTz.day);
       } else {
         inQuiet = minuteOfDay >= quietStartMin && minuteOfDay < quietEndMin;
-        targetDay = DateTime(fireAt.year, fireAt.month, fireAt.day);
+        targetDate = DateTime.utc(fireInTz.year, fireInTz.month, fireInTz.day);
       }
       if (inQuiet) {
-        final wakeMin = workStartMin > quietEndMin ? workStartMin : quietEndMin;
-        fireAt = DateTime(
-          targetDay.year,
-          targetDay.month,
-          targetDay.day,
+        final effWorkStart = _resolveWorkStartMin(
+          workPreset: workPreset,
+          workStartMin: workStartMin,
+          workEndMin: workEndMin,
+        );
+        final wakeMin = effWorkStart > quietEndMin ? effWorkStart : quietEndMin;
+        final wakeInTz = tz.TZDateTime(
+          loc,
+          targetDate.year,
+          targetDate.month,
+          targetDate.day,
           wakeMin ~/ 60,
           wakeMin % 60,
         );
-        if (!fireAt.isBefore(dueLocal)) continue;
-        if (!fireAt.isAfter(now)) {
-          fireAt = now.add(const Duration(seconds: 5));
+        fireUtc = wakeInTz.toUtc();
+        isImmediate = false;
+        if (!fireUtc.isBefore(dueUtc)) continue;
+        if (!fireUtc.isAfter(nowUtc)) {
+          if (dueUtc.difference(nowUtc) <= const Duration(seconds: 5)) {
+            continue;
+          }
+          fireUtc = nowUtc.add(const Duration(seconds: 5));
+          isImmediate = true;
         }
       }
     }
 
-    if (!fireAt.isBefore(dueLocal)) {
-      if (dueLocal.difference(now) <= const Duration(seconds: 5)) continue;
-    }
+    if (!fireUtc.isBefore(dueUtc)) continue;
 
+    final dueLocal = dueUtc.toLocal();
     final formattedDue = formatShortDateTime(
       dueLocal,
       locale: locale,
@@ -224,9 +282,10 @@ List<PlannedReminder> computeReminderSchedule(
         taskId: task.taskId,
         title: 'OnCue · ${task.title}',
         body: body,
-        fireAt: fireAt,
+        fireAt: fireUtc.toLocal(),
         dueAt: dueLocal,
-        candidateAt: candidate,
+        candidateAt: candidateUtc.toLocal(),
+        isImmediate: isImmediate,
       ),
     );
   }
@@ -236,6 +295,8 @@ List<PlannedReminder> computeReminderSchedule(
 }
 
 abstract class ReminderService {
+  int get sessionEpoch => 0;
+
   void updateLocale(Locale locale) {}
 
   Future<void> initialize({
@@ -249,12 +310,16 @@ abstract class ReminderService {
     int? quietStartMin,
     int? quietEndMin,
     int workStartMin = 540,
+    String timezone = 'Asia/Shanghai',
+    String workPreset = 'STANDARD_9_18',
+    int workEndMin = 1080,
   });
 
   Future<void> cancelForTask(String taskId);
 
   Future<bool> showInstantNotification({
     required String dedupeKey,
+    Iterable<String> dedupeKeys = const <String>[],
     required String title,
     required String body,
     required String routePayload,
@@ -290,7 +355,6 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
     : _plugin = plugin ?? FlutterLocalNotificationsPlugin();
 
   final FlutterLocalNotificationsPlugin _plugin;
-  bool _tzInitialized = false;
   Locale _locale = const Locale('en');
 
   @override
@@ -299,9 +363,7 @@ class FlutterLocalNotificationDriver implements NotificationDriver {
   }
 
   void _ensureTimeZones() {
-    if (_tzInitialized) return;
-    tz_data.initializeTimeZones();
-    _tzInitialized = true;
+    ensureReminderTimeZonesInitialized();
   }
 
   @override
@@ -440,16 +502,19 @@ class _ScheduledReminderRecord {
     required this.dueAtMs,
     required this.fireAtMs,
     required this.title,
+    this.isImmediate = false,
   });
 
   final int dueAtMs;
   final int fireAtMs;
   final String title;
+  final bool isImmediate;
 
   Map<String, dynamic> toJson() => <String, dynamic>{
     'dueAtMs': dueAtMs,
     'fireAtMs': fireAtMs,
     'title': title,
+    'isImmediate': isImmediate,
   };
 
   static _ScheduledReminderRecord? fromJson(Object? raw) {
@@ -457,11 +522,13 @@ class _ScheduledReminderRecord {
     final due = raw['dueAtMs'];
     final fire = raw['fireAtMs'];
     final title = raw['title'];
+    final imm = raw['isImmediate'];
     if (due is num && fire is num && title is String) {
       return _ScheduledReminderRecord(
         dueAtMs: due.toInt(),
         fireAtMs: fire.toInt(),
         title: title,
+        isImmediate: imm is bool ? imm : false,
       );
     }
     return null;
@@ -497,6 +564,20 @@ class LocalReminderService implements ReminderService {
   final Map<String, _ScheduledReminderRecord> _scheduledRecords =
       <String, _ScheduledReminderRecord>{};
   final Set<String> _shownInstantKeys = <String>{};
+  final Map<String, Future<bool>> _inFlightInstant = <String, Future<bool>>{};
+
+  @override
+  int get sessionEpoch => _epoch;
+
+  void _recordShownKeys(Iterable<String> keys) {
+    for (final key in keys) {
+      if (key.isEmpty) continue;
+      _shownInstantKeys.add(key);
+    }
+    while (_shownInstantKeys.length > 400) {
+      _shownInstantKeys.remove(_shownInstantKeys.first);
+    }
+  }
 
   Future<void> _serialized(Future<void> Function() action) {
     final next = _opChain.catchError((_) {}).then((_) => action());
@@ -589,6 +670,9 @@ class LocalReminderService implements ReminderService {
     int? quietStartMin,
     int? quietEndMin,
     int workStartMin = 540,
+    String timezone = 'Asia/Shanghai',
+    String workPreset = 'STANDARD_9_18',
+    int workEndMin = 1080,
   }) {
     final startEpoch = _epoch;
     return _serialized(() async {
@@ -602,9 +686,19 @@ class LocalReminderService implements ReminderService {
         quietStartMin: quietStartMin,
         quietEndMin: quietEndMin,
         workStartMin: workStartMin,
+        timezone: timezone,
+        workPreset: workPreset,
+        workEndMin: workEndMin,
         locale: _locale,
       );
-      _scheduledRecords.removeWhere((_, rec) => rec.dueAtMs <= nowMs);
+      final eligibleTaskIds = <String>{
+        for (final t in tasks)
+          if (t.timeMode == TimeMode.exact &&
+              t.dueAt != null &&
+              (t.state == TaskState.ready ||
+                  t.state == TaskState.pendingConfirm))
+            t.taskId,
+      };
       final nextIds = plans.map((p) => p.notificationId).toSet();
       final nextTaskIds = plans.map((p) => p.taskId).toSet();
       final staleIds = _scheduledIds.difference(nextIds).toList();
@@ -616,7 +710,12 @@ class LocalReminderService implements ReminderService {
         } catch (_) {}
         _scheduledIds.remove(stale);
       }
-      _scheduledRecords.removeWhere((tid, _) => !nextTaskIds.contains(tid));
+      _scheduledRecords.removeWhere(
+        (tid, rec) =>
+            rec.dueAtMs <= nowMs ||
+            !eligibleTaskIds.contains(tid) ||
+            (rec.fireAtMs > nowMs && !nextTaskIds.contains(tid)),
+      );
 
       for (final item in plans) {
         if (_epoch != startEpoch) return;
@@ -624,15 +723,18 @@ class LocalReminderService implements ReminderService {
         final fireAtMs = item.fireAt.toUtc().millisecondsSinceEpoch;
         final existing = _scheduledRecords[item.taskId];
         if (existing != null && existing.dueAtMs == dueAtMs) {
-          if (!item.candidateAt.isAfter(now)) {
-            if (existing.fireAtMs > nowMs) {
-              _scheduledIds.add(item.notificationId);
-            } else {
-              _scheduledIds.remove(item.notificationId);
-            }
+          if (existing.fireAtMs <= nowMs) {
+            _scheduledIds.remove(item.notificationId);
+            continue;
+          }
+          if (existing.isImmediate &&
+              item.isImmediate &&
+              existing.title == item.title &&
+              _scheduledIds.contains(item.notificationId)) {
             continue;
           }
           if (existing.fireAtMs == fireAtMs &&
+              existing.isImmediate == item.isImmediate &&
               existing.title == item.title &&
               _scheduledIds.contains(item.notificationId)) {
             continue;
@@ -651,6 +753,7 @@ class LocalReminderService implements ReminderService {
             dueAtMs: dueAtMs,
             fireAtMs: fireAtMs,
             title: item.title,
+            isImmediate: item.isImmediate,
           );
         } catch (_) {}
       }
@@ -677,30 +780,92 @@ class LocalReminderService implements ReminderService {
   @override
   Future<bool> showInstantNotification({
     required String dedupeKey,
+    Iterable<String> dedupeKeys = const <String>[],
     required String title,
     required String body,
     required String routePayload,
   }) async {
     if (!_initialized) return false;
-    if (dedupeKey.isNotEmpty && _shownInstantKeys.contains(dedupeKey)) {
+    final allKeys = <String>[];
+    void addKey(String raw) {
+      final clean = raw.trim();
+      if (clean.isNotEmpty && !allKeys.contains(clean)) {
+        allKeys.add(clean);
+      }
+    }
+
+    addKey(dedupeKey);
+    for (final k in dedupeKeys) {
+      addKey(k);
+    }
+
+    final startEpoch = _epoch;
+    if (allKeys.any(_shownInstantKeys.contains)) {
+      _recordShownKeys(allKeys);
       return true;
     }
+
+    Future<bool>? existingFuture;
+    for (final k in allKeys) {
+      final pending = _inFlightInstant[k];
+      if (pending != null) {
+        existingFuture = pending;
+        break;
+      }
+    }
+    if (existingFuture != null) {
+      final addedAliases = <String>[];
+      for (final k in allKeys) {
+        if (!_inFlightInstant.containsKey(k)) {
+          _inFlightInstant[k] = existingFuture;
+          addedAliases.add(k);
+        }
+      }
+      try {
+        final ok = await existingFuture;
+        if (ok && _epoch == startEpoch) {
+          _recordShownKeys(allKeys);
+          return true;
+        }
+        return false;
+      } finally {
+        for (final k in addedAliases) {
+          if (identical(_inFlightInstant[k], existingFuture)) {
+            unawaited(_inFlightInstant.remove(k));
+          }
+        }
+      }
+    }
+
+    final completer = Completer<bool>();
+    for (final k in allKeys) {
+      _inFlightInstant[k] = completer.future;
+    }
+    var ok = false;
     try {
       await _driver.showInstant(
-        id: stableReminderId('instant:$dedupeKey'),
+        id: stableReminderId('instant:${allKeys.isNotEmpty ? allKeys.first : dedupeKey}'),
         title: title,
         body: body,
         payload: routePayload,
       );
-      if (dedupeKey.isNotEmpty) {
-        _shownInstantKeys.add(dedupeKey);
-        if (_shownInstantKeys.length > 200) {
-          _shownInstantKeys.remove(_shownInstantKeys.first);
+      ok = true;
+      if (_epoch == startEpoch) {
+        _recordShownKeys(allKeys);
+      }
+      return _epoch == startEpoch;
+    } catch (_) {
+      ok = false;
+      return false;
+    } finally {
+      for (final k in allKeys) {
+        if (identical(_inFlightInstant[k], completer.future)) {
+          unawaited(_inFlightInstant.remove(k));
         }
       }
-      return true;
-    } catch (_) {
-      return false;
+      if (!completer.isCompleted) {
+        completer.complete(ok);
+      }
     }
   }
 
@@ -746,6 +911,7 @@ class LocalReminderService implements ReminderService {
     _scheduledIds.clear();
     _scheduledRecords.clear();
     _shownInstantKeys.clear();
+    _inFlightInstant.clear();
     return _serialized(() async {
       await _persistScheduledIds();
       if (!_initialized) return;

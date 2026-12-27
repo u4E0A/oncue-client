@@ -284,6 +284,7 @@ class AuthController extends Notifier<AuthState> {
 
   Future<void> logout({bool revokeAll = false}) async {
     _refreshGeneration++;
+    final cancelFuture = ref.read(reminderServiceProvider).cancelAll();
     final active = ref.read(instanceRegistryProvider).activeInstance;
     final api = ref.read(apiClientProvider);
     if (api != null) {
@@ -295,7 +296,7 @@ class AuthController extends Notifier<AuthState> {
         }
       } catch (_) {}
     }
-    await ref.read(reminderServiceProvider).cancelAll();
+    await cancelFuture;
     await ref.read(androidKeepAliveServiceProvider).stopForegroundSync();
     await ref.read(androidKeepAliveServiceProvider).cancelPeriodicCatchup();
     await ref.read(iosBackgroundServiceProvider).cancelRefresh();
@@ -315,6 +316,7 @@ class AuthController extends Notifier<AuthState> {
   Future<void> handleUnauthorized() async {
     _refreshGeneration++;
     if (state.status == AuthStatus.unauthenticated) return;
+    final cancelFuture = ref.read(reminderServiceProvider).cancelAll();
     final active = ref.read(instanceRegistryProvider).activeInstance;
     if (active != null) {
       await ref.read(tokenStoreProvider).deleteToken(active.id);
@@ -326,7 +328,7 @@ class AuthController extends Notifier<AuthState> {
       await ref.read(appDatabaseProvider).clearInstance(active.id);
     }
     ref.read(selectedScopeFilterProvider.notifier).reset();
-    await ref.read(reminderServiceProvider).cancelAll();
+    await cancelFuture;
     await ref.read(androidKeepAliveServiceProvider).stopForegroundSync();
     await ref.read(androidKeepAliveServiceProvider).cancelPeriodicCatchup();
     await ref.read(iosBackgroundServiceProvider).cancelRefresh();

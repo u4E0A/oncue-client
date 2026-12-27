@@ -21,14 +21,15 @@
 
 ### 第二层：全平台离线准点日程提醒（零服务端依赖）
 
-- 基于 `flutter_local_notifications` + `timezone`，按 `mySchedule` 与用户偏好 `due_soon_minutes`、`quiet_start_min`/`quiet_end_min` 为未来 `EXACT` 且处于 `READY` / `PENDING_CONFIRM` 状态的任务计算本地定时提醒（排除 `WAITING`、`CONFLICT`、`DONE`、`CANCELLED_NOTICE`、`FLEXIBLE` 与 `TBD`，`LocalReminderService`，[lib/core/notifications/local_reminder_service.dart](../lib/core/notifications/local_reminder_service.dart)）。
-- **窗口去重与改期重算**：按 `(taskId, dueAt, fireAt)` 持久化调度记录；进入临期窗口后刷新日程不会反复安排 `now + 5s` 提醒，任务改期或调整提醒偏好后会重新调度。
+- 基于 `flutter_local_notifications` + `timezone`，按 `mySchedule` 与用户偏好 `due_soon_minutes`、`quiet_start_min`/`quiet_end_min`、作息档位及账号配置的 **IANA `timezone`**（而非设备本地时区，兼容夏令时与跨日静默）为未来 `EXACT` 且处于 `READY` / `PENDING_CONFIRM` 状态的任务计算本地定时提醒（排除 `WAITING`、`CONFLICT`、`DONE`、`CANCELLED_NOTICE`、`FLEXIBLE` 与 `TBD`，`LocalReminderService`，[lib/core/notifications/local_reminder_service.dart](../lib/core/notifications/local_reminder_service.dart)）。
+- **窗口去重与改期/偏好重算**：按 `(taskId, dueAt, fireAt, isImmediate)` 持久化调度记录，区分已触发提醒与尚未触发的预约提醒；进入临期窗口后刷新日程不会反复安排 `now + 5s` 提醒，任务改期或修改免打扰、作息、时区等偏好后会重新调度（顺延至截止时间及之后的提醒自动取消）。
 - **Android 精确闹钟降级**：调度前检测 `canScheduleExactNotifications()`，已授权使用 `exactAllowWhileIdle`，未授权自动降级为 `inexactAllowWhileIdle`，并在设置页提供快捷授权入口与 **发送测试通知** 按钮（`sendTestNotification()`）。
-- **统一去重 ID、失败重试与彻底清理**：
+- **统一去重 ID、并发保护、失败重试与彻底清理**：
   - 实时 SSE（`notification.dispatched` / `notification.created`）与未读补拉（`GET /api/v1/me/notifications?unread_only=true`）共享 `notif_id`（`unot_*`）、`pending_notif_id`（`ntf_*`）与 `broadcast_id`（`bcast_*`）去重键集合；
+  - `LocalReminderService.showInstantNotification` 对并发在途发送的相同键及别名执行合并去重，`InstanceRegistryStore.addSeenNotifIds` 按实例串行化读改写合并，防止 SSE 与补拉并发时重复弹窗或覆盖丢失；
   - 系统通知仅在发送成功（或主动前台抑制 / 首次静默建基线）后持久化已处理 ID，插件发送失败时允许后续重试；
   - 本地或 SSE 收到 `task.completed` / `task.cancelled` 时立即调用 `cancelForTask(taskId)` 撤销待触发提醒；
-  - 退出登录、401 会话失效、**任何切换或移除服务器路径（含 `upsertAndActivate`、`selectInstance`、`removeInstance`）** 时同步递增调度代数并调用 `cancelAll()` 清空所有待触发提醒；过期实例的延迟日程响应不会写入缓存或重新排期提醒。
+  - 退出登录、401 会话失效、**任何切换或移除服务器路径（含 `upsertAndActivate`、`selectInstance`、`removeInstance`）** 时同步递增会话/调度代数并调用 `cancelAll()` 清空所有待触发提醒；过期实例或已注销会话的延迟日程响应与未读补拉响应均不会写入缓存、记录已读或弹出旧通知。
 
 ### 第三层：分平台合规后台同步策略
 

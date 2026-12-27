@@ -98,7 +98,7 @@ abstract class RegisterResponse with _$RegisterResponse {
   const factory RegisterResponse({
     required User user,
     @JsonKey(name: 'session_token') String? sessionToken,
-    @JsonKey(name: 'invite_claimed') InviteClaimInfo? inviteClaimed,
+    @JsonKey(name: 'invite_bound') @Default(false) bool inviteBound,
     @JsonKey(name: 'verification_required')
     @Default(false)
     bool verificationRequired,

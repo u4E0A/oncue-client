@@ -228,6 +228,7 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
     await ref.read(instanceRegistryStoreProvider).clearCachedUser(id);
     await ref.read(instanceRegistryStoreProvider).clearLastEventId(id);
     await ref.read(instanceRegistryStoreProvider).clearSeenNotifIds(id);
+    await ref.read(instanceRegistryStoreProvider).clearPendingInviteCode(id);
     await ref.read(appDatabaseProvider).clearInstance(id);
     if (removedActive) {
       await ref.read(reminderServiceProvider).cancelAll();
@@ -487,3 +488,32 @@ final capabilitiesProberProvider = Provider<CapabilitiesProber>((ref) {
     }
   };
 });
+
+class PendingInviteCodeNotifier extends Notifier<String?> {
+  @override
+  String? build() {
+    final activeId = ref.watch(
+      instanceRegistryProvider.select((s) => s.activeInstanceId),
+    );
+    if (activeId == null) return null;
+    return ref.watch(instanceRegistryStoreProvider).loadPendingInviteCode(activeId);
+  }
+
+  Future<void> setCode(String? code) async {
+    final clean = code?.trim() ?? '';
+    state = clean.isEmpty ? null : clean;
+    final activeId = ref.read(instanceRegistryProvider).activeInstanceId;
+    if (activeId != null) {
+      await ref
+          .read(instanceRegistryStoreProvider)
+          .savePendingInviteCode(activeId, clean.isEmpty ? null : clean);
+    }
+  }
+
+  Future<void> clear() => setCode(null);
+}
+
+final pendingInviteCodeProvider =
+    NotifierProvider<PendingInviteCodeNotifier, String?>(
+      PendingInviteCodeNotifier.new,
+    );

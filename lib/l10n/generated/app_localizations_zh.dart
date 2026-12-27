@@ -231,7 +231,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String authInvitePreview(String scopeName, String inviter) {
-    return '将加入团队「$scopeName」（由 $inviter 邀请）';
+    return '收到「$scopeName」邀请（由 $inviter 发起），注册或登录后需明确确认加入';
   }
 
   @override
@@ -240,7 +240,7 @@ class AppLocalizationsZh extends AppLocalizations {
     String inviter,
     int count,
   ) {
-    return '将加入团队「$scopeName」（由 $inviter 邀请，可认领 $count 条任务）';
+    return '收到「$scopeName」邀请（由 $inviter 发起，含 $count 条待认领任务），注册或登录后需明确确认加入';
   }
 
   @override
@@ -3185,13 +3185,11 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String desktopJoinLogin(Object scope) {
-    return '登录并加入「$scope」';
+    return '登录并确认「$scope」邀请';
   }
 
   @override
-  String desktopJoinRegister(Object scope) {
-    return '注册并加入「$scope」';
-  }
+  String get desktopJoinRegister => '创建账号并绑定邀请';
 
   @override
   String get desktopVerifyNote => '注册后需先验证邮箱才能登录';
@@ -4808,4 +4806,56 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get botGrantUpdatedToast => 'Bot 授权已更新。';
+
+  @override
+  String get authAccountCreatedVerifyInviteBound =>
+      '账号已创建并绑定邀请码。请先验证邮箱并登录，之后明确确认加入工作区。';
+
+  @override
+  String get inviteConfirmTitle => '确认工作区邀请';
+
+  @override
+  String inviteConfirmBody(String inviter, String scope) {
+    return '$inviter 邀请你加入「$scope」，是否立即加入？';
+  }
+
+  @override
+  String inviteConfirmBodyWithTasks(String inviter, String scope, int count) {
+    return '$inviter 邀请你加入「$scope」并认领 $count 项待办任务，是否立即加入？';
+  }
+
+  @override
+  String get inviteConfirmLaterBtn => '稍后处理';
+
+  @override
+  String get inviteConfirmAcceptBtn => '确认加入';
+
+  @override
+  String get inviteAcceptedToast => '已加入工作区。';
+
+  @override
+  String inboxInviteShadowSeat(String name) {
+    return '接管占位成员：$name';
+  }
+
+  @override
+  String inboxInviteShadowWithTasks(String name, int count) {
+    return '接管占位成员：$name（$count 项待认领任务）';
+  }
+
+  @override
+  String get billingSwitchToPersonal => '切回个人账单';
+
+  @override
+  String get admActiveSubscriptions => '活跃订阅';
+
+  @override
+  String admNetRevenue(String currency) {
+    return '净收入（$currency）';
+  }
+
+  @override
+  String admRefundedAmount(String amount) {
+    return '已退 $amount';
+  }
 }

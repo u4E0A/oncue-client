@@ -27,11 +27,40 @@ final class ResetPasswordDeepLink extends ParsedDeepLink {
   final String token;
 }
 
+final class InviteDeepLink extends ParsedDeepLink {
+  const InviteDeepLink(this.code);
+
+  final String code;
+}
+
 ParsedDeepLink? parseOnCueDeepLink(Uri uri) {
-  if (uri.scheme.toLowerCase() != AppBuildFlags.deepLinkScheme) {
+  final scheme = uri.scheme.toLowerCase();
+  if (scheme == 'http' || scheme == 'https') {
+    final qCode = uri.queryParameters['invite']?.trim() ?? '';
+    if (qCode.isNotEmpty) {
+      return InviteDeepLink(qCode);
+    }
+    return null;
+  }
+  if (scheme != AppBuildFlags.deepLinkScheme) {
     return null;
   }
   final host = uri.host.toLowerCase();
+  if (host == 'invite') {
+    final code =
+        (uri.queryParameters['code'] ??
+                uri.queryParameters['invite'] ??
+                (uri.pathSegments.isNotEmpty ? uri.pathSegments.first : ''))
+            .trim();
+    if (code.isNotEmpty) {
+      return InviteDeepLink(code);
+    }
+    return null;
+  }
+  final qInvite = uri.queryParameters['invite']?.trim() ?? '';
+  if (qInvite.isNotEmpty && host.isEmpty) {
+    return InviteDeepLink(qInvite);
+  }
   if (host == AppBuildFlags.billingDeepLinkHost) {
     final orderId =
         uri.queryParameters['order_id'] ?? uri.queryParameters['billing_order'];

@@ -133,6 +133,7 @@ abstract class ScopeTargetedInvite with _$ScopeTargetedInvite {
     @JsonKey(name: 'target_display_name') String? targetDisplayName,
     @JsonKey(name: 'shadow_user_id') String? shadowUserId,
     @JsonKey(name: 'shadow_display_name') String? shadowDisplayName,
+    @JsonKey(name: 'shadow_task_count') @Default(0) int shadowTaskCount,
     @Default('pending') String status,
     @JsonKey(name: 'expires_at') required DateTime expiresAt,
     @JsonKey(name: 'created_at') DateTime? createdAt,

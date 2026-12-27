@@ -162,6 +162,7 @@ _ScopeTargetedInvite _$ScopeTargetedInviteFromJson(Map<String, dynamic> json) =>
       targetDisplayName: json['target_display_name'] as String?,
       shadowUserId: json['shadow_user_id'] as String?,
       shadowDisplayName: json['shadow_display_name'] as String?,
+      shadowTaskCount: (json['shadow_task_count'] as num?)?.toInt() ?? 0,
       status: json['status'] as String? ?? 'pending',
       expiresAt: DateTime.parse(json['expires_at'] as String),
       createdAt: json['created_at'] == null
@@ -182,6 +183,7 @@ Map<String, dynamic> _$ScopeTargetedInviteToJson(
   'target_display_name': instance.targetDisplayName,
   'shadow_user_id': instance.shadowUserId,
   'shadow_display_name': instance.shadowDisplayName,
+  'shadow_task_count': instance.shadowTaskCount,
   'status': instance.status,
   'expires_at': instance.expiresAt.toIso8601String(),
   'created_at': instance.createdAt?.toIso8601String(),

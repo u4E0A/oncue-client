@@ -43,6 +43,7 @@ class SelectedBillingSubjectNotifier extends Notifier<BillingSubjectKey> {
   @override
   BillingSubjectKey build() {
     ref.watch(authControllerProvider.select((s) => s.user?.userId));
+    ref.watch(instanceRegistryProvider.select((s) => s.activeInstanceId));
     return (type: 'user', orgId: null);
   }
 

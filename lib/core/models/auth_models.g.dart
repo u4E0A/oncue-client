@@ -127,11 +127,7 @@ _RegisterResponse _$RegisterResponseFromJson(Map<String, dynamic> json) =>
     _RegisterResponse(
       user: User.fromJson(json['user'] as Map<String, dynamic>),
       sessionToken: json['session_token'] as String?,
-      inviteClaimed: json['invite_claimed'] == null
-          ? null
-          : InviteClaimInfo.fromJson(
-              json['invite_claimed'] as Map<String, dynamic>,
-            ),
+      inviteBound: json['invite_bound'] as bool? ?? false,
       verificationRequired: json['verification_required'] as bool? ?? false,
       verificationDelivery: json['verification_delivery'] as String? ?? 'none',
       message: json['message'] as String?,
@@ -141,7 +137,7 @@ Map<String, dynamic> _$RegisterResponseToJson(_RegisterResponse instance) =>
     <String, dynamic>{
       'user': instance.user.toJson(),
       'session_token': instance.sessionToken,
-      'invite_claimed': instance.inviteClaimed?.toJson(),
+      'invite_bound': instance.inviteBound,
       'verification_required': instance.verificationRequired,
       'verification_delivery': instance.verificationDelivery,
       'message': instance.message,

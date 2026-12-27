@@ -97,14 +97,14 @@
   "authForgotPassword": "Forgot password?",
   "authInviteOptional": "Team invite code (optional)",
   "authInviteRequired": "Team invite code (required)",
-  "authInvitePreview": "Join \"{scopeName}\" (invited by {inviter})",
+  "authInvitePreview": "Invite to \"{scopeName}\" (from {inviter}). Confirm joining after sign-in.",
   "@authInvitePreview": {
     "placeholders": {
       "scopeName": { "type": "String" },
       "inviter": { "type": "String" }
     }
   },
-  "authInvitePreviewWithTasks": "Join \"{scopeName}\" (invited by {inviter}, {count, plural, =1{1 task to claim} other{{count} tasks to claim}})",
+  "authInvitePreviewWithTasks": "Invite to \"{scopeName}\" (from {inviter}, {count, plural, =1{1 pending task} other{{count} pending tasks}}). Confirm joining after sign-in.",
   "@authInvitePreviewWithTasks": {
     "placeholders": {
       "scopeName": { "type": "String" },
@@ -1731,8 +1731,8 @@
   "desktopVerified": "Email verified",
   "desktopUnverified": "Email unverified",
   "desktopProfile": "Profile & account",
-  "desktopJoinLogin": "Sign in and join \"{scope}\"",
-  "desktopJoinRegister": "Create account and join \"{scope}\"",
+  "desktopJoinLogin": "Sign in to review \"{scope}\"",
+  "desktopJoinRegister": "Create account & bind invite",
   "desktopVerifyNote": "Email verification is required after signing up.",
   "notifKindDueSoonWorker": "Reminder",
   "notifKindDueSoon": "Starting soon",
@@ -2272,5 +2272,52 @@
   "botGrantStatusRevoked": "Revoked",
   "botGrantsEmpty": "No Bot grants yet.",
   "botSelectScopeLabel": "Workspace",
-  "botGrantUpdatedToast": "Bot grant updated."
+  "botGrantUpdatedToast": "Bot grant updated.",
+  "authAccountCreatedVerifyInviteBound": "Account created and invite bound. Verify your email, sign in, and confirm joining the workspace.",
+  "inviteConfirmTitle": "Confirm workspace invitation",
+  "inviteConfirmBody": "{inviter} invited you to join \"{scope}\". Join now?",
+  "@inviteConfirmBody": {
+    "placeholders": {
+      "inviter": {"type": "String"},
+      "scope": {"type": "String"}
+    }
+  },
+  "inviteConfirmBodyWithTasks": "{inviter} invited you to join \"{scope}\" and claim {count} pending tasks. Join now?",
+  "@inviteConfirmBodyWithTasks": {
+    "placeholders": {
+      "inviter": {"type": "String"},
+      "scope": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "inviteConfirmLaterBtn": "Later",
+  "inviteConfirmAcceptBtn": "Confirm & join",
+  "inviteAcceptedToast": "Joined workspace.",
+  "inboxInviteShadowSeat": "Reclaims placeholder seat: {name}",
+  "@inboxInviteShadowSeat": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "inboxInviteShadowWithTasks": "Reclaims placeholder seat: {name} ({count} pending tasks)",
+  "@inboxInviteShadowWithTasks": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "billingSwitchToPersonal": "Switch to personal billing",
+  "admActiveSubscriptions": "Active subscriptions",
+  "admNetRevenue": "Net revenue ({currency})",
+  "@admNetRevenue": {
+    "placeholders": {
+      "currency": {"type": "String"}
+    }
+  },
+  "admRefundedAmount": "Refunded {amount}",
+  "@admRefundedAmount": {
+    "placeholders": {
+      "amount": {"type": "String"}
+    }
+  }
 }

@@ -334,7 +334,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 350));
       await tester.pumpAndSettle();
 
-      expect(find.text('将加入团队「核心研发组」（由 Alice 邀请，可认领 2 条任务）'), findsOneWidget);
+      expect(find.text('收到「核心研发组」邀请（由 Alice 发起，含 2 条待认领任务），注册或登录后需明确确认加入'), findsOneWidget);
       final displayField = tester.widget<TextField>(
         find.byKey(const ValueKey('auth-displayname-input')),
       );

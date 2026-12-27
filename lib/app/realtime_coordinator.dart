@@ -147,10 +147,16 @@ class RealtimeCoordinator {
   Future<void> handleDomainEvent(OnCueDomainEvent ev) async {
     final t = ev.eventType;
     if (t == 'stream.resync_required') {
+      await _ref
+          .read(authControllerProvider.notifier)
+          .refreshCapabilitiesOnly();
       invalidateWorkspaceFromRef(_ref);
       _ref.invalidate(taskDetailProvider);
       if (_ref.read(isBillingEnabledProvider)) {
         _ref.invalidate(billingSummaryProvider);
+      }
+      if (_ref.read(isSubscriptionManagementEnabledProvider)) {
+        _ref.invalidate(billingPlansProvider);
       }
       await catchUpUnread();
       return;
@@ -159,8 +165,12 @@ class RealtimeCoordinator {
       await _ref
           .read(authControllerProvider.notifier)
           .refreshCapabilitiesOnly();
-      _ref.invalidate(billingSummaryProvider);
-      _ref.invalidate(billingPlansProvider);
+      if (_ref.read(isBillingEnabledProvider)) {
+        _ref.invalidate(billingSummaryProvider);
+      }
+      if (_ref.read(isSubscriptionManagementEnabledProvider)) {
+        _ref.invalidate(billingPlansProvider);
+      }
     } else if (t == 'billing.updated') {
       if (!_ref.read(isBillingEnabledProvider)) return;
       final orderId = ev.payload['order_id']?.toString();

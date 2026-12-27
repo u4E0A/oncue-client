@@ -1771,7 +1771,7 @@ $UserCopyWith<$Res> get user {
 /// @nodoc
 mixin _$RegisterResponse {
 
- User get user;@JsonKey(name: 'session_token') String? get sessionToken;@JsonKey(name: 'invite_claimed') InviteClaimInfo? get inviteClaimed;@JsonKey(name: 'verification_required') bool get verificationRequired;@JsonKey(name: 'verification_delivery') String get verificationDelivery; String? get message;
+ User get user;@JsonKey(name: 'session_token') String? get sessionToken;@JsonKey(name: 'invite_bound') bool get inviteBound;@JsonKey(name: 'verification_required') bool get verificationRequired;@JsonKey(name: 'verification_delivery') String get verificationDelivery; String? get message;
 /// Create a copy of RegisterResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1785,20 +1785,20 @@ $RegisterResponseCopyWith<RegisterResponse> get copyWith => _$RegisterResponseCo
 @override
 bool operator ==(Object other) {
   final _this = this as RegisterResponse;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is RegisterResponse&&(identical(other.user, _this.user) || other.user == _this.user)&&(identical(other.sessionToken, _this.sessionToken) || other.sessionToken == _this.sessionToken)&&(identical(other.inviteClaimed, _this.inviteClaimed) || other.inviteClaimed == _this.inviteClaimed)&&(identical(other.verificationRequired, _this.verificationRequired) || other.verificationRequired == _this.verificationRequired)&&(identical(other.verificationDelivery, _this.verificationDelivery) || other.verificationDelivery == _this.verificationDelivery)&&(identical(other.message, _this.message) || other.message == _this.message));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is RegisterResponse&&(identical(other.user, _this.user) || other.user == _this.user)&&(identical(other.sessionToken, _this.sessionToken) || other.sessionToken == _this.sessionToken)&&(identical(other.inviteBound, _this.inviteBound) || other.inviteBound == _this.inviteBound)&&(identical(other.verificationRequired, _this.verificationRequired) || other.verificationRequired == _this.verificationRequired)&&(identical(other.verificationDelivery, _this.verificationDelivery) || other.verificationDelivery == _this.verificationDelivery)&&(identical(other.message, _this.message) || other.message == _this.message));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as RegisterResponse;
-  return Object.hash(runtimeType,_this.user,_this.sessionToken,_this.inviteClaimed,_this.verificationRequired,_this.verificationDelivery,_this.message);
+  return Object.hash(runtimeType,_this.user,_this.sessionToken,_this.inviteBound,_this.verificationRequired,_this.verificationDelivery,_this.message);
 }
 
 @override
 String toString() {
   final _this = this as RegisterResponse;
-  return 'RegisterResponse(user: ${_this.user}, sessionToken: ${_this.sessionToken}, inviteClaimed: ${_this.inviteClaimed}, verificationRequired: ${_this.verificationRequired}, verificationDelivery: ${_this.verificationDelivery}, message: ${_this.message})';
+  return 'RegisterResponse(user: ${_this.user}, sessionToken: ${_this.sessionToken}, inviteBound: ${_this.inviteBound}, verificationRequired: ${_this.verificationRequired}, verificationDelivery: ${_this.verificationDelivery}, message: ${_this.message})';
 }
 
 
@@ -1809,11 +1809,11 @@ abstract mixin class $RegisterResponseCopyWith<$Res>  {
   factory $RegisterResponseCopyWith(RegisterResponse value, $Res Function(RegisterResponse) _then) = _$RegisterResponseCopyWithImpl;
 @useResult
 $Res call({
- User user,@JsonKey(name: 'session_token') String? sessionToken,@JsonKey(name: 'invite_claimed') InviteClaimInfo? inviteClaimed,@JsonKey(name: 'verification_required') bool verificationRequired,@JsonKey(name: 'verification_delivery') String verificationDelivery, String? message
+ User user,@JsonKey(name: 'session_token') String? sessionToken,@JsonKey(name: 'invite_bound') bool inviteBound,@JsonKey(name: 'verification_required') bool verificationRequired,@JsonKey(name: 'verification_delivery') String verificationDelivery, String? message
 });
 
 
-$UserCopyWith<$Res> get user;$InviteClaimInfoCopyWith<$Res>? get inviteClaimed;
+$UserCopyWith<$Res> get user;
 
 }
 /// @nodoc
@@ -1826,12 +1826,12 @@ class _$RegisterResponseCopyWithImpl<$Res>
 
 /// Create a copy of RegisterResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? sessionToken = freezed,Object? inviteClaimed = freezed,Object? verificationRequired = null,Object? verificationDelivery = null,Object? message = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? user = null,Object? sessionToken = freezed,Object? inviteBound = null,Object? verificationRequired = null,Object? verificationDelivery = null,Object? message = freezed,}) {
   return _then(RegisterResponse(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as User,sessionToken: freezed == sessionToken ? _self.sessionToken : sessionToken // ignore: cast_nullable_to_non_nullable
-as String?,inviteClaimed: freezed == inviteClaimed ? _self.inviteClaimed : inviteClaimed // ignore: cast_nullable_to_non_nullable
-as InviteClaimInfo?,verificationRequired: null == verificationRequired ? _self.verificationRequired : verificationRequired // ignore: cast_nullable_to_non_nullable
+as String?,inviteBound: null == inviteBound ? _self.inviteBound : inviteBound // ignore: cast_nullable_to_non_nullable
+as bool,verificationRequired: null == verificationRequired ? _self.verificationRequired : verificationRequired // ignore: cast_nullable_to_non_nullable
 as bool,verificationDelivery: null == verificationDelivery ? _self.verificationDelivery : verificationDelivery // ignore: cast_nullable_to_non_nullable
 as String,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -1845,18 +1845,6 @@ $UserCopyWith<$Res> get user {
   
   return $UserCopyWith<$Res>(_self.user, (value) {
     return _then(_self.copyWith(user: value));
-  });
-}/// Create a copy of RegisterResponse
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$InviteClaimInfoCopyWith<$Res>? get inviteClaimed {
-    if (_self.inviteClaimed == null) {
-    return null;
-  }
-
-  return $InviteClaimInfoCopyWith<$Res>(_self.inviteClaimed!, (value) {
-    return _then(_self.copyWith(inviteClaimed: value));
   });
 }
 }
@@ -1940,10 +1928,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( User user, @JsonKey(name: 'session_token')  String? sessionToken, @JsonKey(name: 'invite_claimed')  InviteClaimInfo? inviteClaimed, @JsonKey(name: 'verification_required')  bool verificationRequired, @JsonKey(name: 'verification_delivery')  String verificationDelivery,  String? message)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( User user, @JsonKey(name: 'session_token')  String? sessionToken, @JsonKey(name: 'invite_bound')  bool inviteBound, @JsonKey(name: 'verification_required')  bool verificationRequired, @JsonKey(name: 'verification_delivery')  String verificationDelivery,  String? message)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _RegisterResponse() when $default != null:
-return $default(_that.user,_that.sessionToken,_that.inviteClaimed,_that.verificationRequired,_that.verificationDelivery,_that.message);case _:
+return $default(_that.user,_that.sessionToken,_that.inviteBound,_that.verificationRequired,_that.verificationDelivery,_that.message);case _:
   return orElse();
 
 }
@@ -1961,10 +1949,10 @@ return $default(_that.user,_that.sessionToken,_that.inviteClaimed,_that.verifica
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( User user, @JsonKey(name: 'session_token')  String? sessionToken, @JsonKey(name: 'invite_claimed')  InviteClaimInfo? inviteClaimed, @JsonKey(name: 'verification_required')  bool verificationRequired, @JsonKey(name: 'verification_delivery')  String verificationDelivery,  String? message)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( User user, @JsonKey(name: 'session_token')  String? sessionToken, @JsonKey(name: 'invite_bound')  bool inviteBound, @JsonKey(name: 'verification_required')  bool verificationRequired, @JsonKey(name: 'verification_delivery')  String verificationDelivery,  String? message)  $default,) {final _that = this;
 switch (_that) {
 case _RegisterResponse():
-return $default(_that.user,_that.sessionToken,_that.inviteClaimed,_that.verificationRequired,_that.verificationDelivery,_that.message);case _:
+return $default(_that.user,_that.sessionToken,_that.inviteBound,_that.verificationRequired,_that.verificationDelivery,_that.message);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1981,10 +1969,10 @@ return $default(_that.user,_that.sessionToken,_that.inviteClaimed,_that.verifica
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( User user, @JsonKey(name: 'session_token')  String? sessionToken, @JsonKey(name: 'invite_claimed')  InviteClaimInfo? inviteClaimed, @JsonKey(name: 'verification_required')  bool verificationRequired, @JsonKey(name: 'verification_delivery')  String verificationDelivery,  String? message)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( User user, @JsonKey(name: 'session_token')  String? sessionToken, @JsonKey(name: 'invite_bound')  bool inviteBound, @JsonKey(name: 'verification_required')  bool verificationRequired, @JsonKey(name: 'verification_delivery')  String verificationDelivery,  String? message)?  $default,) {final _that = this;
 switch (_that) {
 case _RegisterResponse() when $default != null:
-return $default(_that.user,_that.sessionToken,_that.inviteClaimed,_that.verificationRequired,_that.verificationDelivery,_that.message);case _:
+return $default(_that.user,_that.sessionToken,_that.inviteBound,_that.verificationRequired,_that.verificationDelivery,_that.message);case _:
   return null;
 
 }
@@ -1996,12 +1984,12 @@ return $default(_that.user,_that.sessionToken,_that.inviteClaimed,_that.verifica
 @JsonSerializable()
 
 class _RegisterResponse implements RegisterResponse {
-  const _RegisterResponse({required this.user, @JsonKey(name: 'session_token') this.sessionToken, @JsonKey(name: 'invite_claimed') this.inviteClaimed, @JsonKey(name: 'verification_required') this.verificationRequired = false, @JsonKey(name: 'verification_delivery') this.verificationDelivery = 'none', this.message});
+  const _RegisterResponse({required this.user, @JsonKey(name: 'session_token') this.sessionToken, @JsonKey(name: 'invite_bound') this.inviteBound = false, @JsonKey(name: 'verification_required') this.verificationRequired = false, @JsonKey(name: 'verification_delivery') this.verificationDelivery = 'none', this.message});
   factory _RegisterResponse.fromJson(Map<String, dynamic> json) => _$RegisterResponseFromJson(json);
 
 @override final  User user;
 @override@JsonKey(name: 'session_token') final  String? sessionToken;
-@override@JsonKey(name: 'invite_claimed') final  InviteClaimInfo? inviteClaimed;
+@override@JsonKey(name: 'invite_bound') final  bool inviteBound;
 @override@JsonKey(name: 'verification_required') final  bool verificationRequired;
 @override@JsonKey(name: 'verification_delivery') final  String verificationDelivery;
 @override final  String? message;
@@ -2019,18 +2007,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RegisterResponse&&(identical(other.user, user) || other.user == user)&&(identical(other.sessionToken, sessionToken) || other.sessionToken == sessionToken)&&(identical(other.inviteClaimed, inviteClaimed) || other.inviteClaimed == inviteClaimed)&&(identical(other.verificationRequired, verificationRequired) || other.verificationRequired == verificationRequired)&&(identical(other.verificationDelivery, verificationDelivery) || other.verificationDelivery == verificationDelivery)&&(identical(other.message, message) || other.message == message));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _RegisterResponse&&(identical(other.user, user) || other.user == user)&&(identical(other.sessionToken, sessionToken) || other.sessionToken == sessionToken)&&(identical(other.inviteBound, inviteBound) || other.inviteBound == inviteBound)&&(identical(other.verificationRequired, verificationRequired) || other.verificationRequired == verificationRequired)&&(identical(other.verificationDelivery, verificationDelivery) || other.verificationDelivery == verificationDelivery)&&(identical(other.message, message) || other.message == message));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,user,sessionToken,inviteClaimed,verificationRequired,verificationDelivery,message);
+    return Object.hash(runtimeType,user,sessionToken,inviteBound,verificationRequired,verificationDelivery,message);
 }
 
 @override
 String toString() {
-    return 'RegisterResponse(user: $user, sessionToken: $sessionToken, inviteClaimed: $inviteClaimed, verificationRequired: $verificationRequired, verificationDelivery: $verificationDelivery, message: $message)';
+    return 'RegisterResponse(user: $user, sessionToken: $sessionToken, inviteBound: $inviteBound, verificationRequired: $verificationRequired, verificationDelivery: $verificationDelivery, message: $message)';
 }
 
 
@@ -2041,11 +2029,11 @@ abstract mixin class _$RegisterResponseCopyWith<$Res> implements $RegisterRespon
   factory _$RegisterResponseCopyWith(_RegisterResponse value, $Res Function(_RegisterResponse) _then) = __$RegisterResponseCopyWithImpl;
 @override @useResult
 $Res call({
- User user,@JsonKey(name: 'session_token') String? sessionToken,@JsonKey(name: 'invite_claimed') InviteClaimInfo? inviteClaimed,@JsonKey(name: 'verification_required') bool verificationRequired,@JsonKey(name: 'verification_delivery') String verificationDelivery, String? message
+ User user,@JsonKey(name: 'session_token') String? sessionToken,@JsonKey(name: 'invite_bound') bool inviteBound,@JsonKey(name: 'verification_required') bool verificationRequired,@JsonKey(name: 'verification_delivery') String verificationDelivery, String? message
 });
 
 
-@override $UserCopyWith<$Res> get user;@override $InviteClaimInfoCopyWith<$Res>? get inviteClaimed;
+@override $UserCopyWith<$Res> get user;
 
 }
 /// @nodoc
@@ -2058,12 +2046,12 @@ class __$RegisterResponseCopyWithImpl<$Res>
 
 /// Create a copy of RegisterResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? sessionToken = freezed,Object? inviteClaimed = freezed,Object? verificationRequired = null,Object? verificationDelivery = null,Object? message = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? user = null,Object? sessionToken = freezed,Object? inviteBound = null,Object? verificationRequired = null,Object? verificationDelivery = null,Object? message = freezed,}) {
   return _then(_RegisterResponse(
 user: null == user ? _self.user : user // ignore: cast_nullable_to_non_nullable
 as User,sessionToken: freezed == sessionToken ? _self.sessionToken : sessionToken // ignore: cast_nullable_to_non_nullable
-as String?,inviteClaimed: freezed == inviteClaimed ? _self.inviteClaimed : inviteClaimed // ignore: cast_nullable_to_non_nullable
-as InviteClaimInfo?,verificationRequired: null == verificationRequired ? _self.verificationRequired : verificationRequired // ignore: cast_nullable_to_non_nullable
+as String?,inviteBound: null == inviteBound ? _self.inviteBound : inviteBound // ignore: cast_nullable_to_non_nullable
+as bool,verificationRequired: null == verificationRequired ? _self.verificationRequired : verificationRequired // ignore: cast_nullable_to_non_nullable
 as bool,verificationDelivery: null == verificationDelivery ? _self.verificationDelivery : verificationDelivery // ignore: cast_nullable_to_non_nullable
 as String,message: freezed == message ? _self.message : message // ignore: cast_nullable_to_non_nullable
 as String?,
@@ -2078,18 +2066,6 @@ $UserCopyWith<$Res> get user {
   
   return $UserCopyWith<$Res>(_self.user, (value) {
     return _then(_self.copyWith(user: value));
-  });
-}/// Create a copy of RegisterResponse
-/// with the given fields replaced by the non-null parameter values.
-@override
-@pragma('vm:prefer-inline')
-$InviteClaimInfoCopyWith<$Res>? get inviteClaimed {
-    if (_self.inviteClaimed == null) {
-    return null;
-  }
-
-  return $InviteClaimInfoCopyWith<$Res>(_self.inviteClaimed!, (value) {
-    return _then(_self.copyWith(inviteClaimed: value));
   });
 }
 }

@@ -69,6 +69,15 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       _view = _AuthView.reset;
       _resetTokenCtrl.text = tok;
     }
+    final pendingInvite = ref.read(pendingInviteCodeProvider)?.trim() ?? '';
+    if (pendingInvite.isNotEmpty) {
+      _inviteCtrl.text = pendingInvite;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _inviteCtrl.text.trim() == pendingInvite) {
+          _onInviteChanged(pendingInvite);
+        }
+      });
+    }
   }
 
   @override
@@ -183,6 +192,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ? null
           : _inviteCtrl.text.trim();
       if (!isRegister) {
+        if (invite != null) {
+          await ref.read(pendingInviteCodeProvider.notifier).setCode(invite);
+        }
         await auth.login(
           usernameOrEmail: ident,
           password: pw,
@@ -203,13 +215,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           inviteCode: invite,
         );
         if (!mounted) return;
+        if (invite != null) {
+          await ref.read(pendingInviteCodeProvider.notifier).setCode(invite);
+          if (!mounted) return;
+        }
         if (res.verificationRequired ||
             res.sessionToken == null ||
             res.sessionToken!.isEmpty) {
           setState(() {
             _pendingVerifyIdent = res.user.username;
-            _pendingVerifyMessage =
-                res.message ?? l10n.authAccountCreatedVerify;
+            _pendingVerifyMessage = res.inviteBound
+                ? l10n.authAccountCreatedVerifyInviteBound
+                : (res.message ?? l10n.authAccountCreatedVerify);
             _userToggledMode = true;
             _isRegister = false;
             _usernameCtrl.text = res.user.username;
@@ -435,6 +452,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<String?>(pendingInviteCodeProvider, (_, next) {
+      final clean = next?.trim() ?? '';
+      if (clean.isNotEmpty && _inviteCtrl.text.trim() != clean) {
+        _inviteCtrl.text = clean;
+        _onInviteChanged(clean);
+      }
+    });
     final c = context.oncueColors;
     final authState = ref.watch(authControllerProvider);
     final defaultServer = ref.watch(defaultServerConfigProvider);
@@ -665,9 +689,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                                 : OnCueTextStyles.isDesktop &&
                                       effectiveRegister &&
                                       _invitePreview != null
-                                ? l10n.desktopJoinRegister(
-                                    _invitePreview!.scopeName,
-                                  )
+                                ? l10n.desktopJoinRegister
                                 : (effectiveRegister
                                       ? l10n.authCreateAccountBtn
                                       : l10n.authSignInBtn),

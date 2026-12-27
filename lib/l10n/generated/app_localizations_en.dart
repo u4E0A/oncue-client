@@ -244,7 +244,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String authInvitePreview(String scopeName, String inviter) {
-    return 'Join \"$scopeName\" (invited by $inviter)';
+    return 'Invite to \"$scopeName\" (from $inviter). Confirm joining after sign-in.';
   }
 
   @override
@@ -256,10 +256,10 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count tasks to claim',
-      one: '1 task to claim',
+      other: '$count pending tasks',
+      one: '1 pending task',
     );
-    return 'Join \"$scopeName\" (invited by $inviter, $_temp0)';
+    return 'Invite to \"$scopeName\" (from $inviter, $_temp0). Confirm joining after sign-in.';
   }
 
   @override
@@ -3405,13 +3405,11 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String desktopJoinLogin(Object scope) {
-    return 'Sign in and join \"$scope\"';
+    return 'Sign in to review \"$scope\"';
   }
 
   @override
-  String desktopJoinRegister(Object scope) {
-    return 'Create account and join \"$scope\"';
-  }
+  String get desktopJoinRegister => 'Create account & bind invite';
 
   @override
   String get desktopVerifyNote =>
@@ -5080,4 +5078,56 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get botGrantUpdatedToast => 'Bot grant updated.';
+
+  @override
+  String get authAccountCreatedVerifyInviteBound =>
+      'Account created and invite bound. Verify your email, sign in, and confirm joining the workspace.';
+
+  @override
+  String get inviteConfirmTitle => 'Confirm workspace invitation';
+
+  @override
+  String inviteConfirmBody(String inviter, String scope) {
+    return '$inviter invited you to join \"$scope\". Join now?';
+  }
+
+  @override
+  String inviteConfirmBodyWithTasks(String inviter, String scope, int count) {
+    return '$inviter invited you to join \"$scope\" and claim $count pending tasks. Join now?';
+  }
+
+  @override
+  String get inviteConfirmLaterBtn => 'Later';
+
+  @override
+  String get inviteConfirmAcceptBtn => 'Confirm & join';
+
+  @override
+  String get inviteAcceptedToast => 'Joined workspace.';
+
+  @override
+  String inboxInviteShadowSeat(String name) {
+    return 'Reclaims placeholder seat: $name';
+  }
+
+  @override
+  String inboxInviteShadowWithTasks(String name, int count) {
+    return 'Reclaims placeholder seat: $name ($count pending tasks)';
+  }
+
+  @override
+  String get billingSwitchToPersonal => 'Switch to personal billing';
+
+  @override
+  String get admActiveSubscriptions => 'Active subscriptions';
+
+  @override
+  String admNetRevenue(String currency) {
+    return 'Net revenue ($currency)';
+  }
+
+  @override
+  String admRefundedAmount(String amount) {
+    return 'Refunded $amount';
+  }
 }

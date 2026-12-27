@@ -1489,7 +1489,7 @@ as DateTime,
 /// @nodoc
 mixin _$ScopeTargetedInvite {
 
-@JsonKey(name: 'invite_id') String get inviteId;@JsonKey(name: 'scope_id') String get scopeId;@JsonKey(name: 'scope_name') String get scopeName;@JsonKey(name: 'invite_kind') String get inviteKind;@JsonKey(name: 'inviter_name') String get inviterName;@JsonKey(name: 'target_user_id') String? get targetUserId;@JsonKey(name: 'target_username') String? get targetUsername;@JsonKey(name: 'target_display_name') String? get targetDisplayName;@JsonKey(name: 'shadow_user_id') String? get shadowUserId;@JsonKey(name: 'shadow_display_name') String? get shadowDisplayName; String get status;@JsonKey(name: 'expires_at') DateTime get expiresAt;@JsonKey(name: 'created_at') DateTime? get createdAt;
+@JsonKey(name: 'invite_id') String get inviteId;@JsonKey(name: 'scope_id') String get scopeId;@JsonKey(name: 'scope_name') String get scopeName;@JsonKey(name: 'invite_kind') String get inviteKind;@JsonKey(name: 'inviter_name') String get inviterName;@JsonKey(name: 'target_user_id') String? get targetUserId;@JsonKey(name: 'target_username') String? get targetUsername;@JsonKey(name: 'target_display_name') String? get targetDisplayName;@JsonKey(name: 'shadow_user_id') String? get shadowUserId;@JsonKey(name: 'shadow_display_name') String? get shadowDisplayName;@JsonKey(name: 'shadow_task_count') int get shadowTaskCount; String get status;@JsonKey(name: 'expires_at') DateTime get expiresAt;@JsonKey(name: 'created_at') DateTime? get createdAt;
 /// Create a copy of ScopeTargetedInvite
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -1503,20 +1503,20 @@ $ScopeTargetedInviteCopyWith<ScopeTargetedInvite> get copyWith => _$ScopeTargete
 @override
 bool operator ==(Object other) {
   final _this = this as ScopeTargetedInvite;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScopeTargetedInvite&&(identical(other.inviteId, _this.inviteId) || other.inviteId == _this.inviteId)&&(identical(other.scopeId, _this.scopeId) || other.scopeId == _this.scopeId)&&(identical(other.scopeName, _this.scopeName) || other.scopeName == _this.scopeName)&&(identical(other.inviteKind, _this.inviteKind) || other.inviteKind == _this.inviteKind)&&(identical(other.inviterName, _this.inviterName) || other.inviterName == _this.inviterName)&&(identical(other.targetUserId, _this.targetUserId) || other.targetUserId == _this.targetUserId)&&(identical(other.targetUsername, _this.targetUsername) || other.targetUsername == _this.targetUsername)&&(identical(other.targetDisplayName, _this.targetDisplayName) || other.targetDisplayName == _this.targetDisplayName)&&(identical(other.shadowUserId, _this.shadowUserId) || other.shadowUserId == _this.shadowUserId)&&(identical(other.shadowDisplayName, _this.shadowDisplayName) || other.shadowDisplayName == _this.shadowDisplayName)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is ScopeTargetedInvite&&(identical(other.inviteId, _this.inviteId) || other.inviteId == _this.inviteId)&&(identical(other.scopeId, _this.scopeId) || other.scopeId == _this.scopeId)&&(identical(other.scopeName, _this.scopeName) || other.scopeName == _this.scopeName)&&(identical(other.inviteKind, _this.inviteKind) || other.inviteKind == _this.inviteKind)&&(identical(other.inviterName, _this.inviterName) || other.inviterName == _this.inviterName)&&(identical(other.targetUserId, _this.targetUserId) || other.targetUserId == _this.targetUserId)&&(identical(other.targetUsername, _this.targetUsername) || other.targetUsername == _this.targetUsername)&&(identical(other.targetDisplayName, _this.targetDisplayName) || other.targetDisplayName == _this.targetDisplayName)&&(identical(other.shadowUserId, _this.shadowUserId) || other.shadowUserId == _this.shadowUserId)&&(identical(other.shadowDisplayName, _this.shadowDisplayName) || other.shadowDisplayName == _this.shadowDisplayName)&&(identical(other.shadowTaskCount, _this.shadowTaskCount) || other.shadowTaskCount == _this.shadowTaskCount)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ScopeTargetedInvite;
-  return Object.hash(runtimeType,_this.inviteId,_this.scopeId,_this.scopeName,_this.inviteKind,_this.inviterName,_this.targetUserId,_this.targetUsername,_this.targetDisplayName,_this.shadowUserId,_this.shadowDisplayName,_this.status,_this.expiresAt,_this.createdAt);
+  return Object.hash(runtimeType,_this.inviteId,_this.scopeId,_this.scopeName,_this.inviteKind,_this.inviterName,_this.targetUserId,_this.targetUsername,_this.targetDisplayName,_this.shadowUserId,_this.shadowDisplayName,_this.shadowTaskCount,_this.status,_this.expiresAt,_this.createdAt);
 }
 
 @override
 String toString() {
   final _this = this as ScopeTargetedInvite;
-  return 'ScopeTargetedInvite(inviteId: ${_this.inviteId}, scopeId: ${_this.scopeId}, scopeName: ${_this.scopeName}, inviteKind: ${_this.inviteKind}, inviterName: ${_this.inviterName}, targetUserId: ${_this.targetUserId}, targetUsername: ${_this.targetUsername}, targetDisplayName: ${_this.targetDisplayName}, shadowUserId: ${_this.shadowUserId}, shadowDisplayName: ${_this.shadowDisplayName}, status: ${_this.status}, expiresAt: ${_this.expiresAt}, createdAt: ${_this.createdAt})';
+  return 'ScopeTargetedInvite(inviteId: ${_this.inviteId}, scopeId: ${_this.scopeId}, scopeName: ${_this.scopeName}, inviteKind: ${_this.inviteKind}, inviterName: ${_this.inviterName}, targetUserId: ${_this.targetUserId}, targetUsername: ${_this.targetUsername}, targetDisplayName: ${_this.targetDisplayName}, shadowUserId: ${_this.shadowUserId}, shadowDisplayName: ${_this.shadowDisplayName}, shadowTaskCount: ${_this.shadowTaskCount}, status: ${_this.status}, expiresAt: ${_this.expiresAt}, createdAt: ${_this.createdAt})';
 }
 
 
@@ -1527,7 +1527,7 @@ abstract mixin class $ScopeTargetedInviteCopyWith<$Res>  {
   factory $ScopeTargetedInviteCopyWith(ScopeTargetedInvite value, $Res Function(ScopeTargetedInvite) _then) = _$ScopeTargetedInviteCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'invite_id') String inviteId,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'scope_name') String scopeName,@JsonKey(name: 'invite_kind') String inviteKind,@JsonKey(name: 'inviter_name') String inviterName,@JsonKey(name: 'target_user_id') String? targetUserId,@JsonKey(name: 'target_username') String? targetUsername,@JsonKey(name: 'target_display_name') String? targetDisplayName,@JsonKey(name: 'shadow_user_id') String? shadowUserId,@JsonKey(name: 'shadow_display_name') String? shadowDisplayName, String status,@JsonKey(name: 'expires_at') DateTime expiresAt,@JsonKey(name: 'created_at') DateTime? createdAt
+@JsonKey(name: 'invite_id') String inviteId,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'scope_name') String scopeName,@JsonKey(name: 'invite_kind') String inviteKind,@JsonKey(name: 'inviter_name') String inviterName,@JsonKey(name: 'target_user_id') String? targetUserId,@JsonKey(name: 'target_username') String? targetUsername,@JsonKey(name: 'target_display_name') String? targetDisplayName,@JsonKey(name: 'shadow_user_id') String? shadowUserId,@JsonKey(name: 'shadow_display_name') String? shadowDisplayName,@JsonKey(name: 'shadow_task_count') int shadowTaskCount, String status,@JsonKey(name: 'expires_at') DateTime expiresAt,@JsonKey(name: 'created_at') DateTime? createdAt
 });
 
 
@@ -1544,7 +1544,7 @@ class _$ScopeTargetedInviteCopyWithImpl<$Res>
 
 /// Create a copy of ScopeTargetedInvite
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? inviteId = null,Object? scopeId = null,Object? scopeName = null,Object? inviteKind = null,Object? inviterName = null,Object? targetUserId = freezed,Object? targetUsername = freezed,Object? targetDisplayName = freezed,Object? shadowUserId = freezed,Object? shadowDisplayName = freezed,Object? status = null,Object? expiresAt = null,Object? createdAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? inviteId = null,Object? scopeId = null,Object? scopeName = null,Object? inviteKind = null,Object? inviterName = null,Object? targetUserId = freezed,Object? targetUsername = freezed,Object? targetDisplayName = freezed,Object? shadowUserId = freezed,Object? shadowDisplayName = freezed,Object? shadowTaskCount = null,Object? status = null,Object? expiresAt = null,Object? createdAt = freezed,}) {
   return _then(ScopeTargetedInvite(
 inviteId: null == inviteId ? _self.inviteId : inviteId // ignore: cast_nullable_to_non_nullable
 as String,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
@@ -1556,7 +1556,8 @@ as String?,targetUsername: freezed == targetUsername ? _self.targetUsername : ta
 as String?,targetDisplayName: freezed == targetDisplayName ? _self.targetDisplayName : targetDisplayName // ignore: cast_nullable_to_non_nullable
 as String?,shadowUserId: freezed == shadowUserId ? _self.shadowUserId : shadowUserId // ignore: cast_nullable_to_non_nullable
 as String?,shadowDisplayName: freezed == shadowDisplayName ? _self.shadowDisplayName : shadowDisplayName // ignore: cast_nullable_to_non_nullable
-as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String?,shadowTaskCount: null == shadowTaskCount ? _self.shadowTaskCount : shadowTaskCount // ignore: cast_nullable_to_non_nullable
+as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,expiresAt: null == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,
@@ -1644,10 +1645,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'invite_id')  String inviteId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'scope_name')  String scopeName, @JsonKey(name: 'invite_kind')  String inviteKind, @JsonKey(name: 'inviter_name')  String inviterName, @JsonKey(name: 'target_user_id')  String? targetUserId, @JsonKey(name: 'target_username')  String? targetUsername, @JsonKey(name: 'target_display_name')  String? targetDisplayName, @JsonKey(name: 'shadow_user_id')  String? shadowUserId, @JsonKey(name: 'shadow_display_name')  String? shadowDisplayName,  String status, @JsonKey(name: 'expires_at')  DateTime expiresAt, @JsonKey(name: 'created_at')  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'invite_id')  String inviteId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'scope_name')  String scopeName, @JsonKey(name: 'invite_kind')  String inviteKind, @JsonKey(name: 'inviter_name')  String inviterName, @JsonKey(name: 'target_user_id')  String? targetUserId, @JsonKey(name: 'target_username')  String? targetUsername, @JsonKey(name: 'target_display_name')  String? targetDisplayName, @JsonKey(name: 'shadow_user_id')  String? shadowUserId, @JsonKey(name: 'shadow_display_name')  String? shadowDisplayName, @JsonKey(name: 'shadow_task_count')  int shadowTaskCount,  String status, @JsonKey(name: 'expires_at')  DateTime expiresAt, @JsonKey(name: 'created_at')  DateTime? createdAt)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ScopeTargetedInvite() when $default != null:
-return $default(_that.inviteId,_that.scopeId,_that.scopeName,_that.inviteKind,_that.inviterName,_that.targetUserId,_that.targetUsername,_that.targetDisplayName,_that.shadowUserId,_that.shadowDisplayName,_that.status,_that.expiresAt,_that.createdAt);case _:
+return $default(_that.inviteId,_that.scopeId,_that.scopeName,_that.inviteKind,_that.inviterName,_that.targetUserId,_that.targetUsername,_that.targetDisplayName,_that.shadowUserId,_that.shadowDisplayName,_that.shadowTaskCount,_that.status,_that.expiresAt,_that.createdAt);case _:
   return orElse();
 
 }
@@ -1665,10 +1666,10 @@ return $default(_that.inviteId,_that.scopeId,_that.scopeName,_that.inviteKind,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'invite_id')  String inviteId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'scope_name')  String scopeName, @JsonKey(name: 'invite_kind')  String inviteKind, @JsonKey(name: 'inviter_name')  String inviterName, @JsonKey(name: 'target_user_id')  String? targetUserId, @JsonKey(name: 'target_username')  String? targetUsername, @JsonKey(name: 'target_display_name')  String? targetDisplayName, @JsonKey(name: 'shadow_user_id')  String? shadowUserId, @JsonKey(name: 'shadow_display_name')  String? shadowDisplayName,  String status, @JsonKey(name: 'expires_at')  DateTime expiresAt, @JsonKey(name: 'created_at')  DateTime? createdAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'invite_id')  String inviteId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'scope_name')  String scopeName, @JsonKey(name: 'invite_kind')  String inviteKind, @JsonKey(name: 'inviter_name')  String inviterName, @JsonKey(name: 'target_user_id')  String? targetUserId, @JsonKey(name: 'target_username')  String? targetUsername, @JsonKey(name: 'target_display_name')  String? targetDisplayName, @JsonKey(name: 'shadow_user_id')  String? shadowUserId, @JsonKey(name: 'shadow_display_name')  String? shadowDisplayName, @JsonKey(name: 'shadow_task_count')  int shadowTaskCount,  String status, @JsonKey(name: 'expires_at')  DateTime expiresAt, @JsonKey(name: 'created_at')  DateTime? createdAt)  $default,) {final _that = this;
 switch (_that) {
 case _ScopeTargetedInvite():
-return $default(_that.inviteId,_that.scopeId,_that.scopeName,_that.inviteKind,_that.inviterName,_that.targetUserId,_that.targetUsername,_that.targetDisplayName,_that.shadowUserId,_that.shadowDisplayName,_that.status,_that.expiresAt,_that.createdAt);case _:
+return $default(_that.inviteId,_that.scopeId,_that.scopeName,_that.inviteKind,_that.inviterName,_that.targetUserId,_that.targetUsername,_that.targetDisplayName,_that.shadowUserId,_that.shadowDisplayName,_that.shadowTaskCount,_that.status,_that.expiresAt,_that.createdAt);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -1685,10 +1686,10 @@ return $default(_that.inviteId,_that.scopeId,_that.scopeName,_that.inviteKind,_t
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'invite_id')  String inviteId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'scope_name')  String scopeName, @JsonKey(name: 'invite_kind')  String inviteKind, @JsonKey(name: 'inviter_name')  String inviterName, @JsonKey(name: 'target_user_id')  String? targetUserId, @JsonKey(name: 'target_username')  String? targetUsername, @JsonKey(name: 'target_display_name')  String? targetDisplayName, @JsonKey(name: 'shadow_user_id')  String? shadowUserId, @JsonKey(name: 'shadow_display_name')  String? shadowDisplayName,  String status, @JsonKey(name: 'expires_at')  DateTime expiresAt, @JsonKey(name: 'created_at')  DateTime? createdAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'invite_id')  String inviteId, @JsonKey(name: 'scope_id')  String scopeId, @JsonKey(name: 'scope_name')  String scopeName, @JsonKey(name: 'invite_kind')  String inviteKind, @JsonKey(name: 'inviter_name')  String inviterName, @JsonKey(name: 'target_user_id')  String? targetUserId, @JsonKey(name: 'target_username')  String? targetUsername, @JsonKey(name: 'target_display_name')  String? targetDisplayName, @JsonKey(name: 'shadow_user_id')  String? shadowUserId, @JsonKey(name: 'shadow_display_name')  String? shadowDisplayName, @JsonKey(name: 'shadow_task_count')  int shadowTaskCount,  String status, @JsonKey(name: 'expires_at')  DateTime expiresAt, @JsonKey(name: 'created_at')  DateTime? createdAt)?  $default,) {final _that = this;
 switch (_that) {
 case _ScopeTargetedInvite() when $default != null:
-return $default(_that.inviteId,_that.scopeId,_that.scopeName,_that.inviteKind,_that.inviterName,_that.targetUserId,_that.targetUsername,_that.targetDisplayName,_that.shadowUserId,_that.shadowDisplayName,_that.status,_that.expiresAt,_that.createdAt);case _:
+return $default(_that.inviteId,_that.scopeId,_that.scopeName,_that.inviteKind,_that.inviterName,_that.targetUserId,_that.targetUsername,_that.targetDisplayName,_that.shadowUserId,_that.shadowDisplayName,_that.shadowTaskCount,_that.status,_that.expiresAt,_that.createdAt);case _:
   return null;
 
 }
@@ -1700,7 +1701,7 @@ return $default(_that.inviteId,_that.scopeId,_that.scopeName,_that.inviteKind,_t
 @JsonSerializable()
 
 class _ScopeTargetedInvite implements ScopeTargetedInvite {
-  const _ScopeTargetedInvite({@JsonKey(name: 'invite_id') required this.inviteId, @JsonKey(name: 'scope_id') this.scopeId = '', @JsonKey(name: 'scope_name') this.scopeName = '', @JsonKey(name: 'invite_kind') this.inviteKind = 'targeted', @JsonKey(name: 'inviter_name') this.inviterName = '', @JsonKey(name: 'target_user_id') this.targetUserId, @JsonKey(name: 'target_username') this.targetUsername, @JsonKey(name: 'target_display_name') this.targetDisplayName, @JsonKey(name: 'shadow_user_id') this.shadowUserId, @JsonKey(name: 'shadow_display_name') this.shadowDisplayName, this.status = 'pending', @JsonKey(name: 'expires_at') required this.expiresAt, @JsonKey(name: 'created_at') this.createdAt});
+  const _ScopeTargetedInvite({@JsonKey(name: 'invite_id') required this.inviteId, @JsonKey(name: 'scope_id') this.scopeId = '', @JsonKey(name: 'scope_name') this.scopeName = '', @JsonKey(name: 'invite_kind') this.inviteKind = 'targeted', @JsonKey(name: 'inviter_name') this.inviterName = '', @JsonKey(name: 'target_user_id') this.targetUserId, @JsonKey(name: 'target_username') this.targetUsername, @JsonKey(name: 'target_display_name') this.targetDisplayName, @JsonKey(name: 'shadow_user_id') this.shadowUserId, @JsonKey(name: 'shadow_display_name') this.shadowDisplayName, @JsonKey(name: 'shadow_task_count') this.shadowTaskCount = 0, this.status = 'pending', @JsonKey(name: 'expires_at') required this.expiresAt, @JsonKey(name: 'created_at') this.createdAt});
   factory _ScopeTargetedInvite.fromJson(Map<String, dynamic> json) => _$ScopeTargetedInviteFromJson(json);
 
 @override@JsonKey(name: 'invite_id') final  String inviteId;
@@ -1713,6 +1714,7 @@ class _ScopeTargetedInvite implements ScopeTargetedInvite {
 @override@JsonKey(name: 'target_display_name') final  String? targetDisplayName;
 @override@JsonKey(name: 'shadow_user_id') final  String? shadowUserId;
 @override@JsonKey(name: 'shadow_display_name') final  String? shadowDisplayName;
+@override@JsonKey(name: 'shadow_task_count') final  int shadowTaskCount;
 @override@JsonKey() final  String status;
 @override@JsonKey(name: 'expires_at') final  DateTime expiresAt;
 @override@JsonKey(name: 'created_at') final  DateTime? createdAt;
@@ -1730,18 +1732,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScopeTargetedInvite&&(identical(other.inviteId, inviteId) || other.inviteId == inviteId)&&(identical(other.scopeId, scopeId) || other.scopeId == scopeId)&&(identical(other.scopeName, scopeName) || other.scopeName == scopeName)&&(identical(other.inviteKind, inviteKind) || other.inviteKind == inviteKind)&&(identical(other.inviterName, inviterName) || other.inviterName == inviterName)&&(identical(other.targetUserId, targetUserId) || other.targetUserId == targetUserId)&&(identical(other.targetUsername, targetUsername) || other.targetUsername == targetUsername)&&(identical(other.targetDisplayName, targetDisplayName) || other.targetDisplayName == targetDisplayName)&&(identical(other.shadowUserId, shadowUserId) || other.shadowUserId == shadowUserId)&&(identical(other.shadowDisplayName, shadowDisplayName) || other.shadowDisplayName == shadowDisplayName)&&(identical(other.status, status) || other.status == status)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _ScopeTargetedInvite&&(identical(other.inviteId, inviteId) || other.inviteId == inviteId)&&(identical(other.scopeId, scopeId) || other.scopeId == scopeId)&&(identical(other.scopeName, scopeName) || other.scopeName == scopeName)&&(identical(other.inviteKind, inviteKind) || other.inviteKind == inviteKind)&&(identical(other.inviterName, inviterName) || other.inviterName == inviterName)&&(identical(other.targetUserId, targetUserId) || other.targetUserId == targetUserId)&&(identical(other.targetUsername, targetUsername) || other.targetUsername == targetUsername)&&(identical(other.targetDisplayName, targetDisplayName) || other.targetDisplayName == targetDisplayName)&&(identical(other.shadowUserId, shadowUserId) || other.shadowUserId == shadowUserId)&&(identical(other.shadowDisplayName, shadowDisplayName) || other.shadowDisplayName == shadowDisplayName)&&(identical(other.shadowTaskCount, shadowTaskCount) || other.shadowTaskCount == shadowTaskCount)&&(identical(other.status, status) || other.status == status)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,inviteId,scopeId,scopeName,inviteKind,inviterName,targetUserId,targetUsername,targetDisplayName,shadowUserId,shadowDisplayName,status,expiresAt,createdAt);
+    return Object.hash(runtimeType,inviteId,scopeId,scopeName,inviteKind,inviterName,targetUserId,targetUsername,targetDisplayName,shadowUserId,shadowDisplayName,shadowTaskCount,status,expiresAt,createdAt);
 }
 
 @override
 String toString() {
-    return 'ScopeTargetedInvite(inviteId: $inviteId, scopeId: $scopeId, scopeName: $scopeName, inviteKind: $inviteKind, inviterName: $inviterName, targetUserId: $targetUserId, targetUsername: $targetUsername, targetDisplayName: $targetDisplayName, shadowUserId: $shadowUserId, shadowDisplayName: $shadowDisplayName, status: $status, expiresAt: $expiresAt, createdAt: $createdAt)';
+    return 'ScopeTargetedInvite(inviteId: $inviteId, scopeId: $scopeId, scopeName: $scopeName, inviteKind: $inviteKind, inviterName: $inviterName, targetUserId: $targetUserId, targetUsername: $targetUsername, targetDisplayName: $targetDisplayName, shadowUserId: $shadowUserId, shadowDisplayName: $shadowDisplayName, shadowTaskCount: $shadowTaskCount, status: $status, expiresAt: $expiresAt, createdAt: $createdAt)';
 }
 
 
@@ -1752,7 +1754,7 @@ abstract mixin class _$ScopeTargetedInviteCopyWith<$Res> implements $ScopeTarget
   factory _$ScopeTargetedInviteCopyWith(_ScopeTargetedInvite value, $Res Function(_ScopeTargetedInvite) _then) = __$ScopeTargetedInviteCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'invite_id') String inviteId,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'scope_name') String scopeName,@JsonKey(name: 'invite_kind') String inviteKind,@JsonKey(name: 'inviter_name') String inviterName,@JsonKey(name: 'target_user_id') String? targetUserId,@JsonKey(name: 'target_username') String? targetUsername,@JsonKey(name: 'target_display_name') String? targetDisplayName,@JsonKey(name: 'shadow_user_id') String? shadowUserId,@JsonKey(name: 'shadow_display_name') String? shadowDisplayName, String status,@JsonKey(name: 'expires_at') DateTime expiresAt,@JsonKey(name: 'created_at') DateTime? createdAt
+@JsonKey(name: 'invite_id') String inviteId,@JsonKey(name: 'scope_id') String scopeId,@JsonKey(name: 'scope_name') String scopeName,@JsonKey(name: 'invite_kind') String inviteKind,@JsonKey(name: 'inviter_name') String inviterName,@JsonKey(name: 'target_user_id') String? targetUserId,@JsonKey(name: 'target_username') String? targetUsername,@JsonKey(name: 'target_display_name') String? targetDisplayName,@JsonKey(name: 'shadow_user_id') String? shadowUserId,@JsonKey(name: 'shadow_display_name') String? shadowDisplayName,@JsonKey(name: 'shadow_task_count') int shadowTaskCount, String status,@JsonKey(name: 'expires_at') DateTime expiresAt,@JsonKey(name: 'created_at') DateTime? createdAt
 });
 
 
@@ -1769,7 +1771,7 @@ class __$ScopeTargetedInviteCopyWithImpl<$Res>
 
 /// Create a copy of ScopeTargetedInvite
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? inviteId = null,Object? scopeId = null,Object? scopeName = null,Object? inviteKind = null,Object? inviterName = null,Object? targetUserId = freezed,Object? targetUsername = freezed,Object? targetDisplayName = freezed,Object? shadowUserId = freezed,Object? shadowDisplayName = freezed,Object? status = null,Object? expiresAt = null,Object? createdAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? inviteId = null,Object? scopeId = null,Object? scopeName = null,Object? inviteKind = null,Object? inviterName = null,Object? targetUserId = freezed,Object? targetUsername = freezed,Object? targetDisplayName = freezed,Object? shadowUserId = freezed,Object? shadowDisplayName = freezed,Object? shadowTaskCount = null,Object? status = null,Object? expiresAt = null,Object? createdAt = freezed,}) {
   return _then(_ScopeTargetedInvite(
 inviteId: null == inviteId ? _self.inviteId : inviteId // ignore: cast_nullable_to_non_nullable
 as String,scopeId: null == scopeId ? _self.scopeId : scopeId // ignore: cast_nullable_to_non_nullable
@@ -1781,7 +1783,8 @@ as String?,targetUsername: freezed == targetUsername ? _self.targetUsername : ta
 as String?,targetDisplayName: freezed == targetDisplayName ? _self.targetDisplayName : targetDisplayName // ignore: cast_nullable_to_non_nullable
 as String?,shadowUserId: freezed == shadowUserId ? _self.shadowUserId : shadowUserId // ignore: cast_nullable_to_non_nullable
 as String?,shadowDisplayName: freezed == shadowDisplayName ? _self.shadowDisplayName : shadowDisplayName // ignore: cast_nullable_to_non_nullable
-as String?,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
+as String?,shadowTaskCount: null == shadowTaskCount ? _self.shadowTaskCount : shadowTaskCount // ignore: cast_nullable_to_non_nullable
+as int,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
 as String,expiresAt: null == expiresAt ? _self.expiresAt : expiresAt // ignore: cast_nullable_to_non_nullable
 as DateTime,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,

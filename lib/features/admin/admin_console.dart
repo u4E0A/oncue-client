@@ -124,6 +124,7 @@ class _ConsoleState extends ConsumerState<_Console> {
             'instance.settings_updated',
             'notification.created',
             'billing.updated',
+            'stream.resync_required',
           }.contains(event.eventType)) {
         return;
       }

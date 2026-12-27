@@ -70,7 +70,9 @@ class AppDeepLinkDispatcher {
       final pending = _deferredLink;
       if (pending != null && next.status != AuthStatus.checking) {
         _deferredLink = null;
-        if (next.isAuthenticated || pending is ResetPasswordDeepLink) {
+        if (next.isAuthenticated ||
+            pending is ResetPasswordDeepLink ||
+            pending is InviteDeepLink) {
           WidgetsBinding.instance.addPostFrameCallback(
             (_) => dispatch(pending),
           );
@@ -85,7 +87,9 @@ class AppDeepLinkDispatcher {
           _deferredLink = link;
           return;
         }
-        if (authState.isAuthenticated || link is ResetPasswordDeepLink) {
+        if (authState.isAuthenticated ||
+            link is ResetPasswordDeepLink ||
+            link is InviteDeepLink) {
           dispatch(link);
         }
       }),
@@ -117,6 +121,13 @@ class AppDeepLinkDispatcher {
             ? '?reset_token=${Uri.encodeQueryComponent(token)}'
             : '';
         router.go('/auth$qs');
+      case InviteDeepLink(:final code):
+        unawaited(
+          _container.read(pendingInviteCodeProvider.notifier).setCode(code),
+        );
+        if (!_container.read(authControllerProvider).isAuthenticated) {
+          router.go('/auth');
+        }
     }
   }
 }

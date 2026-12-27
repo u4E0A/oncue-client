@@ -138,8 +138,14 @@ class InboxScreen extends ConsumerWidget {
         data: (cached) {
           final inbox = cached.data;
           final isReadOnly = cached.isFromOfflineCache || isOfflineSession;
+          final pendingScopeInvites = invites.scopeInvites
+              .where((i) => i.status == 'pending')
+              .toList();
+          final pendingOrgInvites = invites.orgInvites
+              .where((i) => i.status == 'pending')
+              .toList();
           final invitesCount =
-              invites.scopeInvites.length + invites.orgInvites.length;
+              pendingScopeInvites.length + pendingOrgInvites.length;
           final total = inbox.totalCount + invitesCount + pendingRuns.length;
 
           return ListView(
@@ -169,7 +175,7 @@ class InboxScreen extends ConsumerWidget {
                           title: l10n.inboxSectionInvites(invitesCount),
                           color: c.brand,
                         ),
-                        for (final inv in invites.scopeInvites)
+                        for (final inv in pendingScopeInvites)
                           Card(
                             key: ValueKey('scope-invite-${inv.inviteId}'),
                             margin: const EdgeInsets.only(bottom: 8),
@@ -182,7 +188,19 @@ class InboxScreen extends ConsumerWidget {
                                 ),
                               ),
                               subtitle: Text(
-                                l10n.inboxInviteFrom(inv.inviterName),
+                                [
+                                  l10n.inboxInviteFrom(inv.inviterName),
+                                  if (inv.shadowDisplayName != null &&
+                                      inv.shadowDisplayName!.isNotEmpty)
+                                    inv.shadowTaskCount > 0
+                                        ? l10n.inboxInviteShadowWithTasks(
+                                            inv.shadowDisplayName!,
+                                            inv.shadowTaskCount,
+                                          )
+                                        : l10n.inboxInviteShadowSeat(
+                                            inv.shadowDisplayName!,
+                                          ),
+                                ].join('\n'),
                               ),
                               trailing: isReadOnly
                                   ? null
@@ -209,7 +227,7 @@ class InboxScreen extends ConsumerWidget {
                                     ),
                             ),
                           ),
-                        for (final inv in invites.orgInvites)
+                        for (final inv in pendingOrgInvites)
                           Card(
                             key: ValueKey('org-invite-${inv.inviteId}'),
                             margin: const EdgeInsets.only(bottom: 8),

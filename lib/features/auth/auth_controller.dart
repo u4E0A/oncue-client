@@ -270,6 +270,14 @@ class AuthController extends Notifier<AuthState> {
       if (generation != _refreshGeneration) return;
       await ref.read(appDatabaseProvider).saveCapabilities(active.id, caps);
       if (generation != _refreshGeneration) return;
+      await ref
+          .read(instanceRegistryProvider.notifier)
+          .updateSiteMetadata(
+            active.id,
+            siteName: caps.site?.siteName,
+            siteSubtitle: caps.site?.siteSubtitle,
+          );
+      if (generation != _refreshGeneration) return;
       state = state.copyWith(capabilities: caps);
     } catch (_) {}
   }

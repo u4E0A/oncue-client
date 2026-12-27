@@ -65,9 +65,9 @@ extension _Billing on _ConsoleState {
             l.admPaid: stats['paid_orders'],
             l.admDeferredConflict: stats['deferred_conflict_orders'] ?? 0,
             l.admPendingOrder: stats['pending_orders'],
-            l.admSubscriptions: stats['active_subscriptions'],
+            l.admActiveSubscriptions: stats['active_subscriptions'],
             for (final e in _data(stats['revenue_by_currency']).entries)
-              e.key: _money(e.value, e.key),
+              l.admNetRevenue(e.key): _money(e.value, e.key),
           }),
           OnCueSectionCard(
             title: l.admCallbacks,
@@ -589,7 +589,20 @@ extension _Billing on _ConsoleState {
                   : null,
             ),
             trailing: orders
-                ? Text(_money(item['amount_cents'], item['currency']))
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(_money(item['amount_cents'], item['currency'])),
+                      if (((item['refunded_amount_cents'] as num?)?.toInt() ?? 0) > 0)
+                        Text(
+                          l.admRefundedAmount(
+                            _money(item['refunded_amount_cents'], item['currency']),
+                          ),
+                          style: TextStyle(fontSize: 10, color: c.warn),
+                        ),
+                    ],
+                  )
                 : null,
           ),
         ),

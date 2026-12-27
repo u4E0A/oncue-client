@@ -30,6 +30,8 @@ class InstanceRegistryStore {
       'oncue_last_event_id_$instanceId';
   static String _seenNotifIdsKey(String instanceId) =>
       'oncue_seen_notif_ids_$instanceId';
+  static String _pendingInviteKey(String instanceId) =>
+      'oncue_pending_invite_code_$instanceId';
 
   List<ServerInstance> loadInstances() {
     final raw = _prefs.getString(_instancesKey);
@@ -132,6 +134,23 @@ class InstanceRegistryStore {
 
   Future<void> clearSeenNotifIds(String instanceId) {
     return _prefs.remove(_seenNotifIdsKey(instanceId));
+  }
+
+  String? loadPendingInviteCode(String instanceId) {
+    final val = _prefs.getString(_pendingInviteKey(instanceId));
+    return (val == null || val.isEmpty) ? null : val;
+  }
+
+  Future<void> savePendingInviteCode(String instanceId, String? code) {
+    final clean = code?.trim() ?? '';
+    if (clean.isEmpty) {
+      return _prefs.remove(_pendingInviteKey(instanceId));
+    }
+    return _prefs.setString(_pendingInviteKey(instanceId), clean);
+  }
+
+  Future<void> clearPendingInviteCode(String instanceId) {
+    return _prefs.remove(_pendingInviteKey(instanceId));
   }
 
   bool loadAndroidForegroundSyncEnabled() =>

@@ -521,13 +521,13 @@ abstract class AppLocalizations {
   /// No description provided for @authInvitePreview.
   ///
   /// In en, this message translates to:
-  /// **'Join \"{scopeName}\" (invited by {inviter})'**
+  /// **'Invite to \"{scopeName}\" (from {inviter}). Confirm joining after sign-in.'**
   String authInvitePreview(String scopeName, String inviter);
 
   /// No description provided for @authInvitePreviewWithTasks.
   ///
   /// In en, this message translates to:
-  /// **'Join \"{scopeName}\" (invited by {inviter}, {count, plural, =1{1 task to claim} other{{count} tasks to claim}})'**
+  /// **'Invite to \"{scopeName}\" (from {inviter}, {count, plural, =1{1 pending task} other{{count} pending tasks}}). Confirm joining after sign-in.'**
   String authInvitePreviewWithTasks(
     String scopeName,
     String inviter,
@@ -5847,14 +5847,14 @@ abstract class AppLocalizations {
   /// No description provided for @desktopJoinLogin.
   ///
   /// In en, this message translates to:
-  /// **'Sign in and join \"{scope}\"'**
+  /// **'Sign in to review \"{scope}\"'**
   String desktopJoinLogin(Object scope);
 
   /// No description provided for @desktopJoinRegister.
   ///
   /// In en, this message translates to:
-  /// **'Create account and join \"{scope}\"'**
-  String desktopJoinRegister(Object scope);
+  /// **'Create account & bind invite'**
+  String get desktopJoinRegister;
 
   /// No description provided for @desktopVerifyNote.
   ///
@@ -8993,6 +8993,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bot grant updated.'**
   String get botGrantUpdatedToast;
+
+  /// No description provided for @authAccountCreatedVerifyInviteBound.
+  ///
+  /// In en, this message translates to:
+  /// **'Account created and invite bound. Verify your email, sign in, and confirm joining the workspace.'**
+  String get authAccountCreatedVerifyInviteBound;
+
+  /// No description provided for @inviteConfirmTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm workspace invitation'**
+  String get inviteConfirmTitle;
+
+  /// No description provided for @inviteConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{inviter} invited you to join \"{scope}\". Join now?'**
+  String inviteConfirmBody(String inviter, String scope);
+
+  /// No description provided for @inviteConfirmBodyWithTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'{inviter} invited you to join \"{scope}\" and claim {count} pending tasks. Join now?'**
+  String inviteConfirmBodyWithTasks(String inviter, String scope, int count);
+
+  /// No description provided for @inviteConfirmLaterBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get inviteConfirmLaterBtn;
+
+  /// No description provided for @inviteConfirmAcceptBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm & join'**
+  String get inviteConfirmAcceptBtn;
+
+  /// No description provided for @inviteAcceptedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined workspace.'**
+  String get inviteAcceptedToast;
+
+  /// No description provided for @inboxInviteShadowSeat.
+  ///
+  /// In en, this message translates to:
+  /// **'Reclaims placeholder seat: {name}'**
+  String inboxInviteShadowSeat(String name);
+
+  /// No description provided for @inboxInviteShadowWithTasks.
+  ///
+  /// In en, this message translates to:
+  /// **'Reclaims placeholder seat: {name} ({count} pending tasks)'**
+  String inboxInviteShadowWithTasks(String name, int count);
+
+  /// No description provided for @billingSwitchToPersonal.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to personal billing'**
+  String get billingSwitchToPersonal;
+
+  /// No description provided for @admActiveSubscriptions.
+  ///
+  /// In en, this message translates to:
+  /// **'Active subscriptions'**
+  String get admActiveSubscriptions;
+
+  /// No description provided for @admNetRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Net revenue ({currency})'**
+  String admNetRevenue(String currency);
+
+  /// No description provided for @admRefundedAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Refunded {amount}'**
+  String admRefundedAmount(String amount);
 }
 
 class _AppLocalizationsDelegate

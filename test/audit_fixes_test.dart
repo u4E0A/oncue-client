@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oncue_client/app/realtime_coordinator.dart';
 import 'package:oncue_client/core/config/server_instance.dart';
@@ -14,6 +15,7 @@ import 'package:oncue_client/core/network/oncue_api_client.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
 import 'package:oncue_client/core/network/sse_client.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
+import 'package:oncue_client/core/routing/deep_link_handler.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
@@ -21,7 +23,10 @@ import 'package:oncue_client/features/auth/auth_controller.dart';
 import 'package:oncue_client/features/billing/active_checkout_card.dart';
 import 'package:oncue_client/features/billing/billing_plan_picker.dart';
 import 'package:oncue_client/features/billing/billing_providers.dart';
+import 'package:oncue_client/features/billing/billing_screen.dart';
+import 'package:oncue_client/features/inbox/inbox_screen.dart';
 import 'package:oncue_client/features/organizations/organizations_screen.dart';
+import 'package:oncue_client/features/shell/app_shell.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1354,4 +1359,465 @@ void main() {
       );
     },
   );
+
+  test('RegisterResponse parses invite_bound and parseOnCueDeepLink parses invite URLs (#7)', () {
+    final reg = RegisterResponse.fromJson(<String, dynamic>{
+      'user': <String, dynamic>{
+        'user_id': 'u_1',
+        'username': 'alice',
+        'display_name': 'Alice',
+        'personal_scope_id': 'personal/u_1',
+        'preferences': <String, dynamic>{},
+      },
+      'invite_bound': true,
+      'verification_required': true,
+      'verification_delivery': 'smtp',
+    });
+    expect(reg.inviteBound, isTrue);
+
+    final qLink = parseOnCueDeepLink(Uri.parse('oncue://invite?code=ABC123'));
+    expect(qLink, isA<InviteDeepLink>());
+    expect((qLink! as InviteDeepLink).code, 'ABC123');
+
+    final pLink = parseOnCueDeepLink(Uri.parse('oncue://invite/XYZ789'));
+    expect(pLink, isA<InviteDeepLink>());
+    expect((pLink! as InviteDeepLink).code, 'XYZ789');
+
+    final hLink = parseOnCueDeepLink(Uri.parse('https://oncue.example.com/?invite=WEB456'));
+    expect(hLink, isA<InviteDeepLink>());
+    expect((hLink! as InviteDeepLink).code, 'WEB456');
+  });
+
+  testWidgets(
+    'AppShell prompts explicit invite confirmation on pendingInviteCodeProvider and InboxScreen shows shadowTaskCount (#7)',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final dio = Dio();
+      final adapter = _RecordingAdapter((opts) async {
+        if (opts.path == '/api/v1/invites/CODE_R7') {
+          return _json(<String, dynamic>{
+            'scope_id': 'sc_r7',
+            'scope_name': 'R7 Team',
+            'inviter_name': 'Lead',
+            'shadow_user_id': 'sh_1',
+            'shadow_display_name': 'Ghost',
+            'shadow_task_count': 2,
+            'expires_at': '2027-01-01T00:00:00Z',
+          });
+        }
+        if (opts.path == '/api/v1/invites/CODE_R7/accept' && opts.method == 'POST') {
+          return _json(<String, dynamic>{'scope_id': 'sc_r7', 'reclaimed_tasks': 2});
+        }
+        return _json(<String, dynamic>{'items': <Object>[]});
+      });
+      dio.httpClientAdapter = adapter;
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://test.example.com',
+          tokenProvider: () async => 'tok_audit_test',
+          dioOverride: dio,
+        ),
+      );
+      final inst = ServerInstance(
+        id: 'inst_r7',
+        baseUrl: 'https://test.example.com',
+        name: 'Test',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final registryNotifier = _TestInstanceRegistryNotifier(
+        InstanceRegistryState(
+          instances: <ServerInstance>[inst],
+          activeInstanceId: 'inst_r7',
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          apiClientProvider.overrideWithValue(api),
+          instanceRegistryProvider.overrideWith(() => registryNotifier),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(dueSoonMinutes: 60),
+                ),
+              ),
+            ),
+          ),
+          scopesProvider.overrideWith(
+            (ref) async => const CachedData<List<Scope>>(
+              data: <Scope>[],
+              isFromOfflineCache: false,
+            ),
+          ),
+          myInvitesProvider.overrideWith(
+            (ref) async => MyInvitesResponse(
+              scopeInvites: <ScopeTargetedInvite>[
+                ScopeTargetedInvite(
+                  inviteId: 'inv_sh',
+                  scopeId: 'sc_r7',
+                  scopeName: 'R7 Team',
+                  inviterName: 'Lead',
+                  shadowUserId: 'sh_1',
+                  shadowDisplayName: 'Ghost',
+                  shadowTaskCount: 3,
+                  status: 'pending',
+                  expiresAt: DateTime.utc(2027, 1, 1),
+                ),
+              ],
+            ),
+          ),
+          myInboxProvider.overrideWith(
+            (ref) async => const CachedData<MyInboxResponse>(
+              data: MyInboxResponse(),
+              isFromOfflineCache: false,
+            ),
+          ),
+          pendingRunsProvider.overrideWith((ref) async => const <IngestRun>[]),
+        ],
+      );
+      addTearDown(container.dispose);
+      await container.read(pendingInviteCodeProvider.notifier).setCode('CODE_R7');
+
+      final router = GoRouter(
+        routes: <RouteBase>[
+          StatefulShellRoute.indexedStack(
+            builder: (ctx, state, shell) => AppShell(navigationShell: shell),
+            branches: <StatefulShellBranch>[
+              StatefulShellBranch(
+                routes: <RouteBase>[
+                  GoRoute(path: '/', builder: (_, _) => const InboxScreen()),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
+            theme: OnCueTheme.light(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('post-auth-invite-dialog')), findsOneWidget);
+      expect(find.textContaining('2'), findsWidgets);
+      await tester.tap(find.byKey(const ValueKey('post-auth-invite-accept-btn')));
+      await tester.pumpAndSettle();
+      expect(
+        adapter.requests.where(
+          (r) => r.method == 'POST' && r.path == '/api/v1/invites/CODE_R7/accept',
+        ),
+        hasLength(1),
+      );
+      expect(find.textContaining('Ghost'), findsOneWidget);
+      expect(find.textContaining('3'), findsWidgets);
+    },
+  );
+
+  testWidgets(
+    'BillingScreen auto-resets ineligible org subject and keeps switcher + personal fallback on error (#11)',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final orgsCtrl = StreamController<List<Organization>>.broadcast();
+      addTearDown(orgsCtrl.close);
+      final dio = Dio();
+      final adapter = _RecordingAdapter((opts) async {
+        if (opts.path == '/api/v1/billing/organizations/org_gone') {
+          return _json(<String, dynamic>{'code': 'FORBIDDEN', 'title': 'Forbidden'}, status: 403);
+        }
+        return _json(<String, dynamic>{
+          'settings': <String, dynamic>{
+            'default_currency': 'CNY',
+            'enabled_currencies': <Map<String, dynamic>>[
+              <String, dynamic>{'code': 'CNY', 'symbol': '¥', 'name': 'CNY', 'minor_unit': 2, 'enabled': true},
+            ],
+            'enforcement_enabled': true,
+            'subscription_management_enabled': false,
+            'checkout_enabled': false,
+            'grace_period_days': 3,
+          },
+          'subscription': <String, dynamic>{
+            'subject_type': 'user',
+            'subject_id': 'u_1',
+            'plan_id': 'free',
+            'plan_name': 'Free',
+            'status': 'free',
+          },
+          'entitlement': <String, dynamic>{
+            'subject_type': 'user',
+            'subject_id': 'u_1',
+            'plan_id': 'free',
+            'plan_name': 'Free',
+            'subscription_status': 'free',
+            'used_ai_today': 0,
+            'used_storage_bytes': 0,
+          },
+        });
+      });
+      dio.httpClientAdapter = adapter;
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://test.example.com',
+          tokenProvider: () async => 'tok_audit_test',
+          dioOverride: dio,
+        ),
+      );
+      final orgListProviderState = StateProvider<AsyncValue<List<Organization>>>(
+        (_) => const AsyncValue<List<Organization>>.loading(),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          apiClientProvider.overrideWithValue(api),
+          isBillingEnabledProvider.overrideWithValue(true),
+          isSubscriptionManagementEnabledProvider.overrideWithValue(false),
+          isCheckoutEnabledProvider.overrideWithValue(false),
+          organizationsProvider.overrideWith((ref) {
+            final v = ref.watch(orgListProviderState);
+            return v.when(
+              data: (d) => d,
+              loading: () => Completer<List<Organization>>().future,
+              error: Future<List<Organization>>.error,
+            );
+          }),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(dueSoonMinutes: 60),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+      container.read(selectedBillingSubjectProvider.notifier).selectOrganization('org_gone');
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: buildLocalizedTestApp(
+            locale: const Locale('en'),
+            theme: OnCueTheme.light(),
+            home: const BillingScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('billing-subject-user')), findsOneWidget);
+      expect(find.byKey(const ValueKey('billing-fallback-personal-btn')), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('billing-fallback-personal-btn')));
+      await tester.pumpAndSettle();
+      expect(container.read(selectedBillingSubjectProvider).type, 'user');
+
+      // Auto-reset when organizationsProvider data excludes selected org
+      container.read(selectedBillingSubjectProvider.notifier).selectOrganization('org_gone');
+      container.read(orgListProviderState.notifier).state = const AsyncValue<List<Organization>>.data(
+        <Organization>[],
+      );
+      await tester.pumpAndSettle();
+      expect(container.read(selectedBillingSubjectProvider).type, 'user');
+    },
+  );
+
+  test(
+    'RealtimeCoordinator stream.resync_required refreshes capabilities + billing when enabled and skips billing in community mode (#12)',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      for (final billingEnabled in <bool>[false, true]) {
+        int capCalls = 0;
+        final dio = Dio();
+        final adapter = _RecordingAdapter((opts) async {
+          if (opts.path == '/api/v1/capabilities') {
+            capCalls++;
+            return _json(<String, dynamic>{
+              'api_version': 'v1',
+              'server_version': '0.4.1',
+              'initialized': true,
+              'commercial': <String, dynamic>{
+                'edition': billingEnabled ? 'commercial' : 'community',
+                'billing_enabled': billingEnabled,
+                'subscription_management': billingEnabled,
+                'checkout_enabled': billingEnabled,
+                'quota_enforcement_enabled': billingEnabled,
+              },
+            });
+          }
+          if (opts.path == '/api/v1/billing/me') {
+            return _json(<String, dynamic>{
+              'settings': <String, dynamic>{
+                'default_currency': 'CNY',
+                'enabled_currencies': <Object>[],
+                'enforcement_enabled': true,
+                'subscription_management_enabled': true,
+                'checkout_enabled': true,
+                'grace_period_days': 3,
+              },
+              'subscription': <String, dynamic>{
+                'subject_type': 'user',
+                'subject_id': 'u_1',
+                'plan_id': 'free',
+                'plan_name': 'Free',
+                'status': 'free',
+              },
+              'entitlement': <String, dynamic>{
+                'subject_type': 'user',
+                'subject_id': 'u_1',
+                'plan_id': 'free',
+                'plan_name': 'Free',
+                'subscription_status': 'free',
+                'used_ai_today': 0,
+                'used_storage_bytes': 0,
+              },
+            });
+          }
+          if (opts.path == '/api/v1/billing/plans') {
+            return _json(<String, dynamic>{
+              'default_currency': 'CNY',
+              'enabled_currencies': <Object>[],
+              'enforcement_enabled': true,
+              'subscription_management_enabled': true,
+              'checkout_enabled': true,
+              'plans': <Object>[],
+              'channels': <Object>[],
+            });
+          }
+          return _json(<String, dynamic>{'items': <Object>[]});
+        });
+        dio.httpClientAdapter = adapter;
+        final api = OnCueApiClient(
+          OnCueHttpClient(
+            baseUrl: 'https://test.example.com',
+            tokenProvider: () async => 'tok_audit_test',
+            dioOverride: dio,
+          ),
+        );
+        final inst = ServerInstance(
+          id: 'inst_sync_${billingEnabled ? 'c' : 'o'}',
+          baseUrl: 'https://test.example.com',
+          name: 'Test',
+          lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+        );
+        final container = ProviderContainer(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+            apiClientProvider.overrideWithValue(api),
+            instanceRegistryProvider.overrideWith(
+              () => _TestInstanceRegistryNotifier(
+                InstanceRegistryState(
+                  instances: <ServerInstance>[inst],
+                  activeInstanceId: inst.id,
+                ),
+              ),
+            ),
+            isBillingEnabledProvider.overrideWithValue(billingEnabled),
+            isSubscriptionManagementEnabledProvider.overrideWithValue(billingEnabled),
+            authControllerProvider.overrideWith(
+              () => _SpyAuthController(
+                const AuthState(
+                  status: AuthStatus.authenticated,
+                  user: User(
+                    userId: 'u_1',
+                    username: 'alice',
+                    displayName: 'Alice',
+                    personalScopeId: 'personal/u_1',
+                    preferences: UserPreferences(dueSoonMinutes: 60),
+                  ),
+                ),
+                onCapRefresh: () => capCalls++,
+              ),
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        int summaryBuilds = 0;
+        int plansBuilds = 0;
+        final subSum = container.listen(billingSummaryProvider, (_, _) => summaryBuilds++);
+        final subPlans = container.listen(
+          billingPlansProvider((currency: null, subjectType: 'user')),
+          (_, _) => plansBuilds++,
+        );
+        addTearDown(subSum.close);
+        addTearDown(subPlans.close);
+        await Future<void>.delayed(Duration.zero);
+        final summaryBefore = summaryBuilds;
+        final plansBefore = plansBuilds;
+        final billingReqBefore = adapter.requests.where((r) => r.path.startsWith('/api/v1/billing/')).length;
+
+        final coord = container.read(realtimeCoordinatorProvider);
+        final ev = OnCueDomainEvent(
+          eventId: 0,
+          eventUid: 'evt_resync_${billingEnabled ? 'c' : 'o'}',
+          eventType: 'stream.resync_required',
+          occurredAt: DateTime.utc(2026, 12, 27, 12),
+          payload: const <String, dynamic>{'reason': 'gap_window_exceeded'},
+        );
+        await coord.handleDomainEvent(ev);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(capCalls, 1);
+        final billingReqAfter = adapter.requests.where((r) => r.path.startsWith('/api/v1/billing/')).length;
+        if (billingEnabled) {
+          expect(summaryBuilds, greaterThan(summaryBefore));
+          expect(plansBuilds, greaterThan(plansBefore));
+          expect(billingReqAfter, greaterThan(billingReqBefore));
+        } else {
+          expect(billingReqAfter, 0);
+        }
+      }
+    },
+  );
+}
+
+class _SpyAuthController extends _FixedAuthController {
+  _SpyAuthController(super.state, {required this.onCapRefresh});
+
+  final VoidCallback onCapRefresh;
+
+  @override
+  Future<void> refreshCapabilitiesOnly() async {
+    onCapRefresh();
+  }
 }

@@ -39,11 +39,85 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   String _dismissedBanner = '';
+  bool _inviteDialogOpen = false;
+  String? _handledInviteCode;
 
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_handleSingleKeyShortcut);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final code = ref.read(pendingInviteCodeProvider);
+      if (code != null && code.isNotEmpty) {
+        _promptPendingInvite(code);
+      }
+    });
+  }
+
+  Future<void> _promptPendingInvite(String code) async {
+    final clean = code.trim();
+    if (clean.isEmpty || _inviteDialogOpen || _handledInviteCode == clean) {
+      return;
+    }
+    _handledInviteCode = clean;
+    _inviteDialogOpen = true;
+    await ref.read(pendingInviteCodeProvider.notifier).clear();
+    final api = ref.read(apiClientProvider);
+    if (api == null || !mounted) {
+      _inviteDialogOpen = false;
+      return;
+    }
+    try {
+      final preview = await api.previewInvite(clean);
+      if (!mounted) return;
+      final l10n = context.l10n;
+      final accepted = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          key: const ValueKey('post-auth-invite-dialog'),
+          title: Text(l10n.inviteConfirmTitle),
+          content: Text(
+            preview.shadowTaskCount > 0
+                ? l10n.inviteConfirmBodyWithTasks(
+                    preview.inviterName,
+                    preview.scopeName,
+                    preview.shadowTaskCount,
+                  )
+                : l10n.inviteConfirmBody(
+                    preview.inviterName,
+                    preview.scopeName,
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.inviteConfirmLaterBtn),
+            ),
+            FilledButton(
+              key: const ValueKey('post-auth-invite-accept-btn'),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.inviteConfirmAcceptBtn),
+            ),
+          ],
+        ),
+      );
+      if (accepted == true && mounted) {
+        await api.acceptInvite(clean);
+        if (!mounted) return;
+        invalidateWorkspaceData(ref);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.l10n.inviteAcceptedToast)),
+        );
+      }
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    } finally {
+      _handledInviteCode = null;
+      _inviteDialogOpen = false;
+    }
   }
 
   @override
@@ -491,6 +565,12 @@ class _AppShellState extends ConsumerState<AppShell> {
         widget.navigationShell.goBranch(0);
       },
     };
+
+    ref.listen<String?>(pendingInviteCodeProvider, (_, next) {
+      if (next != null && next.isNotEmpty) {
+        _promptPendingInvite(next);
+      }
+    });
 
     return CallbackShortcuts(
       bindings: shortcuts,

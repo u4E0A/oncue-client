@@ -70,10 +70,35 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       instanceRegistryProvider.select((s) => s.activeInstance),
     );
     final subject = ref.watch(selectedBillingSubjectProvider);
-    final ownerOrgs =
-        (ref.watch(organizationsProvider).valueOrNull ?? const <Organization>[])
-            .where((o) => o.status == 'active' && o.myRole == 'OWNER')
-            .toList();
+    final orgsAsync = ref.watch(organizationsProvider);
+    final ownerOrgs = (orgsAsync.valueOrNull ?? const <Organization>[])
+        .where((o) => o.status == 'active' && o.myRole == 'OWNER')
+        .toList();
+
+    ref.listen<AsyncValue<List<Organization>>>(organizationsProvider, (_, next) {
+      if (next is! AsyncData<List<Organization>>) return;
+      final cur = ref.read(selectedBillingSubjectProvider);
+      if (cur.type != 'organization' || cur.orgId == null) return;
+      final eligible = next.value.any(
+        (o) => o.orgId == cur.orgId && o.status == 'active' && o.myRole == 'OWNER',
+      );
+      if (!eligible) {
+        ref.read(selectedBillingSubjectProvider.notifier).selectPersonal();
+      }
+    });
+    if (orgsAsync is AsyncData<List<Organization>> &&
+        subject.type == 'organization' &&
+        subject.orgId != null &&
+        !ownerOrgs.any((o) => o.orgId == subject.orgId)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final cur = ref.read(selectedBillingSubjectProvider);
+        if (cur.type == 'organization' && cur.orgId == subject.orgId) {
+          ref.read(selectedBillingSubjectProvider.notifier).selectPersonal();
+        }
+      });
+    }
+
     final summaryAsync = ref.watch(billingSummaryProvider);
     final plansQuery = (
       currency: _selectedCurrency,
@@ -83,6 +108,38 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         ? ref.watch(billingPlansProvider(plansQuery))
         : const AsyncValue<BillingPlansResponse?>.data(null);
     final activeCheckout = ref.watch(activeCheckoutProvider);
+    final showSubjectSwitcher =
+        ownerOrgs.isNotEmpty || subject.type == 'organization';
+
+    Widget buildSubjectSwitcher() => Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        Text(
+          l10n.billingSubjectLabel,
+          style: OnCueTextStyles.bodyMuted(c),
+        ),
+        ChoiceChip(
+          key: const ValueKey('billing-subject-user'),
+          label: Text(l10n.billingSubjectPersonal),
+          selected: subject.type == 'user',
+          onSelected: (_) => ref
+              .read(selectedBillingSubjectProvider.notifier)
+              .selectPersonal(),
+        ),
+        for (final org in ownerOrgs)
+          ChoiceChip(
+            key: ValueKey('billing-subject-${org.orgId}'),
+            label: Text(org.name),
+            selected:
+                subject.type == 'organization' && subject.orgId == org.orgId,
+            onSelected: (_) => ref
+                .read(selectedBillingSubjectProvider.notifier)
+                .selectOrganization(org.orgId),
+          ),
+      ],
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -94,6 +151,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
             tooltip: l10n.billingRefreshTooltip,
             onPressed: () {
               unawaited(ref.read(authControllerProvider.notifier).refresh());
+              ref.invalidate(organizationsProvider);
               ref.invalidate(billingSummaryProvider);
               if (subMgmtEnabled) {
                 ref.invalidate(billingPlansProvider(plansQuery));
@@ -107,25 +165,65 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
         onRefresh: () async {
           await ref.read(authControllerProvider.notifier).refresh();
           if (!mounted) return;
+          ref.invalidate(organizationsProvider);
           ref.invalidate(billingSummaryProvider);
           if (subMgmtEnabled) {
             ref.invalidate(billingPlansProvider(plansQuery));
           }
         },
         child: summaryAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (err, _) => Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: ErrorRetryCard(
-                message: formatLocalizedError(
-                  err,
-                  l10n,
-                  fallback: l10n.billingLoadFailed,
+          loading: () => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (showSubjectSwitcher)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                  child: OnCueContentContainer(child: buildSubjectSwitcher()),
                 ),
-                onRetry: () => ref.invalidate(billingSummaryProvider),
+              const Expanded(
+                child: Center(child: CircularProgressIndicator()),
               ),
-            ),
+            ],
+          ),
+          error: (err, _) => ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 36),
+            children: [
+              OnCueContentContainer(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (showSubjectSwitcher) ...[
+                      buildSubjectSwitcher(),
+                      const SizedBox(height: 16),
+                    ],
+                    ErrorRetryCard(
+                      message: formatLocalizedError(
+                        err,
+                        l10n,
+                        fallback: l10n.billingLoadFailed,
+                      ),
+                      onRetry: () {
+                        ref.invalidate(organizationsProvider);
+                        ref.invalidate(billingSummaryProvider);
+                      },
+                    ),
+                    if (subject.type == 'organization') ...[
+                      const SizedBox(height: 12),
+                      Center(
+                        child: OutlinedButton.icon(
+                          key: const ValueKey('billing-fallback-personal-btn'),
+                          onPressed: () => ref
+                              .read(selectedBillingSubjectProvider.notifier)
+                              .selectPersonal(),
+                          icon: const Icon(Icons.person_outline, size: 16),
+                          label: Text(l10n.billingSwitchToPersonal),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
           data: (summary) {
             if (summary == null) {
@@ -158,39 +256,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (ownerOrgs.isNotEmpty) ...[
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            Text(
-                              l10n.billingSubjectLabel,
-                              style: OnCueTextStyles.bodyMuted(c),
-                            ),
-                            ChoiceChip(
-                              key: const ValueKey('billing-subject-user'),
-                              label: Text(l10n.billingSubjectPersonal),
-                              selected: subject.type == 'user',
-                              onSelected: (_) => ref
-                                  .read(selectedBillingSubjectProvider.notifier)
-                                  .selectPersonal(),
-                            ),
-                            for (final org in ownerOrgs)
-                              ChoiceChip(
-                                key: ValueKey('billing-subject-${org.orgId}'),
-                                label: Text(org.name),
-                                selected:
-                                    subject.type == 'organization' &&
-                                    subject.orgId == org.orgId,
-                                onSelected: (_) => ref
-                                    .read(
-                                      selectedBillingSubjectProvider.notifier,
-                                    )
-                                    .selectOrganization(org.orgId),
-                              ),
-                          ],
-                        ),
+                      if (showSubjectSwitcher) ...[
+                        buildSubjectSwitcher(),
                         const SizedBox(height: 12),
                       ],
                       BillingSummaryCard(summary: summary),

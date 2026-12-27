@@ -40,6 +40,7 @@ String? normalizeDeepLinkUriToRoute(Uri uri, {required bool billingEnabled}) {
       token.isNotEmpty
           ? '/auth?reset_token=${Uri.encodeQueryComponent(token)}'
           : '/auth',
+    InviteDeepLink() => null,
   };
 }
 

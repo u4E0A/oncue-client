@@ -185,6 +185,14 @@ abstract class BotScopeGrant with _$BotScopeGrant {
     @JsonKey(name: 'created_at') DateTime? createdAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,
     @JsonKey(name: 'revoked_at') DateTime? revokedAt,
+    @JsonKey(name: 'token_name') String? tokenName,
+    @JsonKey(name: 'token_prefix') String? tokenPrefix,
+    @JsonKey(name: 'bot_kind') String? botKind,
+    @JsonKey(name: 'organization_id') String? organizationId,
+    @JsonKey(name: 'token_revoked_at') DateTime? tokenRevokedAt,
+    @JsonKey(name: 'token_permissions')
+    @Default(<String>[])
+    List<String> tokenPermissions,
   }) = _BotScopeGrant;
 
   factory BotScopeGrant.fromJson(Map<String, dynamic> json) =>

@@ -2247,5 +2247,30 @@
   "admMaxFreeOrgs": "Max free organizations",
   "admSubMgmtEnabled": "Enable subscription management",
   "admCheckoutEnabled": "Enable new checkouts",
-  "admSubjectTarget": "Username or org ID"
+  "admSubjectTarget": "Username or org ID",
+  "orderStatusDeferredConflict": "Needs reconciliation",
+  "billingCheckoutDeferredTitle": "Paid (reconciliation needed) · {plan}",
+  "@billingCheckoutDeferredTitle": {
+    "placeholders": {
+      "plan": {"type": "String"}
+    }
+  },
+  "billingOrderDeferredConflictMsg": "Payment received, but this order conflicts with your current subscription and did not add entitlement. Contact support for reconciliation.",
+  "billingQuotaFreeOrgs": "Free organizations",
+  "admDeferredConflict": "Needs reconciliation",
+  "attTransferTargetOrg": "Organization ({name})",
+  "@attTransferTargetOrg": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "attTransferTargetLabel": "New owner",
+  "botGrantApproveBtn": "Approve",
+  "botGrantStatusPending": "Pending",
+  "botGrantStatusActive": "Active",
+  "botGrantStatusPaused": "Paused",
+  "botGrantStatusRevoked": "Revoked",
+  "botGrantsEmpty": "No Bot grants yet.",
+  "botSelectScopeLabel": "Workspace",
+  "botGrantUpdatedToast": "Bot grant updated."
 }

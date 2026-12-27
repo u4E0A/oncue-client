@@ -95,7 +95,11 @@ class BillingSummaryCard extends StatelessWidget {
           const SizedBox(height: 14),
           LayoutBuilder(
             builder: (context, constraints) {
-              final cols = constraints.maxWidth >= 560 ? 4 : 2;
+              final showFreeOrgs =
+                  ent.subjectType == 'user' && ent.maxFreeOrgs != null;
+              final cols = constraints.maxWidth >= 560
+                  ? (showFreeOrgs ? 5 : 4)
+                  : 2;
               final tileWidth = (constraints.maxWidth - (cols - 1) * 8) / cols;
               return Wrap(
                 spacing: 8,
@@ -135,6 +139,13 @@ class BillingSummaryCard extends StatelessWidget {
                         ? '${formatBytes(ent.usedStorageBytes)} / ${formatBytes(ent.maxStorageBytes!)}'
                         : '${formatBytes(ent.usedStorageBytes)} / ${l10n.commonUnlimited}',
                   ),
+                  if (showFreeOrgs)
+                    _QuotaStatCard(
+                      width: tileWidth,
+                      label: l10n.billingQuotaFreeOrgs,
+                      value:
+                          '${ent.freeOrgsCount ?? ent.ownedOrgsCount ?? 0} / ${ent.maxFreeOrgs}',
+                    ),
                 ],
               );
             },
@@ -221,6 +232,12 @@ class BillingOrderHistory extends StatelessWidget {
                           (
                             [
                               localizedOrderStatusLabel(o.status, l10n),
+                              if (o.deferredConflict)
+                                l10n.orderStatusDeferredConflict,
+                              if (o.deferredConflict &&
+                                  o.conflictMessage != null &&
+                                  o.conflictMessage!.isNotEmpty)
+                                o.conflictMessage!,
                               if (o.refundedAmountCents > 0)
                                 l10n.billingRefundedAmount(
                                   formatBillingPrice(
@@ -230,7 +247,7 @@ class BillingOrderHistory extends StatelessWidget {
                                   ),
                                 ),
                             ].join(' · '),
-                            o.refundedAmountCents > 0
+                            (o.refundedAmountCents > 0 || o.deferredConflict)
                                 ? c.warn
                                 : (o.status == 'paid' ? c.ready : c.inkSec),
                           ),
@@ -268,9 +285,18 @@ class BillingOrderHistory extends StatelessWidget {
                     ),
                   ),
                   subtitle: Text(
-                    '${o.orderId} · ${formatShortDateTime(o.createdAt, locale: locale, l10n: l10n)}',
+                    [
+                      '${o.orderId} · ${formatShortDateTime(o.createdAt, locale: locale, l10n: l10n)}',
+                      if (o.deferredConflict &&
+                          o.conflictMessage != null &&
+                          o.conflictMessage!.isNotEmpty)
+                        o.conflictMessage!,
+                    ].join('\n'),
                     style: OnCueTextStyles.monoNum(
-                      TextStyle(fontSize: 11, color: c.inkMuted),
+                      TextStyle(
+                        fontSize: 11,
+                        color: o.deferredConflict ? c.warn : c.inkMuted,
+                      ),
                     ),
                   ),
                   trailing: Column(
@@ -292,12 +318,23 @@ class BillingOrderHistory extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        o.refundedAmountCents > 0
-                            ? '${localizedOrderStatusLabel(o.status, l10n)} · ${l10n.billingRefundedAmount(formatBillingPrice(o.refundedAmountCents, o.currency, currencies))}'
-                            : localizedOrderStatusLabel(o.status, l10n),
+                        [
+                          localizedOrderStatusLabel(o.status, l10n),
+                          if (o.deferredConflict)
+                            l10n.orderStatusDeferredConflict,
+                          if (o.refundedAmountCents > 0)
+                            l10n.billingRefundedAmount(
+                              formatBillingPrice(
+                                o.refundedAmountCents,
+                                o.currency,
+                                currencies,
+                              ),
+                            ),
+                        ].join(' · '),
                         style: TextStyle(
                           fontSize: 10,
-                          color: o.refundedAmountCents > 0
+                          color:
+                              (o.refundedAmountCents > 0 || o.deferredConflict)
                               ? c.warn
                               : (o.status == 'paid' ? c.ready : c.inkMuted),
                         ),

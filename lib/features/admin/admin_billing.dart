@@ -63,6 +63,7 @@ extension _Billing on _ConsoleState {
           _metrics({
             l.admOrders: stats['total_orders'],
             l.admPaid: stats['paid_orders'],
+            l.admDeferredConflict: stats['deferred_conflict_orders'] ?? 0,
             l.admPendingOrder: stats['pending_orders'],
             l.admSubscriptions: stats['active_subscriptions'],
             for (final e in _data(stats['revenue_by_currency']).entries)
@@ -479,6 +480,7 @@ extension _Billing on _ConsoleState {
         ? {
             for (final status in [
               'paid',
+              'deferred_conflict',
               'pending',
               'expired',
               'refunded',
@@ -562,10 +564,29 @@ extension _Billing on _ConsoleState {
         Card(
           child: ListTile(
             title: Text(
-              '${item['user_display_name'] ?? item['username'] ?? item['user_id']} · ${item['plan_name_snapshot'] ?? item['plan_name']} · ${statuses[item['status']] ?? item['status']}',
+              [
+                item['subject_label'] ??
+                    item['user_display_name'] ??
+                    item['username'] ??
+                    item['user_id'] ??
+                    item['subject_id'],
+                item['plan_name_snapshot'] ?? item['plan_name'],
+                statuses[item['status']] ?? item['status'],
+                if (orders && item['deferred_conflict'] == true)
+                  l.orderStatusDeferredConflict,
+              ].join(' · '),
             ),
             subtitle: SelectableText(
-              '${item['order_id'] ?? item['subscription_id']} · ${item['channel_id']} · ${_date(item[orders ? 'created_at' : 'current_period_end'])}',
+              [
+                '${item['order_id'] ?? item['subscription_id']} · ${item['channel_id']} · ${_date(item[orders ? 'created_at' : 'current_period_end'])}',
+                if (orders &&
+                    item['deferred_conflict'] == true &&
+                    (item['conflict_message'] as String?)?.isNotEmpty == true)
+                  item['conflict_message'] as String,
+              ].join('\n'),
+              style: (orders && item['deferred_conflict'] == true)
+                  ? TextStyle(color: c.warn)
+                  : null,
             ),
             trailing: orders
                 ? Text(_money(item['amount_cents'], item['currency']))

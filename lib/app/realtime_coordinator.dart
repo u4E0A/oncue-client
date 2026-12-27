@@ -170,23 +170,47 @@ class RealtimeCoordinator {
       _ref
           .read(billingUpdateBannerProvider.notifier)
           .show(_ref.read(appL10nProvider).billingUpdatedToast);
+    } else if (t == 'run.interrupted' ||
+        t == 'run.completed' ||
+        t == 'run.cancelled' ||
+        t == 'run.failed') {
+      _ref.invalidate(pendingRunsProvider);
+      _ref.invalidate(myInboxProvider);
+      if (t == 'run.completed') {
+        _ref.invalidate(myScheduleProvider);
+        _ref.invalidate(teamScheduleProvider);
+        _ref.invalidate(myFactsProvider);
+      }
     } else if (t == 'scope.updated') {
       _ref.invalidate(scopesProvider);
       _ref.invalidate(membersByScopeProvider);
+      _ref.read(orgSyncTickProvider.notifier).bump();
+      _ref.read(scopeInvitesSyncTickProvider.notifier).bump();
     } else if (t == 'member.added' || t == 'member.shadow_promoted') {
       invalidateWorkspaceFromRef(_ref);
     } else if (t == 'invite.created' || t == 'invite.updated') {
       _ref.invalidate(myInvitesProvider);
       _ref.invalidate(scopesProvider);
+      _ref.invalidate(membersByScopeProvider);
       _ref.invalidate(organizationsProvider);
+      _ref.read(orgSyncTickProvider.notifier).bump();
+      _ref.read(scopeInvitesSyncTickProvider.notifier).bump();
     } else if (t == 'organization.updated' ||
         t == 'organization.member_removed') {
       _ref.invalidate(organizationsProvider);
       _ref.invalidate(scopesProvider);
       _ref.invalidate(membersByScopeProvider);
+      _ref.invalidate(myInvitesProvider);
+      _ref.invalidate(developerTokensProvider);
+      _ref.invalidate(scopeBotGrantsProvider);
       _ref.invalidate(billingSummaryProvider);
+      _ref.read(orgSyncTickProvider.notifier).bump();
+      _ref.read(scopeInvitesSyncTickProvider.notifier).bump();
     } else if (t == 'bot.grant_updated') {
       _ref.invalidate(scopesProvider);
+      _ref.invalidate(developerTokensProvider);
+      _ref.invalidate(scopeBotGrantsProvider);
+      _ref.read(orgSyncTickProvider.notifier).bump();
     } else if (t == 'scope.member_removed') {
       invalidateWorkspaceFromRef(_ref);
       final removedScopeId = ev.payload['scope_id']?.toString();

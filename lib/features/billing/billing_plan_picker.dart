@@ -319,15 +319,20 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
         idempotencyKey: idemKey,
       );
 
+      final curSubj = ref.read(selectedBillingSubjectProvider);
       if (!mounted ||
           !ref.read(isBillingEnabledProvider) ||
           !ref.read(inAppExternalCheckoutEnabledProvider) ||
-          !identical(ref.read(apiClientProvider), api)) {
+          !identical(ref.read(apiClientProvider), api) ||
+          curSubj.type != widget.subjectType ||
+          curSubj.orgId != widget.subjectId) {
         return;
       }
       ref
           .read(activeCheckoutProvider.notifier)
           .startCheckout(
+            subjectType: widget.subjectType,
+            subjectId: widget.subjectId,
             planName: quote.planName.isNotEmpty
                 ? quote.planName
                 : plan.displayName,

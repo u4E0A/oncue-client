@@ -1498,5 +1498,20 @@
   "admMaxFreeOrgs": "免费组织数上限",
   "admSubMgmtEnabled": "开启订阅管理",
   "admCheckoutEnabled": "允许发起新购",
-  "admSubjectTarget": "用户名或组织 ID"
+  "admSubjectTarget": "用户名或组织 ID",
+  "orderStatusDeferredConflict": "待对账",
+  "billingCheckoutDeferredTitle": "已支付（待对账）· {plan}",
+  "billingOrderDeferredConflictMsg": "已收到付款，但该订单与当前订阅状态冲突，本次未叠加权益，请联系管理员对账。",
+  "billingQuotaFreeOrgs": "免费组织数",
+  "admDeferredConflict": "待对账",
+  "attTransferTargetOrg": "组织（{name}）",
+  "attTransferTargetLabel": "新归属主体",
+  "botGrantApproveBtn": "批准",
+  "botGrantStatusPending": "待审批",
+  "botGrantStatusActive": "已生效",
+  "botGrantStatusPaused": "已暂停",
+  "botGrantStatusRevoked": "已撤销",
+  "botGrantsEmpty": "暂无 Bot 授权。",
+  "botSelectScopeLabel": "工作区",
+  "botGrantUpdatedToast": "Bot 授权已更新。"
 }

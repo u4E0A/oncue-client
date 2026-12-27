@@ -27,15 +27,25 @@ class ActiveCheckoutCard extends StatelessWidget {
     final c = context.oncueColors;
     final l10n = context.l10n;
     final res = checkout.response;
-    final statusLabel = localizedOrderStatusLabel(checkout.orderStatus, l10n);
+    final statusLabel = checkout.deferredConflict
+        ? l10n.orderStatusDeferredConflict
+        : localizedOrderStatusLabel(checkout.orderStatus, l10n);
+    final isWarn = checkout.deferredConflict;
+    final cardBg = isWarn
+        ? c.warnSoft
+        : (checkout.paid ? c.readySoft : c.brandSoft);
+    final cardBorder = isWarn
+        ? c.warn
+        : (checkout.paid ? c.ready : c.brandBorder);
+    final cardAccent = isWarn ? c.warn : (checkout.paid ? c.ready : c.brand);
 
     return Container(
       key: const ValueKey('billing-active-checkout-card'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: checkout.paid ? c.readySoft : c.brandSoft,
+        color: cardBg,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: checkout.paid ? c.ready : c.brandBorder),
+        border: Border.all(color: cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,13 +53,15 @@ class ActiveCheckoutCard extends StatelessWidget {
           Row(
             children: [
               Icon(
-                checkout.paid
+                isWarn
+                    ? Icons.warning_amber_rounded
+                    : checkout.paid
                     ? Icons.check_circle_outline
                     : (res.checkoutMode == 'qrcode'
                           ? Icons.qr_code_2
                           : Icons.credit_card),
                 size: 18,
-                color: checkout.paid ? c.ready : c.brand,
+                color: cardAccent,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -57,7 +69,9 @@ class ActiveCheckoutCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      checkout.paid
+                      isWarn
+                          ? l10n.billingCheckoutDeferredTitle(checkout.planName)
+                          : checkout.paid
                           ? l10n.billingCheckoutPaidTitle(checkout.planName)
                           : l10n.billingCheckoutTitle(
                               statusLabel,
@@ -88,7 +102,9 @@ class ActiveCheckoutCard extends StatelessWidget {
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: OnCueTextStyles.emphasisWeight,
-                color: checkout.paid ? c.ready : c.brandHover,
+                color: isWarn
+                    ? c.warn
+                    : (checkout.paid ? c.ready : c.brandHover),
               ),
             ),
           ],

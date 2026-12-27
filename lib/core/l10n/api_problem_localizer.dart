@@ -274,6 +274,7 @@ String localizedOrderStatusLabel(String status, AppLocalizations l10n) {
   return switch (status) {
     'pending' => l10n.orderStatusPending,
     'paid' => l10n.orderStatusPaid,
+    'deferred_conflict' => l10n.orderStatusDeferredConflict,
     'failed' => l10n.orderStatusFailed,
     'expired' => l10n.orderStatusExpired,
     'refunded' => l10n.orderStatusRefunded,

@@ -17,6 +17,7 @@ import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
 import 'package:oncue_client/features/billing/billing_plan_picker.dart';
+import 'package:oncue_client/features/billing/billing_providers.dart';
 import 'package:oncue_client/features/organizations/organizations_screen.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -121,6 +122,10 @@ void main() {
         if (p == '/api/v1/organizations/org_1/scopes') {
           return _json(<String, dynamic>{'items': <Object>[]});
         }
+        if (p == '/api/v1/organizations/org_1/scope-transfers' &&
+            opts.method == 'GET') {
+          return _json(<String, dynamic>{'items': <Object>[]});
+        }
         if (p == '/api/v1/organizations/org_1/scope-transfers/adopt' &&
             opts.method == 'POST') {
           return _json(<String, dynamic>{
@@ -137,7 +142,6 @@ void main() {
         // Admin-only endpoints return 403 if ever hit.
         if (p.endsWith('/usage') ||
             p.endsWith('/invites') ||
-            p.endsWith('/scope-transfers') ||
             p.endsWith('/tokens') ||
             p.endsWith('/audit-logs')) {
           return _json(<String, dynamic>{
@@ -237,7 +241,6 @@ void main() {
           (r) =>
               r.path.endsWith('/usage') ||
               r.path.endsWith('/invites') ||
-              (r.path.endsWith('/scope-transfers') && r.method == 'GET') ||
               r.path.endsWith('/tokens') ||
               r.path.endsWith('/audit-logs'),
         ),
@@ -541,6 +544,183 @@ void main() {
       expect(orgsBuilds, 2);
       expect(invitesBuilds, 2);
       expect(scheduleBuilds, 2);
+    },
+  );
+
+  test(
+    'ActiveCheckoutCard and subject switch clear old checkout & display deferred_conflict (#3/#7)',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final dio = Dio();
+      final adapter = _RecordingAdapter((opts) async {
+        if (opts.path == '/api/v1/billing/orders/ord_dc_fl') {
+          return _json(<String, dynamic>{
+            'order': <String, dynamic>{
+              'order_id': 'ord_dc_fl',
+              'subject_type': 'user',
+              'subject_id': 'u_1',
+              'buyer_user_id': 'u_1',
+              'plan_id': 'pro',
+              'plan_name_snapshot': 'Pro',
+              'billing_cycle': 'monthly',
+              'order_kind': 'renewal',
+              'channel_id': 'stripe',
+              'amount_cents': 3900,
+              'currency': 'CNY',
+              'status': 'paid',
+              'fulfillment_status': 'deferred_conflict',
+              'deferred_conflict': true,
+              'conflict_reason': 'renewal_limit_reached',
+              'conflict_message': 'Reconciliation required for this order.',
+            },
+          });
+        }
+        return _json(<String, dynamic>{}, status: 404);
+      });
+      dio.httpClientAdapter = adapter;
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://test.example.com',
+          tokenProvider: () async => 'tok_fl',
+          dioOverride: dio,
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          apiClientProvider.overrideWithValue(api),
+          isBillingEnabledProvider.overrideWithValue(true),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      container
+          .read(activeCheckoutProvider.notifier)
+          .startCheckout(
+            subjectType: 'user',
+            subjectId: null,
+            planName: 'Pro',
+            amountLabel: '¥39.00',
+            response: const BillingCheckoutResponse(
+              orderId: 'ord_dc_fl',
+              channel: 'stripe',
+              checkoutMode: 'qrcode',
+              checkoutUrl: 'https://pay.example.com/ord_dc_fl',
+            ),
+          );
+      expect(container.read(activeCheckoutProvider), isNotNull);
+
+      await container
+          .read(activeCheckoutProvider.notifier)
+          .checkOrderNow(manual: true);
+      final dcState = container.read(activeCheckoutProvider);
+      expect(dcState?.paid, isFalse);
+      expect(dcState?.deferredConflict, isTrue);
+      expect(dcState?.isTerminal, isTrue);
+      expect(
+        dcState?.statusMessage,
+        'Reconciliation required for this order.',
+      );
+
+      // Switching billing subject clears active checkout state (#7)
+      container
+          .read(selectedBillingSubjectProvider.notifier)
+          .selectOrganization('org_1');
+      expect(container.read(activeCheckoutProvider), isNull);
+
+      // Late startCheckout for previous subject is ignored
+      container
+          .read(activeCheckoutProvider.notifier)
+          .startCheckout(
+            subjectType: 'user',
+            subjectId: null,
+            planName: 'Pro',
+            amountLabel: '¥39.00',
+            response: const BillingCheckoutResponse(
+              orderId: 'ord_late',
+              channel: 'stripe',
+              checkoutMode: 'redirect',
+              checkoutUrl: 'https://pay.example.com/ord_late',
+            ),
+          );
+      expect(container.read(activeCheckoutProvider), isNull);
+    },
+  );
+
+  test(
+    'RealtimeCoordinator handles run.*, bot.grant_updated, and invite.updated sync ticks (#12/#13)',
+    () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      var runsBuilds = 0;
+      var tokBuilds = 0;
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          pendingRunsProvider.overrideWith((ref) async {
+            runsBuilds++;
+            return const <IngestRun>[];
+          }),
+          developerTokensProvider.overrideWith((ref) async {
+            tokBuilds++;
+            return const <DeveloperToken>[];
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(pendingRunsProvider.future);
+      await container.read(developerTokensProvider.future);
+      final org0 = container.read(orgSyncTickProvider);
+      final inv0 = container.read(scopeInvitesSyncTickProvider);
+
+      final coord = container.read(realtimeCoordinatorProvider);
+      await coord.handleDomainEvent(
+        OnCueDomainEvent(
+          eventId: 1,
+          eventUid: 'ev_run',
+          eventType: 'run.interrupted',
+          occurredAt: DateTime.utc(2026, 12, 27, 12),
+          payload: const <String, dynamic>{},
+        ),
+      );
+      await coord.handleDomainEvent(
+        OnCueDomainEvent(
+          eventId: 2,
+          eventUid: 'ev_bot',
+          eventType: 'bot.grant_updated',
+          occurredAt: DateTime.utc(2026, 12, 27, 12),
+          payload: const <String, dynamic>{},
+        ),
+      );
+      await coord.handleDomainEvent(
+        OnCueDomainEvent(
+          eventId: 3,
+          eventUid: 'ev_inv',
+          eventType: 'invite.updated',
+          occurredAt: DateTime.utc(2026, 12, 27, 12),
+          payload: const <String, dynamic>{},
+        ),
+      );
+
+      await container.read(pendingRunsProvider.future);
+      await container.read(developerTokensProvider.future);
+      expect(runsBuilds, 2);
+      expect(tokBuilds, 2);
+      expect(container.read(orgSyncTickProvider), greaterThan(org0));
+      expect(container.read(scopeInvitesSyncTickProvider), greaterThan(inv0));
     },
   );
 }

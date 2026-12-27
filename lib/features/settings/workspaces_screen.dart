@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -432,6 +434,17 @@ class _WorkspacesSettingsScreenState
     final l10n = context.l10n;
     final c = context.oncueColors;
     final user = ref.watch(authControllerProvider.select((s) => s.user));
+    ref.listen<int>(scopeInvitesSyncTickProvider, (_, _) {
+      final sid = _loadedInvitesScopeId;
+      if (sid != null && mounted) unawaited(_loadOutgoingInvites(sid));
+    });
+    ref.listen<int>(orgSyncTickProvider, (_, _) {
+      final sid = _loadedInvitesScopeId;
+      if (sid != null && mounted) {
+        unawaited(_loadOutgoingInvites(sid));
+        ref.invalidate(scopeBotGrantsProvider(sid));
+      }
+    });
     final isOfflineSession = ref.watch(
       authControllerProvider.select((s) => s.isOfflineSession),
     );
@@ -665,6 +678,10 @@ class _WorkspacesSettingsScreenState
           scope: scope,
           canManage: canManage,
         ),
+        if (canManage) ...[
+          const SizedBox(height: 12),
+          _buildScopeBotGrantsCard(c, scope, isOffline: isOffline),
+        ],
       ],
       if (!isOwner && user != null) ...[
         const SizedBox(height: 16),
@@ -682,5 +699,135 @@ class _WorkspacesSettingsScreenState
         ),
       ],
     ];
+  }
+
+  String _botGrantStatusLabel(String status) {
+    final l10n = context.l10n;
+    return switch (status) {
+      'pending' => l10n.botGrantStatusPending,
+      'active' => l10n.botGrantStatusActive,
+      'paused' => l10n.botGrantStatusPaused,
+      'revoked' => l10n.botGrantStatusRevoked,
+      _ => status,
+    };
+  }
+
+  Future<void> _mutateScopeBotGrant(
+    Scope scope,
+    Future<void> Function(dynamic api) work,
+  ) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    setState(() => _busyMutation = true);
+    try {
+      await work(api);
+      ref.invalidate(scopeBotGrantsProvider(scope.scopeId));
+      ref.invalidate(developerTokensProvider);
+      if (mounted) _showSnack(context.l10n.botGrantUpdatedToast);
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    } finally {
+      if (mounted) setState(() => _busyMutation = false);
+    }
+  }
+
+  Widget _buildScopeBotGrantsCard(
+    OnCueColors c,
+    Scope scope, {
+    required bool isOffline,
+  }) {
+    final l10n = context.l10n;
+    final grantsAsync = ref.watch(scopeBotGrantsProvider(scope.scopeId));
+    return OnCueSectionCard(
+      title: l10n.botGrantsHeading,
+      child: grantsAsync.when(
+        loading: () => const LinearProgressIndicator(minHeight: 2),
+        error: (err, _) => ErrorRetryCard(
+          message: formatLocalizedError(err, l10n),
+          onRetry: () => ref.invalidate(scopeBotGrantsProvider(scope.scopeId)),
+        ),
+        data: (grants) {
+          if (grants.isEmpty) {
+            return Text(
+              l10n.botGrantsEmpty,
+              style: OnCueTextStyles.bodyMuted(c),
+            );
+          }
+          return Column(
+            children: [
+              for (final g in grants)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(g.tokenName ?? g.tokenId),
+                  subtitle: Text(
+                    '${g.tokenPrefix ?? ''}… · ${g.botKind ?? 'workspace'} · ${_botGrantStatusLabel(g.status)} · v${g.grantVersion}',
+                  ),
+                  trailing:
+                      (g.tokenRevokedAt != null || g.status == 'revoked')
+                      ? Text(
+                          l10n.botGrantStatusRevoked,
+                          style: OnCueTextStyles.bodyMuted(c),
+                        )
+                      : Wrap(
+                          spacing: 4,
+                          children: [
+                            if (g.status != 'active')
+                              TextButton(
+                                onPressed: isOffline || _busyMutation
+                                    ? null
+                                    : () => _mutateScopeBotGrant(
+                                        scope,
+                                        (api) => api.patchBotGrant(
+                                          g.tokenId,
+                                          g.grantId,
+                                          status: 'active',
+                                        ),
+                                      ),
+                                child: Text(
+                                  g.status == 'paused'
+                                      ? l10n.botResumeBtn
+                                      : l10n.botGrantApproveBtn,
+                                ),
+                              ),
+                            if (g.status == 'active')
+                              TextButton(
+                                onPressed: isOffline || _busyMutation
+                                    ? null
+                                    : () => _mutateScopeBotGrant(
+                                        scope,
+                                        (api) => api.patchBotGrant(
+                                          g.tokenId,
+                                          g.grantId,
+                                          status: 'paused',
+                                        ),
+                                      ),
+                                child: Text(l10n.botPauseBtn),
+                              ),
+                            TextButton(
+                              onPressed: isOffline || _busyMutation
+                                  ? null
+                                  : () => _mutateScopeBotGrant(
+                                      scope,
+                                      (api) => api.revokeBotGrant(
+                                        g.tokenId,
+                                        g.grantId,
+                                      ),
+                                    ),
+                              child: Text(
+                                l10n.admRevoke,
+                                style: TextStyle(color: c.danger),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }

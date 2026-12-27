@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -70,17 +72,21 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
       final baseResults = await Future.wait<Object>([
         api.listOrgMembers(orgId),
         api.listOrgScopes(orgId),
+        api
+            .listOrgTransfers(orgId)
+            .catchError((_) => const <OrganizationScopeTransfer>[]),
       ]);
       if (!mounted || rev != _rev || _selectedOrgId != orgId) return;
       final members = baseResults[0] as List<OrganizationMember>;
       final scopes = baseResults[1] as List<OrganizationScopeRow>;
+      final transfers = baseResults[2] as List<OrganizationScopeTransfer>;
       if (!canManage) {
         setState(() {
           _members = members;
           _scopes = scopes;
+          _transfers = transfers;
           _usage = null;
           _invites = const [];
-          _transfers = const [];
           _bots = const [];
           _logs = const [];
         });
@@ -89,7 +95,6 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
       final adminResults = await Future.wait<Object>([
         api.getOrgUsage(orgId),
         api.listOrgInvites(orgId),
-        api.listOrgTransfers(orgId),
         if (isArchived)
           Future.value(const <DeveloperToken>[])
         else
@@ -100,12 +105,12 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
       setState(() {
         _members = members;
         _scopes = scopes;
+        _transfers = transfers;
         _usage = adminResults[0] as OrganizationUsageSummary;
         _invites = adminResults[1] as List<OrganizationInvite>;
-        _transfers = adminResults[2] as List<OrganizationScopeTransfer>;
-        _bots = adminResults[3] as List<DeveloperToken>;
+        _bots = adminResults[2] as List<DeveloperToken>;
         final logPage =
-            adminResults[4] as ({List<OrganizationAuditLog> items, int total});
+            adminResults[3] as ({List<OrganizationAuditLog> items, int total});
         _logs = logPage.items;
       });
     } on ApiProblemException catch (e) {
@@ -489,6 +494,12 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
     final l10n = context.l10n;
     final c = context.oncueColors;
     final user = ref.watch(authControllerProvider.select((s) => s.user));
+    ref.listen<int>(orgSyncTickProvider, (_, _) {
+      final orgId = _selectedOrgId;
+      if (orgId != null && mounted) {
+        unawaited(_loadOrgDetails(orgId));
+      }
+    });
     final isOffline = ref.watch(
       authControllerProvider.select((s) => s.isOfflineSession),
     );
@@ -1008,7 +1019,7 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
             ],
           ),
         ),
-        if (org.status == 'active' || (canManage && _transfers.isNotEmpty)) ...[
+        if (org.status == 'active' || _transfers.isNotEmpty) ...[
           const SizedBox(height: 12),
           OnCueSectionCard(
             title: l10n.orgTransfersHeading,
@@ -1110,9 +1121,8 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                         ),
                       ],
                     ],
-                    if (canManage)
-                      for (final tx in _transfers)
-                        ListTile(
+                    for (final tx in _transfers)
+                      ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
                           title: Text('${tx.kind.toUpperCase()} · ${tx.scopeId}'),
@@ -1189,6 +1199,69 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
     );
   }
 
+  String _botGrantStatusLabel(String status) {
+    final l10n = context.l10n;
+    return switch (status) {
+      'pending' => l10n.botGrantStatusPending,
+      'active' => l10n.botGrantStatusActive,
+      'paused' => l10n.botGrantStatusPaused,
+      'revoked' => l10n.botGrantStatusRevoked,
+      _ => status,
+    };
+  }
+
+  Future<void> _addOrgBotGrant(Organization org, DeveloperToken bot) async {
+    final l10n = context.l10n;
+    final existing = bot.grants
+        .where((g) => g.status != 'revoked')
+        .map((g) => g.scopeId)
+        .toSet();
+    final available = _scopes
+        .where((s) => !existing.contains(s.scopeId))
+        .toList();
+    if (available.isEmpty) return;
+    var selectedScopeId = available.first.scopeId;
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l10n.botAddGrantBtn),
+          content: DropdownButtonFormField<String>(
+            initialValue: selectedScopeId,
+            decoration: InputDecoration(labelText: l10n.botSelectScopeLabel),
+            items: [
+              for (final s in available)
+                DropdownMenuItem(value: s.scopeId, child: Text(s.name)),
+            ],
+            onChanged: (v) {
+              if (v != null) setLocal(() => selectedScopeId = v);
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, selectedScopeId),
+              child: Text(l10n.commonConfirm),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    final perms = bot.permissions.isNotEmpty
+        ? bot.permissions
+        : const <String>['tasks:read', 'schedule:read'];
+    await _runMutation((api) async {
+      await api.upsertBotGrant(bot.id, scopeId: chosen, permissions: perms);
+      if (mounted) {
+        showOnCueSnackBar(context, l10n.botGrantUpdatedToast);
+      }
+    }, orgIdToReload: org.orgId);
+  }
+
   Widget _buildBots(
     Organization org, {
     required bool canManage,
@@ -1196,6 +1269,12 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
   }) {
     final l10n = context.l10n;
     final c = context.oncueColors;
+    final myUserId = ref.watch(
+      authControllerProvider.select((s) => s.user?.userId),
+    );
+    final membersByScope =
+        ref.watch(membersByScopeProvider).valueOrNull?.data ??
+        const <String, List<ScopeMember>>{};
     return OnCueSectionCard(
       title: l10n.orgTabBots,
       trailing: canManage
@@ -1208,8 +1287,9 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
       child: _bots.isEmpty
           ? Text(l10n.orgNoBots, style: OnCueTextStyles.bodyMuted(c))
           : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                for (final bot in _bots)
+                for (final bot in _bots) ...[
                   ListTile(
                     dense: true,
                     contentPadding: EdgeInsets.zero,
@@ -1217,13 +1297,69 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                     subtitle: Text(
                       '${bot.prefix}… · ${bot.permissions.join(', ')}',
                     ),
-                    trailing: bot.revoked
-                        ? Text(
+                    trailing: Wrap(
+                      spacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        TextButton(
+                          onPressed: () async {
+                            final api = ref.read(apiClientProvider);
+                            if (api == null) return;
+                            final audits = await api.listBotAudits(bot.id);
+                            if (!mounted) return;
+                            await showDialog<void>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: Text(l10n.botAuditTitle),
+                                content: SizedBox(
+                                  width: 480,
+                                  child: audits.isEmpty
+                                      ? Text(l10n.botAuditEmpty)
+                                      : ListView(
+                                          shrinkWrap: true,
+                                          children: [
+                                            for (final a in audits)
+                                              ListTile(
+                                                dense: true,
+                                                title: Text(
+                                                  '${a.action} · ${a.decision}',
+                                                ),
+                                                subtitle: Text(a.summary),
+                                              ),
+                                          ],
+                                        ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () => Navigator.pop(ctx),
+                                    child: Text(l10n.commonConfirm),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                          child: Text(l10n.botAuditBtn),
+                        ),
+                        if (bot.revoked)
+                          Text(
                             l10n.desktopDevRevoked,
                             style: OnCueTextStyles.bodyMuted(c),
                           )
-                        : canManage
-                        ? TextButton(
+                        else if (canManage) ...[
+                          if (_scopes.any(
+                            (s) => !bot.grants.any(
+                              (g) =>
+                                  g.scopeId == s.scopeId &&
+                                  g.status != 'revoked',
+                            ),
+                          ))
+                            TextButton(
+                              onPressed: disabled
+                                  ? null
+                                  : () => _addOrgBotGrant(org, bot),
+                              child: Text(l10n.botAddGrantBtn),
+                            ),
+                          TextButton(
                             onPressed: disabled
                                 ? null
                                 : () => _runMutation(
@@ -1234,9 +1370,127 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                               l10n.desktopDevRevokeBtn,
                               style: TextStyle(color: c.danger),
                             ),
-                          )
-                        : null,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
+                  if (bot.grants.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        l10n.botGrantsEmpty,
+                        style: OnCueTextStyles.bodyMuted(c),
+                      ),
+                    )
+                  else
+                    for (final g in bot.grants)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 12, bottom: 4),
+                        child: Builder(
+                          builder: (_) {
+                            final scopeName =
+                                _scopes
+                                    .where((s) => s.scopeId == g.scopeId)
+                                    .firstOrNull
+                                    ?.name ??
+                                g.scopeId;
+                            final isScopeAdmin =
+                                myUserId != null &&
+                                (membersByScope[g.scopeId] ??
+                                        const <ScopeMember>[])
+                                    .any(
+                                      (m) =>
+                                          m.userId == myUserId &&
+                                          (m.role == ScopeRole.owner ||
+                                              m.role == ScopeRole.admin),
+                                    );
+                            return Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '$scopeName · ${_botGrantStatusLabel(g.status)} · v${g.grantVersion}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: g.status == 'active'
+                                          ? c.ready
+                                          : g.status == 'pending'
+                                          ? c.warn
+                                          : c.inkMuted,
+                                    ),
+                                  ),
+                                ),
+                                if (!bot.revoked && g.status != 'revoked') ...[
+                                  if (isScopeAdmin && g.status != 'active')
+                                    TextButton(
+                                      onPressed: disabled
+                                          ? null
+                                          : () => _runMutation((api) async {
+                                              await api.patchBotGrant(
+                                                bot.id,
+                                                g.grantId,
+                                                status: 'active',
+                                              );
+                                              if (mounted) {
+                                                showOnCueSnackBar(
+                                                  context,
+                                                  l10n.botGrantUpdatedToast,
+                                                );
+                                              }
+                                            }, orgIdToReload: org.orgId),
+                                      child: Text(
+                                        g.status == 'paused'
+                                            ? l10n.botResumeBtn
+                                            : l10n.botGrantApproveBtn,
+                                      ),
+                                    ),
+                                  if (g.status == 'active')
+                                    TextButton(
+                                      onPressed: disabled
+                                          ? null
+                                          : () => _runMutation((api) async {
+                                              await api.patchBotGrant(
+                                                bot.id,
+                                                g.grantId,
+                                                status: 'paused',
+                                              );
+                                              if (mounted) {
+                                                showOnCueSnackBar(
+                                                  context,
+                                                  l10n.botGrantUpdatedToast,
+                                                );
+                                              }
+                                            }, orgIdToReload: org.orgId),
+                                      child: Text(l10n.botPauseBtn),
+                                    ),
+                                  TextButton(
+                                    onPressed: disabled
+                                        ? null
+                                        : () => _runMutation((api) async {
+                                            await api.revokeBotGrant(
+                                              bot.id,
+                                              g.grantId,
+                                            );
+                                            if (mounted) {
+                                              showOnCueSnackBar(
+                                                context,
+                                                l10n.botGrantUpdatedToast,
+                                              );
+                                            }
+                                          }, orgIdToReload: org.orgId),
+                                    child: Text(
+                                      l10n.admRevoke,
+                                      style: TextStyle(color: c.danger),
+                                    ),
+                                  ),
+                                ],
+                              ],
+                            );
+                          },
+                        ),
+                      ),
+                  const Divider(height: 12),
+                ],
               ],
             ),
     );

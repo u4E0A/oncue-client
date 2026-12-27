@@ -1,6 +1,6 @@
 # OnCue 多平台消息推送与合规后台同步架构（`oncue-client`）
 
-> 适用范围：`oncue-client` `0.4.0+13`（`io.github.u4e0a.oncue`）及后续 `oncue-core` 远程推送扩展。  
+> 适用范围：`oncue-client` `0.4.1+14`（`io.github.u4e0a.oncue`）及后续 `oncue-core` 远程推送扩展。  
 > 合规后台同步原则：**不使用 1 像素页面、无声音频、互拉唤醒等违规保活手段**，严格遵守 Android Google Play / 厂商规范与 Apple App Store 审核准则。
 
 ---
@@ -16,7 +16,7 @@
   2. 执行 `performUnreadCatchup()` 拉取 `GET /api/v1/me/notifications?unread_only=true`，按 `instanceId` 去重后推送错过的系统通知；
   3. 若存在待支付订单，立即刷新订单状态（`GET /api/v1/billing/orders/{order_id}`）。
 - **实时事件与前台免打扰**：
-  - 处理 `instance.settings_updated`、`scope.updated`、`member.added`、`member.shadow_promoted`、`scope.member_removed`、`invite.created`、`invite.updated`、`organization.updated`、`organization.member_removed`、`bot.grant_updated`、`billing.updated`、`notification.created` 与 `notification.dispatched`。
+  - 处理 `instance.settings_updated`、`scope.updated`、`member.added`、`member.shadow_promoted`、`scope.member_removed`、`invite.created`、`invite.updated`、`organization.updated`、`organization.member_removed`、`bot.grant_updated`、`run.interrupted`、`run.completed`、`run.cancelled`、`run.failed`、`stream.resync_required`、`billing.updated`、`notification.created` 与 `notification.dispatched`，并通过 `orgSyncTickProvider` / `scopeInvitesSyncTickProvider` 与 `developerTokensProvider` / `scopeBotGrantsProvider` 刷新组织、邀请与 Bot 授权视图。
   - 默认启用前台抑制（`suppressForegroundNotificationsProvider = true`）：主窗口处于前台可见状态时不重复弹出系统通知，切到后台或最小化至托盘后正常弹窗；点击通知直达 `/tasks/:id`、`/inbox`、`/facts`、`/billing` 或 `/notifications`。
 
 ### 第二层：全平台离线准点日程提醒（零服务端依赖）
@@ -71,7 +71,7 @@
        "platform": "ios | android",
        "provider": "apns | fcm | unified_push",
        "push_token": "<vendor-device-token>",
-       "app_version": "0.4.0+13",
+       "app_version": "0.4.1+14",
        "locale": "en"
      }
      ```

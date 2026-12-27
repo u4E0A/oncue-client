@@ -8903,6 +8903,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Username or org ID'**
   String get admSubjectTarget;
+
+  /// No description provided for @orderStatusDeferredConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs reconciliation'**
+  String get orderStatusDeferredConflict;
+
+  /// No description provided for @billingCheckoutDeferredTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Paid (reconciliation needed) · {plan}'**
+  String billingCheckoutDeferredTitle(String plan);
+
+  /// No description provided for @billingOrderDeferredConflictMsg.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment received, but this order conflicts with your current subscription and did not add entitlement. Contact support for reconciliation.'**
+  String get billingOrderDeferredConflictMsg;
+
+  /// No description provided for @billingQuotaFreeOrgs.
+  ///
+  /// In en, this message translates to:
+  /// **'Free organizations'**
+  String get billingQuotaFreeOrgs;
+
+  /// No description provided for @admDeferredConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs reconciliation'**
+  String get admDeferredConflict;
+
+  /// No description provided for @attTransferTargetOrg.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization ({name})'**
+  String attTransferTargetOrg(String name);
+
+  /// No description provided for @attTransferTargetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'New owner'**
+  String get attTransferTargetLabel;
+
+  /// No description provided for @botGrantApproveBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve'**
+  String get botGrantApproveBtn;
+
+  /// No description provided for @botGrantStatusPending.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending'**
+  String get botGrantStatusPending;
+
+  /// No description provided for @botGrantStatusActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Active'**
+  String get botGrantStatusActive;
+
+  /// No description provided for @botGrantStatusPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Paused'**
+  String get botGrantStatusPaused;
+
+  /// No description provided for @botGrantStatusRevoked.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoked'**
+  String get botGrantStatusRevoked;
+
+  /// No description provided for @botGrantsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No Bot grants yet.'**
+  String get botGrantsEmpty;
+
+  /// No description provided for @botSelectScopeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace'**
+  String get botSelectScopeLabel;
+
+  /// No description provided for @botGrantUpdatedToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Bot grant updated.'**
+  String get botGrantUpdatedToast;
 }
 
 class _AppLocalizationsDelegate

@@ -4758,4 +4758,54 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get admSubjectTarget => '用户名或组织 ID';
+
+  @override
+  String get orderStatusDeferredConflict => '待对账';
+
+  @override
+  String billingCheckoutDeferredTitle(String plan) {
+    return '已支付（待对账）· $plan';
+  }
+
+  @override
+  String get billingOrderDeferredConflictMsg =>
+      '已收到付款，但该订单与当前订阅状态冲突，本次未叠加权益，请联系管理员对账。';
+
+  @override
+  String get billingQuotaFreeOrgs => '免费组织数';
+
+  @override
+  String get admDeferredConflict => '待对账';
+
+  @override
+  String attTransferTargetOrg(String name) {
+    return '组织（$name）';
+  }
+
+  @override
+  String get attTransferTargetLabel => '新归属主体';
+
+  @override
+  String get botGrantApproveBtn => '批准';
+
+  @override
+  String get botGrantStatusPending => '待审批';
+
+  @override
+  String get botGrantStatusActive => '已生效';
+
+  @override
+  String get botGrantStatusPaused => '已暂停';
+
+  @override
+  String get botGrantStatusRevoked => '已撤销';
+
+  @override
+  String get botGrantsEmpty => '暂无 Bot 授权。';
+
+  @override
+  String get botSelectScopeLabel => '工作区';
+
+  @override
+  String get botGrantUpdatedToast => 'Bot 授权已更新。';
 }

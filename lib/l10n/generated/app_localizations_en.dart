@@ -5030,4 +5030,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get admSubjectTarget => 'Username or org ID';
+
+  @override
+  String get orderStatusDeferredConflict => 'Needs reconciliation';
+
+  @override
+  String billingCheckoutDeferredTitle(String plan) {
+    return 'Paid (reconciliation needed) · $plan';
+  }
+
+  @override
+  String get billingOrderDeferredConflictMsg =>
+      'Payment received, but this order conflicts with your current subscription and did not add entitlement. Contact support for reconciliation.';
+
+  @override
+  String get billingQuotaFreeOrgs => 'Free organizations';
+
+  @override
+  String get admDeferredConflict => 'Needs reconciliation';
+
+  @override
+  String attTransferTargetOrg(String name) {
+    return 'Organization ($name)';
+  }
+
+  @override
+  String get attTransferTargetLabel => 'New owner';
+
+  @override
+  String get botGrantApproveBtn => 'Approve';
+
+  @override
+  String get botGrantStatusPending => 'Pending';
+
+  @override
+  String get botGrantStatusActive => 'Active';
+
+  @override
+  String get botGrantStatusPaused => 'Paused';
+
+  @override
+  String get botGrantStatusRevoked => 'Revoked';
+
+  @override
+  String get botGrantsEmpty => 'No Bot grants yet.';
+
+  @override
+  String get botSelectScopeLabel => 'Workspace';
+
+  @override
+  String get botGrantUpdatedToast => 'Bot grant updated.';
 }

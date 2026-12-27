@@ -461,6 +461,35 @@ final inboxActionableCountProvider = Provider<int>((ref) {
       (pendingRuns?.length ?? 0);
 });
 
+class SyncTickNotifier extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}
+
+final orgSyncTickProvider = NotifierProvider<SyncTickNotifier, int>(
+  SyncTickNotifier.new,
+);
+
+final scopeInvitesSyncTickProvider = NotifierProvider<SyncTickNotifier, int>(
+  SyncTickNotifier.new,
+);
+
+final developerTokensProvider =
+    FutureProvider.autoDispose<List<DeveloperToken>>((ref) async {
+      final api = ref.watch(apiClientProvider);
+      if (api == null) return const <DeveloperToken>[];
+      return api.developerTokens();
+    });
+
+final scopeBotGrantsProvider = FutureProvider.autoDispose
+    .family<List<BotScopeGrant>, String>((ref, scopeId) async {
+      final api = ref.watch(apiClientProvider);
+      if (api == null) return const <BotScopeGrant>[];
+      return api.listScopeBotGrants(scopeId);
+    });
+
 void _invalidateWorkspace(void Function(ProviderOrFamily) invalidate) {
   invalidate(myScheduleProvider);
   invalidate(teamScheduleProvider);
@@ -472,16 +501,27 @@ void _invalidateWorkspace(void Function(ProviderOrFamily) invalidate) {
   invalidate(notificationsProvider);
   invalidate(scopesProvider);
   invalidate(membersByScopeProvider);
+  invalidate(developerTokensProvider);
+  invalidate(scopeBotGrantsProvider);
 }
 
-void invalidateWorkspaceData(WidgetRef ref) =>
-    _invalidateWorkspace(ref.invalidate);
+void invalidateWorkspaceData(WidgetRef ref) {
+  _invalidateWorkspace(ref.invalidate);
+  ref.read(orgSyncTickProvider.notifier).bump();
+  ref.read(scopeInvitesSyncTickProvider.notifier).bump();
+}
 
-void invalidateWorkspaceFromRef(Ref ref) =>
-    _invalidateWorkspace(ref.invalidate);
+void invalidateWorkspaceFromRef(Ref ref) {
+  _invalidateWorkspace(ref.invalidate);
+  ref.read(orgSyncTickProvider.notifier).bump();
+  ref.read(scopeInvitesSyncTickProvider.notifier).bump();
+}
 
-void invalidateWorkspaceFromContainer(ProviderContainer container) =>
-    _invalidateWorkspace(container.invalidate);
+void invalidateWorkspaceFromContainer(ProviderContainer container) {
+  _invalidateWorkspace(container.invalidate);
+  container.read(orgSyncTickProvider.notifier).bump();
+  container.read(scopeInvitesSyncTickProvider.notifier).bump();
+}
 
 /// Executes a task FSM action and shows an actionable 5-second undo SnackBar
 /// when completing a task (`undo_complete`).

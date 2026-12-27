@@ -244,6 +244,13 @@ mixin _SettingsApiMixin on _OnCueApiBase {
     return _decodeItems(json, BotAuditLog.fromJson);
   }
 
+  Future<List<BotScopeGrant>> listScopeBotGrants(String scopeId) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/bot-grants',
+    );
+    return _decodeItems(json, BotScopeGrant.fromJson);
+  }
+
   Future<void> revokeDeveloperToken(String id) async {
     await _http.deleteJson('$_tokens/${Uri.encodeComponent(id)}');
   }

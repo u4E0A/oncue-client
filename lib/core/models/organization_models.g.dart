@@ -307,6 +307,18 @@ _BotScopeGrant _$BotScopeGrantFromJson(Map<String, dynamic> json) =>
       revokedAt: json['revoked_at'] == null
           ? null
           : DateTime.parse(json['revoked_at'] as String),
+      tokenName: json['token_name'] as String?,
+      tokenPrefix: json['token_prefix'] as String?,
+      botKind: json['bot_kind'] as String?,
+      organizationId: json['organization_id'] as String?,
+      tokenRevokedAt: json['token_revoked_at'] == null
+          ? null
+          : DateTime.parse(json['token_revoked_at'] as String),
+      tokenPermissions:
+          (json['token_permissions'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
     );
 
 Map<String, dynamic> _$BotScopeGrantToJson(_BotScopeGrant instance) =>
@@ -325,6 +337,12 @@ Map<String, dynamic> _$BotScopeGrantToJson(_BotScopeGrant instance) =>
       'created_at': instance.createdAt?.toIso8601String(),
       'updated_at': instance.updatedAt?.toIso8601String(),
       'revoked_at': instance.revokedAt?.toIso8601String(),
+      'token_name': instance.tokenName,
+      'token_prefix': instance.tokenPrefix,
+      'bot_kind': instance.botKind,
+      'organization_id': instance.organizationId,
+      'token_revoked_at': instance.tokenRevokedAt?.toIso8601String(),
+      'token_permissions': instance.tokenPermissions,
     };
 
 _BotAuditLog _$BotAuditLogFromJson(Map<String, dynamic> json) => _BotAuditLog(

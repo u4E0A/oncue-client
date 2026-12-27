@@ -204,6 +204,8 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
                         ),
                       ] else ...[
                         if (activeCheckout != null &&
+                            activeCheckout.subjectType == subject.type &&
+                            activeCheckout.subjectId == subject.orgId &&
                             externalCheckoutEnabled) ...[
                           const SizedBox(height: 14),
                           ActiveCheckoutCard(

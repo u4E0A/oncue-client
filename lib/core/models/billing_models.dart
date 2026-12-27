@@ -121,6 +121,8 @@ abstract class BillingEntitlementSummary with _$BillingEntitlementSummary {
     int maxOwnedScopeMembers,
     @JsonKey(name: 'max_org_seats') int? maxOrgSeats,
     @JsonKey(name: 'max_free_orgs') int? maxFreeOrgs,
+    @JsonKey(name: 'owned_orgs_count') int? ownedOrgsCount,
+    @JsonKey(name: 'free_orgs_count') int? freeOrgsCount,
     @JsonKey(name: 'seat_count') @Default(0) int seatCount,
     @JsonKey(name: 'max_attachment_bytes') int? maxAttachmentBytes,
     @JsonKey(name: 'max_storage_bytes') int? maxStorageBytes,
@@ -174,6 +176,12 @@ abstract class BillingOrderItem with _$BillingOrderItem {
     @Default('CNY') String currency,
     @JsonKey(name: 'refunded_amount_cents') @Default(0) int refundedAmountCents,
     @Default('pending') String status,
+    @JsonKey(name: 'fulfillment_status')
+    @Default('pending')
+    String fulfillmentStatus,
+    @JsonKey(name: 'deferred_conflict') @Default(false) bool deferredConflict,
+    @JsonKey(name: 'conflict_reason') String? conflictReason,
+    @JsonKey(name: 'conflict_message') String? conflictMessage,
     @JsonKey(name: 'checkout_mode') @Default('redirect') String checkoutMode,
     @JsonKey(name: 'checkout_url') @Default('') String checkoutUrl,
     @JsonKey(name: 'qr_code_url') String? qrCodeUrl,

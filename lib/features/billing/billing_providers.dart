@@ -112,28 +112,39 @@ final billingUpdateBannerProvider =
 class ActiveCheckoutState {
   const ActiveCheckoutState({
     required this.orderId,
+    required this.subjectType,
+    this.subjectId,
     required this.planName,
     required this.amountLabel,
     required this.channelId,
     required this.response,
     this.orderStatus = 'pending',
+    this.fulfillmentStatus = 'pending',
+    this.deferredConflict = false,
+    this.conflictMessage,
     this.paid = false,
     this.checking = false,
     this.statusMessage,
   });
 
   final String orderId;
+  final String subjectType;
+  final String? subjectId;
   final String planName;
   final String amountLabel;
   final String channelId;
   final BillingCheckoutResponse response;
   final String orderStatus;
+  final String fulfillmentStatus;
+  final bool deferredConflict;
+  final String? conflictMessage;
   final bool paid;
   final bool checking;
   final String? statusMessage;
 
   bool get isTerminal =>
       paid ||
+      deferredConflict ||
       orderStatus == 'paid' ||
       orderStatus == 'expired' ||
       orderStatus == 'failed' ||
@@ -142,6 +153,9 @@ class ActiveCheckoutState {
 
   ActiveCheckoutState copyWith({
     String? orderStatus,
+    String? fulfillmentStatus,
+    bool? deferredConflict,
+    String? conflictMessage,
     bool? paid,
     bool? checking,
     String? statusMessage,
@@ -149,11 +163,16 @@ class ActiveCheckoutState {
   }) {
     return ActiveCheckoutState(
       orderId: orderId,
+      subjectType: subjectType,
+      subjectId: subjectId,
       planName: planName,
       amountLabel: amountLabel,
       channelId: channelId,
       response: response,
       orderStatus: orderStatus ?? this.orderStatus,
+      fulfillmentStatus: fulfillmentStatus ?? this.fulfillmentStatus,
+      deferredConflict: deferredConflict ?? this.deferredConflict,
+      conflictMessage: conflictMessage ?? this.conflictMessage,
       paid: paid ?? this.paid,
       checking: checking ?? this.checking,
       statusMessage: clearStatusMessage
@@ -171,6 +190,7 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
   ActiveCheckoutState? build() {
     ref.watch(isBillingEnabledProvider);
     ref.watch(authControllerProvider.select((auth) => auth.user?.userId));
+    ref.watch(selectedBillingSubjectProvider);
     ref.watch(apiClientProvider);
     ref.onDispose(() {
       _generation++;
@@ -181,20 +201,30 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
   }
 
   void startCheckout({
+    required String subjectType,
+    String? subjectId,
     required String planName,
     required String amountLabel,
     required BillingCheckoutResponse response,
   }) {
     if (!ref.read(isBillingEnabledProvider)) return;
+    final curSubject = ref.read(selectedBillingSubjectProvider);
+    if (curSubject.type != subjectType || curSubject.orgId != subjectId) {
+      return;
+    }
     _generation++;
     _pollTimer?.cancel();
     state = ActiveCheckoutState(
       orderId: response.orderId,
+      subjectType: subjectType,
+      subjectId: subjectId,
       planName: planName,
       amountLabel: amountLabel,
       channelId: response.channel,
       response: response,
       orderStatus: 'pending',
+      fulfillmentStatus: 'pending',
+      deferredConflict: false,
       paid: false,
     );
     _pollTimer = Timer.periodic(
@@ -224,16 +254,24 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
       final current = state;
       if (current != null && current.orderId == targetOrderId) {
         final l10n = ref.read(appL10nProvider);
-        final paid = order.status == 'paid';
+        final isDeferred = order.deferredConflict;
+        final paid = order.status == 'paid' && !isDeferred;
         final next = current.copyWith(
           orderStatus: order.status,
+          fulfillmentStatus: order.fulfillmentStatus,
+          deferredConflict: isDeferred,
+          conflictMessage: order.conflictMessage,
           paid: paid,
           checking: false,
-          statusMessage: paid
-              ? l10n.billingOrderPaidMsg
-              : l10n.billingOrderStatusMsg(
-                  localizedOrderStatusLabel(order.status, l10n),
-                ),
+          statusMessage: isDeferred
+              ? (order.conflictMessage?.isNotEmpty == true
+                    ? order.conflictMessage!
+                    : l10n.billingOrderDeferredConflictMsg)
+              : (paid
+                    ? l10n.billingOrderPaidMsg
+                    : l10n.billingOrderStatusMsg(
+                        localizedOrderStatusLabel(order.status, l10n),
+                      )),
           clearStatusMessage: !manual && order.status == 'pending',
         );
         if (next.isTerminal) {

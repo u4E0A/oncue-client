@@ -14,9 +14,6 @@ import '../workspace/workspace_providers.dart';
 import 'settings_actions.dart';
 import 'token_dialog.dart';
 
-final _tokensProvider = FutureProvider.autoDispose(
-  (ref) => ref.watch(apiClientProvider)!.developerTokens(),
-);
 final _subscriptionsProvider = FutureProvider.autoDispose(
   (ref) => ref.watch(apiClientProvider)!.webhookSubscriptions(),
 );
@@ -77,7 +74,7 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
         days: options.days,
       );
       if (!mounted) return;
-      ref.invalidate(_tokensProvider);
+      ref.invalidate(developerTokensProvider);
       await showOnce(l.desktopDevTokenCopyLabel, token);
     });
   }
@@ -105,6 +102,82 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
             ],
           ),
   );
+
+  String _botGrantStatusLabel(String status) {
+    final l = context.l10n;
+    return switch (status) {
+      'pending' => l.botGrantStatusPending,
+      'active' => l.botGrantStatusActive,
+      'paused' => l.botGrantStatusPaused,
+      'revoked' => l.botGrantStatusRevoked,
+      _ => status,
+    };
+  }
+
+  Future<void> _addBotGrant(DeveloperToken token) async {
+    final l = context.l10n;
+    final allScopes = ref.read(scopesByIdProvider).values.toList();
+    final existing = token.grants
+        .where((g) => g.status != 'revoked')
+        .map((g) => g.scopeId)
+        .toSet();
+    final candidates = allScopes.where((s) {
+      if (existing.contains(s.scopeId)) return false;
+      if (token.botKind == 'organization' && token.organizationId != null) {
+        return !s.scopeId.startsWith('personal/') &&
+            s.organizationId == token.organizationId;
+      }
+      if (token.botKind == 'personal') return true;
+      return !s.scopeId.startsWith('personal/');
+    }).toList();
+    if (candidates.isEmpty) return;
+    var chosenScope = candidates.first.scopeId;
+    final selected = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l.botAddGrantBtn),
+          content: DropdownButtonFormField<String>(
+            initialValue: chosenScope,
+            decoration: InputDecoration(labelText: l.botSelectScopeLabel),
+            items: [
+              for (final s in candidates)
+                DropdownMenuItem(value: s.scopeId, child: Text(s.name)),
+            ],
+            onChanged: (v) {
+              if (v != null) setLocal(() => chosenScope = v);
+            },
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, chosenScope),
+              child: Text(l.commonConfirm),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (selected == null || !mounted) return;
+    final perms = token.permissions.isNotEmpty
+        ? token.permissions
+        : const <String>['tasks:read', 'schedule:read'];
+    await runAction((api) async {
+      await api.upsertBotGrant(
+        token.id,
+        scopeId: selected,
+        permissions: perms,
+      );
+      if (mounted) {
+        ref.invalidate(developerTokensProvider);
+        ref.invalidate(scopeBotGrantsProvider);
+        showOnCueSnackBar(context, l.botGrantUpdatedToast);
+      }
+    });
+  }
 
   String _date(DateTime date) =>
       formatShortDateTime(date, locale: context.appLocale, l10n: context.l10n);
@@ -149,8 +222,8 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
             label: Text(l.desktopDevIssueBtn),
           ),
           child: _records(
-            ref.watch(_tokensProvider),
-            () => ref.invalidate(_tokensProvider),
+            ref.watch(developerTokensProvider),
+            () => ref.invalidate(developerTokensProvider),
             (token) {
               final kindLabel = switch (token.botKind) {
                 'personal' => l.botKindPersonal,
@@ -254,7 +327,7 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                                   (api) async {
                                     await api.revokeDeveloperToken(token.id);
                                     if (mounted) {
-                                      ref.invalidate(_tokensProvider);
+                                      ref.invalidate(developerTokensProvider);
                                     }
                                   },
                                 ),
@@ -265,32 +338,114 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                         ),
                     ],
                   ),
-                  if (token.type == 'bot' && token.grants.isNotEmpty) ...[
+                  if (token.type == 'bot' &&
+                      (token.grants.isNotEmpty || !token.revoked)) ...[
                     const SizedBox(height: 6),
-                    Wrap(
-                      spacing: 6,
-                      runSpacing: 6,
-                      children: [
-                        for (final g in token.grants)
-                          Chip(
-                            label: Text(
-                              '${scopes[g.scopeId]?.name ?? g.scopeId} (${g.status})',
-                              style: const TextStyle(fontSize: 11),
+                    for (final g in token.grants)
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${scopes[g.scopeId]?.name ?? g.scopeId} · ${_botGrantStatusLabel(g.status)} · v${g.grantVersion}',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: g.status == 'active'
+                                    ? c.ready
+                                    : g.status == 'pending'
+                                    ? c.warn
+                                    : c.inkMuted,
+                              ),
                             ),
-                            onDeleted: saving || g.status == 'revoked'
-                                ? null
-                                : () => runAction((api) async {
-                                    await api.revokeBotGrant(
-                                      token.id,
-                                      g.grantId,
-                                    );
-                                    if (mounted) {
-                                      ref.invalidate(_tokensProvider);
-                                    }
-                                  }),
                           ),
-                      ],
-                    ),
+                          if (!token.revoked && g.status != 'revoked') ...[
+                            if (g.status != 'active')
+                              TextButton(
+                                onPressed: saving
+                                    ? null
+                                    : () => runAction((api) async {
+                                        await api.patchBotGrant(
+                                          token.id,
+                                          g.grantId,
+                                          status: 'active',
+                                        );
+                                        if (mounted) {
+                                          ref.invalidate(
+                                            developerTokensProvider,
+                                          );
+                                          ref.invalidate(
+                                            scopeBotGrantsProvider,
+                                          );
+                                          showOnCueSnackBar(
+                                            this.context,
+                                            l.botGrantUpdatedToast,
+                                          );
+                                        }
+                                      }),
+                                child: Text(
+                                  g.status == 'paused'
+                                      ? l.botResumeBtn
+                                      : l.botGrantApproveBtn,
+                                ),
+                              ),
+                            if (g.status == 'active')
+                              TextButton(
+                                onPressed: saving
+                                    ? null
+                                    : () => runAction((api) async {
+                                        await api.patchBotGrant(
+                                          token.id,
+                                          g.grantId,
+                                          status: 'paused',
+                                        );
+                                        if (mounted) {
+                                          ref.invalidate(
+                                            developerTokensProvider,
+                                          );
+                                          ref.invalidate(
+                                            scopeBotGrantsProvider,
+                                          );
+                                          showOnCueSnackBar(
+                                            this.context,
+                                            l.botGrantUpdatedToast,
+                                          );
+                                        }
+                                      }),
+                                child: Text(l.botPauseBtn),
+                              ),
+                            TextButton(
+                              onPressed: saving
+                                  ? null
+                                  : () => runAction((api) async {
+                                      await api.revokeBotGrant(
+                                        token.id,
+                                        g.grantId,
+                                      );
+                                      if (mounted) {
+                                        ref.invalidate(developerTokensProvider);
+                                        ref.invalidate(scopeBotGrantsProvider);
+                                        showOnCueSnackBar(
+                                          this.context,
+                                          l.botGrantUpdatedToast,
+                                        );
+                                      }
+                                    }),
+                              child: Text(
+                                l.admRevoke,
+                                style: TextStyle(color: c.danger),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    if (!token.revoked)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: saving ? null : () => _addBotGrant(token),
+                          icon: const Icon(Icons.add, size: 14),
+                          label: Text(l.botAddGrantBtn),
+                        ),
+                      ),
                   ],
                 ],
               );
@@ -502,7 +657,7 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                           permissions: const ['schedule:read'],
                         );
                         if (!mounted) return;
-                        ref.invalidate(_tokensProvider);
+                        ref.invalidate(developerTokensProvider);
                         await showOnce(
                           l.desktopDevIcsLinkLabel,
                           '$base/api/v1/me/calendar.ics?privacy=$privacy&token=${Uri.encodeQueryComponent(token)}',

@@ -2425,7 +2425,7 @@ as DateTime?,
 /// @nodoc
 mixin _$BotScopeGrant {
 
-@JsonKey(name: 'grant_id') String get grantId;@JsonKey(name: 'token_id') String get tokenId;@JsonKey(name: 'scope_id') String get scopeId; String get status; List<String> get permissions;@JsonKey(name: 'resource_owner_type') String get resourceOwnerType;@JsonKey(name: 'resource_owner_id') String get resourceOwnerId;@JsonKey(name: 'granted_by') String get grantedBy;@JsonKey(name: 'approved_by') String? get approvedBy;@JsonKey(name: 'expires_at') DateTime? get expiresAt;@JsonKey(name: 'grant_version') int get grantVersion;@JsonKey(name: 'created_at') DateTime? get createdAt;@JsonKey(name: 'updated_at') DateTime? get updatedAt;@JsonKey(name: 'revoked_at') DateTime? get revokedAt;
+@JsonKey(name: 'grant_id') String get grantId;@JsonKey(name: 'token_id') String get tokenId;@JsonKey(name: 'scope_id') String get scopeId; String get status; List<String> get permissions;@JsonKey(name: 'resource_owner_type') String get resourceOwnerType;@JsonKey(name: 'resource_owner_id') String get resourceOwnerId;@JsonKey(name: 'granted_by') String get grantedBy;@JsonKey(name: 'approved_by') String? get approvedBy;@JsonKey(name: 'expires_at') DateTime? get expiresAt;@JsonKey(name: 'grant_version') int get grantVersion;@JsonKey(name: 'created_at') DateTime? get createdAt;@JsonKey(name: 'updated_at') DateTime? get updatedAt;@JsonKey(name: 'revoked_at') DateTime? get revokedAt;@JsonKey(name: 'token_name') String? get tokenName;@JsonKey(name: 'token_prefix') String? get tokenPrefix;@JsonKey(name: 'bot_kind') String? get botKind;@JsonKey(name: 'organization_id') String? get organizationId;@JsonKey(name: 'token_revoked_at') DateTime? get tokenRevokedAt;@JsonKey(name: 'token_permissions') List<String> get tokenPermissions;
 /// Create a copy of BotScopeGrant
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -2439,20 +2439,20 @@ $BotScopeGrantCopyWith<BotScopeGrant> get copyWith => _$BotScopeGrantCopyWithImp
 @override
 bool operator ==(Object other) {
   final _this = this as BotScopeGrant;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is BotScopeGrant&&(identical(other.grantId, _this.grantId) || other.grantId == _this.grantId)&&(identical(other.tokenId, _this.tokenId) || other.tokenId == _this.tokenId)&&(identical(other.scopeId, _this.scopeId) || other.scopeId == _this.scopeId)&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.permissions, _this.permissions)&&(identical(other.resourceOwnerType, _this.resourceOwnerType) || other.resourceOwnerType == _this.resourceOwnerType)&&(identical(other.resourceOwnerId, _this.resourceOwnerId) || other.resourceOwnerId == _this.resourceOwnerId)&&(identical(other.grantedBy, _this.grantedBy) || other.grantedBy == _this.grantedBy)&&(identical(other.approvedBy, _this.approvedBy) || other.approvedBy == _this.approvedBy)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.grantVersion, _this.grantVersion) || other.grantVersion == _this.grantVersion)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.revokedAt, _this.revokedAt) || other.revokedAt == _this.revokedAt));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is BotScopeGrant&&(identical(other.grantId, _this.grantId) || other.grantId == _this.grantId)&&(identical(other.tokenId, _this.tokenId) || other.tokenId == _this.tokenId)&&(identical(other.scopeId, _this.scopeId) || other.scopeId == _this.scopeId)&&(identical(other.status, _this.status) || other.status == _this.status)&&const DeepCollectionEquality().equals(other.permissions, _this.permissions)&&(identical(other.resourceOwnerType, _this.resourceOwnerType) || other.resourceOwnerType == _this.resourceOwnerType)&&(identical(other.resourceOwnerId, _this.resourceOwnerId) || other.resourceOwnerId == _this.resourceOwnerId)&&(identical(other.grantedBy, _this.grantedBy) || other.grantedBy == _this.grantedBy)&&(identical(other.approvedBy, _this.approvedBy) || other.approvedBy == _this.approvedBy)&&(identical(other.expiresAt, _this.expiresAt) || other.expiresAt == _this.expiresAt)&&(identical(other.grantVersion, _this.grantVersion) || other.grantVersion == _this.grantVersion)&&(identical(other.createdAt, _this.createdAt) || other.createdAt == _this.createdAt)&&(identical(other.updatedAt, _this.updatedAt) || other.updatedAt == _this.updatedAt)&&(identical(other.revokedAt, _this.revokedAt) || other.revokedAt == _this.revokedAt)&&(identical(other.tokenName, _this.tokenName) || other.tokenName == _this.tokenName)&&(identical(other.tokenPrefix, _this.tokenPrefix) || other.tokenPrefix == _this.tokenPrefix)&&(identical(other.botKind, _this.botKind) || other.botKind == _this.botKind)&&(identical(other.organizationId, _this.organizationId) || other.organizationId == _this.organizationId)&&(identical(other.tokenRevokedAt, _this.tokenRevokedAt) || other.tokenRevokedAt == _this.tokenRevokedAt)&&const DeepCollectionEquality().equals(other.tokenPermissions, _this.tokenPermissions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as BotScopeGrant;
-  return Object.hash(runtimeType,_this.grantId,_this.tokenId,_this.scopeId,_this.status,const DeepCollectionEquality().hash(_this.permissions),_this.resourceOwnerType,_this.resourceOwnerId,_this.grantedBy,_this.approvedBy,_this.expiresAt,_this.grantVersion,_this.createdAt,_this.updatedAt,_this.revokedAt);
+  return Object.hashAll([runtimeType,_this.grantId,_this.tokenId,_this.scopeId,_this.status,const DeepCollectionEquality().hash(_this.permissions),_this.resourceOwnerType,_this.resourceOwnerId,_this.grantedBy,_this.approvedBy,_this.expiresAt,_this.grantVersion,_this.createdAt,_this.updatedAt,_this.revokedAt,_this.tokenName,_this.tokenPrefix,_this.botKind,_this.organizationId,_this.tokenRevokedAt,const DeepCollectionEquality().hash(_this.tokenPermissions)]);
 }
 
 @override
 String toString() {
   final _this = this as BotScopeGrant;
-  return 'BotScopeGrant(grantId: ${_this.grantId}, tokenId: ${_this.tokenId}, scopeId: ${_this.scopeId}, status: ${_this.status}, permissions: ${_this.permissions}, resourceOwnerType: ${_this.resourceOwnerType}, resourceOwnerId: ${_this.resourceOwnerId}, grantedBy: ${_this.grantedBy}, approvedBy: ${_this.approvedBy}, expiresAt: ${_this.expiresAt}, grantVersion: ${_this.grantVersion}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, revokedAt: ${_this.revokedAt})';
+  return 'BotScopeGrant(grantId: ${_this.grantId}, tokenId: ${_this.tokenId}, scopeId: ${_this.scopeId}, status: ${_this.status}, permissions: ${_this.permissions}, resourceOwnerType: ${_this.resourceOwnerType}, resourceOwnerId: ${_this.resourceOwnerId}, grantedBy: ${_this.grantedBy}, approvedBy: ${_this.approvedBy}, expiresAt: ${_this.expiresAt}, grantVersion: ${_this.grantVersion}, createdAt: ${_this.createdAt}, updatedAt: ${_this.updatedAt}, revokedAt: ${_this.revokedAt}, tokenName: ${_this.tokenName}, tokenPrefix: ${_this.tokenPrefix}, botKind: ${_this.botKind}, organizationId: ${_this.organizationId}, tokenRevokedAt: ${_this.tokenRevokedAt}, tokenPermissions: ${_this.tokenPermissions})';
 }
 
 
@@ -2463,7 +2463,7 @@ abstract mixin class $BotScopeGrantCopyWith<$Res>  {
   factory $BotScopeGrantCopyWith(BotScopeGrant value, $Res Function(BotScopeGrant) _then) = _$BotScopeGrantCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(name: 'grant_id') String grantId,@JsonKey(name: 'token_id') String tokenId,@JsonKey(name: 'scope_id') String scopeId, String status, List<String> permissions,@JsonKey(name: 'resource_owner_type') String resourceOwnerType,@JsonKey(name: 'resource_owner_id') String resourceOwnerId,@JsonKey(name: 'granted_by') String grantedBy,@JsonKey(name: 'approved_by') String? approvedBy,@JsonKey(name: 'expires_at') DateTime? expiresAt,@JsonKey(name: 'grant_version') int grantVersion,@JsonKey(name: 'created_at') DateTime? createdAt,@JsonKey(name: 'updated_at') DateTime? updatedAt,@JsonKey(name: 'revoked_at') DateTime? revokedAt
+@JsonKey(name: 'grant_id') String grantId,@JsonKey(name: 'token_id') String tokenId,@JsonKey(name: 'scope_id') String scopeId, String status, List<String> permissions,@JsonKey(name: 'resource_owner_type') String resourceOwnerType,@JsonKey(name: 'resource_owner_id') String resourceOwnerId,@JsonKey(name: 'granted_by') String grantedBy,@JsonKey(name: 'approved_by') String? approvedBy,@JsonKey(name: 'expires_at') DateTime? expiresAt,@JsonKey(name: 'grant_version') int grantVersion,@JsonKey(name: 'created_at') DateTime? createdAt,@JsonKey(name: 'updated_at') DateTime? updatedAt,@JsonKey(name: 'revoked_at') DateTime? revokedAt,@JsonKey(name: 'token_name') String? tokenName,@JsonKey(name: 'token_prefix') String? tokenPrefix,@JsonKey(name: 'bot_kind') String? botKind,@JsonKey(name: 'organization_id') String? organizationId,@JsonKey(name: 'token_revoked_at') DateTime? tokenRevokedAt,@JsonKey(name: 'token_permissions') List<String> tokenPermissions
 });
 
 
@@ -2480,7 +2480,7 @@ class _$BotScopeGrantCopyWithImpl<$Res>
 
 /// Create a copy of BotScopeGrant
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? grantId = null,Object? tokenId = null,Object? scopeId = null,Object? status = null,Object? permissions = null,Object? resourceOwnerType = null,Object? resourceOwnerId = null,Object? grantedBy = null,Object? approvedBy = freezed,Object? expiresAt = freezed,Object? grantVersion = null,Object? createdAt = freezed,Object? updatedAt = freezed,Object? revokedAt = freezed,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? grantId = null,Object? tokenId = null,Object? scopeId = null,Object? status = null,Object? permissions = null,Object? resourceOwnerType = null,Object? resourceOwnerId = null,Object? grantedBy = null,Object? approvedBy = freezed,Object? expiresAt = freezed,Object? grantVersion = null,Object? createdAt = freezed,Object? updatedAt = freezed,Object? revokedAt = freezed,Object? tokenName = freezed,Object? tokenPrefix = freezed,Object? botKind = freezed,Object? organizationId = freezed,Object? tokenRevokedAt = freezed,Object? tokenPermissions = null,}) {
   return _then(BotScopeGrant(
 grantId: null == grantId ? _self.grantId : grantId // ignore: cast_nullable_to_non_nullable
 as String,tokenId: null == tokenId ? _self.tokenId : tokenId // ignore: cast_nullable_to_non_nullable
@@ -2496,7 +2496,13 @@ as DateTime?,grantVersion: null == grantVersion ? _self.grantVersion : grantVers
 as int,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,revokedAt: freezed == revokedAt ? _self.revokedAt : revokedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,tokenName: freezed == tokenName ? _self.tokenName : tokenName // ignore: cast_nullable_to_non_nullable
+as String?,tokenPrefix: freezed == tokenPrefix ? _self.tokenPrefix : tokenPrefix // ignore: cast_nullable_to_non_nullable
+as String?,botKind: freezed == botKind ? _self.botKind : botKind // ignore: cast_nullable_to_non_nullable
+as String?,organizationId: freezed == organizationId ? _self.organizationId : organizationId // ignore: cast_nullable_to_non_nullable
+as String?,tokenRevokedAt: freezed == tokenRevokedAt ? _self.tokenRevokedAt : tokenRevokedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,tokenPermissions: null == tokenPermissions ? _self.tokenPermissions : tokenPermissions // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 
@@ -2581,10 +2587,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'grant_id')  String grantId, @JsonKey(name: 'token_id')  String tokenId, @JsonKey(name: 'scope_id')  String scopeId,  String status,  List<String> permissions, @JsonKey(name: 'resource_owner_type')  String resourceOwnerType, @JsonKey(name: 'resource_owner_id')  String resourceOwnerId, @JsonKey(name: 'granted_by')  String grantedBy, @JsonKey(name: 'approved_by')  String? approvedBy, @JsonKey(name: 'expires_at')  DateTime? expiresAt, @JsonKey(name: 'grant_version')  int grantVersion, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt, @JsonKey(name: 'revoked_at')  DateTime? revokedAt)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(name: 'grant_id')  String grantId, @JsonKey(name: 'token_id')  String tokenId, @JsonKey(name: 'scope_id')  String scopeId,  String status,  List<String> permissions, @JsonKey(name: 'resource_owner_type')  String resourceOwnerType, @JsonKey(name: 'resource_owner_id')  String resourceOwnerId, @JsonKey(name: 'granted_by')  String grantedBy, @JsonKey(name: 'approved_by')  String? approvedBy, @JsonKey(name: 'expires_at')  DateTime? expiresAt, @JsonKey(name: 'grant_version')  int grantVersion, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt, @JsonKey(name: 'revoked_at')  DateTime? revokedAt, @JsonKey(name: 'token_name')  String? tokenName, @JsonKey(name: 'token_prefix')  String? tokenPrefix, @JsonKey(name: 'bot_kind')  String? botKind, @JsonKey(name: 'organization_id')  String? organizationId, @JsonKey(name: 'token_revoked_at')  DateTime? tokenRevokedAt, @JsonKey(name: 'token_permissions')  List<String> tokenPermissions)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _BotScopeGrant() when $default != null:
-return $default(_that.grantId,_that.tokenId,_that.scopeId,_that.status,_that.permissions,_that.resourceOwnerType,_that.resourceOwnerId,_that.grantedBy,_that.approvedBy,_that.expiresAt,_that.grantVersion,_that.createdAt,_that.updatedAt,_that.revokedAt);case _:
+return $default(_that.grantId,_that.tokenId,_that.scopeId,_that.status,_that.permissions,_that.resourceOwnerType,_that.resourceOwnerId,_that.grantedBy,_that.approvedBy,_that.expiresAt,_that.grantVersion,_that.createdAt,_that.updatedAt,_that.revokedAt,_that.tokenName,_that.tokenPrefix,_that.botKind,_that.organizationId,_that.tokenRevokedAt,_that.tokenPermissions);case _:
   return orElse();
 
 }
@@ -2602,10 +2608,10 @@ return $default(_that.grantId,_that.tokenId,_that.scopeId,_that.status,_that.per
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'grant_id')  String grantId, @JsonKey(name: 'token_id')  String tokenId, @JsonKey(name: 'scope_id')  String scopeId,  String status,  List<String> permissions, @JsonKey(name: 'resource_owner_type')  String resourceOwnerType, @JsonKey(name: 'resource_owner_id')  String resourceOwnerId, @JsonKey(name: 'granted_by')  String grantedBy, @JsonKey(name: 'approved_by')  String? approvedBy, @JsonKey(name: 'expires_at')  DateTime? expiresAt, @JsonKey(name: 'grant_version')  int grantVersion, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt, @JsonKey(name: 'revoked_at')  DateTime? revokedAt)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(name: 'grant_id')  String grantId, @JsonKey(name: 'token_id')  String tokenId, @JsonKey(name: 'scope_id')  String scopeId,  String status,  List<String> permissions, @JsonKey(name: 'resource_owner_type')  String resourceOwnerType, @JsonKey(name: 'resource_owner_id')  String resourceOwnerId, @JsonKey(name: 'granted_by')  String grantedBy, @JsonKey(name: 'approved_by')  String? approvedBy, @JsonKey(name: 'expires_at')  DateTime? expiresAt, @JsonKey(name: 'grant_version')  int grantVersion, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt, @JsonKey(name: 'revoked_at')  DateTime? revokedAt, @JsonKey(name: 'token_name')  String? tokenName, @JsonKey(name: 'token_prefix')  String? tokenPrefix, @JsonKey(name: 'bot_kind')  String? botKind, @JsonKey(name: 'organization_id')  String? organizationId, @JsonKey(name: 'token_revoked_at')  DateTime? tokenRevokedAt, @JsonKey(name: 'token_permissions')  List<String> tokenPermissions)  $default,) {final _that = this;
 switch (_that) {
 case _BotScopeGrant():
-return $default(_that.grantId,_that.tokenId,_that.scopeId,_that.status,_that.permissions,_that.resourceOwnerType,_that.resourceOwnerId,_that.grantedBy,_that.approvedBy,_that.expiresAt,_that.grantVersion,_that.createdAt,_that.updatedAt,_that.revokedAt);case _:
+return $default(_that.grantId,_that.tokenId,_that.scopeId,_that.status,_that.permissions,_that.resourceOwnerType,_that.resourceOwnerId,_that.grantedBy,_that.approvedBy,_that.expiresAt,_that.grantVersion,_that.createdAt,_that.updatedAt,_that.revokedAt,_that.tokenName,_that.tokenPrefix,_that.botKind,_that.organizationId,_that.tokenRevokedAt,_that.tokenPermissions);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -2622,10 +2628,10 @@ return $default(_that.grantId,_that.tokenId,_that.scopeId,_that.status,_that.per
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'grant_id')  String grantId, @JsonKey(name: 'token_id')  String tokenId, @JsonKey(name: 'scope_id')  String scopeId,  String status,  List<String> permissions, @JsonKey(name: 'resource_owner_type')  String resourceOwnerType, @JsonKey(name: 'resource_owner_id')  String resourceOwnerId, @JsonKey(name: 'granted_by')  String grantedBy, @JsonKey(name: 'approved_by')  String? approvedBy, @JsonKey(name: 'expires_at')  DateTime? expiresAt, @JsonKey(name: 'grant_version')  int grantVersion, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt, @JsonKey(name: 'revoked_at')  DateTime? revokedAt)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(name: 'grant_id')  String grantId, @JsonKey(name: 'token_id')  String tokenId, @JsonKey(name: 'scope_id')  String scopeId,  String status,  List<String> permissions, @JsonKey(name: 'resource_owner_type')  String resourceOwnerType, @JsonKey(name: 'resource_owner_id')  String resourceOwnerId, @JsonKey(name: 'granted_by')  String grantedBy, @JsonKey(name: 'approved_by')  String? approvedBy, @JsonKey(name: 'expires_at')  DateTime? expiresAt, @JsonKey(name: 'grant_version')  int grantVersion, @JsonKey(name: 'created_at')  DateTime? createdAt, @JsonKey(name: 'updated_at')  DateTime? updatedAt, @JsonKey(name: 'revoked_at')  DateTime? revokedAt, @JsonKey(name: 'token_name')  String? tokenName, @JsonKey(name: 'token_prefix')  String? tokenPrefix, @JsonKey(name: 'bot_kind')  String? botKind, @JsonKey(name: 'organization_id')  String? organizationId, @JsonKey(name: 'token_revoked_at')  DateTime? tokenRevokedAt, @JsonKey(name: 'token_permissions')  List<String> tokenPermissions)?  $default,) {final _that = this;
 switch (_that) {
 case _BotScopeGrant() when $default != null:
-return $default(_that.grantId,_that.tokenId,_that.scopeId,_that.status,_that.permissions,_that.resourceOwnerType,_that.resourceOwnerId,_that.grantedBy,_that.approvedBy,_that.expiresAt,_that.grantVersion,_that.createdAt,_that.updatedAt,_that.revokedAt);case _:
+return $default(_that.grantId,_that.tokenId,_that.scopeId,_that.status,_that.permissions,_that.resourceOwnerType,_that.resourceOwnerId,_that.grantedBy,_that.approvedBy,_that.expiresAt,_that.grantVersion,_that.createdAt,_that.updatedAt,_that.revokedAt,_that.tokenName,_that.tokenPrefix,_that.botKind,_that.organizationId,_that.tokenRevokedAt,_that.tokenPermissions);case _:
   return null;
 
 }
@@ -2637,7 +2643,7 @@ return $default(_that.grantId,_that.tokenId,_that.scopeId,_that.status,_that.per
 @JsonSerializable()
 
 class _BotScopeGrant implements BotScopeGrant {
-  const _BotScopeGrant({@JsonKey(name: 'grant_id') required this.grantId, @JsonKey(name: 'token_id') required this.tokenId, @JsonKey(name: 'scope_id') required this.scopeId, this.status = 'active',  List<String> permissions = const <String>[], @JsonKey(name: 'resource_owner_type') this.resourceOwnerType = 'user', @JsonKey(name: 'resource_owner_id') this.resourceOwnerId = '', @JsonKey(name: 'granted_by') this.grantedBy = '', @JsonKey(name: 'approved_by') this.approvedBy, @JsonKey(name: 'expires_at') this.expiresAt, @JsonKey(name: 'grant_version') this.grantVersion = 1, @JsonKey(name: 'created_at') this.createdAt, @JsonKey(name: 'updated_at') this.updatedAt, @JsonKey(name: 'revoked_at') this.revokedAt}): _permissions = permissions;
+  const _BotScopeGrant({@JsonKey(name: 'grant_id') required this.grantId, @JsonKey(name: 'token_id') required this.tokenId, @JsonKey(name: 'scope_id') required this.scopeId, this.status = 'active',  List<String> permissions = const <String>[], @JsonKey(name: 'resource_owner_type') this.resourceOwnerType = 'user', @JsonKey(name: 'resource_owner_id') this.resourceOwnerId = '', @JsonKey(name: 'granted_by') this.grantedBy = '', @JsonKey(name: 'approved_by') this.approvedBy, @JsonKey(name: 'expires_at') this.expiresAt, @JsonKey(name: 'grant_version') this.grantVersion = 1, @JsonKey(name: 'created_at') this.createdAt, @JsonKey(name: 'updated_at') this.updatedAt, @JsonKey(name: 'revoked_at') this.revokedAt, @JsonKey(name: 'token_name') this.tokenName, @JsonKey(name: 'token_prefix') this.tokenPrefix, @JsonKey(name: 'bot_kind') this.botKind, @JsonKey(name: 'organization_id') this.organizationId, @JsonKey(name: 'token_revoked_at') this.tokenRevokedAt, @JsonKey(name: 'token_permissions')  List<String> tokenPermissions = const <String>[]}): _permissions = permissions,_tokenPermissions = tokenPermissions;
   factory _BotScopeGrant.fromJson(Map<String, dynamic> json) => _$BotScopeGrantFromJson(json);
 
 @override@JsonKey(name: 'grant_id') final  String grantId;
@@ -2660,6 +2666,18 @@ class _BotScopeGrant implements BotScopeGrant {
 @override@JsonKey(name: 'created_at') final  DateTime? createdAt;
 @override@JsonKey(name: 'updated_at') final  DateTime? updatedAt;
 @override@JsonKey(name: 'revoked_at') final  DateTime? revokedAt;
+@override@JsonKey(name: 'token_name') final  String? tokenName;
+@override@JsonKey(name: 'token_prefix') final  String? tokenPrefix;
+@override@JsonKey(name: 'bot_kind') final  String? botKind;
+@override@JsonKey(name: 'organization_id') final  String? organizationId;
+@override@JsonKey(name: 'token_revoked_at') final  DateTime? tokenRevokedAt;
+ final  List<String> _tokenPermissions;
+@override@JsonKey(name: 'token_permissions') List<String> get tokenPermissions {
+  if (_tokenPermissions is EqualUnmodifiableListView) return _tokenPermissions;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableListView(_tokenPermissions);
+}
+
 
 /// Create a copy of BotScopeGrant
 /// with the given fields replaced by the non-null parameter values.
@@ -2674,18 +2692,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BotScopeGrant&&(identical(other.grantId, grantId) || other.grantId == grantId)&&(identical(other.tokenId, tokenId) || other.tokenId == tokenId)&&(identical(other.scopeId, scopeId) || other.scopeId == scopeId)&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.permissions, _permissions)&&(identical(other.resourceOwnerType, resourceOwnerType) || other.resourceOwnerType == resourceOwnerType)&&(identical(other.resourceOwnerId, resourceOwnerId) || other.resourceOwnerId == resourceOwnerId)&&(identical(other.grantedBy, grantedBy) || other.grantedBy == grantedBy)&&(identical(other.approvedBy, approvedBy) || other.approvedBy == approvedBy)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.grantVersion, grantVersion) || other.grantVersion == grantVersion)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.revokedAt, revokedAt) || other.revokedAt == revokedAt));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _BotScopeGrant&&(identical(other.grantId, grantId) || other.grantId == grantId)&&(identical(other.tokenId, tokenId) || other.tokenId == tokenId)&&(identical(other.scopeId, scopeId) || other.scopeId == scopeId)&&(identical(other.status, status) || other.status == status)&&const DeepCollectionEquality().equals(other.permissions, _permissions)&&(identical(other.resourceOwnerType, resourceOwnerType) || other.resourceOwnerType == resourceOwnerType)&&(identical(other.resourceOwnerId, resourceOwnerId) || other.resourceOwnerId == resourceOwnerId)&&(identical(other.grantedBy, grantedBy) || other.grantedBy == grantedBy)&&(identical(other.approvedBy, approvedBy) || other.approvedBy == approvedBy)&&(identical(other.expiresAt, expiresAt) || other.expiresAt == expiresAt)&&(identical(other.grantVersion, grantVersion) || other.grantVersion == grantVersion)&&(identical(other.createdAt, createdAt) || other.createdAt == createdAt)&&(identical(other.updatedAt, updatedAt) || other.updatedAt == updatedAt)&&(identical(other.revokedAt, revokedAt) || other.revokedAt == revokedAt)&&(identical(other.tokenName, tokenName) || other.tokenName == tokenName)&&(identical(other.tokenPrefix, tokenPrefix) || other.tokenPrefix == tokenPrefix)&&(identical(other.botKind, botKind) || other.botKind == botKind)&&(identical(other.organizationId, organizationId) || other.organizationId == organizationId)&&(identical(other.tokenRevokedAt, tokenRevokedAt) || other.tokenRevokedAt == tokenRevokedAt)&&const DeepCollectionEquality().equals(other.tokenPermissions, _tokenPermissions));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,grantId,tokenId,scopeId,status,const DeepCollectionEquality().hash(_permissions),resourceOwnerType,resourceOwnerId,grantedBy,approvedBy,expiresAt,grantVersion,createdAt,updatedAt,revokedAt);
+    return Object.hashAll([runtimeType,grantId,tokenId,scopeId,status,const DeepCollectionEquality().hash(_permissions),resourceOwnerType,resourceOwnerId,grantedBy,approvedBy,expiresAt,grantVersion,createdAt,updatedAt,revokedAt,tokenName,tokenPrefix,botKind,organizationId,tokenRevokedAt,const DeepCollectionEquality().hash(_tokenPermissions)]);
 }
 
 @override
 String toString() {
-    return 'BotScopeGrant(grantId: $grantId, tokenId: $tokenId, scopeId: $scopeId, status: $status, permissions: $permissions, resourceOwnerType: $resourceOwnerType, resourceOwnerId: $resourceOwnerId, grantedBy: $grantedBy, approvedBy: $approvedBy, expiresAt: $expiresAt, grantVersion: $grantVersion, createdAt: $createdAt, updatedAt: $updatedAt, revokedAt: $revokedAt)';
+    return 'BotScopeGrant(grantId: $grantId, tokenId: $tokenId, scopeId: $scopeId, status: $status, permissions: $permissions, resourceOwnerType: $resourceOwnerType, resourceOwnerId: $resourceOwnerId, grantedBy: $grantedBy, approvedBy: $approvedBy, expiresAt: $expiresAt, grantVersion: $grantVersion, createdAt: $createdAt, updatedAt: $updatedAt, revokedAt: $revokedAt, tokenName: $tokenName, tokenPrefix: $tokenPrefix, botKind: $botKind, organizationId: $organizationId, tokenRevokedAt: $tokenRevokedAt, tokenPermissions: $tokenPermissions)';
 }
 
 
@@ -2696,7 +2714,7 @@ abstract mixin class _$BotScopeGrantCopyWith<$Res> implements $BotScopeGrantCopy
   factory _$BotScopeGrantCopyWith(_BotScopeGrant value, $Res Function(_BotScopeGrant) _then) = __$BotScopeGrantCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(name: 'grant_id') String grantId,@JsonKey(name: 'token_id') String tokenId,@JsonKey(name: 'scope_id') String scopeId, String status, List<String> permissions,@JsonKey(name: 'resource_owner_type') String resourceOwnerType,@JsonKey(name: 'resource_owner_id') String resourceOwnerId,@JsonKey(name: 'granted_by') String grantedBy,@JsonKey(name: 'approved_by') String? approvedBy,@JsonKey(name: 'expires_at') DateTime? expiresAt,@JsonKey(name: 'grant_version') int grantVersion,@JsonKey(name: 'created_at') DateTime? createdAt,@JsonKey(name: 'updated_at') DateTime? updatedAt,@JsonKey(name: 'revoked_at') DateTime? revokedAt
+@JsonKey(name: 'grant_id') String grantId,@JsonKey(name: 'token_id') String tokenId,@JsonKey(name: 'scope_id') String scopeId, String status, List<String> permissions,@JsonKey(name: 'resource_owner_type') String resourceOwnerType,@JsonKey(name: 'resource_owner_id') String resourceOwnerId,@JsonKey(name: 'granted_by') String grantedBy,@JsonKey(name: 'approved_by') String? approvedBy,@JsonKey(name: 'expires_at') DateTime? expiresAt,@JsonKey(name: 'grant_version') int grantVersion,@JsonKey(name: 'created_at') DateTime? createdAt,@JsonKey(name: 'updated_at') DateTime? updatedAt,@JsonKey(name: 'revoked_at') DateTime? revokedAt,@JsonKey(name: 'token_name') String? tokenName,@JsonKey(name: 'token_prefix') String? tokenPrefix,@JsonKey(name: 'bot_kind') String? botKind,@JsonKey(name: 'organization_id') String? organizationId,@JsonKey(name: 'token_revoked_at') DateTime? tokenRevokedAt,@JsonKey(name: 'token_permissions') List<String> tokenPermissions
 });
 
 
@@ -2713,7 +2731,7 @@ class __$BotScopeGrantCopyWithImpl<$Res>
 
 /// Create a copy of BotScopeGrant
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? grantId = null,Object? tokenId = null,Object? scopeId = null,Object? status = null,Object? permissions = null,Object? resourceOwnerType = null,Object? resourceOwnerId = null,Object? grantedBy = null,Object? approvedBy = freezed,Object? expiresAt = freezed,Object? grantVersion = null,Object? createdAt = freezed,Object? updatedAt = freezed,Object? revokedAt = freezed,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? grantId = null,Object? tokenId = null,Object? scopeId = null,Object? status = null,Object? permissions = null,Object? resourceOwnerType = null,Object? resourceOwnerId = null,Object? grantedBy = null,Object? approvedBy = freezed,Object? expiresAt = freezed,Object? grantVersion = null,Object? createdAt = freezed,Object? updatedAt = freezed,Object? revokedAt = freezed,Object? tokenName = freezed,Object? tokenPrefix = freezed,Object? botKind = freezed,Object? organizationId = freezed,Object? tokenRevokedAt = freezed,Object? tokenPermissions = null,}) {
   return _then(_BotScopeGrant(
 grantId: null == grantId ? _self.grantId : grantId // ignore: cast_nullable_to_non_nullable
 as String,tokenId: null == tokenId ? _self.tokenId : tokenId // ignore: cast_nullable_to_non_nullable
@@ -2729,7 +2747,13 @@ as DateTime?,grantVersion: null == grantVersion ? _self.grantVersion : grantVers
 as int,createdAt: freezed == createdAt ? _self.createdAt : createdAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,updatedAt: freezed == updatedAt ? _self.updatedAt : updatedAt // ignore: cast_nullable_to_non_nullable
 as DateTime?,revokedAt: freezed == revokedAt ? _self.revokedAt : revokedAt // ignore: cast_nullable_to_non_nullable
-as DateTime?,
+as DateTime?,tokenName: freezed == tokenName ? _self.tokenName : tokenName // ignore: cast_nullable_to_non_nullable
+as String?,tokenPrefix: freezed == tokenPrefix ? _self.tokenPrefix : tokenPrefix // ignore: cast_nullable_to_non_nullable
+as String?,botKind: freezed == botKind ? _self.botKind : botKind // ignore: cast_nullable_to_non_nullable
+as String?,organizationId: freezed == organizationId ? _self.organizationId : organizationId // ignore: cast_nullable_to_non_nullable
+as String?,tokenRevokedAt: freezed == tokenRevokedAt ? _self.tokenRevokedAt : tokenRevokedAt // ignore: cast_nullable_to_non_nullable
+as DateTime?,tokenPermissions: null == tokenPermissions ? _self._tokenPermissions : tokenPermissions // ignore: cast_nullable_to_non_nullable
+as List<String>,
   ));
 }
 

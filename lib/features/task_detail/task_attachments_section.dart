@@ -354,35 +354,89 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
     }
   }
 
+  List<({String type, String id, String label})> _transferTargets(
+    TaskAttachmentItem attachment,
+  ) {
+    final l10n = context.l10n;
+    final scope = ref.read(scopesByIdProvider)[attachment.scopeId];
+    final orgId = scope?.organizationId;
+    final orgName = orgId == null
+        ? null
+        : ref
+              .read(organizationsProvider)
+              .valueOrNull
+              ?.where((o) => o.orgId == orgId)
+              .firstOrNull
+              ?.name;
+    final members =
+        ref.read(membersByScopeProvider).valueOrNull?.data[attachment
+            .scopeId] ??
+        const <ScopeMember>[];
+    final targets = <({String type, String id, String label})>[];
+    if (orgId != null &&
+        orgId.isNotEmpty &&
+        !(attachment.resourceOwnerType == 'organization' &&
+            attachment.resourceOwnerId == orgId)) {
+      targets.add((
+        type: 'organization',
+        id: orgId,
+        label: l10n.attTransferTargetOrg(orgName ?? orgId),
+      ));
+    }
+    for (final m in members) {
+      if (m.status != MemberStatus.active) continue;
+      if (attachment.resourceOwnerType == 'user' &&
+          attachment.resourceOwnerId == m.userId) {
+        continue;
+      }
+      targets.add((type: 'user', id: m.userId, label: m.displayName));
+    }
+    return targets;
+  }
+
+  bool _canTransferAttachment(
+    TaskAttachmentItem attachment, {
+    required String? currentUserId,
+    required ScopeMember? myMember,
+  }) {
+    if (widget.isReadOnly || attachment.scopeId.startsWith('personal/')) {
+      return false;
+    }
+    final isOwner =
+        currentUserId != null &&
+        attachment.resourceOwnerType == 'user' &&
+        attachment.resourceOwnerId == currentUserId;
+    final isScopeAdmin =
+        myMember?.role == ScopeRole.owner || myMember?.role == ScopeRole.admin;
+    if (!isOwner && !isScopeAdmin) return false;
+    return _transferTargets(attachment).isNotEmpty;
+  }
+
   Future<void> _transferAttachment(TaskAttachmentItem attachment) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
     final l10n = context.l10n;
-    final members =
-        (ref.read(membersByScopeProvider).valueOrNull?.data[attachment
-                    .scopeId] ??
-                const <ScopeMember>[])
-            .where(
-              (m) =>
-                  m.status == MemberStatus.active &&
-                  m.userId != attachment.resourceOwnerId,
-            )
-            .toList();
-    if (members.isEmpty) return;
-    var selectedUserId = members.first.userId;
-    final targetId = await showDialog<String>(
+    final targets = _transferTargets(attachment);
+    if (targets.isEmpty) return;
+    var selectedKey = '${targets.first.type}:${targets.first.id}';
+    final chosen = await showDialog<({String type, String id, String label})>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           title: Text(l10n.attTransferTitle),
           content: DropdownButtonFormField<String>(
-            initialValue: selectedUserId,
+            key: const ValueKey('att-transfer-target-dropdown'),
+            initialValue: selectedKey,
+            decoration: InputDecoration(labelText: l10n.attTransferTargetLabel),
             items: [
-              for (final m in members)
-                DropdownMenuItem(value: m.userId, child: Text(m.displayName)),
+              for (final target in targets)
+                DropdownMenuItem(
+                  value: '${target.type}:${target.id}',
+                  child: Text(target.label, overflow: TextOverflow.ellipsis),
+                ),
             ],
             onChanged: (v) {
-              if (v != null) setLocal(() => selectedUserId = v);
+              if (v != null) setLocal(() => selectedKey = v);
             },
           ),
           actions: [
@@ -391,19 +445,25 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
               child: Text(l10n.commonCancel),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, selectedUserId),
+              onPressed: () {
+                final match = targets.firstWhere(
+                  (t) => '${t.type}:${t.id}' == selectedKey,
+                  orElse: () => targets.first,
+                );
+                Navigator.pop(ctx, match);
+              },
               child: Text(l10n.commonConfirm),
             ),
           ],
         ),
       ),
     );
-    if (targetId == null || !mounted) return;
+    if (chosen == null || !mounted) return;
     try {
       await api.transferTaskAttachment(
         attachment.attachmentId,
-        toOwnerType: 'user',
-        toOwnerId: targetId,
+        toOwnerType: chosen.type,
+        toOwnerId: chosen.id,
       );
       if (mounted) {
         _refreshAfterChange();
@@ -426,6 +486,12 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
     );
     final result = ref.watch(taskAttachmentsProvider(widget.revision));
     final attachments = result.asData?.value ?? const <TaskAttachmentItem>[];
+    final currentUserId = ref.watch(
+      authControllerProvider.select((s) => s.user?.userId),
+    );
+    final membersMap =
+        ref.watch(membersByScopeProvider).valueOrNull?.data ??
+        const <String, List<ScopeMember>>{};
     final billingEnabled = ref.watch(isBillingEnabledProvider);
     final billingSummary = billingEnabled
         ? ref.watch(billingSummaryProvider).valueOrNull
@@ -540,9 +606,15 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (!widget.isReadOnly &&
-                          att.resourceOwnerType == 'user' &&
-                          !att.scopeId.startsWith('personal/'))
+                      if (_canTransferAttachment(
+                        att,
+                        currentUserId: currentUserId,
+                        myMember: currentUserId == null
+                            ? null
+                            : (membersMap[att.scopeId] ?? const <ScopeMember>[])
+                                  .where((m) => m.userId == currentUserId)
+                                  .firstOrNull,
+                      ))
                         IconButton(
                           tooltip: l10n.attTransferBtn,
                           onPressed: () => _transferAttachment(att),

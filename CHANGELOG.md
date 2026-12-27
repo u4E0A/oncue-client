@@ -14,6 +14,7 @@ Fixes organization detail loading and workspace adoption flows for regular organ
 - **Draft Confirmation Version Check**: Sent `draft_hash` on `POST /api/v1/runs/{run_id}/resume` from Inbox and Ingest dialogs so stale or concurrent edits are rejected cleanly.
 - **Organization Member Loading & Adoption Flow**: Split regular member fetches from admin-only endpoints in `OrganizationsScreen` to prevent 403 errors from clearing workspace/member lists, hid admin-only tabs (`Org Bots`, `Audit log`) for regular members, skipped token fetches on archived organizations, showed a concise member overview card, opened workspace adoption requests to regular members using a dropdown filtered to owned independent workspaces, and restricted `Approve`/`Reject` transfer buttons to organization `OWNER`s.
 - **Billing Quote Breakdown**: Matched `order_kind: "renewal"` cleanly (instead of displaying `New subscription`), added line-item credit breakdowns (`active_prorated`, `scheduled_full`), displayed `next_renewal_price_cents`, and localized/formatted byte-based quota decreases.
+- **SSE Snapshot Resync Handling**: Handled `stream.resync_required` events in `RealtimeCoordinator` to refresh workspace, schedule, organization, invite, task detail, and billing providers alongside unread catch-up while keeping opaque range `Last-Event-ID` cursors intact across reconnects.
 
 ## [0.4.0] - 2026-12-27
 

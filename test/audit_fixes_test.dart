@@ -6,9 +6,11 @@ import 'package:drift/native.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:oncue_client/app/realtime_coordinator.dart';
 import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/network/oncue_api_client.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
+import 'package:oncue_client/core/network/sse_client.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
@@ -421,6 +423,124 @@ void main() {
         find.byKey(const ValueKey('billing-quote-confirm-btn')),
       );
       expect(confirmBtnAfter.onPressed, isNotNull);
+    },
+  );
+
+  test(
+    'OnCueSseClient preserves opaque range cursors and RealtimeCoordinator refreshes snapshot on stream.resync_required',
+    () async {
+      final seenCursors = <String>[];
+      final sseDio = Dio();
+      final sseAdapter = _RecordingAdapter((opts) async {
+        final q = opts.queryParameters['after_event_id']?.toString() ?? '';
+        if (q.isNotEmpty) seenCursors.add(q);
+        final payload = jsonEncode(<String, dynamic>{
+          'event_id': 180,
+          'event_uid': 'evt_180',
+          'event_type': 'task.updated',
+          'schema_version': 1,
+          'occurred_at': '2026-12-27T12:00:00Z',
+          'scope_id': 'sc_1',
+          'payload': <String, dynamic>{},
+        });
+        return ResponseBody.fromString(
+          'id: 100:102-180\nevent: task.updated\ndata: $payload\n\n',
+          200,
+          headers: const <String, List<String>>{
+            Headers.contentTypeHeader: <String>['text/event-stream'],
+          },
+        );
+      });
+      sseDio.httpClientAdapter = sseAdapter;
+      final sseClient = OnCueSseClient(
+        baseUrl: 'https://test.example.com',
+        tokenProvider: () async => 'tok_sse',
+        dioOverride: sseDio,
+        backoffOverride: (_) => const Duration(milliseconds: 5),
+      );
+      addTearDown(sseClient.dispose);
+
+      sseClient.start();
+      await sseClient.events.first;
+      expect(sseClient.lastEventId, '100:102-180');
+      sseClient.reconnectNow();
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(seenCursors, contains('100:102-180'));
+      sseClient.stop();
+
+      // Verify RealtimeCoordinator handles stream.resync_required by refreshing providers
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+      var scopesBuilds = 0;
+      var orgsBuilds = 0;
+      var invitesBuilds = 0;
+      var scheduleBuilds = 0;
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          scopesProvider.overrideWith((ref) async {
+            scopesBuilds++;
+            return const CachedData<List<Scope>>(
+              data: <Scope>[],
+              isFromOfflineCache: false,
+            );
+          }),
+          organizationsProvider.overrideWith((ref) async {
+            orgsBuilds++;
+            return const <Organization>[];
+          }),
+          myInvitesProvider.overrideWith((ref) async {
+            invitesBuilds++;
+            return const MyInvitesResponse();
+          }),
+          myScheduleProvider.overrideWith((ref) async {
+            scheduleBuilds++;
+            return const CachedData<MyScheduleResponse>(
+              data: MyScheduleResponse(),
+              isFromOfflineCache: false,
+            );
+          }),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await container.read(scopesProvider.future);
+      await container.read(organizationsProvider.future);
+      await container.read(myInvitesProvider.future);
+      await container.read(myScheduleProvider.future);
+      expect(scopesBuilds, 1);
+      expect(orgsBuilds, 1);
+      expect(invitesBuilds, 1);
+      expect(scheduleBuilds, 1);
+
+      await container
+          .read(realtimeCoordinatorProvider)
+          .handleDomainEvent(
+            OnCueDomainEvent(
+              eventId: 0,
+              eventUid: 'resync:gap_window_exceeded:2200',
+              eventType: 'stream.resync_required',
+              occurredAt: DateTime.utc(2026, 12, 27, 12),
+              payload: const <String, dynamic>{
+                'reason': 'gap_window_exceeded',
+                'latest_event_id': 2200,
+              },
+            ),
+          );
+
+      await container.read(scopesProvider.future);
+      await container.read(organizationsProvider.future);
+      await container.read(myInvitesProvider.future);
+      await container.read(myScheduleProvider.future);
+      expect(scopesBuilds, 2);
+      expect(orgsBuilds, 2);
+      expect(invitesBuilds, 2);
+      expect(scheduleBuilds, 2);
     },
   );
 }

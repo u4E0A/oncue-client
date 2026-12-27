@@ -146,6 +146,15 @@ class RealtimeCoordinator {
 
   Future<void> handleDomainEvent(OnCueDomainEvent ev) async {
     final t = ev.eventType;
+    if (t == 'stream.resync_required') {
+      invalidateWorkspaceFromRef(_ref);
+      _ref.invalidate(taskDetailProvider);
+      if (_ref.read(isBillingEnabledProvider)) {
+        _ref.invalidate(billingSummaryProvider);
+      }
+      await catchUpUnread();
+      return;
+    }
     if (t == 'instance.settings_updated') {
       await _ref
           .read(authControllerProvider.notifier)

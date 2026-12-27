@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -7,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:oncue_client/app/realtime_coordinator.dart';
+import 'package:oncue_client/core/config/server_instance.dart';
 import 'package:oncue_client/core/models/models.dart';
 import 'package:oncue_client/core/network/oncue_api_client.dart';
 import 'package:oncue_client/core/network/oncue_http_client.dart';
@@ -16,6 +18,7 @@ import 'package:oncue_client/core/storage/app_database.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
+import 'package:oncue_client/features/billing/active_checkout_card.dart';
 import 'package:oncue_client/features/billing/billing_plan_picker.dart';
 import 'package:oncue_client/features/billing/billing_providers.dart';
 import 'package:oncue_client/features/organizations/organizations_screen.dart';
@@ -42,6 +45,19 @@ class _FixedAuthController extends AuthController {
 
   @override
   AuthState build() => _state;
+}
+
+class _TestInstanceRegistryNotifier extends InstanceRegistryNotifier {
+  _TestInstanceRegistryNotifier(this._initial);
+
+  final InstanceRegistryState _initial;
+
+  @override
+  InstanceRegistryState build() => _initial;
+
+  void setActive(String? id) {
+    state = state.copyWith(activeInstanceId: id, clearActive: id == null);
+  }
 }
 
 class _RecordingAdapter implements HttpClientAdapter {
@@ -721,6 +737,621 @@ void main() {
       expect(tokBuilds, 2);
       expect(container.read(orgSyncTickProvider), greaterThan(org0));
       expect(container.read(scopeInvitesSyncTickProvider), greaterThan(inv0));
+    },
+  );
+
+  testWidgets(
+    'BillingPlanPicker ignores delayed checkout response after switching billing subject',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final checkoutStarted = Completer<void>();
+      final checkoutCompleter = Completer<ResponseBody>();
+      final launchedUrls = <Uri>[];
+      final dio = Dio();
+      final adapter = _RecordingAdapter((opts) async {
+        if (opts.path == '/api/v1/billing/quote' && opts.method == 'POST') {
+          return _json(<String, dynamic>{
+            'quote': <String, dynamic>{
+              'eligible': true,
+              'subject_type': 'user',
+              'subject_id': 'u_1',
+              'plan_id': 'pro',
+              'plan_name': 'Pro',
+              'billing_cycle': 'monthly',
+              'order_kind': 'new',
+              'currency': 'CNY',
+              'standard_price_cents': 3900,
+              'credit_applied_cents': 0,
+              'amount_cents': 3900,
+              'requires_quota_decrease_ack': false,
+              'quote_snapshot_hash': 'v1.9999999999.abc.def',
+            },
+          });
+        }
+        if (opts.path == '/api/v1/billing/checkout' && opts.method == 'POST') {
+          if (!checkoutStarted.isCompleted) checkoutStarted.complete();
+          return checkoutCompleter.future;
+        }
+        return _json(<String, dynamic>{}, status: 404);
+      });
+      dio.httpClientAdapter = adapter;
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://test.example.com',
+          tokenProvider: () async => 'tok_race',
+          dioOverride: dio,
+        ),
+      );
+
+      const cny = BillingCurrency(
+        code: 'CNY',
+        symbol: '¥',
+        name: 'CNY',
+        minorUnit: 2,
+      );
+      const catalog = BillingPlansResponse(
+        defaultCurrency: 'CNY',
+        enabledCurrencies: <BillingCurrency>[cny],
+        enforcementEnabled: true,
+        subscriptionManagementEnabled: true,
+        checkoutEnabled: true,
+        plans: <BillingPlan>[
+          BillingPlan(
+            planId: 'pro',
+            displayName: 'Pro',
+            currency: 'CNY',
+            monthlyPriceCents: 3900,
+            yearlyPriceCents: 39000,
+          ),
+        ],
+        channels: <BillingChannelPublic>[
+          BillingChannelPublic(
+            channelId: 'stripe',
+            displayName: 'Stripe',
+            environment: 'sandbox',
+            supportedCurrencies: <String>['CNY'],
+          ),
+        ],
+      );
+      const sub = BillingSubscriptionSummary(
+        subjectType: 'user',
+        subjectId: 'u_1',
+        planId: 'free',
+        planName: 'Free',
+        billingCycle: 'monthly',
+        status: 'active',
+      );
+      final instA = ServerInstance(
+        id: 'inst_a',
+        name: 'A',
+        baseUrl: 'https://a.example.com',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          apiClientProvider.overrideWithValue(api),
+          isBillingEnabledProvider.overrideWithValue(true),
+          inAppExternalCheckoutEnabledProvider.overrideWithValue(true),
+          instanceRegistryProvider.overrideWith(
+            () => _TestInstanceRegistryNotifier(
+              InstanceRegistryState(
+                instances: <ServerInstance>[instA],
+                activeInstanceId: 'inst_a',
+              ),
+            ),
+          ),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(dueSoonMinutes: 60),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: buildLocalizedTestApp(
+            locale: const Locale('en'),
+            theme: OnCueTheme.light(),
+            home: Scaffold(
+              body: Consumer(
+                builder: (context, ref, _) {
+                  final subject = ref.watch(selectedBillingSubjectProvider);
+                  final active = ref.watch(activeCheckoutProvider);
+                  return SingleChildScrollView(
+                    child: Column(
+                      children: [
+                        if (active != null)
+                          ActiveCheckoutCard(
+                            checkout: active,
+                            onRefresh: () async {},
+                            onClose: () {},
+                            onOpenUrl: (_) async {},
+                          ),
+                        BillingPlanPicker(
+                          catalog: const AsyncValue<BillingPlansResponse?>.data(
+                            catalog,
+                          ),
+                          subscription: sub,
+                          subjectType: subject.type,
+                          subjectId: subject.orgId,
+                          checkoutEnabled: true,
+                          currency: 'CNY',
+                          currencies: const <BillingCurrency>[cny],
+                          onCurrencyChanged: (_) {},
+                          onLaunchExternalUrl: (uri) async {
+                            launchedUrls.add(uri);
+                            return true;
+                          },
+                        ),
+                      ],
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('billing-checkout-pro')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('billing-quote-confirm-btn')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(checkoutStarted.isCompleted, isTrue);
+
+      final checkoutReqs = adapter.requests
+          .where((r) => r.path == '/api/v1/billing/checkout')
+          .toList();
+      expect(checkoutReqs, hasLength(1));
+      expect(
+        (checkoutReqs.first.data as Map<String, dynamic>)['subject_type'],
+        'user',
+      );
+
+      // Switch billing subject while checkout request is in flight.
+      container
+          .read(selectedBillingSubjectProvider.notifier)
+          .selectOrganization('org_1');
+      await tester.pump();
+
+      checkoutCompleter.complete(
+        _json(<String, dynamic>{
+          'order_id': 'ord_stale_subject',
+          'channel': 'stripe',
+          'checkout_mode': 'redirect',
+          'checkout_url': 'https://pay.example.com/stale-redirect',
+        }),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(activeCheckoutProvider), isNull);
+      expect(
+        find.byKey(const ValueKey('billing-active-checkout-card')),
+        findsNothing,
+      );
+      expect(launchedUrls, isEmpty);
+      expect(
+        adapter.requests.where(
+          (r) => r.path.startsWith('/api/v1/billing/orders/'),
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'BillingPlanPicker drops delayed checkout response safely after unmount',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final checkoutStarted = Completer<void>();
+      final checkoutCompleter = Completer<ResponseBody>();
+      final launchedUrls = <Uri>[];
+      final dio = Dio();
+      final adapter = _RecordingAdapter((opts) async {
+        if (opts.path == '/api/v1/billing/quote' && opts.method == 'POST') {
+          return _json(<String, dynamic>{
+            'quote': <String, dynamic>{
+              'eligible': true,
+              'subject_type': 'user',
+              'subject_id': 'u_1',
+              'plan_id': 'pro',
+              'plan_name': 'Pro',
+              'billing_cycle': 'monthly',
+              'order_kind': 'new',
+              'currency': 'CNY',
+              'standard_price_cents': 3900,
+              'credit_applied_cents': 0,
+              'amount_cents': 3900,
+              'requires_quota_decrease_ack': false,
+              'quote_snapshot_hash': 'v1.9999999999.abc.def',
+            },
+          });
+        }
+        if (opts.path == '/api/v1/billing/checkout' && opts.method == 'POST') {
+          if (!checkoutStarted.isCompleted) checkoutStarted.complete();
+          return checkoutCompleter.future;
+        }
+        return _json(<String, dynamic>{}, status: 404);
+      });
+      dio.httpClientAdapter = adapter;
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://test.example.com',
+          tokenProvider: () async => 'tok_race_unmount',
+          dioOverride: dio,
+        ),
+      );
+
+      const cny = BillingCurrency(
+        code: 'CNY',
+        symbol: '¥',
+        name: 'CNY',
+        minorUnit: 2,
+      );
+      const catalog = BillingPlansResponse(
+        defaultCurrency: 'CNY',
+        enabledCurrencies: <BillingCurrency>[cny],
+        enforcementEnabled: true,
+        subscriptionManagementEnabled: true,
+        checkoutEnabled: true,
+        plans: <BillingPlan>[
+          BillingPlan(
+            planId: 'pro',
+            displayName: 'Pro',
+            currency: 'CNY',
+            monthlyPriceCents: 3900,
+            yearlyPriceCents: 39000,
+          ),
+        ],
+        channels: <BillingChannelPublic>[
+          BillingChannelPublic(
+            channelId: 'stripe',
+            displayName: 'Stripe',
+            environment: 'sandbox',
+            supportedCurrencies: <String>['CNY'],
+          ),
+        ],
+      );
+      const sub = BillingSubscriptionSummary(
+        subjectType: 'user',
+        subjectId: 'u_1',
+        planId: 'free',
+        planName: 'Free',
+        billingCycle: 'monthly',
+        status: 'active',
+      );
+      final instA = ServerInstance(
+        id: 'inst_a',
+        name: 'A',
+        baseUrl: 'https://a.example.com',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          apiClientProvider.overrideWithValue(api),
+          isBillingEnabledProvider.overrideWithValue(true),
+          inAppExternalCheckoutEnabledProvider.overrideWithValue(true),
+          instanceRegistryProvider.overrideWith(
+            () => _TestInstanceRegistryNotifier(
+              InstanceRegistryState(
+                instances: <ServerInstance>[instA],
+                activeInstanceId: 'inst_a',
+              ),
+            ),
+          ),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(dueSoonMinutes: 60),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: buildLocalizedTestApp(
+            locale: const Locale('en'),
+            theme: OnCueTheme.light(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: BillingPlanPicker(
+                  catalog: const AsyncValue<BillingPlansResponse?>.data(
+                    catalog,
+                  ),
+                  subscription: sub,
+                  subjectType: 'user',
+                  subjectId: null,
+                  checkoutEnabled: true,
+                  currency: 'CNY',
+                  currencies: const <BillingCurrency>[cny],
+                  onCurrencyChanged: (_) {},
+                  onLaunchExternalUrl: (uri) async {
+                    launchedUrls.add(uri);
+                    return true;
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('billing-checkout-pro')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('billing-quote-confirm-btn')));
+      await tester.pumpAndSettle();
+      expect(checkoutStarted.isCompleted, isTrue);
+
+      // Exit page and unmount BillingPlanPicker before checkout response arrives.
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: buildLocalizedTestApp(
+            locale: const Locale('en'),
+            theme: OnCueTheme.light(),
+            home: const Scaffold(body: Text('Exited')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      checkoutCompleter.complete(
+        _json(<String, dynamic>{
+          'order_id': 'ord_stale_unmount',
+          'channel': 'stripe',
+          'checkout_mode': 'qrcode',
+          'checkout_url': 'https://pay.example.com/qr',
+          'qr_code_url': 'https://pay.example.com/qr',
+        }),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Exited'), findsOneWidget);
+      expect(container.read(activeCheckoutProvider), isNull);
+      expect(launchedUrls, isEmpty);
+      expect(
+        adapter.requests.where(
+          (r) => r.path.startsWith('/api/v1/billing/orders/'),
+        ),
+        isEmpty,
+      );
+    },
+  );
+
+  testWidgets(
+    'BillingPlanPicker ignores delayed checkout response after switching server instance',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final checkoutStarted = Completer<void>();
+      final checkoutCompleter = Completer<ResponseBody>();
+      final launchedUrls = <Uri>[];
+      final dio = Dio();
+      final adapter = _RecordingAdapter((opts) async {
+        if (opts.path == '/api/v1/billing/quote' && opts.method == 'POST') {
+          return _json(<String, dynamic>{
+            'quote': <String, dynamic>{
+              'eligible': true,
+              'subject_type': 'user',
+              'subject_id': 'u_1',
+              'plan_id': 'pro',
+              'plan_name': 'Pro',
+              'billing_cycle': 'monthly',
+              'order_kind': 'new',
+              'currency': 'CNY',
+              'standard_price_cents': 3900,
+              'credit_applied_cents': 0,
+              'amount_cents': 3900,
+              'requires_quota_decrease_ack': false,
+              'quote_snapshot_hash': 'v1.9999999999.abc.def',
+            },
+          });
+        }
+        if (opts.path == '/api/v1/billing/checkout' && opts.method == 'POST') {
+          if (!checkoutStarted.isCompleted) checkoutStarted.complete();
+          return checkoutCompleter.future;
+        }
+        return _json(<String, dynamic>{}, status: 404);
+      });
+      dio.httpClientAdapter = adapter;
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://test.example.com',
+          tokenProvider: () async => 'tok_race_instance',
+          dioOverride: dio,
+        ),
+      );
+
+      const cny = BillingCurrency(
+        code: 'CNY',
+        symbol: '¥',
+        name: 'CNY',
+        minorUnit: 2,
+      );
+      const catalog = BillingPlansResponse(
+        defaultCurrency: 'CNY',
+        enabledCurrencies: <BillingCurrency>[cny],
+        enforcementEnabled: true,
+        subscriptionManagementEnabled: true,
+        checkoutEnabled: true,
+        plans: <BillingPlan>[
+          BillingPlan(
+            planId: 'pro',
+            displayName: 'Pro',
+            currency: 'CNY',
+            monthlyPriceCents: 3900,
+            yearlyPriceCents: 39000,
+          ),
+        ],
+        channels: <BillingChannelPublic>[
+          BillingChannelPublic(
+            channelId: 'stripe',
+            displayName: 'Stripe',
+            environment: 'sandbox',
+            supportedCurrencies: <String>['CNY'],
+          ),
+        ],
+      );
+      const sub = BillingSubscriptionSummary(
+        subjectType: 'user',
+        subjectId: 'u_1',
+        planId: 'free',
+        planName: 'Free',
+        billingCycle: 'monthly',
+        status: 'active',
+      );
+      final instA = ServerInstance(
+        id: 'inst_a',
+        name: 'A',
+        baseUrl: 'https://a.example.com',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final instB = ServerInstance(
+        id: 'inst_b',
+        name: 'B',
+        baseUrl: 'https://b.example.com',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final registryNotifier = _TestInstanceRegistryNotifier(
+        InstanceRegistryState(
+          instances: <ServerInstance>[instA, instB],
+          activeInstanceId: 'inst_a',
+        ),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          apiClientProvider.overrideWithValue(api),
+          isBillingEnabledProvider.overrideWithValue(true),
+          inAppExternalCheckoutEnabledProvider.overrideWithValue(true),
+          instanceRegistryProvider.overrideWith(() => registryNotifier),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(dueSoonMinutes: 60),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: buildLocalizedTestApp(
+            locale: const Locale('en'),
+            theme: OnCueTheme.light(),
+            home: Scaffold(
+              body: SingleChildScrollView(
+                child: BillingPlanPicker(
+                  catalog: const AsyncValue<BillingPlansResponse?>.data(
+                    catalog,
+                  ),
+                  subscription: sub,
+                  subjectType: 'user',
+                  subjectId: null,
+                  checkoutEnabled: true,
+                  currency: 'CNY',
+                  currencies: const <BillingCurrency>[cny],
+                  onCurrencyChanged: (_) {},
+                  onLaunchExternalUrl: (uri) async {
+                    launchedUrls.add(uri);
+                    return true;
+                  },
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const ValueKey('billing-checkout-pro')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('billing-quote-confirm-btn')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(checkoutStarted.isCompleted, isTrue);
+
+      registryNotifier.setActive('inst_b');
+      await tester.pump();
+
+      checkoutCompleter.complete(
+        _json(<String, dynamic>{
+          'order_id': 'ord_stale_instance',
+          'channel': 'stripe',
+          'checkout_mode': 'redirect',
+          'checkout_url': 'https://pay.example.com/stale-instance',
+        }),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(container.read(activeCheckoutProvider), isNull);
+      expect(launchedUrls, isEmpty);
+      expect(
+        adapter.requests.where(
+          (r) => r.path.startsWith('/api/v1/billing/orders/'),
+        ),
+        isEmpty,
+      );
     },
   );
 }

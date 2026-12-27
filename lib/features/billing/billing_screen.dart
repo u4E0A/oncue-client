@@ -106,6 +106,7 @@ class _BillingScreenState extends ConsumerState<BillingScreen> {
       body: RefreshIndicator(
         onRefresh: () async {
           await ref.read(authControllerProvider.notifier).refresh();
+          if (!mounted) return;
           ref.invalidate(billingSummaryProvider);
           if (subMgmtEnabled) {
             ref.invalidate(billingPlansProvider(plansQuery));

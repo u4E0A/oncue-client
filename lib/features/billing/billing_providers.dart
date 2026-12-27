@@ -191,6 +191,7 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
     ref.watch(isBillingEnabledProvider);
     ref.watch(authControllerProvider.select((auth) => auth.user?.userId));
     ref.watch(selectedBillingSubjectProvider);
+    ref.watch(instanceRegistryProvider.select((s) => s.activeInstanceId));
     ref.watch(apiClientProvider);
     ref.onDispose(() {
       _generation++;
@@ -200,17 +201,23 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
     return null;
   }
 
-  void startCheckout({
+  bool startCheckout({
     required String subjectType,
     String? subjectId,
+    String? expectedInstanceId,
     required String planName,
     required String amountLabel,
     required BillingCheckoutResponse response,
   }) {
-    if (!ref.read(isBillingEnabledProvider)) return;
+    if (!ref.read(isBillingEnabledProvider)) return false;
     final curSubject = ref.read(selectedBillingSubjectProvider);
     if (curSubject.type != subjectType || curSubject.orgId != subjectId) {
-      return;
+      return false;
+    }
+    if (expectedInstanceId != null &&
+        ref.read(instanceRegistryProvider).activeInstanceId !=
+            expectedInstanceId) {
+      return false;
     }
     _generation++;
     _pollTimer?.cancel();
@@ -231,6 +238,7 @@ class ActiveCheckoutNotifier extends Notifier<ActiveCheckoutState?> {
       const Duration(seconds: 3),
       (_) => unawaited(checkOrderNow()),
     );
+    return true;
   }
 
   Future<void> checkOrderNow({

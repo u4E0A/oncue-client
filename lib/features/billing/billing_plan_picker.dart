@@ -8,10 +8,12 @@ import 'package:uuid/uuid.dart';
 import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
+import '../../core/network/oncue_api_client.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/utils/formatters.dart';
+import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
 import 'billing_plan_card.dart';
 import 'billing_providers.dart';
@@ -27,6 +29,7 @@ class BillingPlanPicker extends ConsumerStatefulWidget {
     required this.currency,
     required this.currencies,
     required this.onCurrencyChanged,
+    this.onLaunchExternalUrl,
   });
   final AsyncValue<BillingPlansResponse?> catalog;
   final BillingSubscriptionSummary subscription;
@@ -36,6 +39,7 @@ class BillingPlanPicker extends ConsumerStatefulWidget {
   final String currency;
   final List<BillingCurrency> currencies;
   final ValueChanged<String> onCurrencyChanged;
+  final Future<bool> Function(Uri uri)? onLaunchExternalUrl;
 
   @override
   ConsumerState<BillingPlanPicker> createState() => _BillingPlanPickerState();
@@ -50,6 +54,46 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
   String _cycle = 'monthly';
   String? _selectedChannel;
   String? _submittingPlanId;
+  int _checkoutSeq = 0;
+
+  @override
+  void didUpdateWidget(covariant BillingPlanPicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.subjectType != widget.subjectType ||
+        oldWidget.subjectId != widget.subjectId) {
+      _checkoutSeq++;
+      _submittingPlanId = null;
+    }
+  }
+
+  bool _isRequestContextValid({
+    required int seq,
+    required OnCueApiClient api,
+    required String subjectType,
+    required String? subjectId,
+    required String? instanceId,
+    required String? userId,
+    bool requireBillingCapabilities = false,
+  }) {
+    if (!mounted || _checkoutSeq != seq) return false;
+    if (requireBillingCapabilities &&
+        (!ref.read(isBillingEnabledProvider) ||
+            !ref.read(inAppExternalCheckoutEnabledProvider))) {
+      return false;
+    }
+    if (!identical(ref.read(apiClientProvider), api)) return false;
+    if (ref.read(instanceRegistryProvider).activeInstanceId != instanceId) {
+      return false;
+    }
+    if (ref.read(authControllerProvider).user?.userId != userId) {
+      return false;
+    }
+    if (widget.subjectType != subjectType || widget.subjectId != subjectId) {
+      return false;
+    }
+    final curSubj = ref.read(selectedBillingSubjectProvider);
+    return curSubj.type == subjectType && curSubj.orgId == subjectId;
+  }
 
   String _orderKindLabel(String kind) {
     final l10n = context.l10n;
@@ -274,16 +318,33 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
     final api = ref.read(apiClientProvider);
     if (api == null) return;
 
+    final reqSubjectType = widget.subjectType;
+    final reqSubjectId = widget.subjectId;
+    final reqCycle = _cycle;
+    final reqInstanceId = ref.read(instanceRegistryProvider).activeInstanceId;
+    final reqUserId = ref.read(authControllerProvider).user?.userId;
+    final seq = ++_checkoutSeq;
+
     setState(() => _submittingPlanId = plan.planId);
     try {
       final quote = await api.billingQuote(
-        subjectType: widget.subjectType,
-        subjectId: widget.subjectId,
+        subjectType: reqSubjectType,
+        subjectId: reqSubjectId,
         planId: plan.planId,
-        billingCycle: _cycle,
+        billingCycle: reqCycle,
         currency: currency,
       );
-      if (!mounted) return;
+      if (!mounted ||
+          !_isRequestContextValid(
+            seq: seq,
+            api: api,
+            subjectType: reqSubjectType,
+            subjectId: reqSubjectId,
+            instanceId: reqInstanceId,
+            userId: reqUserId,
+          )) {
+        return;
+      }
       if (!quote.eligible) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -298,7 +359,18 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
       }
 
       final decision = await _showQuoteDialog(quote, currencies);
-      if (decision == null || !decision.confirmed || !mounted) return;
+      if (decision == null ||
+          !decision.confirmed ||
+          !_isRequestContextValid(
+            seq: seq,
+            api: api,
+            subjectType: reqSubjectType,
+            subjectId: reqSubjectId,
+            instanceId: reqInstanceId,
+            userId: reqUserId,
+          )) {
+        return;
+      }
 
       final amountLabel = formatBillingPrice(
         quote.amountCents,
@@ -306,12 +378,12 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
         currencies,
       );
       final idemKey =
-          'chk_${plan.planId}_${_cycle}_${quote.currency}_${_uuid.v4().substring(0, 8)}';
+          'chk_${plan.planId}_${reqCycle}_${quote.currency}_${_uuid.v4().substring(0, 8)}';
       final res = await api.billingCheckout(
-        subjectType: widget.subjectType,
-        subjectId: widget.subjectId,
+        subjectType: reqSubjectType,
+        subjectId: reqSubjectId,
         planId: plan.planId,
-        billingCycle: _cycle,
+        billingCycle: reqCycle,
         paymentChannel: channelId,
         currency: quote.currency,
         quoteSnapshotHash: quote.quoteSnapshotHash,
@@ -319,41 +391,60 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
         idempotencyKey: idemKey,
       );
 
-      final curSubj = ref.read(selectedBillingSubjectProvider);
-      if (!mounted ||
-          !ref.read(isBillingEnabledProvider) ||
-          !ref.read(inAppExternalCheckoutEnabledProvider) ||
-          !identical(ref.read(apiClientProvider), api) ||
-          curSubj.type != widget.subjectType ||
-          curSubj.orgId != widget.subjectId) {
+      if (!_isRequestContextValid(
+        seq: seq,
+        api: api,
+        subjectType: reqSubjectType,
+        subjectId: reqSubjectId,
+        instanceId: reqInstanceId,
+        userId: reqUserId,
+        requireBillingCapabilities: true,
+      )) {
         return;
       }
-      ref
+      final started = ref
           .read(activeCheckoutProvider.notifier)
           .startCheckout(
-            subjectType: widget.subjectType,
-            subjectId: widget.subjectId,
+            subjectType: reqSubjectType,
+            subjectId: reqSubjectId,
+            expectedInstanceId: reqInstanceId,
             planName: quote.planName.isNotEmpty
                 ? quote.planName
                 : plan.displayName,
             amountLabel: amountLabel,
             response: res,
           );
+      if (!started) return;
 
       if (res.checkoutMode != 'qrcode' && res.checkoutUrl.isNotEmpty) {
         final uri = Uri.tryParse(res.checkoutUrl);
         if (uri != null) {
-          unawaited(launchUrl(uri, mode: LaunchMode.externalApplication));
+          final launcher = widget.onLaunchExternalUrl;
+          unawaited(
+            launcher != null
+                ? launcher(uri)
+                : launchUrl(uri, mode: LaunchMode.externalApplication),
+          );
         }
       }
 
       ref.invalidate(billingSummaryProvider);
     } on ApiProblemException catch (e) {
-      if (mounted) {
+      if (_isRequestContextValid(
+            seq: seq,
+            api: api,
+            subjectType: reqSubjectType,
+            subjectId: reqSubjectId,
+            instanceId: reqInstanceId,
+            userId: reqUserId,
+          ) &&
+          mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     } finally {
-      if (mounted) setState(() => _submittingPlanId = null);
+      if (mounted && _checkoutSeq == seq) {
+        setState(() => _submittingPlanId = null);
+      }
     }
   }
 

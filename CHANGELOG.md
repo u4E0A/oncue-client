@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Draft Confirmation Version Check**: Sent `draft_hash` on `POST /api/v1/runs/{run_id}/resume` from Inbox and Ingest dialogs so stale or concurrent edits are rejected cleanly.
+- **Organization Member Loading & Adoption Flow**: Split regular member fetches from admin-only endpoints in `OrganizationsScreen` to prevent 403 errors from clearing workspace/member lists, hid admin-only tabs (`Org Bots`, `Audit log`) for regular members, skipped token fetches on archived organizations, showed a concise member overview card, opened workspace adoption requests to regular members using a dropdown filtered to owned independent workspaces, and restricted `Approve`/`Reject` transfer buttons to organization `OWNER`s.
+- **Billing Quote Breakdown**: Matched `order_kind: "renewal"` cleanly (instead of displaying `New subscription`), added line-item credit breakdowns (`active_prorated`, `scheduled_full`), displayed `next_renewal_price_cents`, and localized/formatted byte-based quota decreases.
+
 ## [0.4.0] - 2026-12-27
 
 Adds organization management, outside-organization privacy controls, pending invite and AI draft review in Inbox, scoped Personal/Workspace/Organization Bot management, attachment ownership transfer, and server-calculated billing quotes. This is a breaking upgrade requiring `oncue-core >= 0.4.0`; older servers are prompted to upgrade.

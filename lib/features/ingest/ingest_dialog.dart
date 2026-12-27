@@ -232,6 +232,7 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
         _run!.id,
         tasks: selection.selectedTasks,
         facts: selection.selectedFacts,
+        draftHash: _run!.draftHash,
       ),
     );
   });

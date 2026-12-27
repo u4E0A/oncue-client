@@ -94,11 +94,13 @@ mixin _IngestApiMixin on _OnCueApiBase {
     String id, {
     required List<Map<String, dynamic>> tasks,
     required List<Map<String, dynamic>> facts,
+    String? draftHash,
   }) async => IngestRun.fromResponse(
     await _http.postJson(
       '${_run(id)}/resume',
       data: {
         'resume': {'approved_tasks': tasks, 'approved_facts': facts},
+        if (draftHash != null && draftHash.isNotEmpty) 'draft_hash': draftHash,
       },
       receiveTimeout: const Duration(minutes: 2),
     ),

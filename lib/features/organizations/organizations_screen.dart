@@ -45,41 +45,67 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
 
   final _inviteUsernameCtrl = TextEditingController();
   String _inviteRole = 'MEMBER';
-  final _adoptScopeCtrl = TextEditingController();
+  String? _selectedAdoptScopeId;
   bool _adoptTransferFiles = false;
 
   @override
   void dispose() {
     _inviteUsernameCtrl.dispose();
-    _adoptScopeCtrl.dispose();
     super.dispose();
   }
 
   Future<void> _loadOrgDetails(String orgId) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
+    final org = ref
+        .read(organizationsProvider)
+        .valueOrNull
+        ?.where((o) => o.orgId == orgId)
+        .firstOrNull;
+    final canManage = org?.myRole == 'OWNER' || org?.myRole == 'ADMIN';
+    final isArchived = org?.status == 'archived';
     final rev = ++_rev;
     setState(() => _detailError = null);
     try {
-      final results = await Future.wait<Object>([
-        api.getOrgUsage(orgId),
+      final baseResults = await Future.wait<Object>([
         api.listOrgMembers(orgId),
-        api.listOrgInvites(orgId),
         api.listOrgScopes(orgId),
+      ]);
+      if (!mounted || rev != _rev || _selectedOrgId != orgId) return;
+      final members = baseResults[0] as List<OrganizationMember>;
+      final scopes = baseResults[1] as List<OrganizationScopeRow>;
+      if (!canManage) {
+        setState(() {
+          _members = members;
+          _scopes = scopes;
+          _usage = null;
+          _invites = const [];
+          _transfers = const [];
+          _bots = const [];
+          _logs = const [];
+        });
+        return;
+      }
+      final adminResults = await Future.wait<Object>([
+        api.getOrgUsage(orgId),
+        api.listOrgInvites(orgId),
         api.listOrgTransfers(orgId),
-        api.developerTokens(organizationId: orgId),
+        if (isArchived)
+          Future.value(const <DeveloperToken>[])
+        else
+          api.developerTokens(organizationId: orgId),
         api.listOrgAuditLogs(orgId, limit: 50),
       ]);
       if (!mounted || rev != _rev || _selectedOrgId != orgId) return;
       setState(() {
-        _usage = results[0] as OrganizationUsageSummary;
-        _members = results[1] as List<OrganizationMember>;
-        _invites = results[2] as List<OrganizationInvite>;
-        _scopes = results[3] as List<OrganizationScopeRow>;
-        _transfers = results[4] as List<OrganizationScopeTransfer>;
-        _bots = results[5] as List<DeveloperToken>;
+        _members = members;
+        _scopes = scopes;
+        _usage = adminResults[0] as OrganizationUsageSummary;
+        _invites = adminResults[1] as List<OrganizationInvite>;
+        _transfers = adminResults[2] as List<OrganizationScopeTransfer>;
+        _bots = adminResults[3] as List<DeveloperToken>;
         final logPage =
-            results[6] as ({List<OrganizationAuditLog> items, int total});
+            adminResults[4] as ({List<OrganizationAuditLog> items, int total});
         _logs = logPage.items;
       });
     } on ApiProblemException catch (e) {
@@ -91,8 +117,18 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
 
   void _selectOrg(String orgId) {
     if (_selectedOrgId == orgId) return;
+    final org = ref
+        .read(organizationsProvider)
+        .valueOrNull
+        ?.where((o) => o.orgId == orgId)
+        .firstOrNull;
+    final canManage = org?.myRole == 'OWNER' || org?.myRole == 'ADMIN';
     setState(() {
       _selectedOrgId = orgId;
+      if (!canManage && (_tab == _OrgTab.bots || _tab == _OrgTab.audit)) {
+        _tab = _OrgTab.overview;
+      }
+      _selectedAdoptScopeId = null;
       _usage = null;
       _members = const [];
       _invites = const [];
@@ -550,8 +586,10 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                                   _OrgTab.overview: l10n.orgTabOverview,
                                   _OrgTab.members: l10n.orgTabMembers,
                                   _OrgTab.scopes: l10n.orgTabScopes,
-                                  _OrgTab.bots: l10n.orgTabBots,
-                                  _OrgTab.audit: l10n.orgTabAudit,
+                                  if (canManage) ...{
+                                    _OrgTab.bots: l10n.orgTabBots,
+                                    _OrgTab.audit: l10n.orgTabAudit,
+                                  },
                                 }.entries)
                                   ChoiceChip(
                                     selected: _tab == entry.key,
@@ -632,7 +670,16 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                 )
               : null,
           child: u == null
-              ? const LinearProgressIndicator(minHeight: 2)
+              ? (!canManage
+                  ? Text(
+                      l10n.orgMemberSummary(
+                        _orgRoleLabel(org.myRole),
+                        _scopes.length,
+                        _members.length,
+                      ),
+                      style: OnCueTextStyles.bodyMuted(c),
+                    )
+                  : const LinearProgressIndicator(minHeight: 2))
               : Wrap(
                   spacing: 12,
                   runSpacing: 12,
@@ -961,118 +1008,180 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
             ],
           ),
         ),
-        if (canManage) ...[
+        if (org.status == 'active' || (canManage && _transfers.isNotEmpty)) ...[
           const SizedBox(height: 12),
           OnCueSectionCard(
             title: l10n.orgTransfersHeading,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
+            child: Builder(
+              builder: (context) {
+                final myUserId =
+                    ref.watch(authControllerProvider.select((s) => s.user?.userId)) ?? '';
+                final allScopes =
+                    ref.watch(scopesProvider).valueOrNull?.data ?? const <Scope>[];
+                final membersByScope =
+                    ref.watch(membersByScopeProvider).valueOrNull?.data ??
+                    const <String, List<ScopeMember>>{};
+                final adoptable = allScopes
+                    .where(
+                      (s) =>
+                          !s.scopeId.startsWith('personal/') &&
+                          s.organizationId == null &&
+                          (membersByScope[s.scopeId]?.any(
+                                (m) =>
+                                    m.userId == myUserId &&
+                                    m.role == ScopeRole.owner,
+                              ) ??
+                              false),
+                    )
+                    .toList();
+                final effectiveAdoptId =
+                    adoptable.any((s) => s.scopeId == _selectedAdoptScopeId)
+                    ? _selectedAdoptScopeId
+                    : (adoptable.isNotEmpty ? adoptable.first.scopeId : null);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Expanded(
-                      child: TextField(
-                        controller: _adoptScopeCtrl,
-                        enabled: !disabled,
-                        decoration: InputDecoration(
-                          labelText: l10n.orgAdoptScopeIdLabel,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    FilledButton.tonal(
-                      onPressed: disabled
-                          ? null
-                          : () async {
-                              final sid = _adoptScopeCtrl.text.trim();
-                              if (sid.isEmpty) return;
-                              await _runMutation((api) async {
-                                await api.requestAdoptScope(
-                                  org.orgId,
-                                  scopeId: sid,
-                                  transferExistingAttachments:
-                                      _adoptTransferFiles,
-                                );
-                                _adoptScopeCtrl.clear();
-                              }, orgIdToReload: org.orgId);
-                            },
-                      child: Text(l10n.orgAdoptBtn),
-                    ),
-                  ],
-                ),
-                CheckboxListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  value: _adoptTransferFiles,
-                  onChanged: disabled
-                      ? null
-                      : (v) => setState(() => _adoptTransferFiles = v == true),
-                  title: Text(l10n.orgAdoptTransferFiles),
-                ),
-                for (final tx in _transfers)
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text('${tx.kind.toUpperCase()} · ${tx.scopeId}'),
-                    subtitle: Text(tx.status),
-                    trailing: tx.status == 'pending'
-                        ? Wrap(
-                            spacing: 6,
-                            children: [
-                              if (isOwner)
-                                TextButton(
-                                  onPressed: disabled
-                                      ? null
-                                      : () async {
-                                          final pw =
-                                              await showPasswordConfirmDialog(
-                                                context: context,
-                                                title:
-                                                    l10n.orgPasswordDialogTitle,
-                                                message:
-                                                    '${tx.kind.toUpperCase()} · ${tx.scopeId}',
-                                              );
-                                          if (pw == null || !mounted) return;
-                                          await _runMutation(
-                                            (api) => api.approveOrgTransfer(
-                                              org.orgId,
-                                              tx.transferId,
-                                              currentPassword: pw,
-                                            ),
-                                            orgIdToReload: org.orgId,
-                                          );
-                                        },
-                                  child: Text(l10n.orgApproveBtn),
+                    if (org.status == 'active') ...[
+                      if (adoptable.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Text(
+                            l10n.orgNoAdoptableScopes,
+                            style: OnCueTextStyles.bodyMuted(c),
+                          ),
+                        )
+                      else ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonFormField<String>(
+                                key: ValueKey(
+                                  'org-adopt-select-${effectiveAdoptId ?? "none"}',
                                 ),
-                              TextButton(
-                                onPressed: disabled
-                                    ? null
-                                    : () => _runMutation(
-                                        (api) => api.rejectOrgTransfer(
-                                          org.orgId,
-                                          tx.transferId,
-                                        ),
-                                        orgIdToReload: org.orgId,
+                                initialValue: effectiveAdoptId,
+                                decoration: InputDecoration(
+                                  labelText: l10n.orgAdoptSelectScopeLabel,
+                                ),
+                                items: [
+                                  for (final s in adoptable)
+                                    DropdownMenuItem<String>(
+                                      value: s.scopeId,
+                                      child: Text(
+                                        s.name,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                child: Text(l10n.orgRejectBtn),
-                              ),
-                              TextButton(
-                                onPressed: disabled
+                                    ),
+                                ],
+                                onChanged: disabled
                                     ? null
-                                    : () => _runMutation(
-                                        (api) => api.cancelOrgTransfer(
-                                          org.orgId,
-                                          tx.transferId,
-                                        ),
-                                        orgIdToReload: org.orgId,
+                                    : (v) => setState(
+                                        () => _selectedAdoptScopeId = v,
                                       ),
-                                child: Text(l10n.orgCancelBtn),
                               ),
-                            ],
-                          )
-                        : null,
-                  ),
-              ],
+                            ),
+                            const SizedBox(width: 8),
+                            FilledButton.tonal(
+                              onPressed: disabled || effectiveAdoptId == null
+                                  ? null
+                                  : () async {
+                                      await _runMutation((api) async {
+                                        await api.requestAdoptScope(
+                                          org.orgId,
+                                          scopeId: effectiveAdoptId,
+                                          transferExistingAttachments:
+                                              _adoptTransferFiles,
+                                        );
+                                      }, orgIdToReload: org.orgId);
+                                    },
+                              child: Text(l10n.orgAdoptBtn),
+                            ),
+                          ],
+                        ),
+                        CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          value: _adoptTransferFiles,
+                          onChanged: disabled
+                              ? null
+                              : (v) => setState(
+                                  () => _adoptTransferFiles = v == true,
+                                ),
+                          title: Text(l10n.orgAdoptTransferFiles),
+                        ),
+                      ],
+                    ],
+                    if (canManage)
+                      for (final tx in _transfers)
+                        ListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text('${tx.kind.toUpperCase()} · ${tx.scopeId}'),
+                          subtitle: Text(tx.status),
+                          trailing: tx.status == 'pending'
+                              ? Wrap(
+                                  spacing: 6,
+                                  children: [
+                                    if (isOwner)
+                                      TextButton(
+                                        onPressed: disabled
+                                            ? null
+                                            : () async {
+                                                final pw =
+                                                    await showPasswordConfirmDialog(
+                                                      context: context,
+                                                      title: l10n
+                                                          .orgPasswordDialogTitle,
+                                                      message:
+                                                          '${tx.kind.toUpperCase()} · ${tx.scopeId}',
+                                                    );
+                                                if (pw == null || !mounted) {
+                                                  return;
+                                                }
+                                                await _runMutation(
+                                                  (api) =>
+                                                      api.approveOrgTransfer(
+                                                        org.orgId,
+                                                        tx.transferId,
+                                                        currentPassword: pw,
+                                                      ),
+                                                  orgIdToReload: org.orgId,
+                                                );
+                                              },
+                                        child: Text(l10n.orgApproveBtn),
+                                      ),
+                                    if (isOwner)
+                                      TextButton(
+                                        onPressed: disabled
+                                            ? null
+                                            : () => _runMutation(
+                                                (api) => api.rejectOrgTransfer(
+                                                  org.orgId,
+                                                  tx.transferId,
+                                                ),
+                                                orgIdToReload: org.orgId,
+                                              ),
+                                        child: Text(l10n.orgRejectBtn),
+                                      ),
+                                    if (isOwner || tx.requestedBy == myUserId)
+                                      TextButton(
+                                        onPressed: disabled
+                                            ? null
+                                            : () => _runMutation(
+                                                (api) => api.cancelOrgTransfer(
+                                                  org.orgId,
+                                                  tx.transferId,
+                                                ),
+                                                orgIdToReload: org.orgId,
+                                              ),
+                                        child: Text(l10n.orgCancelBtn),
+                                      ),
+                                  ],
+                                )
+                              : null,
+                        ),
+                  ],
+                );
+              },
             ),
           ),
         ],

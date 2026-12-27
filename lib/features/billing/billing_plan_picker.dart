@@ -11,6 +11,7 @@ import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/utils/formatters.dart';
 import '../workspace/api_error_feedback.dart';
 import 'billing_plan_card.dart';
 import 'billing_providers.dart';
@@ -53,11 +54,32 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
   String _orderKindLabel(String kind) {
     final l10n = context.l10n;
     return switch (kind) {
-      'renew' => l10n.billingKindRenew,
+      'renewal' || 'renew' => l10n.billingKindRenew,
       'upgrade' => l10n.billingKindUpgrade,
       'monthly_to_yearly' => l10n.billingKindMonthlyToYearly,
       _ => l10n.billingKindNew,
     };
+  }
+
+  String _quotaFieldLabel(String field) {
+    final l10n = context.l10n;
+    return switch (field) {
+      'daily_ai_limit' => l10n.billingQuotaDailyAiLimit,
+      'max_team_members' => l10n.billingQuotaMaxTeamMembers,
+      'max_org_seats' => l10n.billingQuotaMaxOrgSeats,
+      'max_free_orgs' => l10n.billingQuotaMaxFreeOrgs,
+      'max_attachment_bytes' => l10n.billingQuotaMaxAttachmentBytes,
+      'max_storage_bytes' => l10n.billingQuotaMaxStorageBytes,
+      _ => field,
+    };
+  }
+
+  String _formatQuotaLimit(String field, int? value) {
+    if (value == null) return context.l10n.commonUnlimited;
+    if (field == 'max_attachment_bytes' || field == 'max_storage_bytes') {
+      return formatBytes(value);
+    }
+    return '$value';
   }
 
   Future<({bool confirmed, bool ack})?> _showQuoteDialog(
@@ -105,6 +127,18 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
                       l10n.billingQuoteCredit,
                       '-${formatBillingPrice(quote.creditAppliedCents, quote.currency, currencies)}',
                     ),
+                  for (final item in quote.creditItems)
+                    _quoteRow(
+                      c,
+                      switch (item['kind']) {
+                        'active_prorated' =>
+                          l10n.billingQuoteCreditActiveProrated,
+                        'scheduled_full' =>
+                          l10n.billingQuoteCreditScheduledFull,
+                        _ => l10n.billingQuoteCredit,
+                      },
+                      '-${formatBillingPrice((item['credit_cents'] as num?)?.round() ?? 0, quote.currency, currencies)}',
+                    ),
                   _quoteRow(
                     c,
                     l10n.billingQuotePayable,
@@ -115,6 +149,16 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
                     ),
                     bold: true,
                   ),
+                  if (quote.nextRenewalPriceCents != null)
+                    _quoteRow(
+                      c,
+                      l10n.billingQuoteNextRenewal,
+                      formatBillingPrice(
+                        quote.nextRenewalPriceCents!,
+                        quote.currency,
+                        currencies,
+                      ),
+                    ),
                   if (quote.currentPeriodEnd != null)
                     _quoteRow(
                       c,
@@ -146,7 +190,7 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
                     const SizedBox(height: 4),
                     for (final dec in quote.quotaDecreases)
                       Text(
-                        '${dec.field}: ${dec.currentLimit ?? l10n.commonUnlimited} → ${dec.newLimit ?? l10n.commonUnlimited}',
+                        '${_quotaFieldLabel(dec.field)}: ${_formatQuotaLimit(dec.field, dec.currentLimit)} → ${_formatQuotaLimit(dec.field, dec.newLimit)}',
                         style: TextStyle(fontSize: 12, color: c.inkSec),
                       ),
                   ],

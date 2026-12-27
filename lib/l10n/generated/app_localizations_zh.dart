@@ -4542,6 +4542,17 @@ class AppLocalizationsZh extends AppLocalizations {
   String get orgAdoptScopeIdLabel => '工作区 ID';
 
   @override
+  String get orgAdoptSelectScopeLabel => '选择独立工作区';
+
+  @override
+  String get orgNoAdoptableScopes => '暂无你作为所有者的独立工作区可申请纳管。';
+
+  @override
+  String orgMemberSummary(String role, int scopes, int members) {
+    return '$role · $scopes 个工作区 · $members 位成员';
+  }
+
+  @override
   String get orgAdoptTransferFiles => '将存量附件归属转给组织';
 
   @override
@@ -4657,6 +4668,33 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get billingQuoteProjectedEnd => '变更后到期日';
+
+  @override
+  String get billingQuoteNextRenewal => '下次续费价格';
+
+  @override
+  String get billingQuoteCreditActiveProrated => '当前周期剩余抵扣';
+
+  @override
+  String get billingQuoteCreditScheduledFull => '已预付未来周期抵扣';
+
+  @override
+  String get billingQuotaDailyAiLimit => '每日 AI 额度';
+
+  @override
+  String get billingQuotaMaxTeamMembers => '工作区成员上限';
+
+  @override
+  String get billingQuotaMaxOrgSeats => '组织席位上限';
+
+  @override
+  String get billingQuotaMaxFreeOrgs => '免费组织数量上限';
+
+  @override
+  String get billingQuotaMaxAttachmentBytes => '单附件大小上限';
+
+  @override
+  String get billingQuotaMaxStorageBytes => '总存储空间上限';
 
   @override
   String get billingQuoteOrderKind => '订单类型';

@@ -2169,6 +2169,16 @@
   "orgAdoptBtn": "Request adoption",
   "orgDetachBtn": "Request detach",
   "orgAdoptScopeIdLabel": "Workspace ID",
+  "orgAdoptSelectScopeLabel": "Select workspace",
+  "orgNoAdoptableScopes": "No independent workspaces you own are available to adopt.",
+  "orgMemberSummary": "{role} · {scopes} workspaces · {members} members",
+  "@orgMemberSummary": {
+    "placeholders": {
+      "role": {"type": "String"},
+      "scopes": {"type": "int"},
+      "members": {"type": "int"}
+    }
+  },
   "orgAdoptTransferFiles": "Transfer existing attachments to organization",
   "orgApproveBtn": "Approve",
   "orgRejectBtn": "Reject",
@@ -2208,6 +2218,15 @@
   "billingQuotePayable": "Net payable",
   "billingQuoteCurrentEnd": "Current period end",
   "billingQuoteProjectedEnd": "Projected period end",
+  "billingQuoteNextRenewal": "Next renewal price",
+  "billingQuoteCreditActiveProrated": "Remaining current period credit",
+  "billingQuoteCreditScheduledFull": "Prepaid future period credit",
+  "billingQuotaDailyAiLimit": "Daily AI limit",
+  "billingQuotaMaxTeamMembers": "Workspace member limit",
+  "billingQuotaMaxOrgSeats": "Organization seat limit",
+  "billingQuotaMaxFreeOrgs": "Free organizations limit",
+  "billingQuotaMaxAttachmentBytes": "Max single attachment",
+  "billingQuotaMaxStorageBytes": "Total storage limit",
   "billingQuoteOrderKind": "Order type",
   "billingQuoteQuotaDecrease": "Quota changes in this plan",
   "billingQuoteAckCheckbox": "I understand some quotas will decrease immediately.",

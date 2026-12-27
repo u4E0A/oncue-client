@@ -8472,6 +8472,24 @@ abstract class AppLocalizations {
   /// **'Workspace ID'**
   String get orgAdoptScopeIdLabel;
 
+  /// No description provided for @orgAdoptSelectScopeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Select workspace'**
+  String get orgAdoptSelectScopeLabel;
+
+  /// No description provided for @orgNoAdoptableScopes.
+  ///
+  /// In en, this message translates to:
+  /// **'No independent workspaces you own are available to adopt.'**
+  String get orgNoAdoptableScopes;
+
+  /// No description provided for @orgMemberSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{role} · {scopes} workspaces · {members} members'**
+  String orgMemberSummary(String role, int scopes, int members);
+
   /// No description provided for @orgAdoptTransferFiles.
   ///
   /// In en, this message translates to:
@@ -8705,6 +8723,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Projected period end'**
   String get billingQuoteProjectedEnd;
+
+  /// No description provided for @billingQuoteNextRenewal.
+  ///
+  /// In en, this message translates to:
+  /// **'Next renewal price'**
+  String get billingQuoteNextRenewal;
+
+  /// No description provided for @billingQuoteCreditActiveProrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Remaining current period credit'**
+  String get billingQuoteCreditActiveProrated;
+
+  /// No description provided for @billingQuoteCreditScheduledFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepaid future period credit'**
+  String get billingQuoteCreditScheduledFull;
+
+  /// No description provided for @billingQuotaDailyAiLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily AI limit'**
+  String get billingQuotaDailyAiLimit;
+
+  /// No description provided for @billingQuotaMaxTeamMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Workspace member limit'**
+  String get billingQuotaMaxTeamMembers;
+
+  /// No description provided for @billingQuotaMaxOrgSeats.
+  ///
+  /// In en, this message translates to:
+  /// **'Organization seat limit'**
+  String get billingQuotaMaxOrgSeats;
+
+  /// No description provided for @billingQuotaMaxFreeOrgs.
+  ///
+  /// In en, this message translates to:
+  /// **'Free organizations limit'**
+  String get billingQuotaMaxFreeOrgs;
+
+  /// No description provided for @billingQuotaMaxAttachmentBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Max single attachment'**
+  String get billingQuotaMaxAttachmentBytes;
+
+  /// No description provided for @billingQuotaMaxStorageBytes.
+  ///
+  /// In en, this message translates to:
+  /// **'Total storage limit'**
+  String get billingQuotaMaxStorageBytes;
 
   /// No description provided for @billingQuoteOrderKind.
   ///

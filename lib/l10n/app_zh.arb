@@ -1420,6 +1420,16 @@
   "orgAdoptBtn": "申请纳管",
   "orgDetachBtn": "申请移出",
   "orgAdoptScopeIdLabel": "工作区 ID",
+  "orgAdoptSelectScopeLabel": "选择独立工作区",
+  "orgNoAdoptableScopes": "暂无你作为所有者的独立工作区可申请纳管。",
+  "orgMemberSummary": "{role} · {scopes} 个工作区 · {members} 位成员",
+  "@orgMemberSummary": {
+    "placeholders": {
+      "role": {"type": "String"},
+      "scopes": {"type": "int"},
+      "members": {"type": "int"}
+    }
+  },
   "orgAdoptTransferFiles": "将存量附件归属转给组织",
   "orgApproveBtn": "批准",
   "orgRejectBtn": "拒绝",
@@ -1459,6 +1469,15 @@
   "billingQuotePayable": "本次应付",
   "billingQuoteCurrentEnd": "当前到期日",
   "billingQuoteProjectedEnd": "变更后到期日",
+  "billingQuoteNextRenewal": "下次续费价格",
+  "billingQuoteCreditActiveProrated": "当前周期剩余抵扣",
+  "billingQuoteCreditScheduledFull": "已预付未来周期抵扣",
+  "billingQuotaDailyAiLimit": "每日 AI 额度",
+  "billingQuotaMaxTeamMembers": "工作区成员上限",
+  "billingQuotaMaxOrgSeats": "组织席位上限",
+  "billingQuotaMaxFreeOrgs": "免费组织数量上限",
+  "billingQuotaMaxAttachmentBytes": "单附件大小上限",
+  "billingQuotaMaxStorageBytes": "总存储空间上限",
   "billingQuoteOrderKind": "订单类型",
   "billingQuoteQuotaDecrease": "额度下调说明",
   "billingQuoteAckCheckbox": "我已了解部分额度将立即下调",

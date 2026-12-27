@@ -4806,6 +4806,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get orgAdoptScopeIdLabel => 'Workspace ID';
 
   @override
+  String get orgAdoptSelectScopeLabel => 'Select workspace';
+
+  @override
+  String get orgNoAdoptableScopes =>
+      'No independent workspaces you own are available to adopt.';
+
+  @override
+  String orgMemberSummary(String role, int scopes, int members) {
+    return '$role · $scopes workspaces · $members members';
+  }
+
+  @override
   String get orgAdoptTransferFiles =>
       'Transfer existing attachments to organization';
 
@@ -4925,6 +4937,34 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get billingQuoteProjectedEnd => 'Projected period end';
+
+  @override
+  String get billingQuoteNextRenewal => 'Next renewal price';
+
+  @override
+  String get billingQuoteCreditActiveProrated =>
+      'Remaining current period credit';
+
+  @override
+  String get billingQuoteCreditScheduledFull => 'Prepaid future period credit';
+
+  @override
+  String get billingQuotaDailyAiLimit => 'Daily AI limit';
+
+  @override
+  String get billingQuotaMaxTeamMembers => 'Workspace member limit';
+
+  @override
+  String get billingQuotaMaxOrgSeats => 'Organization seat limit';
+
+  @override
+  String get billingQuotaMaxFreeOrgs => 'Free organizations limit';
+
+  @override
+  String get billingQuotaMaxAttachmentBytes => 'Max single attachment';
+
+  @override
+  String get billingQuotaMaxStorageBytes => 'Total storage limit';
 
   @override
   String get billingQuoteOrderKind => 'Order type';

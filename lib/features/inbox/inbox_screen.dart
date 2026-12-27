@@ -104,6 +104,7 @@ class InboxScreen extends ConsumerWidget {
           run.id,
           tasks: selection.selectedTasks,
           facts: selection.selectedFacts,
+          draftHash: run.draftHash,
         );
       });
     }

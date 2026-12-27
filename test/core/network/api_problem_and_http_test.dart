@@ -196,6 +196,29 @@ void main() {
       expect(proxy429.code, 'RATE_LIMITED');
       expect(proxy429.isRateLimited, isTrue);
       expect(localizeApiProblem(proxy429, zh), '操作过于频繁，请约 25 秒后再试');
+
+      final raw500 = ApiProblemException.fromDioException(
+        DioException(
+          requestOptions: RequestOptions(path: '/api/v1/billing/me'),
+          response: Response<dynamic>(
+            requestOptions: RequestOptions(path: '/api/v1/billing/me'),
+            statusCode: 500,
+            data: 'Internal Server Error',
+          ),
+          type: DioExceptionType.badResponse,
+          message:
+              'This exception was thrown because the response has a status code of 500 and RequestOptions.validateStatus was configured to throw for this status code.',
+        ),
+      );
+      expect(raw500.status, 500);
+      expect(raw500.code, 'HTTP_500');
+      expect(raw500.detail, isEmpty);
+      expect(localizeApiProblem(raw500, zh), '请求失败（500）');
+      expect(localizeApiProblem(raw500, en), 'Request failed (500)');
+      expect(
+        localizeApiProblem(raw500, zh),
+        isNot(contains('RequestOptions.validateStatus')),
+      );
     });
 
     test('Capabilities and InstanceLimits decode new backend limits fields and defaults', () {

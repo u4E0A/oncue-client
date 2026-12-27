@@ -128,7 +128,7 @@ class ApiProblemException implements Exception {
       _ => 'HTTP_$status',
     };
     final normalizedDetail = switch (status) {
-      401 || 403 || 413 || 429 || 502 || 503 || 504 => '',
+      >= 500 || 401 || 403 || 413 || 429 => '',
       _ => fallbackMessage,
     };
     return ApiProblemException(
@@ -151,7 +151,7 @@ class ApiProblemException implements Exception {
       return ApiProblemException.fromResponseData(
         status: resp.statusCode ?? 500,
         data: resp.data,
-        fallbackMessage: e.message ?? '',
+        fallbackMessage: '',
         retryAfterSeconds: headerSeconds,
       );
     }

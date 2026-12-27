@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Localized Fallback for Non-JSON HTTP 5xx/Error Responses**: Stripped raw Dio `badResponse` developer messages (such as `This exception was thrown because the response has a status code of 500...`) and cleared fallback detail for `>= 500` non-JSON responses in `ApiProblemException`, so screens render concise localized messages (`Request failed (500)` / `请求失败（500）`) instead of leaking transport boilerplate.
+
 ## [0.4.1] - 2026-12-27
 
 Fixes organization detail loading and workspace adoption flows for regular organization members, sends `draft_hash` when confirming AI drafts, and completes renewal labels, credit breakdowns, next-renewal pricing, and formatted byte limits in subscription quotes. Requires `oncue-core >= 0.4.0`.

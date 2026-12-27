@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -50,7 +52,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       if (!mounted) return;
       final code = ref.read(pendingInviteCodeProvider);
       if (code != null && code.isNotEmpty) {
-        _promptPendingInvite(code);
+        unawaited(_promptPendingInvite(code));
       }
     });
   }
@@ -62,15 +64,22 @@ class _AppShellState extends ConsumerState<AppShell> {
     }
     _handledInviteCode = clean;
     _inviteDialogOpen = true;
-    await ref.read(pendingInviteCodeProvider.notifier).clear();
+    final notifier = ref.read(pendingInviteCodeProvider.notifier);
     final api = ref.read(apiClientProvider);
-    if (api == null || !mounted) {
-      _inviteDialogOpen = false;
-      return;
-    }
+    final originInstanceId = ref.read(instanceRegistryProvider).activeInstanceId;
     try {
+      await notifier.clear(instanceId: originInstanceId);
+      if (!mounted || api == null) return;
+      if (ref.read(instanceRegistryProvider).activeInstanceId !=
+          originInstanceId) {
+        return;
+      }
       final preview = await api.previewInvite(clean);
-      if (!mounted) return;
+      if (!mounted ||
+          ref.read(instanceRegistryProvider).activeInstanceId !=
+              originInstanceId) {
+        return;
+      }
       final l10n = context.l10n;
       final accepted = await showDialog<bool>(
         context: context,
@@ -102,16 +111,25 @@ class _AppShellState extends ConsumerState<AppShell> {
           ],
         ),
       );
-      if (accepted == true && mounted) {
+      if (accepted == true &&
+          mounted &&
+          ref.read(instanceRegistryProvider).activeInstanceId ==
+              originInstanceId) {
         await api.acceptInvite(clean);
-        if (!mounted) return;
+        if (!mounted ||
+            ref.read(instanceRegistryProvider).activeInstanceId !=
+                originInstanceId) {
+          return;
+        }
         invalidateWorkspaceData(ref);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(context.l10n.inviteAcceptedToast)),
         );
       }
     } on ApiProblemException catch (e) {
-      if (mounted) {
+      if (mounted &&
+          ref.read(instanceRegistryProvider).activeInstanceId ==
+              originInstanceId) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
     } finally {
@@ -568,7 +586,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
     ref.listen<String?>(pendingInviteCodeProvider, (_, next) {
       if (next != null && next.isNotEmpty) {
-        _promptPendingInvite(next);
+        unawaited(_promptPendingInvite(next));
       }
     });
 

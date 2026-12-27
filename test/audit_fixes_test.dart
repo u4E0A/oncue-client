@@ -17,6 +17,7 @@ import 'package:oncue_client/core/network/sse_client.dart';
 import 'package:oncue_client/core/providers/core_providers.dart';
 import 'package:oncue_client/core/routing/deep_link_handler.dart';
 import 'package:oncue_client/core/storage/app_database.dart';
+import 'package:oncue_client/core/storage/instance_registry_store.dart';
 import 'package:oncue_client/core/storage/secure_token_store.dart';
 import 'package:oncue_client/core/theme/oncue_theme.dart';
 import 'package:oncue_client/features/auth/auth_controller.dart';
@@ -1809,6 +1810,338 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'AppShell invite clear avoids disposed ref error after unmount (Scenario A)',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'oncue_pending_invite_code_inst_r8_a': 'CODE_UNMOUNT_A',
+      });
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final clearStarted = Completer<void>();
+      final clearRelease = Completer<void>();
+      final store = _DelayedSaveInstanceRegistryStore(
+        prefs,
+        onSave: (instanceId, code) async {
+          if (instanceId == 'inst_r8_a' && code == null) {
+            if (!clearStarted.isCompleted) clearStarted.complete();
+            await clearRelease.future;
+          }
+        },
+      );
+
+      final dio = Dio();
+      final adapter = _RecordingAdapter(
+        (opts) async => _json(<String, dynamic>{}, status: 404),
+      );
+      dio.httpClientAdapter = adapter;
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://test.example.com',
+          tokenProvider: () async => 'tok_audit_test',
+          dioOverride: dio,
+        ),
+      );
+      final inst = ServerInstance(
+        id: 'inst_r8_a',
+        baseUrl: 'https://test.example.com',
+        name: 'R8A',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          instanceRegistryStoreProvider.overrideWithValue(store),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          apiClientProvider.overrideWithValue(api),
+          instanceRegistryProvider.overrideWith(
+            () => _TestInstanceRegistryNotifier(
+              InstanceRegistryState(
+                instances: <ServerInstance>[inst],
+                activeInstanceId: 'inst_r8_a',
+              ),
+            ),
+          ),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(dueSoonMinutes: 60),
+                ),
+              ),
+            ),
+          ),
+          scopesProvider.overrideWith(
+            (ref) async => const CachedData<List<Scope>>(
+              data: <Scope>[],
+              isFromOfflineCache: false,
+            ),
+          ),
+          myInvitesProvider.overrideWith(
+            (ref) async => const MyInvitesResponse(),
+          ),
+          myInboxProvider.overrideWith(
+            (ref) async => const CachedData<MyInboxResponse>(
+              data: MyInboxResponse(),
+              isFromOfflineCache: false,
+            ),
+          ),
+          pendingRunsProvider.overrideWith((ref) async => const <IngestRun>[]),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        routes: <RouteBase>[
+          StatefulShellRoute.indexedStack(
+            builder: (ctx, state, shell) => AppShell(navigationShell: shell),
+            branches: <StatefulShellBranch>[
+              StatefulShellBranch(
+                routes: <RouteBase>[
+                  GoRoute(path: '/', builder: (_, _) => const InboxScreen()),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
+            theme: OnCueTheme.light(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+      expect(clearStarted.isCompleted, isTrue);
+
+      // Unmount AppShell before notifier.clear() completes.
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump();
+
+      clearRelease.complete();
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(
+        adapter.requests.where((r) => r.path.startsWith('/api/v1/invites/')),
+        isEmpty,
+      );
+      expect(prefs.getString('oncue_pending_invite_code_inst_r8_a'), isNull);
+    },
+  );
+
+  testWidgets(
+    'Authenticated deep-link setCode never overwrites synchronous clear and mid-preview instance switch aborts cleanly (Scenario B)',
+    (tester) async {
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final savedCalls = <(String, String?)>[];
+      final store = _DelayedSaveInstanceRegistryStore(
+        prefs,
+        onSave: (instanceId, code) async {
+          savedCalls.add((instanceId, code));
+        },
+      );
+
+      final previewStarted = Completer<void>();
+      final previewGate = Completer<ResponseBody>();
+      bool gateNextPreview = false;
+
+      final dio = Dio();
+      final adapter = _RecordingAdapter((opts) async {
+        if (opts.path.startsWith('/api/v1/invites/') && opts.method == 'GET') {
+          if (gateNextPreview) {
+            if (!previewStarted.isCompleted) previewStarted.complete();
+            return previewGate.future;
+          }
+          return _json(<String, dynamic>{
+            'scope_id': 'sc_r8',
+            'scope_name': 'R8 Team',
+            'inviter_name': 'Lead',
+            'shadow_task_count': 1,
+            'expires_at': '2027-01-01T00:00:00Z',
+          });
+        }
+        return _json(<String, dynamic>{}, status: 404);
+      });
+      dio.httpClientAdapter = adapter;
+      final api = OnCueApiClient(
+        OnCueHttpClient(
+          baseUrl: 'https://test.example.com',
+          tokenProvider: () async => 'tok_audit_test',
+          dioOverride: dio,
+        ),
+      );
+      final instB = ServerInstance(
+        id: 'inst_r8_b',
+        baseUrl: 'https://test.example.com',
+        name: 'R8B',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final instOther = ServerInstance(
+        id: 'inst_r8_other',
+        baseUrl: 'https://other.example.com',
+        name: 'Other',
+        lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+      );
+      final registryNotifier = _TestInstanceRegistryNotifier(
+        InstanceRegistryState(
+          instances: <ServerInstance>[instB, instOther],
+          activeInstanceId: 'inst_r8_b',
+        ),
+      );
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          instanceRegistryStoreProvider.overrideWithValue(store),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          apiClientProvider.overrideWithValue(api),
+          instanceRegistryProvider.overrideWith(() => registryNotifier),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(dueSoonMinutes: 60),
+                ),
+              ),
+            ),
+          ),
+          scopesProvider.overrideWith(
+            (ref) async => const CachedData<List<Scope>>(
+              data: <Scope>[],
+              isFromOfflineCache: false,
+            ),
+          ),
+          myInvitesProvider.overrideWith(
+            (ref) async => const MyInvitesResponse(),
+          ),
+          myInboxProvider.overrideWith(
+            (ref) async => const CachedData<MyInboxResponse>(
+              data: MyInboxResponse(),
+              isFromOfflineCache: false,
+            ),
+          ),
+          pendingRunsProvider.overrideWith((ref) async => const <IngestRun>[]),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        routes: <RouteBase>[
+          StatefulShellRoute.indexedStack(
+            builder: (ctx, state, shell) => AppShell(navigationShell: shell),
+            branches: <StatefulShellBranch>[
+              StatefulShellBranch(
+                routes: <RouteBase>[
+                  GoRoute(path: '/', builder: (_, _) => const InboxScreen()),
+                ],
+              ),
+            ],
+          ),
+        ],
+      );
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
+            theme: OnCueTheme.light(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await container
+          .read(pendingInviteCodeProvider.notifier)
+          .setCode('CODE_DL_RACE');
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('post-auth-invite-dialog')), findsOneWidget);
+      expect(container.read(pendingInviteCodeProvider), isNull);
+      expect(prefs.getString('oncue_pending_invite_code_inst_r8_b'), isNull);
+      expect(
+        savedCalls.where((c) => c.$1 == 'inst_r8_b' && c.$2 != null),
+        isEmpty,
+      );
+
+      // Dismiss dialog and verify switching instance mid-preview aborts cleanly.
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+
+      gateNextPreview = true;
+      await container
+          .read(pendingInviteCodeProvider.notifier)
+          .setCode('CODE_MID_SWITCH');
+      for (var i = 0; i < 20 && !previewStarted.isCompleted; i++) {
+        await tester.pump(const Duration(milliseconds: 10));
+      }
+      expect(previewStarted.isCompleted, isTrue);
+
+      registryNotifier.setActive('inst_r8_other');
+      await tester.pump();
+      previewGate.complete(
+        _json(<String, dynamic>{
+          'scope_id': 'sc_r8',
+          'scope_name': 'Leaked Team',
+          'inviter_name': 'Lead',
+          'shadow_task_count': 0,
+          'expires_at': '2027-01-01T00:00:00Z',
+        }),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('post-auth-invite-dialog')), findsNothing);
+      expect(find.textContaining('Leaked Team'), findsNothing);
+      expect(
+        adapter.requests.where((r) => r.path.endsWith('/accept')),
+        isEmpty,
+      );
+      expect(prefs.getString('oncue_pending_invite_code_inst_r8_b'), isNull);
+    },
+  );
+}
+
+class _DelayedSaveInstanceRegistryStore extends InstanceRegistryStore {
+  _DelayedSaveInstanceRegistryStore(super.prefs, {this.onSave});
+
+  final Future<void> Function(String instanceId, String? code)? onSave;
+
+  @override
+  Future<void> savePendingInviteCode(String instanceId, String? code) async {
+    if (onSave != null) {
+      await onSave!(instanceId, code);
+    }
+    await super.savePendingInviteCode(instanceId, code);
+  }
 }
 
 class _SpyAuthController extends _FixedAuthController {

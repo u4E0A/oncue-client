@@ -490,6 +490,9 @@ final capabilitiesProberProvider = Provider<CapabilitiesProber>((ref) {
 });
 
 class PendingInviteCodeNotifier extends Notifier<String?> {
+  final Map<String, int> _mutationSeqByInstance = <String, int>{};
+  Future<void> _persistChain = Future<void>.value();
+
   @override
   String? build() {
     final activeId = ref.watch(
@@ -499,18 +502,34 @@ class PendingInviteCodeNotifier extends Notifier<String?> {
     return ref.watch(instanceRegistryStoreProvider).loadPendingInviteCode(activeId);
   }
 
-  Future<void> setCode(String? code) async {
+  Future<void> setCode(String? code, {String? instanceId}) {
     final clean = code?.trim() ?? '';
-    state = clean.isEmpty ? null : clean;
+    final nextValue = clean.isEmpty ? null : clean;
     final activeId = ref.read(instanceRegistryProvider).activeInstanceId;
-    if (activeId != null) {
-      await ref
-          .read(instanceRegistryStoreProvider)
-          .savePendingInviteCode(activeId, clean.isEmpty ? null : clean);
+    final targetInstanceId = instanceId ?? activeId;
+    if (targetInstanceId == null) {
+      state = nextValue;
+      return Future<void>.value();
     }
+    final seq = (_mutationSeqByInstance[targetInstanceId] ?? 0) + 1;
+    _mutationSeqByInstance[targetInstanceId] = seq;
+    final store = ref.read(instanceRegistryStoreProvider);
+    if (targetInstanceId == activeId) {
+      state = nextValue;
+    }
+    // If a listener synchronously cleared or superseded this code, skip stale persistence.
+    if (_mutationSeqByInstance[targetInstanceId] != seq) {
+      return _persistChain;
+    }
+    _persistChain = _persistChain.catchError((_) {}).then((_) async {
+      if (_mutationSeqByInstance[targetInstanceId] != seq) return;
+      await store.savePendingInviteCode(targetInstanceId, nextValue);
+    });
+    return _persistChain;
   }
 
-  Future<void> clear() => setCode(null);
+  Future<void> clear({String? instanceId}) =>
+      setCode(null, instanceId: instanceId);
 }
 
 final pendingInviteCodeProvider =

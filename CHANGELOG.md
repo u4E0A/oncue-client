@@ -4,7 +4,9 @@ All notable changes to **OnCue Client (`oncue-client`)** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.5] - 2026-12-28
+
+Adds cross-midnight (overnight) timed task support in the Week Grid, Quick Create, and Task Details with day-segment projection, split continuation blocks, synced End Time pickers, `15m–12h` duration presets, and next-day (`+1d` / `次日`) time range formatting. Requires `oncue-core >= 0.4.0`.
 
 ### Added
 - **Cross-Midnight (Overnight) Timed Tasks & Day-Segment Week Grid**: Added `DayTimeSegment` / `projectIntervalToDaySegments` / `computeSegmentLanes` helpers in `date_utils.dart` (reusing `computeDayLanes` on top) so `WeekGridView` splits overnight tasks across local midnight boundaries and Sunday-to-Monday week transitions without zero-length `24:00` tails, renders `接前日` / `Cont.` continuation blocks with tap-to-open and bottom-edge duration resizing (preserving the original `due_at`), projects split drag previews across day columns, clamps heights inside columns, always shows `次日` / `+1d` (or `24:00`) in `formatTimeRange` across midnight, expands duration presets to `15m–12h`, and adds synced End Time pickers with overnight badges in Quick Create and Task Details (raising resize/picker cap to `1440` minutes).

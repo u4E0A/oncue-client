@@ -1,6 +1,6 @@
 # OnCue 多平台消息推送与合规后台同步架构（`oncue-client`）
 
-> 适用范围：`oncue-client` `0.4.1+14`（`io.github.u4e0a.oncue`）及后续 `oncue-core` 远程推送扩展。  
+> 适用范围：`oncue-client` `0.4.2+15`（`io.github.u4e0a.oncue`）及后续 `oncue-core` 远程推送扩展。  
 > 合规后台同步原则：**不使用 1 像素页面、无声音频、互拉唤醒等违规保活手段**，严格遵守 Android Google Play / 厂商规范与 Apple App Store 审核准则。
 
 ---
@@ -75,7 +75,7 @@
        "platform": "ios | android",
        "provider": "apns | fcm | unified_push",
        "push_token": "<vendor-device-token>",
-       "app_version": "0.4.1+14",
+       "app_version": "0.4.2+15",
        "locale": "en"
      }
      ```

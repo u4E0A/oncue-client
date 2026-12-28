@@ -366,10 +366,12 @@ void main() {
       // Reset block and verify refresh() 401 also blocks before token deletion completes.
       sync.setInstanceBlocked(inst.id, blocked: false);
       tokens.tokens[inst.id] = 'tok_401_again';
+      final deleteStarted2 = Completer<void>();
       final deleteGate2 = Completer<void>();
+      tokens.deleteStarted = deleteStarted2;
       tokens.deleteGate = deleteGate2;
       final refreshFuture = container.read(authControllerProvider.notifier).refresh();
-      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await deleteStarted2.future;
       expect(sync.isInstanceBlocked(inst.id), isTrue);
       deleteGate2.complete();
       await refreshFuture;
@@ -919,9 +921,13 @@ class _GatedDeleteTokenStore extends _InMemoryTokenStore {
   _GatedDeleteTokenStore(this.deleteGate);
 
   Completer<void> deleteGate;
+  Completer<void>? deleteStarted;
 
   @override
   Future<void> deleteToken(String instanceId) async {
+    if (deleteStarted != null && !deleteStarted!.isCompleted) {
+      deleteStarted!.complete();
+    }
     await deleteGate.future;
     tokens.remove(instanceId);
   }

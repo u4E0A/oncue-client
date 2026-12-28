@@ -1,6 +1,6 @@
 # OnCue Flutter Client Architecture (`oncue-client`)
 
-> **Version**: `0.4.1+14` (`io.github.u4e0a.oncue`)  
+> **Version**: `0.4.2+15` (`io.github.u4e0a.oncue`)  
 > **Backend Compatibility**: [`oncue-core`](https://github.com/u4E0A/oncue-core) `>= 0.4.0` — OpenAPI v1 (`/api/v1/*`), SSE event stream (`/api/v1/me/events`), RFC 7807 `application/problem+json`. Servers `< 0.4.0` are redirected to `/upgrade-required`.
 
 ---

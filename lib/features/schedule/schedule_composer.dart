@@ -872,40 +872,55 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
                                       : const Icon(Icons.attach_file, size: 15),
                                   label: Text(l10n.ingestUpload),
                                 ),
-                              PopupMenuButton<ComposerSlashCommand>(
-                                key: const ValueKey('composer-slash-menu'),
-                                tooltip: '/ ${l10n.composerHintSlash}',
-                                padding: EdgeInsets.zero,
-                                onSelected: _selectSlashCommand,
-                                itemBuilder: _buildSlashMenuItems,
-                                child: Container(
-                                  height: btnHeight,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                  ),
-                                  alignment: Alignment.center,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  child: Text(
-                                    '/ ${l10n.composerHintSlash}',
+                              if (desktop) ...[
+                                if (showHints)
+                                  Text(
+                                    '/ ${l10n.composerHintSlash} · @ ${l10n.composerHintAt}',
                                     style: TextStyle(
-                                      fontSize: 12,
-                                      color: activeSlash != null
-                                          ? c.brand
-                                          : c.inkSec,
+                                      fontSize: 11,
+                                      color: c.inkFaint,
+                                    ),
+                                  ),
+                              ] else ...[
+                                PopupMenuButton<ComposerSlashCommand>(
+                                  key: const ValueKey('composer-slash-menu'),
+                                  tooltip: '/ ${l10n.composerHintSlash}',
+                                  padding: EdgeInsets.zero,
+                                  onSelected: _selectSlashCommand,
+                                  itemBuilder: _buildSlashMenuItems,
+                                  child: Container(
+                                    height: btnHeight,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          '/ ${l10n.composerHintSlash}',
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: activeSlash != null
+                                                ? c.brand
+                                                : c.inkSec,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
-                              ),
-                              if (showHints)
-                                Text(
-                                  '@ ${l10n.composerHintAt}',
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: c.inkFaint,
+                                if (showHints)
+                                  Text(
+                                    '@ ${l10n.composerHintAt}',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: c.inkFaint,
+                                    ),
                                   ),
-                                ),
+                              ],
                             ],
                           ),
                           Wrap(

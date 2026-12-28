@@ -4,6 +4,14 @@ All notable changes to **OnCue Client (`oncue-client`)** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- **Composer Bottom Toolbar Single-Row Alignment**: Removed full-width expansion caused by `alignment: Alignment.center` on the `/ commands` button container in `ScheduleComposer`, keeping the workspace selector, file import, `/ commands`, `@ members`, Quick Create, and AI Add controls aligned on one row on desktop and tablet.
+
+### Changed
+- **Desktop Composer Hint Parity**: Hidden the clickable `/ commands` menu button on Windows and macOS (showing Web's muted `/ commands · @ members` text hint instead, since desktop users type `/` and `@` directly with a physical keyboard), while keeping the clickable `/` command menu on touch tablets (`>= 720dp`) and phones (`< 720dp` `suffixIcon`).
+
 ## [0.4.3] - 2026-12-28
 
 Brings a Web-aligned inline multi-line Composer with bilingual slash commands and @mentions, preserves desktop layouts on narrowed Windows/macOS windows (folding only the sidebar into a drawer below 720px), aligns tablet layouts (`>= 720dp`) with desktop across Settings, Quick Create, Schedule, Facts, Inbox, Notifications, and Billing, and adds a touch-friendly slash command menu with one-tap clearing. Requires `oncue-core >= 0.4.0`.

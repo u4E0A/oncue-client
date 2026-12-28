@@ -1133,10 +1133,28 @@ void main() {
           .getSize(find.byKey(const ValueKey('ingest-open')))
           .height;
 
+      expect(find.byKey(const ValueKey('composer-slash-menu')), findsNothing);
+      expect(find.text('/ 命令 · @ 成员'), findsOneWidget);
       expect(scopeHeight, 32.0);
       expect(importHeight, 32.0);
       expect(quickHeight, 32.0);
       expect(aiHeight, 32.0);
+
+      final scopeY = tester
+          .getCenter(find.byKey(const ValueKey('schedule-draft-scope')))
+          .dy;
+      for (final f in <Finder>[
+        find.byKey(const ValueKey('composer-import-file')),
+        find.text('/ 命令 · @ 成员'),
+        find.byKey(const ValueKey('quick-create-fab')),
+        find.byKey(const ValueKey('ingest-open')),
+      ]) {
+        expect((tester.getCenter(f).dy - scopeY).abs(), lessThan(2.0));
+      }
+      expect(
+        tester.getCenter(find.byKey(const ValueKey('quick-create-fab'))).dx,
+        greaterThan(tester.getCenter(find.text('/ 命令 · @ 成员')).dx),
+      );
 
       // Typing `/` opens all 5 bilingual slash commands.
       final input = find.byKey(const ValueKey('schedule-draft-title'));
@@ -1224,7 +1242,32 @@ void main() {
 
       // No `@` button exists; only `/` gets a clickable menu trigger.
       expect(find.byKey(const ValueKey('composer-at-menu')), findsNothing);
-      expect(find.byKey(const ValueKey('composer-slash-menu')), findsOneWidget);
+      final slashMenuSize = tester.getSize(
+        find.byKey(const ValueKey('composer-slash-menu')),
+      );
+      expect(slashMenuSize.height, 36.0);
+      expect(slashMenuSize.width, lessThan(120.0));
+
+      final scopeY = tester
+          .getCenter(find.byKey(const ValueKey('schedule-draft-scope')))
+          .dy;
+      for (final f in <Finder>[
+        find.byKey(const ValueKey('composer-import-file')),
+        find.byKey(const ValueKey('composer-slash-menu')),
+        find.text('@ 成员'),
+        find.byKey(const ValueKey('quick-create-fab')),
+        find.byKey(const ValueKey('ingest-open')),
+      ]) {
+        expect((tester.getCenter(f).dy - scopeY).abs(), lessThan(2.0));
+      }
+      expect(
+        tester.getCenter(find.byKey(const ValueKey('quick-create-fab'))).dx,
+        greaterThan(
+          tester
+              .getCenter(find.byKey(const ValueKey('composer-slash-menu')))
+              .dx,
+        ),
+      );
 
       final input = find.byKey(const ValueKey('schedule-draft-title'));
       await tester.enterText(input, '整理下周里程碑');
@@ -1305,7 +1348,7 @@ void main() {
         tester.getSize(find.byKey(const ValueKey('ingest-open'))).height,
         32.0,
       );
-      expect(find.byKey(const ValueKey('composer-slash-menu')), findsOneWidget);
+      expect(find.byKey(const ValueKey('composer-slash-menu')), findsNothing);
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({TargetPlatform.windows}),

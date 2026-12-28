@@ -271,7 +271,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }
 
   void _navigateToRoute(String routePath) {
-    if (OnCueTextStyles.isDesktop &&
+    if (OnCueTextStyles.isDesktopLayout(context) &&
         (routePath == '/settings/workspaces' || routePath == '/billing')) {
       ref
           .read(desktopSettingsTabProvider.notifier)
@@ -373,7 +373,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   }) async {
     switch (action) {
       case AccountMenuAction.settings:
-        if (OnCueTextStyles.isDesktop) {
+        if (OnCueTextStyles.isDesktopLayout(context)) {
           ref.read(desktopSettingsTabProvider.notifier).state =
               DesktopSettingsTab.account;
         }
@@ -594,73 +594,105 @@ class _AppShellState extends ConsumerState<AppShell> {
       bindings: shortcuts,
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final isDesktop = constraints.maxWidth >= 720;
-          if (isDesktop) {
+          final useDesktopShell =
+              OnCueTextStyles.isDesktop || constraints.maxWidth >= 720;
+          final showPinnedSidebar = constraints.maxWidth >= 720;
+          if (useDesktopShell) {
+            Widget buildSidebar(BuildContext? drawerContext) {
+              void closeDrawer() {
+                if (drawerContext != null) {
+                  Navigator.of(drawerContext).pop();
+                }
+              }
+
+              return DesktopSidebar(
+                siteName: siteName,
+                currentIdx: currentIdx,
+                scheduleCount: scheduleCount,
+                inboxCount: inboxCount,
+                factsCount: factsCount,
+                unreadNotifs: unreadNotifs,
+                scopes: scopes,
+                scopeFilter:
+                    team?.scopeId ??
+                    (scopeFilter.startsWith('personal/') ? scopeFilter : 'ALL'),
+                isOfflineSession: isOfflineSession,
+                user: user,
+                billingEnabled: billingEnabled,
+                adminEnabled: ref.watch(
+                  authControllerProvider.select((s) => s.canAdminister),
+                ),
+                themeMode: themeMode,
+                localePref: localePref,
+                onSelectBranch: (idx) {
+                  closeDrawer();
+                  if (idx == 0) {
+                    ref.read(selectedScopeFilterProvider.notifier).reset();
+                  }
+                  widget.navigationShell.goBranch(idx);
+                },
+                onOpenOrganizations: () {
+                  closeDrawer();
+                  GoRouter.maybeOf(context)?.push('/organizations');
+                },
+                onCreateScope: () {
+                  closeDrawer();
+                  _openCreateScopeDialog();
+                },
+                onSelectScopeFilter: (filter) {
+                  closeDrawer();
+                  ref
+                      .read(selectedScopeFilterProvider.notifier)
+                      .openTeam(filter);
+                  widget.navigationShell.goBranch(0);
+                },
+                onAccountAction: (action) {
+                  closeDrawer();
+                  _handleAccountAction(action, context: context);
+                },
+                onSelectThemeMode: (mode) =>
+                    ref.read(themeModeProvider.notifier).setThemeMode(mode),
+                onSelectLocale: _selectLocale,
+              );
+            }
+
             return Scaffold(
+              drawer: showPinnedSidebar
+                  ? null
+                  : Drawer(
+                      width: DesktopSidebar.width,
+                      shape: const RoundedRectangleBorder(),
+                      child: Builder(builder: buildSidebar),
+                    ),
               body: Row(
                 children: [
-                  DesktopSidebar(
-                    siteName: siteName,
-                    currentIdx: currentIdx,
-                    scheduleCount: scheduleCount,
-                    inboxCount: inboxCount,
-                    factsCount: factsCount,
-                    unreadNotifs: unreadNotifs,
-                    scopes: scopes,
-                    scopeFilter:
-                        team?.scopeId ??
-                        (scopeFilter.startsWith('personal/')
-                            ? scopeFilter
-                            : 'ALL'),
-                    isOfflineSession: isOfflineSession,
-                    user: user,
-                    billingEnabled: billingEnabled,
-                    adminEnabled: ref.watch(
-                      authControllerProvider.select((s) => s.canAdminister),
-                    ),
-                    themeMode: themeMode,
-                    localePref: localePref,
-                    onSelectBranch: (idx) {
-                      if (idx == 0) {
-                        ref.read(selectedScopeFilterProvider.notifier).reset();
-                      }
-                      widget.navigationShell.goBranch(idx);
-                    },
-                    onOpenOrganizations: () =>
-                        GoRouter.maybeOf(context)?.push('/organizations'),
-                    onCreateScope: _openCreateScopeDialog,
-                    onSelectScopeFilter: (filter) {
-                      ref
-                          .read(selectedScopeFilterProvider.notifier)
-                          .openTeam(filter);
-                      widget.navigationShell.goBranch(0);
-                    },
-                    onAccountAction: (action) =>
-                        _handleAccountAction(action, context: context),
-                    onSelectThemeMode: (mode) =>
-                        ref.read(themeModeProvider.notifier).setThemeMode(mode),
-                    onSelectLocale: _selectLocale,
-                  ),
+                  if (showPinnedSidebar) buildSidebar(null),
                   Expanded(
                     child: Column(
                       children: [
-                        DesktopShellHeader(
-                          title: titles[currentIdx],
-                          headerSummary: headerSummary,
-                          showDateStamp: currentIdx != 4,
-                          sseState: sseState,
-                          sseNotice: sseNotice,
-                          unreadNotifs: unreadNotifs,
-                          isMac: isMac,
-                          availableWidth:
-                              constraints.maxWidth - DesktopSidebar.width,
-                          onOpenSearch: _openSearchDialog,
-                          onOpenNotifications: () =>
-                              widget.navigationShell.goBranch(3),
-                          onReconnectSse: () =>
-                              ref.read(sseClientProvider)?.reconnectNow(),
-                          onShowShortcutsHelp: () =>
-                              showShortcutsHelpDialog(context, isMac: isMac),
+                        Builder(
+                          builder: (scaffoldCtx) => DesktopShellHeader(
+                            title: titles[currentIdx],
+                            headerSummary: headerSummary,
+                            showDateStamp: currentIdx != 4,
+                            sseState: sseState,
+                            sseNotice: sseNotice,
+                            unreadNotifs: unreadNotifs,
+                            isMac: isMac,
+                            availableWidth: showPinnedSidebar
+                                ? constraints.maxWidth - DesktopSidebar.width
+                                : constraints.maxWidth,
+                            onOpenDrawer: showPinnedSidebar
+                                ? null
+                                : () => Scaffold.of(scaffoldCtx).openDrawer(),
+                            onOpenSearch: _openSearchDialog,
+                            onOpenNotifications: () =>
+                                widget.navigationShell.goBranch(3),
+                            onReconnectSse: () =>
+                                ref.read(sseClientProvider)?.reconnectNow(),
+                            onShowShortcutsHelp: () =>
+                                showShortcutsHelpDialog(context, isMac: isMac),
+                          ),
                         ),
                         if (showBanner)
                           AnnouncementBanner(

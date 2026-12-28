@@ -160,7 +160,7 @@ class ScheduleScreen extends ConsumerWidget {
                 OnCueContentContainer(
                   maxWidth:
                       mode == ScheduleViewMode.week ||
-                          (OnCueTextStyles.isDesktop &&
+                          (OnCueTextStyles.isDesktopLayout(context) &&
                               mode == ScheduleViewMode.board)
                       ? 1280
                       : 980,
@@ -225,7 +225,7 @@ class ScheduleScreen extends ConsumerWidget {
                                   members: members[team?.scopeId] ?? const {},
                                   tasks: allTasksById.values,
                                   inline:
-                                      OnCueTextStyles.isDesktop &&
+                                      OnCueTextStyles.isDesktopLayout(context) &&
                                       constraints.maxWidth >= 680,
                                   scopeFilter: scopeFilter,
                                   offline: isReadOnly,

@@ -180,7 +180,7 @@ class BillingOrderHistory extends StatelessWidget {
               style: OnCueTextStyles.sectionTitle(c),
             ),
             const SizedBox(height: 8),
-            if (OnCueTextStyles.isDesktop &&
+            if (OnCueTextStyles.isDesktopLayout(context) &&
                 MediaQuery.sizeOf(context).width >= 1000)
               Table(
                 columnWidths: const {

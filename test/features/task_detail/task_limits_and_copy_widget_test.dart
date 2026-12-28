@@ -443,4 +443,73 @@ void main() {
       expect(find.text('名称不能为空且不超过 40 字'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Tablet Android FactsScreen shows top Add button without FAB and lays out cards in two columns',
+    (tester) async {
+      tester.view.physicalSize = const Size(820, 1180);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      const facts = <CanonicalFact>[
+        CanonicalFact(
+          factId: 'f1',
+          scopeId: 'personal/u_1',
+          label: '发布日期',
+          value: '2027-01-15',
+          definition: '正式发布窗口',
+          version: 1,
+          semanticVersion: 1,
+        ),
+        CanonicalFact(
+          factId: 'f2',
+          scopeId: 'personal/u_1',
+          label: '目标版本',
+          value: 'v0.5.0',
+          definition: '下一里程碑版本',
+          version: 2,
+          semanticVersion: 1,
+        ),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            appDatabaseProvider.overrideWithValue(db),
+            tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+            reminderServiceProvider.overrideWithValue(_NoopReminderService()),
+            scopesProvider.overrideWith(
+              (ref) async =>
+                  CachedData(data: _sampleScopes(), isFromOfflineCache: false),
+            ),
+            myFactsProvider.overrideWith(
+              (ref) async => const CachedData(
+                data: facts,
+                isFromOfflineCache: false,
+              ),
+            ),
+          ],
+          child: buildLocalizedTestApp(
+            theme: OnCueTheme.light(),
+            home: const FactsScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(FloatingActionButton), findsNothing);
+      expect(find.widgetWithText(FilledButton, '新增资料'), findsOneWidget);
+      final top1 = tester.getTopLeft(find.text('发布日期')).dy;
+      final top2 = tester.getTopLeft(find.text('目标版本')).dy;
+      expect(top1, top2);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
 }

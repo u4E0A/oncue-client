@@ -197,6 +197,10 @@ void main() {
   testWidgets(
     'Open-source instance completely hides billing UI in Settings and quota dialogs',
     (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
       final db = AppDatabase(NativeDatabase.memory());
@@ -1182,6 +1186,10 @@ void main() {
   testWidgets(
     'SettingsScreen renders SseConnectionState.rateLimited status pill and reconnect banner',
     (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
       final db = AppDatabase(NativeDatabase.memory());

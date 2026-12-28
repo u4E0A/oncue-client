@@ -17,7 +17,8 @@ import 'composer_commands.dart';
 import 'schedule_focus.dart';
 
 /// Responsive schedule composer matching the Web inline multi-line card on
-/// desktop and tablet viewports (`>= 720dp`) while staying compact on phones.
+/// desktop (all window widths) and tablet viewports (`>= 720dp`) while staying
+/// compact on phones.
 class ScheduleComposer extends ConsumerStatefulWidget {
   const ScheduleComposer({
     super.key,
@@ -159,6 +160,104 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
       _acIndex = 0;
     });
     _draftFocus.requestFocus();
+  }
+
+  void _selectSlashCommand(ComposerSlashCommand cmd) {
+    final preferZh =
+        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
+    final token = preferZh ? cmd.zh : cmd.en;
+    final existing = parseLeadingSlashCommand(_title.text);
+    final remainder = (existing != null ? existing.cleanText : _title.text)
+        .trimLeft();
+    final nextText = remainder.isEmpty ? '$token ' : '$token $remainder';
+    _title.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: nextText.length),
+    );
+    if (cmd.isPrivate) {
+      final personalId = _resolvePersonalScopeId();
+      if (personalId != null) {
+        _draftScopeId = personalId;
+      }
+    }
+    setState(() {
+      _acDismissed = false;
+      _acIndex = 0;
+    });
+    _draftFocus.requestFocus();
+  }
+
+  void _clearSlashCommand() {
+    final existing = parseLeadingSlashCommand(_title.text);
+    if (existing == null) return;
+    final nextText = existing.cleanText;
+    _title.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: nextText.length),
+    );
+    setState(() {
+      _acDismissed = false;
+      _acIndex = 0;
+    });
+    _draftFocus.requestFocus();
+  }
+
+  List<PopupMenuEntry<ComposerSlashCommand>> _buildSlashMenuItems(
+    BuildContext context,
+  ) {
+    final c = context.oncueColors;
+    final l10n = context.l10n;
+    final preferZh =
+        Localizations.localeOf(context).languageCode.toLowerCase() == 'zh';
+    return [
+      for (final cmd in kComposerSlashCommands)
+        PopupMenuItem<ComposerSlashCommand>(
+          key: ValueKey('composer-slash-item-${cmd.id}'),
+          value: cmd,
+          child: Row(
+            children: [
+              ConstrainedBox(
+                constraints: const BoxConstraints(minWidth: 60),
+                child: Text(
+                  preferZh ? cmd.zh : cmd.en,
+                  style: OnCueTextStyles.monoNum(
+                    TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: c.brand,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      cmd.label(l10n),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: OnCueTextStyles.emphasisWeight,
+                        color: c.ink,
+                      ),
+                    ),
+                    Text(
+                      cmd.description(l10n),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontSize: 11, color: c.inkMuted),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+    ];
   }
 
   Future<void> _ingest(String? scopeId, {bool autoStart = false}) async {
@@ -700,22 +799,45 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
                               if (activeSlash != null)
                                 Container(
                                   height: btnHeight - 8,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    8,
+                                    0,
+                                    4,
+                                    0,
                                   ),
-                                  alignment: Alignment.center,
                                   decoration: BoxDecoration(
                                     color: c.brandSoft,
                                     borderRadius: BorderRadius.circular(6),
                                     border: Border.all(color: c.brandBorder),
                                   ),
-                                  child: Text(
-                                    activeSlash.command.label(l10n),
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w500,
-                                      color: c.brand,
-                                    ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        activeSlash.command.label(l10n),
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w500,
+                                          color: c.brand,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 2),
+                                      InkWell(
+                                        key: const ValueKey(
+                                          'composer-clear-slash',
+                                        ),
+                                        borderRadius: BorderRadius.circular(4),
+                                        onTap: _clearSlashCommand,
+                                        child: Padding(
+                                          padding: const EdgeInsets.all(2),
+                                          child: Icon(
+                                            Icons.close,
+                                            size: 13,
+                                            color: c.brand,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               if (widget.scopes.isNotEmpty)
@@ -750,9 +872,35 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
                                       : const Icon(Icons.attach_file, size: 15),
                                   label: Text(l10n.ingestUpload),
                                 ),
+                              PopupMenuButton<ComposerSlashCommand>(
+                                key: const ValueKey('composer-slash-menu'),
+                                tooltip: '/ ${l10n.composerHintSlash}',
+                                padding: EdgeInsets.zero,
+                                onSelected: _selectSlashCommand,
+                                itemBuilder: _buildSlashMenuItems,
+                                child: Container(
+                                  height: btnHeight,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                  ),
+                                  alignment: Alignment.center,
+                                  decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '/ ${l10n.composerHintSlash}',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: activeSlash != null
+                                          ? c.brand
+                                          : c.inkSec,
+                                    ),
+                                  ),
+                                ),
+                              ),
                               if (showHints)
                                 Text(
-                                  '/ ${l10n.composerHintSlash} · @ ${l10n.composerHintAt}',
+                                  '@ ${l10n.composerHintAt}',
                                   style: TextStyle(
                                     fontSize: 11,
                                     color: c.inkFaint,
@@ -808,7 +956,9 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
     BuildContext context, {
     required Scope? target,
     required List<ComposerAutocompleteItem> acItems,
+    required ParsedSlashCommand? activeSlash,
   }) {
+    final c = context.oncueColors;
     final l10n = context.l10n;
     const controlHeight = 48.0;
     return Padding(
@@ -851,6 +1001,35 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
                         prefixIcon: const Icon(
                           Icons.edit_calendar_outlined,
                           size: 18,
+                        ),
+                        suffixIconConstraints: const BoxConstraints(
+                          minWidth: 36,
+                          minHeight: controlHeight,
+                        ),
+                        suffixIcon: PopupMenuButton<ComposerSlashCommand>(
+                          key: const ValueKey('composer-slash-menu'),
+                          tooltip: '/ ${l10n.composerHintSlash}',
+                          padding: EdgeInsets.zero,
+                          onSelected: _selectSlashCommand,
+                          itemBuilder: _buildSlashMenuItems,
+                          child: SizedBox(
+                            width: 36,
+                            height: controlHeight,
+                            child: Center(
+                              child: Text(
+                                '/',
+                                style: OnCueTextStyles.monoNum(
+                                  TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                    color: activeSlash != null
+                                        ? c.brand
+                                        : c.inkMuted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -903,7 +1082,7 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
     final target = _resolveTargetScope();
     final acItems = _currentAutocomplete(target);
     final activeSlash = parseLeadingSlashCommand(_title.text);
-    final useCard = MediaQuery.sizeOf(context).width >= 720;
+    final useCard = OnCueTextStyles.isDesktopLayout(context);
 
     if (useCard) {
       return _buildCardComposer(
@@ -914,6 +1093,11 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
         activeSlash: activeSlash,
       );
     }
-    return _buildPhoneComposer(context, target: target, acItems: acItems);
+    return _buildPhoneComposer(
+      context,
+      target: target,
+      acItems: acItems,
+      activeSlash: activeSlash,
+    );
   }
 }

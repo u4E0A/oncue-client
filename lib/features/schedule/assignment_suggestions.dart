@@ -43,7 +43,17 @@ class _AssignmentSuggestionsState extends ConsumerState<AssignmentSuggestions> {
   bool _loading = false;
   List<AssignmentSuggestion>? _ai;
   String? _error;
-  bool _expanded = OnCueTextStyles.isDesktop;
+  bool _expanded = false;
+  bool _expandedInitialized = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_expandedInitialized) {
+      _expanded = OnCueTextStyles.isDesktopLayout(context);
+      _expandedInitialized = true;
+    }
+  }
 
   Future<void> _generate() async {
     final api = ref.read(apiClientProvider);

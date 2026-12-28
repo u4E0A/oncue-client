@@ -222,7 +222,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     if (route.startsWith('/tasks/') || route == '/billing') {
       await router.push(route);
     } else if (route != '/notifications') {
-      if (route == '/settings' && OnCueTextStyles.isDesktop) {
+      if (route == '/settings' && OnCueTextStyles.isDesktopLayout(context)) {
         ref.read(desktopSettingsTabProvider.notifier).state =
             DesktopSettingsTab.account;
       }
@@ -345,7 +345,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   .toList(),
           };
 
-          final desktop = OnCueTextStyles.isDesktop;
+          final desktop = OnCueTextStyles.isDesktopLayout(context);
           final hasMore = !isReadOnly && totalCount > items.length;
 
           return ListView(

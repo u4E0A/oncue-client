@@ -15,7 +15,7 @@ import '../workspace/workspace_providers.dart';
 import 'assignment_suggestions.dart';
 
 Future<bool?> showQuickCreate(BuildContext context, QuickCreateTaskSheet form) {
-  if (OnCueTextStyles.isDesktop) {
+  if (OnCueTextStyles.isDesktopLayout(context)) {
     return showDialog<bool>(
       context: context,
       builder: (_) => Dialog(
@@ -217,7 +217,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
         left: 18,
         right: 18,
         top: 16,
-        bottom: OnCueTextStyles.isDesktop
+        bottom: OnCueTextStyles.isDesktopLayout(context)
             ? 18
             : MediaQuery.of(context).viewInsets.bottom + 18,
       ),

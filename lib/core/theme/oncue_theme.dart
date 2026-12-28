@@ -243,6 +243,12 @@ abstract final class OnCueTextStyles {
       defaultTargetPlatform == TargetPlatform.windows ||
       defaultTargetPlatform == TargetPlatform.macOS;
 
+  /// True on desktop OS (Windows/macOS, regardless of window width) or on
+  /// tablet/wide viewports (`>= 720dp`) on mobile OS. Use this for component
+  /// layout form; keep [isDesktop] for OS/input-modality specifics.
+  static bool isDesktopLayout(BuildContext context) =>
+      isDesktop || MediaQuery.sizeOf(context).width >= 720;
+
   static FontWeight get headingWeight =>
       isDesktop ? FontWeight.w600 : FontWeight.w700;
   static FontWeight get emphasisWeight =>

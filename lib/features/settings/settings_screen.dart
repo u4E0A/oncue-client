@@ -36,7 +36,7 @@ class SettingsScreen extends ConsumerWidget {
     final externalCheckoutEnabled = ref.watch(
       inAppExternalCheckoutEnabledProvider,
     );
-    final desktop = OnCueTextStyles.isDesktop;
+    final desktop = OnCueTextStyles.isDesktopLayout(context);
     final account = <Widget>[
       if (user != null)
         Card(

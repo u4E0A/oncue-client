@@ -265,7 +265,8 @@ class _InboxRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, box) {
-        final wide = OnCueTextStyles.isDesktop && box.maxWidth >= 660;
+        final wide =
+            OnCueTextStyles.isDesktopLayout(context) && box.maxWidth >= 660;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

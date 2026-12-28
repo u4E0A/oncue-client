@@ -628,4 +628,32 @@ void main() {
       expect(writes.last.data, containsPair('time_mode', 'TBD'));
     },
   );
+
+  testWidgets(
+    'Tablet Android showQuickCreate opens centered Dialog with suggestions expanded',
+    (tester) async {
+      final server = _Server();
+      await _pump(tester, server, _open(true), width: 820);
+      await _tap(tester, find.text('open'));
+      expect(find.byType(Dialog), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.text('整理交付清单'), findsOneWidget);
+      expect(find.text('李明 · 3'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
+
+  testWidgets(
+    'Phone Android showQuickCreate opens BottomSheet',
+    (tester) async {
+      final server = _Server();
+      await _pump(tester, server, _open(true), width: 390);
+      await _tap(tester, find.text('open'));
+      expect(find.byType(BottomSheet), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
 }

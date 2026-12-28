@@ -713,7 +713,7 @@ void main() {
       expect(find.text('已完成事项'), findsOneWidget);
       await tester.tap(find.text('全部负责人'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Bob').last);
+      await tester.tap(find.textContaining('Bob ('));
       await tester.pumpAndSettle();
       expect(ids(), isNot(contains('conflict')));
       await tester.tap(find.text('仅看可执行'));
@@ -1188,7 +1188,7 @@ void main() {
   );
 
   testWidgets(
-    'Tablet uses Web-style inline card composer with 36px touch controls and no overflow',
+    'Tablet uses Web-style inline card composer with 36px touch controls, slash menu, clear chip, and no @ button',
     (tester) async {
       await _pumpScheduleScreen(
         tester,
@@ -1221,13 +1221,98 @@ void main() {
         tester.getSize(find.byKey(const ValueKey('ingest-open'))).height,
         36.0,
       );
+
+      // No `@` button exists; only `/` gets a clickable menu trigger.
+      expect(find.byKey(const ValueKey('composer-at-menu')), findsNothing);
+      expect(find.byKey(const ValueKey('composer-slash-menu')), findsOneWidget);
+
+      final input = find.byKey(const ValueKey('schedule-draft-title'));
+      await tester.enterText(input, '整理下周里程碑');
+      await tester.pumpAndSettle();
+
+      // Selecting `/规划` via menu prepends the command while preserving body text.
+      await tester.tap(find.byKey(const ValueKey('composer-slash-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('composer-slash-item-plan')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(input).controller!.text,
+        '/规划 整理下周里程碑',
+      );
+      expect(
+        find.byKey(const ValueKey('composer-clear-slash')),
+        findsOneWidget,
+      );
+
+      // Switching command to `/私事` replaces the leading command and selects Personal Space.
+      await tester.tap(find.byKey(const ValueKey('composer-slash-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const ValueKey('composer-slash-item-private')),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(input).controller!.text,
+        '/私事 整理下周里程碑',
+      );
+      expect(
+        tester
+            .widget<PopupMenuButton<String>>(
+              find.byKey(const ValueKey('schedule-draft-scope')),
+            )
+            .initialValue,
+        'personal/u_1',
+      );
+
+      // One-tap clear chip removes the command while keeping the draft body.
+      await tester.tap(find.byKey(const ValueKey('composer-clear-slash')));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(input).controller!.text,
+        '整理下周里程碑',
+      );
+      expect(find.byKey(const ValueKey('composer-clear-slash')), findsNothing);
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
   );
 
   testWidgets(
-    'Phone keeps compact 48px single-line bar with slash command autocomplete',
+    'Narrowed Windows window preserves card composer with 32px controls and no overflow',
+    (tester) async {
+      await _pumpScheduleScreen(
+        tester,
+        viewportSize: const Size(560, 800),
+        isFromOfflineCache: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('schedule-composer-card')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('schedule-draft-scope')))
+            .height,
+        32.0,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('quick-create-fab'))).height,
+        32.0,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('ingest-open'))).height,
+        32.0,
+      );
+      expect(find.byKey(const ValueKey('composer-slash-menu')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.windows}),
+  );
+
+  testWidgets(
+    'Phone keeps compact 48px single-line bar with slash menu and autocomplete',
     (tester) async {
       await _pumpScheduleScreen(
         tester,
@@ -1253,6 +1338,18 @@ void main() {
       expect(
         tester.getSize(find.byKey(const ValueKey('quick-create-fab'))).height,
         48.0,
+      );
+
+      await tester.tap(find.byKey(const ValueKey('composer-slash-menu')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('composer-slash-item-plan')));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<TextField>(find.byKey(const ValueKey('schedule-draft-title')))
+            .controller!
+            .text,
+        '/规划 ',
       );
 
       await tester.enterText(

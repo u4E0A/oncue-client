@@ -872,7 +872,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('未读'));
+      await tester.tap(find.text('1 未读'));
       await tester.pumpAndSettle();
       final more = find.byKey(const ValueKey('notif-load-more-btn'));
       expect(find.text('唯一未读项'), findsOneWidget);
@@ -896,6 +896,10 @@ void main() {
   testWidgets(
     'NotificationsScreen keeps clicked unread items visible in-session, supports pagination, and gates billing routes',
     (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
       SharedPreferences.setMockInitialValues(<String, Object>{});
       final prefs = await SharedPreferences.getInstance();
       final db = AppDatabase(NativeDatabase.memory());
@@ -1412,8 +1416,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Bob'), findsNothing);
 
-      // 2) SettingsScreen embeds Workspaces entry, AccountSettingsCard, and foreground switch.
-      tester.view.physicalSize = const Size(1280, 1400);
+      // 2) Mobile SettingsScreen embeds Workspaces entry, AccountSettingsCard, and foreground switch.
+      tester.view.physicalSize = const Size(390, 1400);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -1451,5 +1455,32 @@ void main() {
       expect(accountCard, findsOneWidget);
       expect(find.byKey(const ValueKey('save-profile-btn')), findsOneWidget);
     },
+  );
+
+  testWidgets(
+    'Tablet Android SettingsScreen renders tabbed DesktopSettings layout',
+    (tester) async {
+      final requests = <RequestOptions>[];
+      final container = await desktopContainer(requests);
+      await pumpPage(tester, container, const SettingsScreen(), width: 820);
+      expect(
+        find.byKey(const ValueKey('settings-account-entry')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('settings-preferences-entry')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('settings-device-entry')),
+        findsOneWidget,
+      );
+      expect(
+        find.byKey(const ValueKey('settings-workspaces-entry')),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
   );
 }

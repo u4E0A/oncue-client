@@ -69,7 +69,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
     final scopes = ref.watch(scopesProvider).valueOrNull?.data ?? const [];
     final scopesById = {for (final s in scopes) s.scopeId: s};
 
-    final desktop = OnCueTextStyles.isDesktop;
+    final desktop = OnCueTextStyles.isDesktopLayout(context);
     final focus = ref.watch(factFocusProvider);
     ref.listen(factFocusProvider, (_, next) {
       if (next != null) {

@@ -29,6 +29,8 @@ import 'package:oncue_client/features/billing/billing_screen.dart';
 import 'package:oncue_client/features/inbox/inbox_screen.dart';
 import 'package:oncue_client/features/organizations/organizations_screen.dart';
 import 'package:oncue_client/features/shell/app_shell.dart';
+import 'package:oncue_client/features/shell/desktop_sidebar.dart';
+import 'package:oncue_client/features/shell/shell_header_bar.dart';
 import 'package:oncue_client/features/workspace/workspace_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -2235,6 +2237,145 @@ void main() {
       await Future<void>.delayed(const Duration(milliseconds: 20));
       expect(reminders.syncedTaskIds, isNot(contains('t_stale_a')));
     },
+  );
+
+  testWidgets(
+    'Narrowed Windows AppShell keeps desktop header with drawer sidebar and restores pinned sidebar on widen',
+    (tester) async {
+      tester.view.physicalSize = const Size(560, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      SharedPreferences.setMockInitialValues(<String, Object>{});
+      final prefs = await SharedPreferences.getInstance();
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(db.close);
+
+      final container = ProviderContainer(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          tokenStoreProvider.overrideWithValue(_MemoryTokenStore()),
+          reminderServiceProvider.overrideWithValue(_SpyReminderService()),
+          instanceRegistryProvider.overrideWith(
+            () => _TestInstanceRegistryNotifier(
+              InstanceRegistryState(
+                instances: <ServerInstance>[
+                  ServerInstance(
+                    id: 'inst_win',
+                    baseUrl: 'https://test.example.com',
+                    name: 'Test',
+                    lastConnectedAt: DateTime.utc(2026, 12, 27, 12),
+                  ),
+                ],
+                activeInstanceId: 'inst_win',
+              ),
+            ),
+          ),
+          authControllerProvider.overrideWith(
+            () => _FixedAuthController(
+              const AuthState(
+                status: AuthStatus.authenticated,
+                user: User(
+                  userId: 'u_1',
+                  username: 'alice',
+                  displayName: 'Alice',
+                  personalScopeId: 'personal/u_1',
+                  preferences: UserPreferences(dueSoonMinutes: 60),
+                ),
+              ),
+            ),
+          ),
+          scopesProvider.overrideWith(
+            (ref) async => const CachedData<List<Scope>>(
+              data: <Scope>[],
+              isFromOfflineCache: false,
+            ),
+          ),
+          myInvitesProvider.overrideWith(
+            (ref) async => const MyInvitesResponse(),
+          ),
+          myInboxProvider.overrideWith(
+            (ref) async => const CachedData<MyInboxResponse>(
+              data: MyInboxResponse(),
+              isFromOfflineCache: false,
+            ),
+          ),
+          pendingRunsProvider.overrideWith((ref) async => const <IngestRun>[]),
+        ],
+      );
+      addTearDown(container.dispose);
+
+      final router = GoRouter(
+        routes: <RouteBase>[
+          StatefulShellRoute.indexedStack(
+            builder: (ctx, state, shell) => AppShell(navigationShell: shell),
+            branches: <StatefulShellBranch>[
+              for (var i = 0; i < 5; i++)
+                StatefulShellBranch(
+                  routes: <RouteBase>[
+                    GoRoute(
+                      path: i == 0 ? '/' : '/branch-$i',
+                      builder: (_, _) => Center(child: Text('branch-$i')),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ],
+      );
+      addTearDown(router.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp.router(
+            locale: const Locale('en'),
+            supportedLocales: kSupportedAppLocales,
+            localizationsDelegates: kTestLocalizationDelegates,
+            theme: OnCueTheme.light(),
+            routerConfig: router,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      // Narrow Windows keeps DesktopShellHeader and never switches to mobile NavigationBar.
+      expect(find.byType(DesktopShellHeader), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(DesktopSidebar), findsNothing);
+      expect(find.byKey(const ValueKey('shell-drawer-btn')), findsOneWidget);
+      expect(find.text('branch-0'), findsOneWidget);
+
+      // Opening the drawer shows DesktopSidebar; selecting Inbox navigates and closes it.
+      await tester.tap(find.byKey(const ValueKey('shell-drawer-btn')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DesktopSidebar), findsOneWidget);
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(DesktopSidebar),
+          matching: find.text('Inbox'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('branch-1'), findsOneWidget);
+      expect(find.byType(DesktopSidebar), findsNothing);
+
+      // Opening drawer and widening >= 720px restores pinned sidebar cleanly.
+      await tester.tap(find.byKey(const ValueKey('shell-drawer-btn')));
+      await tester.pumpAndSettle();
+      expect(find.byType(DesktopSidebar), findsOneWidget);
+
+      tester.view.physicalSize = const Size(1000, 800);
+      await tester.pumpAndSettle();
+      expect(find.byType(DesktopSidebar), findsOneWidget);
+      expect(find.byKey(const ValueKey('shell-drawer-btn')), findsNothing);
+      expect(find.byType(NavigationBar), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.windows}),
   );
 }
 

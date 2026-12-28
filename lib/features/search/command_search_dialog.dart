@@ -117,7 +117,7 @@ class _CommandSearchDialogState extends ConsumerState<CommandSearchDialog> {
     final scopesById = {for (final s in scopes) s.scopeId: s};
     final q = _ctrl.text.trim().toLowerCase();
 
-    final desktop = OnCueTextStyles.isDesktop;
+    final desktop = OnCueTextStyles.isDesktopLayout(context);
     String scopeName(String id) => id.startsWith('personal/')
         ? l10n.commonPersonalSpace
         : scopesById[id]?.name ?? id;

@@ -20,6 +20,7 @@ class DesktopShellHeader extends StatelessWidget {
     required this.unreadNotifs,
     required this.isMac,
     required this.availableWidth,
+    this.onOpenDrawer,
     required this.onOpenSearch,
     required this.onOpenNotifications,
     required this.onReconnectSse,
@@ -34,6 +35,7 @@ class DesktopShellHeader extends StatelessWidget {
   final int unreadNotifs;
   final bool isMac;
   final double availableWidth;
+  final VoidCallback? onOpenDrawer;
   final VoidCallback onOpenSearch;
   final VoidCallback onOpenNotifications;
   final VoidCallback onReconnectSse;
@@ -49,7 +51,10 @@ class DesktopShellHeader extends StatelessWidget {
     final showSsePill = isAbnormalSse;
     final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
     final budget =
-        (availableWidth - (showSsePill ? 128 : 0)) / scale.clamp(1, 2);
+        (availableWidth -
+            (showSsePill ? 128 : 0) -
+            (onOpenDrawer != null ? 42 : 0)) /
+        scale.clamp(1, 2);
     final searchWidth = budget >= 820 ? 260.0 : 205.0;
 
     return Container(
@@ -61,6 +66,15 @@ class DesktopShellHeader extends StatelessWidget {
       ),
       child: Row(
         children: [
+          if (onOpenDrawer != null) ...[
+            _HeaderIconButton(
+              key: const ValueKey('shell-drawer-btn'),
+              icon: Icons.menu,
+              tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
+              onTap: onOpenDrawer!,
+            ),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Row(
               children: [

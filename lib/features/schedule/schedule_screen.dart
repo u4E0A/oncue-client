@@ -10,10 +10,9 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
-import '../ingest/ingest_dialog.dart';
 import '../workspace/workspace_providers.dart';
 import 'quick_create_task_sheet.dart';
-import 'schedule_focus.dart';
+import 'schedule_composer.dart';
 import 'status_board_view.dart';
 import 'task_time_menu.dart';
 import 'timeline_view.dart';
@@ -174,8 +173,9 @@ class ScheduleScreen extends ConsumerWidget {
                           onRetry: retry,
                         ),
                       if (!isReadOnly)
-                        _ScheduleComposer(
+                        ScheduleComposer(
                           scopes: scopes,
+                          membersByScope: membersByScope,
                           scopeFilter: scopeFilter,
                           onCreate: (title, scopeId) => _openQuickCreate(
                             context,
@@ -694,227 +694,6 @@ class _InlineFilters extends StatelessWidget {
             ),
           ),
       ],
-    );
-  }
-}
-
-class _ScheduleComposer extends StatefulWidget {
-  const _ScheduleComposer({
-    required this.onCreate,
-    required this.scopes,
-    required this.scopeFilter,
-  });
-  final List<Scope> scopes;
-  final String scopeFilter;
-  final Future<bool?> Function(String, String?) onCreate;
-  @override
-  State<_ScheduleComposer> createState() => _ScheduleComposerState();
-}
-
-class _ScheduleComposerState extends State<_ScheduleComposer> {
-  final _title = TextEditingController();
-  final _draftFocus = ComposerFocusNode();
-  String? _draftScopeId;
-
-  @override
-  void didUpdateWidget(_ScheduleComposer oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.scopeFilter != widget.scopeFilter ||
-        !widget.scopes.any((s) => s.scopeId == _draftScopeId)) {
-      _draftScopeId = null;
-    }
-  }
-
-  @override
-  void dispose() {
-    _draftFocus.dispose();
-    _title.dispose();
-    super.dispose();
-  }
-
-  Future<void> _ingest(String? scopeId) async {
-    final ok = await showIngestDialog(
-      context,
-      widget.scopes,
-      scopeId,
-      _title.text.trim(),
-    );
-    if (mounted && ok == true) {
-      _title.clear();
-      setState(() => _draftScopeId = null);
-    }
-  }
-
-  Future<void> _open(String? scopeId) async {
-    final created = await widget.onCreate(_title.text.trim(), scopeId);
-    if (mounted && created == true) {
-      _title.clear();
-      setState(() => _draftScopeId = null);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final desktop = OnCueTextStyles.isDesktop;
-    final controlHeight = desktop ? 40.0 : 48.0;
-    final target = desktop
-        ? widget.scopes
-                  .where(
-                    (s) => s.scopeId == (_draftScopeId ?? widget.scopeFilter),
-                  )
-                  .firstOrNull ??
-              widget.scopes.firstOrNull
-        : null;
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: SizedBox(
-              height: controlHeight,
-              child: TextField(
-                key: const ValueKey('schedule-draft-title'),
-                controller: _title,
-                focusNode: _draftFocus,
-                textInputAction: TextInputAction.next,
-                textAlignVertical: TextAlignVertical.center,
-                onSubmitted: (text) =>
-                    widget.scopes.isNotEmpty &&
-                        RegExp(
-                          r'^/(plan|规划|batch|批量|notes|纪要|private|私事|assign|安排)(?=\s|$)',
-                          caseSensitive: false,
-                        ).hasMatch(text.trim())
-                    ? _ingest(target?.scopeId)
-                    : _open(target?.scopeId),
-                decoration: InputDecoration(
-                  hintText: l10n.schedDraftHint,
-                  hintMaxLines: 1,
-                  isDense: true,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: desktop ? 10 : 12,
-                    vertical: 0,
-                  ),
-                  prefixIconConstraints: BoxConstraints(
-                    minWidth: desktop ? 36 : 44,
-                    minHeight: controlHeight,
-                  ),
-                  suffixIconConstraints: BoxConstraints(
-                    minHeight: controlHeight,
-                  ),
-                  suffixIcon:
-                      target == null || MediaQuery.sizeOf(context).width < 980
-                      ? null
-                      : PopupMenuButton<String>(
-                          key: const ValueKey('schedule-draft-scope'),
-                          tooltip: l10n.qcTargetWorkspace,
-                          initialValue: target.scopeId,
-                          onSelected: (value) =>
-                              setState(() => _draftScopeId = value),
-                          itemBuilder: (_) => [
-                            for (final scope in widget.scopes)
-                              PopupMenuItem(
-                                value: scope.scopeId,
-                                child: Text(scope.localizedLabel(l10n)),
-                              ),
-                          ],
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Icon(
-                                  Icons.circle,
-                                  size: 8,
-                                  color: parseHexColor(target.accentColor),
-                                ),
-                                const SizedBox(width: 6),
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 120,
-                                  ),
-                                  child: Text(
-                                    target.localizedLabel(l10n),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: context.oncueColors.inkSec,
-                                    ),
-                                  ),
-                                ),
-                                const Icon(Icons.expand_more, size: 16),
-                              ],
-                            ),
-                          ),
-                        ),
-                  prefixIcon: Icon(
-                    Icons.edit_calendar_outlined,
-                    size: desktop ? 16 : 18,
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          if (widget.scopes.isNotEmpty) ...[
-            if (desktop && MediaQuery.sizeOf(context).width >= 1050)
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  minimumSize: Size(0, controlHeight),
-                  fixedSize: Size.fromHeight(controlHeight),
-                  visualDensity: VisualDensity.standard,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                key: const ValueKey('ingest-open'),
-                onPressed: () => _ingest(target?.scopeId),
-                icon: const Icon(Icons.auto_awesome_outlined, size: 15),
-                label: Text(l10n.ingestTitle),
-              )
-            else
-              IconButton(
-                style: IconButton.styleFrom(
-                  minimumSize: Size.square(controlHeight),
-                  fixedSize: Size.square(controlHeight),
-                  padding: EdgeInsets.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                key: const ValueKey('ingest-open'),
-                onPressed: () => _ingest(target?.scopeId),
-                icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                tooltip: l10n.ingestTitle,
-              ),
-            const SizedBox(width: 6),
-          ],
-          if (MediaQuery.sizeOf(context).width < 720)
-            IconButton.filled(
-              style: IconButton.styleFrom(
-                minimumSize: Size.square(controlHeight),
-                fixedSize: Size.square(controlHeight),
-                padding: EdgeInsets.zero,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              key: const ValueKey('quick-create-fab'),
-              onPressed: () => _open(target?.scopeId),
-              tooltip: l10n.schedQuickCreate,
-              icon: const Icon(Icons.add),
-            )
-          else
-            FilledButton.icon(
-              style: FilledButton.styleFrom(
-                minimumSize: Size(0, controlHeight),
-                fixedSize: Size.fromHeight(controlHeight),
-                visualDensity: VisualDensity.standard,
-                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-              key: const ValueKey('quick-create-fab'),
-              onPressed: () => _open(target?.scopeId),
-              icon: Icon(Icons.add, size: desktop ? 16 : 18),
-              label: Text(l10n.schedQuickCreate),
-            ),
-        ],
-      ),
     );
   }
 }

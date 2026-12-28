@@ -590,4 +590,69 @@ void main() {
     expect(server.requests.last.method, 'DELETE');
     expect(server.requests.last.path, '/api/v1/runs/r1');
   });
+
+  testWidgets('IngestDialog parses slash commands typed directly inside dialog', (
+    tester,
+  ) async {
+    final server = _Server()..kind = 'planner_dag';
+    await _pump(tester, server, ingest: true);
+    await tester.enterText(_key('ingest-input'), '/plan 准备发布会');
+    await _tap(tester, 'ingest-generate');
+    final ingestReq = server.requests.firstWhere(
+      (r) => r.path == '/api/v1/scopes/team/ingest',
+    );
+    expect(ingestReq.data['mode'], 'plan');
+    expect(ingestReq.data['raw_text'], '准备发布会');
+  });
+
+  testWidgets('IngestDialog autoStart submits immediately with slash command mode', (
+    tester,
+  ) async {
+    final server = _Server()..kind = 'planner_dag';
+    tester.view.physicalSize = const Size(1280, 840);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authControllerProvider.overrideWith(() => _Auth(_auth())),
+          httpClientProvider.overrideWithValue(server.http),
+          sseClientProvider.overrideWithValue(null),
+          membersByScopeProvider.overrideWith(
+            (_) async => const CachedData(
+              data: {
+                'team': [_member],
+              },
+              isFromOfflineCache: false,
+            ),
+          ),
+        ],
+        child: buildLocalizedTestApp(
+          theme: OnCueTheme.light(),
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => TextButton(
+                onPressed: () => showIngestDialog(
+                  ctx,
+                  [_scope],
+                  'team',
+                  '/notes 周会纪要',
+                  autoStart: true,
+                ),
+                child: const Text('打开自动'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('打开自动'));
+    await tester.pumpAndSettle();
+    final ingestReq = server.requests.firstWhere(
+      (r) => r.path == '/api/v1/scopes/team/ingest',
+    );
+    expect(ingestReq.data['mode'], 'parse');
+    expect(ingestReq.data['raw_text'], '周会纪要');
+  });
 }

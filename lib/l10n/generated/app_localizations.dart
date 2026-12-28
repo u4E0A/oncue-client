@@ -9071,6 +9071,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Refunded {amount}'**
   String admRefundedAmount(String amount);
+
+  /// No description provided for @composerPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a task, or paste chat logs and meeting notes...'**
+  String get composerPlaceholder;
+
+  /// No description provided for @composerPlaceholderNoAi.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a plan or paste notes (AI disabled; use New task)'**
+  String get composerPlaceholderNoAi;
+
+  /// No description provided for @composerSubmit.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get composerSubmit;
+
+  /// No description provided for @composerClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get composerClear;
+
+  /// No description provided for @composerHintSlash.
+  ///
+  /// In en, this message translates to:
+  /// **'commands'**
+  String get composerHintSlash;
+
+  /// No description provided for @composerHintAt.
+  ///
+  /// In en, this message translates to:
+  /// **'members'**
+  String get composerHintAt;
+
+  /// No description provided for @composerAcCommands.
+  ///
+  /// In en, this message translates to:
+  /// **'Commands'**
+  String get composerAcCommands;
+
+  /// No description provided for @composerAcMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get composerAcMembers;
+
+  /// No description provided for @composerMemberShadow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unclaimed'**
+  String get composerMemberShadow;
+
+  /// No description provided for @composerMemberActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get composerMemberActive;
+
+  /// No description provided for @composerCmdAssignLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign task'**
+  String get composerCmdAssignLabel;
+
+  /// No description provided for @composerCmdAssignDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign to a member and check schedule conflicts'**
+  String get composerCmdAssignDesc;
+
+  /// No description provided for @composerCmdPrivateLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal task'**
+  String get composerCmdPrivateLabel;
+
+  /// No description provided for @composerCmdPrivateDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Visible only to you; others see busy time only'**
+  String get composerCmdPrivateDesc;
+
+  /// No description provided for @composerCmdNotesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Import notes'**
+  String get composerCmdNotesLabel;
+
+  /// No description provided for @composerCmdNotesDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Extract tasks from chat logs or meeting notes'**
+  String get composerCmdNotesDesc;
+
+  /// No description provided for @composerCmdPlanLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Break down goal'**
+  String get composerCmdPlanLabel;
+
+  /// No description provided for @composerCmdPlanDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Split goals into assigned steps without conflicts'**
+  String get composerCmdPlanDesc;
+
+  /// No description provided for @composerCmdBatchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Batch import'**
+  String get composerCmdBatchLabel;
+
+  /// No description provided for @composerCmdBatchDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Parse long text and review tasks in bulk'**
+  String get composerCmdBatchDesc;
 }
 
 class _AppLocalizationsDelegate

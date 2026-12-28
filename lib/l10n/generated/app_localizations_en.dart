@@ -5130,4 +5130,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String admRefundedAmount(String amount) {
     return 'Refunded $amount';
   }
+
+  @override
+  String get composerPlaceholder =>
+      'Type a task, or paste chat logs and meeting notes...';
+
+  @override
+  String get composerPlaceholderNoAi =>
+      'Type a plan or paste notes (AI disabled; use New task)';
+
+  @override
+  String get composerSubmit => 'Add';
+
+  @override
+  String get composerClear => 'Clear';
+
+  @override
+  String get composerHintSlash => 'commands';
+
+  @override
+  String get composerHintAt => 'members';
+
+  @override
+  String get composerAcCommands => 'Commands';
+
+  @override
+  String get composerAcMembers => 'Members';
+
+  @override
+  String get composerMemberShadow => 'Unclaimed';
+
+  @override
+  String get composerMemberActive => 'Member';
+
+  @override
+  String get composerCmdAssignLabel => 'Assign task';
+
+  @override
+  String get composerCmdAssignDesc =>
+      'Assign to a member and check schedule conflicts';
+
+  @override
+  String get composerCmdPrivateLabel => 'Personal task';
+
+  @override
+  String get composerCmdPrivateDesc =>
+      'Visible only to you; others see busy time only';
+
+  @override
+  String get composerCmdNotesLabel => 'Import notes';
+
+  @override
+  String get composerCmdNotesDesc =>
+      'Extract tasks from chat logs or meeting notes';
+
+  @override
+  String get composerCmdPlanLabel => 'Break down goal';
+
+  @override
+  String get composerCmdPlanDesc =>
+      'Split goals into assigned steps without conflicts';
+
+  @override
+  String get composerCmdBatchLabel => 'Batch import';
+
+  @override
+  String get composerCmdBatchDesc => 'Parse long text and review tasks in bulk';
 }

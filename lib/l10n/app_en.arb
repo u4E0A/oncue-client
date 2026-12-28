@@ -2319,5 +2319,25 @@
     "placeholders": {
       "amount": {"type": "String"}
     }
-  }
+  },
+  "composerPlaceholder": "Type a task, or paste chat logs and meeting notes...",
+  "composerPlaceholderNoAi": "Type a plan or paste notes (AI disabled; use New task)",
+  "composerSubmit": "Add",
+  "composerClear": "Clear",
+  "composerHintSlash": "commands",
+  "composerHintAt": "members",
+  "composerAcCommands": "Commands",
+  "composerAcMembers": "Members",
+  "composerMemberShadow": "Unclaimed",
+  "composerMemberActive": "Member",
+  "composerCmdAssignLabel": "Assign task",
+  "composerCmdAssignDesc": "Assign to a member and check schedule conflicts",
+  "composerCmdPrivateLabel": "Personal task",
+  "composerCmdPrivateDesc": "Visible only to you; others see busy time only",
+  "composerCmdNotesLabel": "Import notes",
+  "composerCmdNotesDesc": "Extract tasks from chat logs or meeting notes",
+  "composerCmdPlanLabel": "Break down goal",
+  "composerCmdPlanDesc": "Split goals into assigned steps without conflicts",
+  "composerCmdBatchLabel": "Batch import",
+  "composerCmdBatchDesc": "Parse long text and review tasks in bulk"
 }

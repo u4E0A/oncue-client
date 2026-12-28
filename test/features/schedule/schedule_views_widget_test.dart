@@ -1107,7 +1107,7 @@ void main() {
   );
 
   testWidgets(
-    'Desktop schedule composer aligns input, AI import, and quick create heights',
+    'Desktop composer aligns card toolbar heights and supports slash and @ autocomplete',
     (tester) async {
       await _pumpScheduleScreen(
         tester,
@@ -1116,21 +1116,157 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final inputBox = tester.getSize(
-        find.byKey(const ValueKey('schedule-draft-title')),
+      expect(
+        find.byKey(const ValueKey('schedule-composer-card')),
+        findsOneWidget,
       );
-      final ingestBox = tester.getSize(
-        find.byKey(const ValueKey('ingest-open')),
-      );
-      final quickCreateBox = tester.getSize(
-        find.byKey(const ValueKey('quick-create-fab')),
-      );
+      final scopeHeight = tester
+          .getSize(find.byKey(const ValueKey('schedule-draft-scope')))
+          .height;
+      final importHeight = tester
+          .getSize(find.byKey(const ValueKey('composer-import-file')))
+          .height;
+      final quickHeight = tester
+          .getSize(find.byKey(const ValueKey('quick-create-fab')))
+          .height;
+      final aiHeight = tester
+          .getSize(find.byKey(const ValueKey('ingest-open')))
+          .height;
 
-      expect(inputBox.height, 40.0);
-      expect(ingestBox.height, inputBox.height);
-      expect(quickCreateBox.height, inputBox.height);
+      expect(scopeHeight, 32.0);
+      expect(importHeight, 32.0);
+      expect(quickHeight, 32.0);
+      expect(aiHeight, 32.0);
+
+      // Typing `/` opens all 5 bilingual slash commands.
+      final input = find.byKey(const ValueKey('schedule-draft-title'));
+      await tester.enterText(input, '/');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('composer-autocomplete')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('/安排'), findsOneWidget);
+      expect(find.textContaining('/私事'), findsOneWidget);
+      expect(find.textContaining('/纪要'), findsOneWidget);
+      expect(find.textContaining('/规划'), findsOneWidget);
+      expect(find.textContaining('/批量'), findsOneWidget);
+
+      // Selecting `/私事` switches target scope to Personal Space and shows active command badge.
+      await tester.tap(find.textContaining('/私事'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<PopupMenuButton<String>>(
+              find.byKey(const ValueKey('schedule-draft-scope')),
+            )
+            .initialValue,
+        'personal/u_1',
+      );
+      expect(find.text('记录私事'), findsOneWidget);
+
+      // Personal Space hides `@` member suggestions.
+      await tester.enterText(input, '@');
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('composer-autocomplete')), findsNothing);
+
+      // Switching to a team workspace enables `@` member suggestions.
+      await tester.tap(find.byKey(const ValueKey('schedule-draft-scope')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('核心组').last);
+      await tester.pumpAndSettle();
+      await tester.enterText(input, '请 @');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('composer-autocomplete')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('@Bob'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
     variant: const TargetPlatformVariant({TargetPlatform.windows}),
+  );
+
+  testWidgets(
+    'Tablet uses Web-style inline card composer with 36px touch controls and no overflow',
+    (tester) async {
+      await _pumpScheduleScreen(
+        tester,
+        viewportSize: const Size(820, 1180),
+        isFromOfflineCache: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('schedule-composer-card')),
+        findsOneWidget,
+      );
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('schedule-draft-scope')))
+            .height,
+        36.0,
+      );
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('composer-import-file')))
+            .height,
+        36.0,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('quick-create-fab'))).height,
+        36.0,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('ingest-open'))).height,
+        36.0,
+      );
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
+  );
+
+  testWidgets(
+    'Phone keeps compact 48px single-line bar with slash command autocomplete',
+    (tester) async {
+      await _pumpScheduleScreen(
+        tester,
+        viewportSize: const Size(390, 844),
+        isFromOfflineCache: false,
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.byKey(const ValueKey('schedule-composer-card')),
+        findsNothing,
+      );
+      expect(
+        tester
+            .getSize(find.byKey(const ValueKey('schedule-draft-title')))
+            .height,
+        48.0,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('ingest-open'))).height,
+        48.0,
+      );
+      expect(
+        tester.getSize(find.byKey(const ValueKey('quick-create-fab'))).height,
+        48.0,
+      );
+
+      await tester.enterText(
+        find.byKey(const ValueKey('schedule-draft-title')),
+        '/',
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('composer-autocomplete')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('/规划'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.android}),
   );
 }

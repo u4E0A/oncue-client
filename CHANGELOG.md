@@ -6,8 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+- **Web-Aligned Inline Multi-Line Composer & Slash/`@` Autocomplete (Desktop & Tablet)**: Replaced the single-line draft bar on viewports `>= 720dp` (Windows, macOS, iPad, and Android tablets) with a rounded inline multi-line card Composer (`ScheduleComposer`) matching Web's layout: target workspace pill dropdown (synced with sidebar/filter and defaulting to Personal Space), inline file import, `/ commands · @ members` hint, active command badge, Clear, Quick Create, and AI Add buttons (`32px` desktop, `36px` tablet touch targets), while keeping a compact `48px` single-line bar on phones (`< 720dp`). Added bilingual `/` slash-command autocomplete (`/assign`/`/安排`, `/private`/`/私事`, `/notes`/`/纪要`, `/plan`/`/规划`, `/batch`/`/批量`) and `@` member autocomplete with IME composing protection across both card and phone modes, `Ctrl/Cmd+Enter` one-click AI submission (`autoStart`), and `/` command parsing on submit inside `IngestDialog`.
+
 ### Fixed
-- **Schedule Composer Control Height Alignment**: Matched the height of the quick-title input (`schedule-draft-title`), AI Batch Import button (`ingest-open`), and Quick Create button (`quick-create-fab`) in `_ScheduleComposer` (`40px` on desktop, `48px` on mobile, including narrow icon-only buttons).
+- **Schedule Composer Control Height Alignment**: Matched the height of the quick-title input (`schedule-draft-title`), AI Batch Import button (`ingest-open`), and Quick Create button (`quick-create-fab`) in the compact phone composer (`48px`) and aligned desktop/tablet composer toolbar controls (`32px` desktop / `36px` tablet).
 
 ## [0.4.2] - 2026-12-28
 

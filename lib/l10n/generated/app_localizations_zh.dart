@@ -4858,4 +4858,64 @@ class AppLocalizationsZh extends AppLocalizations {
   String admRefundedAmount(String amount) {
     return '已退 $amount';
   }
+
+  @override
+  String get composerPlaceholder => '输入安排，或直接粘贴聊天与纪要…';
+
+  @override
+  String get composerPlaceholderNoAi => '输入安排，或直接粘贴内容（当前未启用 AI，点右侧「快速创建」）';
+
+  @override
+  String get composerSubmit => '添加';
+
+  @override
+  String get composerClear => '清空';
+
+  @override
+  String get composerHintSlash => '命令';
+
+  @override
+  String get composerHintAt => '成员';
+
+  @override
+  String get composerAcCommands => '命令';
+
+  @override
+  String get composerAcMembers => '成员';
+
+  @override
+  String get composerMemberShadow => '未加入';
+
+  @override
+  String get composerMemberActive => '成员';
+
+  @override
+  String get composerCmdAssignLabel => '安排任务';
+
+  @override
+  String get composerCmdAssignDesc => '指派给成员并检查排期冲突';
+
+  @override
+  String get composerCmdPrivateLabel => '记录私事';
+
+  @override
+  String get composerCmdPrivateDesc => '仅自己可见，他人仅见忙碌时段';
+
+  @override
+  String get composerCmdNotesLabel => '导入纪要';
+
+  @override
+  String get composerCmdNotesDesc => '从聊天或会议纪要提取任务';
+
+  @override
+  String get composerCmdPlanLabel => '目标规划';
+
+  @override
+  String get composerCmdPlanDesc => '按目标拆解分工并避开冲突';
+
+  @override
+  String get composerCmdBatchLabel => '批量导入';
+
+  @override
+  String get composerCmdBatchDesc => '导入长文并批量确认待办';
 }

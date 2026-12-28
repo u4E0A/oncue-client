@@ -15,6 +15,7 @@ import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
+import '../schedule/composer_commands.dart';
 import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
 import 'review_panel.dart';
@@ -23,12 +24,17 @@ Future<bool?> showIngestDialog(
   BuildContext context,
   List<Scope> scopes,
   String? scopeId,
-  String initial,
-) => showDialog<bool>(
+  String initial, {
+  bool autoStart = false,
+}) => showDialog<bool>(
   context: context,
   barrierDismissible: false,
-  builder: (_) =>
-      IngestDialog(scopes: scopes, scopeId: scopeId, initial: initial),
+  builder: (_) => IngestDialog(
+    scopes: scopes,
+    scopeId: scopeId,
+    initial: initial,
+    autoStart: autoStart,
+  ),
 );
 
 class IngestDialog extends ConsumerStatefulWidget {
@@ -37,10 +43,12 @@ class IngestDialog extends ConsumerStatefulWidget {
     required this.scopes,
     required this.scopeId,
     required this.initial,
+    this.autoStart = false,
   });
   final List<Scope> scopes;
   final String? scopeId;
   final String initial;
+  final bool autoStart;
   @override
   ConsumerState<IngestDialog> createState() => _IngestDialogState();
 }
@@ -65,20 +73,13 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
     super.initState();
     // Capture the actor and client before any asynchronous input or file picker.
     _api = ref.read(apiClientProvider)!;
-    _user = ref.read(authControllerProvider).user!.userId;
-    final command = RegExp(
-      r'^/(plan|规划|batch|批量|notes|纪要|private|私事|assign|安排)(?=\s|$)\s*',
-      caseSensitive: false,
-    ).firstMatch(_input.text);
-    if (command != null) {
-      _input.text = _input.text.substring(command.end);
-      _mode = switch (command[1]!.toLowerCase()) {
-        'plan' || '规划' => 'plan',
-        'notes' || '纪要' => 'parse',
-        'batch' || '批量' => 'batch',
-        _ => 'auto',
-      };
-      if (const {'private', '私事'}.contains(command[1]!.toLowerCase())) {
+    final auth = ref.read(authControllerProvider);
+    _user = auth.user!.userId;
+    final parsed = parseLeadingSlashCommand(_input.text);
+    if (parsed != null) {
+      _input.text = parsed.cleanText;
+      _mode = parsed.mode;
+      if (parsed.isPrivate) {
         _scope =
             widget.scopes
                 .where((s) => s.effectiveTier == 'PERSONAL')
@@ -86,6 +87,21 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
                 ?.scopeId ??
             _scope;
       }
+    } else if (widget.autoStart) {
+      _mode = _input.text.trim().length > 2000 ? 'batch' : 'auto';
+    }
+    if (widget.autoStart &&
+        !auth.isOfflineSession &&
+        _input.text.trim().isNotEmpty) {
+      final limits = auth.capabilities?.limits ?? const InstanceLimits();
+      final limit = _mode == 'plan'
+          ? limits.maxPlanChars
+          : limits.maxIngestChars;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_active && _run == null && !_busy) {
+          _submit(limit);
+        }
+      });
     }
   }
 
@@ -173,8 +189,29 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
       _execute(() async => _accept(await _api.getRun(_run!.id)));
 
   Future<void> _submit(int limit) => _execute(() async {
-    final text = _input.text.trim();
-    if (text.isEmpty || text.length > limit) return;
+    var effectiveLimit = limit;
+    var text = _input.text.trim();
+    final parsed = parseLeadingSlashCommand(_input.text);
+    if (parsed != null) {
+      _mode = parsed.mode;
+      if (parsed.isPrivate) {
+        _scope =
+            widget.scopes
+                .where((s) => s.effectiveTier == 'PERSONAL')
+                .firstOrNull
+                ?.scopeId ??
+            _scope;
+      }
+      _input.text = parsed.cleanText;
+      text = parsed.cleanText.trim();
+      final limits =
+          ref.read(authControllerProvider).capabilities?.limits ??
+          const InstanceLimits();
+      effectiveLimit = _mode == 'plan'
+          ? limits.maxPlanChars
+          : limits.maxIngestChars;
+    }
+    if (text.isEmpty || text.length > effectiveLimit) return;
     final perspective = _perspective == 'auto'
         ? (RegExp(r'^[^:：\n]{1,32}[:：]', multiLine: true).hasMatch(text)
               ? 'group_chat'

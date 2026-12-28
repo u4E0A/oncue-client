@@ -4,7 +4,9 @@ All notable changes to **OnCue Client (`oncue-client`)** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.4] - 2026-12-28
+
+Fixes Composer bottom toolbar wrapping caused by full-width expansion of the `/ commands` button and hides the clickable `/ commands` menu button on Windows and macOS desktop (keeping Web's muted hint while preserving the touch menu on tablets and phones). Requires `oncue-core >= 0.4.0`.
 
 ### Fixed
 - **Composer Bottom Toolbar Single-Row Alignment**: Removed full-width expansion caused by `alignment: Alignment.center` on the `/ commands` button container in `ScheduleComposer`, keeping the workspace selector, file import, `/ commands`, `@ members`, Quick Create, and AI Add controls aligned on one row on desktop and tablet.

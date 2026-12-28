@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Fixed
+- **Schedule Composer Control Height Alignment**: Matched the height of the quick-title input (`schedule-draft-title`), AI Batch Import button (`ingest-open`), and Quick Create button (`quick-create-fab`) in `_ScheduleComposer` (`40px` on desktop, `48px` on mobile, including narrow icon-only buttons).
+
 ## [0.4.2] - 2026-12-28
 
 Hardens cross-engine notification synchronization with a shared SQLite WAL store, fail-closed background catch-up, immediate logout/401 delivery blocking, unified foreground suppression, startup instance reconciliation, and local/server `DUE_SOON` deduplication, and strips raw transport boilerplate from non-JSON HTTP error fallbacks. Requires `oncue-core >= 0.4.0`.

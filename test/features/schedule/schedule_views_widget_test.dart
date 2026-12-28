@@ -1105,4 +1105,32 @@ void main() {
       expect(find.text('成员丙'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Desktop schedule composer aligns input, AI import, and quick create heights',
+    (tester) async {
+      await _pumpScheduleScreen(
+        tester,
+        viewportSize: const Size(1280, 800),
+        isFromOfflineCache: false,
+      );
+      await tester.pumpAndSettle();
+
+      final inputBox = tester.getSize(
+        find.byKey(const ValueKey('schedule-draft-title')),
+      );
+      final ingestBox = tester.getSize(
+        find.byKey(const ValueKey('ingest-open')),
+      );
+      final quickCreateBox = tester.getSize(
+        find.byKey(const ValueKey('quick-create-fab')),
+      );
+
+      expect(inputBox.height, 40.0);
+      expect(ingestBox.height, inputBox.height);
+      expect(quickCreateBox.height, inputBox.height);
+      expect(tester.takeException(), isNull);
+    },
+    variant: const TargetPlatformVariant({TargetPlatform.windows}),
+  );
 }

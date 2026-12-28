@@ -757,6 +757,7 @@ class _ScheduleComposerState extends State<_ScheduleComposer> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final desktop = OnCueTextStyles.isDesktop;
+    final controlHeight = desktop ? 40.0 : 48.0;
     final target = desktop
         ? widget.scopes
                   .where(
@@ -768,74 +769,90 @@ class _ScheduleComposerState extends State<_ScheduleComposer> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            child: TextField(
-              key: const ValueKey('schedule-draft-title'),
-              controller: _title,
-              focusNode: _draftFocus,
-              textInputAction: TextInputAction.next,
-              onSubmitted: (text) =>
-                  widget.scopes.isNotEmpty &&
-                      RegExp(
-                        r'^/(plan|规划|batch|批量|notes|纪要|private|私事|assign|安排)(?=\s|$)',
-                        caseSensitive: false,
-                      ).hasMatch(text.trim())
-                  ? _ingest(target?.scopeId)
-                  : _open(target?.scopeId),
-              decoration: InputDecoration(
-                hintText: l10n.schedDraftHint,
-                hintMaxLines: 1,
-                isDense: true,
-                suffixIcon:
-                    target == null || MediaQuery.sizeOf(context).width < 980
-                    ? null
-                    : PopupMenuButton<String>(
-                        key: const ValueKey('schedule-draft-scope'),
-                        tooltip: l10n.qcTargetWorkspace,
-                        initialValue: target.scopeId,
-                        onSelected: (value) =>
-                            setState(() => _draftScopeId = value),
-                        itemBuilder: (_) => [
-                          for (final scope in widget.scopes)
-                            PopupMenuItem(
-                              value: scope.scopeId,
-                              child: Text(scope.localizedLabel(l10n)),
-                            ),
-                        ],
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.circle,
-                                size: 8,
-                                color: parseHexColor(target.accentColor),
+            child: SizedBox(
+              height: controlHeight,
+              child: TextField(
+                key: const ValueKey('schedule-draft-title'),
+                controller: _title,
+                focusNode: _draftFocus,
+                textInputAction: TextInputAction.next,
+                textAlignVertical: TextAlignVertical.center,
+                onSubmitted: (text) =>
+                    widget.scopes.isNotEmpty &&
+                        RegExp(
+                          r'^/(plan|规划|batch|批量|notes|纪要|private|私事|assign|安排)(?=\s|$)',
+                          caseSensitive: false,
+                        ).hasMatch(text.trim())
+                    ? _ingest(target?.scopeId)
+                    : _open(target?.scopeId),
+                decoration: InputDecoration(
+                  hintText: l10n.schedDraftHint,
+                  hintMaxLines: 1,
+                  isDense: true,
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: desktop ? 10 : 12,
+                    vertical: 0,
+                  ),
+                  prefixIconConstraints: BoxConstraints(
+                    minWidth: desktop ? 36 : 44,
+                    minHeight: controlHeight,
+                  ),
+                  suffixIconConstraints: BoxConstraints(
+                    minHeight: controlHeight,
+                  ),
+                  suffixIcon:
+                      target == null || MediaQuery.sizeOf(context).width < 980
+                      ? null
+                      : PopupMenuButton<String>(
+                          key: const ValueKey('schedule-draft-scope'),
+                          tooltip: l10n.qcTargetWorkspace,
+                          initialValue: target.scopeId,
+                          onSelected: (value) =>
+                              setState(() => _draftScopeId = value),
+                          itemBuilder: (_) => [
+                            for (final scope in widget.scopes)
+                              PopupMenuItem(
+                                value: scope.scopeId,
+                                child: Text(scope.localizedLabel(l10n)),
                               ),
-                              const SizedBox(width: 6),
-                              ConstrainedBox(
-                                constraints: const BoxConstraints(
-                                  maxWidth: 120,
+                          ],
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.circle,
+                                  size: 8,
+                                  color: parseHexColor(target.accentColor),
                                 ),
-                                child: Text(
-                                  target.localizedLabel(l10n),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: context.oncueColors.inkSec,
+                                const SizedBox(width: 6),
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(
+                                    maxWidth: 120,
+                                  ),
+                                  child: Text(
+                                    target.localizedLabel(l10n),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: context.oncueColors.inkSec,
+                                    ),
                                   ),
                                 ),
-                              ),
-                              const Icon(Icons.expand_more, size: 16),
-                            ],
+                                const Icon(Icons.expand_more, size: 16),
+                              ],
+                            ),
                           ),
                         ),
-                      ),
-                prefixIcon: Icon(
-                  Icons.edit_calendar_outlined,
-                  size: desktop ? 16 : 18,
+                  prefixIcon: Icon(
+                    Icons.edit_calendar_outlined,
+                    size: desktop ? 16 : 18,
+                  ),
                 ),
               ),
             ),
@@ -844,6 +861,12 @@ class _ScheduleComposerState extends State<_ScheduleComposer> {
           if (widget.scopes.isNotEmpty) ...[
             if (desktop && MediaQuery.sizeOf(context).width >= 1050)
               OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: Size(0, controlHeight),
+                  fixedSize: Size.fromHeight(controlHeight),
+                  visualDensity: VisualDensity.standard,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 key: const ValueKey('ingest-open'),
                 onPressed: () => _ingest(target?.scopeId),
                 icon: const Icon(Icons.auto_awesome_outlined, size: 15),
@@ -851,6 +874,12 @@ class _ScheduleComposerState extends State<_ScheduleComposer> {
               )
             else
               IconButton(
+                style: IconButton.styleFrom(
+                  minimumSize: Size.square(controlHeight),
+                  fixedSize: Size.square(controlHeight),
+                  padding: EdgeInsets.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 key: const ValueKey('ingest-open'),
                 onPressed: () => _ingest(target?.scopeId),
                 icon: const Icon(Icons.auto_awesome_outlined, size: 18),
@@ -860,6 +889,12 @@ class _ScheduleComposerState extends State<_ScheduleComposer> {
           ],
           if (MediaQuery.sizeOf(context).width < 720)
             IconButton.filled(
+              style: IconButton.styleFrom(
+                minimumSize: Size.square(controlHeight),
+                fixedSize: Size.square(controlHeight),
+                padding: EdgeInsets.zero,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
               key: const ValueKey('quick-create-fab'),
               onPressed: () => _open(target?.scopeId),
               tooltip: l10n.schedQuickCreate,
@@ -868,8 +903,10 @@ class _ScheduleComposerState extends State<_ScheduleComposer> {
           else
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                minimumSize: Size(0, desktop ? 40 : 48),
+                minimumSize: Size(0, controlHeight),
+                fixedSize: Size.fromHeight(controlHeight),
                 visualDensity: VisualDensity.standard,
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               key: const ValueKey('quick-create-fab'),
               onPressed: () => _open(target?.scopeId),

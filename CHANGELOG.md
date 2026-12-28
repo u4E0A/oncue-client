@@ -4,7 +4,9 @@ All notable changes to **OnCue Client (`oncue-client`)** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.4.3] - 2026-12-28
+
+Brings a Web-aligned inline multi-line Composer with bilingual slash commands and @mentions, preserves desktop layouts on narrowed Windows/macOS windows (folding only the sidebar into a drawer below 720px), aligns tablet layouts (`>= 720dp`) with desktop across Settings, Quick Create, Schedule, Facts, Inbox, Notifications, and Billing, and adds a touch-friendly slash command menu with one-tap clearing. Requires `oncue-core >= 0.4.0`.
 
 ### Added
 - **Web-Aligned Inline Multi-Line Composer & Slash/`@` Autocomplete (Desktop & Tablet)**: Replaced the single-line draft bar on desktop (all window widths) and tablet viewports (`>= 720dp` on Android/iOS) with a rounded inline multi-line card Composer (`ScheduleComposer`) matching Web's layout: target workspace pill dropdown (synced with sidebar/filter and defaulting to Personal Space), inline file import, clickable `/ commands` menu button, subtle `@ members` text hint (no extra `@` button; typing `@` pops up suggestions directly), active command badge with one-tap `×` clear, Clear, Quick Create, and AI Add buttons (`32px` desktop, `36px` tablet touch targets), while keeping a compact `48px` single-line bar with a lightweight `/` menu in `suffixIcon` on phones (`< 720dp`). Added bilingual `/` slash-command autocomplete (`/assign`/`/安排`, `/private`/`/私事`, `/notes`/`/纪要`, `/plan`/`/规划`, `/batch`/`/批量`) and `@` member autocomplete with IME composing protection across both card and phone modes, `Ctrl/Cmd+Enter` one-click AI submission (`autoStart`), and `/` command parsing on submit inside `IngestDialog`.

@@ -148,13 +148,7 @@ class TaskScheduleSection extends ConsumerWidget {
                   Builder(
                     builder: (context) {
                       final durations = <int>{
-                        15,
-                        30,
-                        45,
-                        60,
-                        90,
-                        120,
-                        180,
+                        ...kTaskDurationPresets,
                         if (durationMinutes > 0) durationMinutes,
                       }.toList()..sort();
                       final safeDuration = durationMinutes > 0
@@ -166,7 +160,7 @@ class TaskScheduleSection extends ConsumerWidget {
                             .map(
                               (m) => DropdownMenuItem(
                                 value: m,
-                                child: Text(l10n.commonMinutesShort(m)),
+                                child: Text(formatDurationPreset(m, l10n)),
                               ),
                             )
                             .toList(),
@@ -185,6 +179,79 @@ class TaskScheduleSection extends ConsumerWidget {
                   ),
                 ],
               ),
+              if (dueLocal != null) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    OutlinedButton.icon(
+                      key: const ValueKey('task-end-time-btn'),
+                      onPressed: isReadOnly
+                          ? null
+                          : () async {
+                              final currentEnd = dueLocal.add(
+                                Duration(
+                                  minutes: durationMinutes > 0
+                                      ? durationMinutes
+                                      : 60,
+                                ),
+                              );
+                              final picked = await pickLocalDateTime(
+                                context,
+                                initial: currentEnd,
+                                firstDate: dueLocal.subtract(
+                                  const Duration(days: 1),
+                                ),
+                              );
+                              if (picked == null || !context.mounted) return;
+                              final diffMin = picked
+                                  .difference(dueLocal)
+                                  .inMinutes;
+                              if (diffMin < 1 ||
+                                  diffMin > kMaxTaskDurationMinutes) {
+                                showOnCueSnackBar(
+                                  context,
+                                  l10n.schedEndTimeRangeErr,
+                                );
+                                return;
+                              }
+                              onChanged((
+                                mode: mode,
+                                dueLocal: dueLocal,
+                                durationMinutes: diffMin,
+                              ));
+                            },
+                      icon: const Icon(Icons.event_available, size: 15),
+                      label: Text(
+                        '${l10n.fieldEndTime} · ${formatShortDateTime(dueLocal.add(Duration(minutes: durationMinutes > 0 ? durationMinutes : 60)), locale: locale, l10n: l10n)}',
+                        style: OnCueTextStyles.monoNum(
+                          const TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ),
+                    if (taskCrossesLocalMidnight(dueLocal, durationMinutes))
+                      OnCueBadge(
+                        label: l10n.schedOvernightTag(
+                          formatClockHHMM(
+                            dueLocal
+                                        .add(Duration(minutes: durationMinutes))
+                                        .hour *
+                                    60 +
+                                dueLocal
+                                    .add(Duration(minutes: durationMinutes))
+                                    .minute,
+                          ),
+                        ),
+                        color: c.brand,
+                        backgroundColor: c.brandSoft,
+                        borderColor: c.brandBorder,
+                        fontSize: 11,
+                      ),
+                  ],
+                ),
+              ],
             ],
             if (!isReadOnly && mode == TimeMode.exact)
               Wrap(

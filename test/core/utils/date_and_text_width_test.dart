@@ -24,17 +24,108 @@ void main() {
   });
 
   group('date_utils', () {
-    test('short ranges are optional, including across midnight', () {
-      final start = DateTime(2026, 12, 25, 23, 45);
-      expect(formatTimeRange(start, 30, TimeMode.exact), '23:45');
+    test('short ranges are optional on same day and always shown across midnight', () {
+      final sameDay = DateTime(2026, 12, 25, 10, 15);
+      expect(formatTimeRange(sameDay, 30, TimeMode.exact), '10:15');
       expect(
-        formatTimeRange(start, 30, TimeMode.exact, showShortRanges: true),
-        '23:45–00:15',
+        formatTimeRange(sameDay, 30, TimeMode.exact, showShortRanges: true),
+        '10:15–10:45',
+      );
+      expect(
+        formatTimeRange(sameDay, 60, TimeMode.exact, showShortRanges: true),
+        '10:15',
+      );
+
+      final midnightEnd = DateTime(2026, 12, 25, 22, 0);
+      expect(formatTimeRange(midnightEnd, 120, TimeMode.exact), '22:00–24:00');
+
+      final start = DateTime(2026, 12, 25, 23, 45);
+      expect(formatTimeRange(start, 30, TimeMode.exact), '23:45–+1d 00:15');
+      expect(
+        formatTimeRange(start, 30, TimeMode.exact, locale: zhLocale, l10n: zh),
+        '23:45–次日 00:15',
       );
       expect(
         formatTimeRange(start, 60, TimeMode.exact, showShortRanges: true),
-        '23:45',
+        '23:45–+1d 00:45',
       );
+      expect(
+        formatClockRangeFromMinutes(23 * 60, 180, locale: zhLocale, l10n: zh),
+        '23:00–次日 02:00',
+      );
+    });
+
+    test('projects overnight tasks across local midnight and week boundaries without zero-length tail', () {
+      final exactMidnight = TaskCard(
+        taskId: 't_mid',
+        scopeId: 'default',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        state: TaskState.ready,
+        title: 'Until midnight',
+        timeMode: TimeMode.exact,
+        dueAt: DateTime(2026, 12, 28, 22, 0),
+        durationMinutes: 120,
+      );
+      final midSegs = projectTaskToDaySegments(exactMidnight);
+      expect(midSegs.length, 1);
+      expect(midSegs.first.startMin, 22 * 60);
+      expect(midSegs.first.endMin, 1440);
+      expect(midSegs.first.continuesAfter, isFalse);
+
+      final night = TaskCard(
+        taskId: 't_night',
+        scopeId: 'default',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        state: TaskState.ready,
+        title: 'Night cutover',
+        timeMode: TimeMode.exact,
+        dueAt: DateTime(2026, 12, 28, 23, 0),
+        durationMinutes: 180,
+      );
+      final early = TaskCard(
+        taskId: 't_early',
+        scopeId: 'default',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        state: TaskState.ready,
+        title: 'Check alerts',
+        timeMode: TimeMode.exact,
+        dueAt: DateTime(2026, 12, 29, 1, 0),
+        durationMinutes: 60,
+      );
+      final day2 = projectTasksToWeekSegments(
+        [night, early],
+        {'2026-12-29'},
+      )['2026-12-29']!;
+      expect(day2.length, 2);
+      final lanes = computeSegmentLanes(day2);
+      expect(lanes['t_night@2026-12-29']!.laneCount, 2);
+      expect(lanes['t_early@2026-12-29']!.laneCount, 2);
+      expect(
+        lanes['t_night@2026-12-29']!.lane,
+        isNot(lanes['t_early@2026-12-29']!.lane),
+      );
+
+      final sunNight = TaskCard(
+        taskId: 't_sun',
+        scopeId: 'default',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        state: TaskState.ready,
+        title: 'Sunday night',
+        timeMode: TimeMode.exact,
+        dueAt: DateTime(2026, 12, 27, 23, 0),
+        durationMinutes: 180,
+      );
+      final nextWeek = projectTasksToWeekSegments(
+        [sunNight],
+        {'2026-12-28'},
+      )['2026-12-28']!;
+      expect(nextWeek.length, 1);
+      expect(nextWeek.first.continuesBefore, isTrue);
+      expect(nextWeek.first.endMin, 120);
     });
 
     test('groups tasks by local date and TBD bucket', () {

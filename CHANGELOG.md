@@ -4,6 +4,11 @@ All notable changes to **OnCue Client (`oncue-client`)** are documented in this 
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- **Cross-Midnight (Overnight) Timed Tasks & Day-Segment Week Grid**: Added `DayTimeSegment` / `projectIntervalToDaySegments` / `computeSegmentLanes` helpers in `date_utils.dart` (reusing `computeDayLanes` on top) so `WeekGridView` splits overnight tasks across local midnight boundaries and Sunday-to-Monday week transitions without zero-length `24:00` tails, renders `接前日` / `Cont.` continuation blocks with tap-to-open and bottom-edge duration resizing (preserving the original `due_at`), projects split drag previews across day columns, clamps heights inside columns, always shows `次日` / `+1d` (or `24:00`) in `formatTimeRange` across midnight, expands duration presets to `15m–12h`, and adds synced End Time pickers with overnight badges in Quick Create and Task Details (raising resize/picker cap to `1440` minutes).
+
 ## [0.4.4] - 2026-12-28
 
 Fixes Composer bottom toolbar wrapping caused by full-width expansion of the `/ commands` button and hides the clickable `/ commands` menu button on Windows and macOS desktop (keeping Web's muted hint while preserving the touch menu on tablets and phones). Requires `oncue-core >= 0.4.0`.

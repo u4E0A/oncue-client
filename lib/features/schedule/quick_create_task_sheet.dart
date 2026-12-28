@@ -471,30 +471,101 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                           value: _durationMinutes,
                           items:
                               (<int>{
-                                    15,
-                                    30,
-                                    45,
-                                    60,
-                                    90,
-                                    120,
-                                    180,
-                                    240,
-                                    480,
+                                    ...kTaskDurationPresets,
                                     _durationMinutes,
                                   }.toList()..sort())
                                   .map(
                                     (m) => DropdownMenuItem(
                                       value: m,
-                                      child: Text(l10n.commonMinutesShort(m)),
+                                      child: Text(formatDurationPreset(m, l10n)),
                                     ),
                                   )
                                   .toList(),
                           onChanged: (v) {
-                            if (v != null) setState(() => _durationMinutes = v);
+                            if (v != null) {
+                              setState(() {
+                                _errorText = null;
+                                _durationMinutes = v;
+                              });
+                            }
                           },
                         ),
                       ],
                     ),
+                    if (_timeMode == TimeMode.exact) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          OutlinedButton.icon(
+                            key: const ValueKey('qc-end-time-btn'),
+                            onPressed: () async {
+                              final currentEnd = _dueLocal.add(
+                                Duration(minutes: _durationMinutes),
+                              );
+                              final picked = await pickLocalDateTime(
+                                context,
+                                initial: currentEnd,
+                                firstDate: _dueLocal.subtract(
+                                  const Duration(days: 1),
+                                ),
+                              );
+                              if (picked == null || !mounted) return;
+                              final diffMin = picked
+                                  .difference(_dueLocal)
+                                  .inMinutes;
+                              if (diffMin < 1 ||
+                                  diffMin > kMaxTaskDurationMinutes) {
+                                setState(
+                                  () => _errorText = l10n.schedEndTimeRangeErr,
+                                );
+                                return;
+                              }
+                              setState(() {
+                                _errorText = null;
+                                _durationMinutes = diffMin;
+                              });
+                            },
+                            icon: const Icon(Icons.event_available, size: 15),
+                            label: Text(
+                              '${l10n.fieldEndTime} · ${formatShortDateTime(_dueLocal.add(Duration(minutes: _durationMinutes)), locale: locale, l10n: l10n)}',
+                              style: OnCueTextStyles.monoNum(
+                                const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ),
+                          if (taskCrossesLocalMidnight(
+                            _dueLocal,
+                            _durationMinutes,
+                          ))
+                            OnCueBadge(
+                              label: l10n.schedOvernightTag(
+                                formatClockHHMM(
+                                  _dueLocal
+                                              .add(
+                                                Duration(
+                                                  minutes: _durationMinutes,
+                                                ),
+                                              )
+                                              .hour *
+                                          60 +
+                                      _dueLocal
+                                          .add(
+                                            Duration(minutes: _durationMinutes),
+                                          )
+                                          .minute,
+                                ),
+                              ),
+                              color: c.brand,
+                              backgroundColor: c.brandSoft,
+                              borderColor: c.brandBorder,
+                              fontSize: 11,
+                            ),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 6),
                     if (_timeMode == TimeMode.exact)
                       Wrap(

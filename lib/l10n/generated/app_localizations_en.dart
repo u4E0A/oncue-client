@@ -5196,4 +5196,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get composerCmdBatchDesc => 'Parse long text and review tasks in bulk';
+
+  @override
+  String get dateNextDayShort => '+1d';
+
+  @override
+  String get weekContinuedFromPrev => 'Cont.';
+
+  @override
+  String get fieldEndTime => 'End time';
+
+  @override
+  String schedOvernightTag(String time) {
+    return 'Overnight · +1d $time';
+  }
+
+  @override
+  String get schedEndTimeRangeErr =>
+      'End time must be after start time and within 24 hours';
 }

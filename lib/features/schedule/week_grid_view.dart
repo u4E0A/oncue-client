@@ -178,18 +178,16 @@ class _WeekGridViewState extends State<WeekGridView> {
     super.dispose();
   }
 
-  ({int startHour, int endHour}) _computeHourRange(List<WeekDayInfo> days) {
-    final visibleDates = {for (final d in days) d.isoDate};
+  ({int startHour, int endHour}) _computeHourRange(
+    Map<String, List<DayTimeSegment<TaskCard>>> segmentsByDay,
+  ) {
     var minHour = _defaultStartHour;
     var maxHour = _defaultEndHour;
-    for (final t in widget.tasks) {
-      if (t.dueAt == null || t.timeMode == TimeMode.flexible) continue;
-      final dt = t.dueAt!.toLocal();
-      if (!visibleDates.contains(toLocalDateKey(dt))) continue;
-      final startMin = dt.hour * 60 + dt.minute;
-      final endMin = startMin + max(15, t.durationMinutes);
-      minHour = min(minHour, startMin ~/ 60);
-      maxHour = max(maxHour, max(0, endMin - 1) ~/ 60);
+    for (final daySegments in segmentsByDay.values) {
+      for (final seg in daySegments) {
+        minHour = min(minHour, seg.startMin ~/ 60);
+        maxHour = max(maxHour, max(0, seg.endMin - 1) ~/ 60);
+      }
     }
     final clampedMin = max(0, minHour);
     final clampedMax = min(23, max(clampedMin, maxHour));
@@ -224,7 +222,12 @@ class _WeekGridViewState extends State<WeekGridView> {
       locale: context.appLocale,
     );
     final rangeLabel = '${days.first.dateLabel} – ${days.last.dateLabel}';
-    final (:startHour, :endHour) = _computeHourRange(days);
+    final allWeekDateKeys = {for (final d in days) d.isoDate};
+    final segmentsByDay = projectTasksToWeekSegments(
+      widget.tasks,
+      allWeekDateKeys,
+    );
+    final (:startHour, :endHour) = _computeHourRange(segmentsByDay);
     final totalHours = endHour - startHour + 1;
     final totalHeight = totalHours * _hourHeight;
     final nowMin = now.hour * 60 + now.minute;
@@ -254,17 +257,10 @@ class _WeekGridViewState extends State<WeekGridView> {
         }
 
         final availGridW = max(180.0, constraints.maxWidth - _timeColWidth - 2);
-        final tasksByDay = <String, List<TaskCard>>{};
-        for (final task in widget.tasks) {
-          if (task.timeMode == TimeMode.flexible || task.dueAt == null) {
-            continue;
-          }
-          (tasksByDay[toLocalDateKey(task.dueAt!)] ??= []).add(task);
-        }
         final lanesByDay = {
           for (final d in visibleDays)
-            d.isoDate: computeDayLanes(
-              tasksByDay[d.isoDate] ?? const [],
+            d.isoDate: computeSegmentLanes(
+              segmentsByDay[d.isoDate] ?? const [],
               minVisualMinutes: (46 * 60 / _hourHeight).ceil(),
             ),
         };
@@ -285,49 +281,76 @@ class _WeekGridViewState extends State<WeekGridView> {
             ? c.warn
             : c.brand;
         final l = context.l10n;
-        final hasHandle = widget.tasks.any(
-          (t) =>
-              _movable(t) && lanesByDay.containsKey(toLocalDateKey(t.dueAt!)),
+        final hasHandle = visibleDays.any(
+          (d) => (segmentsByDay[d.isoDate] ?? const []).any(
+            (seg) => _movable(seg.item),
+          ),
         );
-        Widget draggable(TaskCard task, Widget child) {
+        Widget draggable(DayTimeSegment<TaskCard> seg, Widget child) {
+          final task = seg.item;
           if (!_movable(task)) return child;
           return WeekDragHandle(
+            canMove: !seg.continuesBefore,
+            canResize: !seg.continuesAfter,
             onEnd: _endDrag,
             onUpdate: (offset, resize) {
               final old = task.dueAt!.toLocal();
               final index = visibleDays.indexWhere(
                 (d) => d.isoDate == toLocalDateKey(old),
               );
-              if (index < 0) return;
-              final day =
-                  (index + (resize ? 0 : (offset.dx / dayColWidth).round()))
-                      .clamp(0, visibleDays.length - 1);
-              final date = visibleDays[day].dateObj;
               final delta = (offset.dy * 4 / _hourHeight).round() * 15;
+              if (resize) {
+                if (delta == 0) {
+                  _drag(null);
+                  return;
+                }
+                final duration = (task.durationMinutes + delta).clamp(
+                  15,
+                  kMaxTaskDurationMinutes,
+                );
+                _drag(
+                  duration == task.durationMinutes
+                      ? null
+                      : (
+                          task: task,
+                          start: old,
+                          duration: duration,
+                          day: index >= 0 ? index : 0,
+                        ),
+                );
+                return;
+              }
+              if (index < 0) return;
+              final day = (index + (offset.dx / dayColWidth).round()).clamp(
+                0,
+                visibleDays.length - 1,
+              );
               if (day == index && delta == 0) {
                 _drag(null);
                 return;
               }
-              final duration = resize
-                  ? (task.durationMinutes + delta).clamp(15, 480)
-                  : task.durationMinutes;
+              final date = visibleDays[day].dateObj;
+              final maxStart = min(23 * 60 + 45, (endHour + 1) * 60 - 15);
               final minutes = (old.hour * 60 + old.minute + delta).clamp(
                 startHour * 60,
-                max(startHour * 60, (endHour + 1) * 60 - duration),
+                max(startHour * 60, maxStart),
               );
-              final start = resize
-                  ? old
-                  : DateTime(
-                      date.year,
-                      date.month,
-                      date.day,
-                      0,
-                      minutes.toInt(),
-                    );
+              final start = DateTime(
+                date.year,
+                date.month,
+                date.day,
+                0,
+                minutes.toInt(),
+              );
               _drag(
-                start == old && duration == task.durationMinutes
+                start == old
                     ? null
-                    : (task: task, start: start, duration: duration, day: day),
+                    : (
+                        task: task,
+                        start: start,
+                        duration: task.durationMinutes,
+                        day: day,
+                      ),
               );
             },
             child: child,
@@ -451,8 +474,8 @@ class _WeekGridViewState extends State<WeekGridView> {
                                           return _WeekDayColumn(
                                             day: d,
                                             draggable: draggable,
-                                            dayTasks:
-                                                tasksByDay[d.isoDate] ??
+                                            daySegments:
+                                                segmentsByDay[d.isoDate] ??
                                                 const [],
                                             lanes: lanesByDay[d.isoDate]!,
                                             dayColWidth: dayColWidth,
@@ -473,56 +496,113 @@ class _WeekGridViewState extends State<WeekGridView> {
                                           );
                                         }).toList(),
                                       ),
-                                      if (p != null)
-                                        Positioned(
-                                          top:
-                                              ((p.start.hour - startHour) * 60 +
-                                                  p.start.minute) *
-                                              _hourHeight /
-                                              60,
-                                          left: p.day * dayColWidth + 1,
-                                          width: dayColWidth - 2,
-                                          height: max(
-                                            30,
-                                            p.duration * _hourHeight / 60,
+                                      if (p != null) ...[
+                                        for (final seg in projectIntervalToDaySegments<
+                                          TaskCard
+                                        >(
+                                          id: p.task.taskId,
+                                          item: p.task,
+                                          startLocal: p.start,
+                                          endLocal: p.start.add(
+                                            Duration(minutes: p.duration),
                                           ),
-                                          child: IgnorePointer(
-                                            child: Container(
-                                              key: const ValueKey(
-                                                'week-preview',
-                                              ),
-                                              alignment: Alignment.topCenter,
-                                              decoration: BoxDecoration(
-                                                color: color.withValues(
-                                                  alpha: 0.2,
+                                        ))
+                                          Builder(
+                                            builder: (_) {
+                                              final colIdx = visibleDays
+                                                  .indexWhere(
+                                                    (d) =>
+                                                        d.isoDate == seg.dayKey,
+                                                  );
+                                              if (colIdx < 0) {
+                                                return const SizedBox.shrink();
+                                              }
+                                              final topPx = max(
+                                                0.0,
+                                                ((seg.startMin -
+                                                            startHour * 60) /
+                                                        60.0) *
+                                                    _hourHeight,
+                                              );
+                                              final segDur = max(
+                                                15,
+                                                seg.endMin - seg.startMin,
+                                              );
+                                              final maxH = max(
+                                                24.0,
+                                                totalHeight - topPx,
+                                              );
+                                              final heightPx = min(
+                                                maxH,
+                                                max(
+                                                  segDur < 45 ? 24.0 : 30.0,
+                                                  segDur * _hourHeight / 60.0,
                                                 ),
-                                                border: Border.all(
-                                                  color: color,
-                                                  width: 1.5,
+                                              );
+                                              const r = Radius.circular(6);
+                                              return Positioned(
+                                                top: topPx,
+                                                left: colIdx * dayColWidth + 1,
+                                                width: dayColWidth - 2,
+                                                height: heightPx,
+                                                child: IgnorePointer(
+                                                  child: Container(
+                                                    key: ValueKey(
+                                                      seg.continuesBefore
+                                                          ? 'week-preview-continuation'
+                                                          : 'week-preview',
+                                                    ),
+                                                    alignment:
+                                                        Alignment.topCenter,
+                                                    decoration: BoxDecoration(
+                                                      color: color.withValues(
+                                                        alpha: 0.2,
+                                                      ),
+                                                      border: Border.all(
+                                                        color: color,
+                                                        width: 1.5,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.vertical(
+                                                            top:
+                                                                seg.continuesBefore
+                                                                ? Radius.zero
+                                                                : r,
+                                                            bottom:
+                                                                seg.continuesAfter
+                                                                ? Radius.zero
+                                                                : r,
+                                                          ),
+                                                    ),
+                                                    child: Text(
+                                                      seg.continuesBefore
+                                                          ? '↳ ${l.weekContinuedFromPrev} · 00:00–${formatClockHHMM(seg.endMin)}'
+                                                          : formatTimeRange(
+                                                              p.start,
+                                                              p.duration,
+                                                              TimeMode.exact,
+                                                              showShortRanges:
+                                                                  true,
+                                                              locale: context
+                                                                  .appLocale,
+                                                              l10n: l,
+                                                            ),
+                                                      style: TextStyle(
+                                                        backgroundColor:
+                                                            c.surface,
+                                                        fontSize: 11,
+                                                        color: color,
+                                                      ),
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                    ),
+                                                  ),
                                                 ),
-                                                borderRadius:
-                                                    BorderRadius.circular(6),
-                                              ),
-                                              child: Text(
-                                                formatTimeRange(
-                                                  p.start,
-                                                  p.duration,
-                                                  TimeMode.exact,
-                                                  showShortRanges: true,
-                                                  locale: context.appLocale,
-                                                  l10n: l,
-                                                ),
-                                                style: TextStyle(
-                                                  backgroundColor: c.surface,
-                                                  fontSize: 11,
-                                                  color: color,
-                                                ),
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                              ),
-                                            ),
+                                              );
+                                            },
                                           ),
-                                        ),
+                                      ],
                                     ],
                                   ),
                                 ),
@@ -584,7 +664,7 @@ class _TimeAxisColumn extends StatelessWidget {
 class _WeekDayColumn extends StatelessWidget {
   const _WeekDayColumn({
     required this.day,
-    required this.dayTasks,
+    required this.daySegments,
     required this.draggable,
     required this.lanes,
     required this.dayColWidth,
@@ -603,8 +683,8 @@ class _WeekDayColumn extends StatelessWidget {
   });
 
   final WeekDayInfo day;
-  final Widget Function(TaskCard task, Widget child) draggable;
-  final List<TaskCard> dayTasks;
+  final Widget Function(DayTimeSegment<TaskCard> seg, Widget child) draggable;
+  final List<DayTimeSegment<TaskCard>> daySegments;
   final Map<String, DayLaneInfo> lanes;
   final double dayColWidth;
   final int startHour;
@@ -673,26 +753,31 @@ class _WeekDayColumn extends StatelessWidget {
               right: 0,
               child: Container(height: 1.5, color: c.brand),
             ),
-          ...dayTasks.map((t) {
-            final dt = t.dueAt!.toLocal();
-            final startMin = dt.hour * 60 + dt.minute;
+          ...daySegments.map((seg) {
+            final t = seg.item;
             final top = max(
               0.0,
-              ((startMin - startHour * 60) / 60.0) * hourHeight + 2,
+              ((seg.startMin - startHour * 60) / 60.0) * hourHeight + 2,
             );
-            final height = max(
-              44.0,
-              (t.durationMinutes / 60.0) * hourHeight - 4,
+            final segMinutes = max(15, seg.endMin - seg.startMin);
+            final maxHeight = max(24.0, totalHeight - top - 2);
+            final height = min(
+              maxHeight,
+              max(
+                segMinutes < 45 ? 24.0 : 44.0,
+                (segMinutes / 60.0) * hourHeight - 4,
+              ),
             );
             final lane =
-                lanes[t.taskId] ?? const DayLaneInfo(lane: 0, laneCount: 1);
+                lanes[seg.segmentKey] ?? const DayLaneInfo(lane: 0, laneCount: 1);
             final slotW = dayColWidth / lane.laneCount;
             final left = lane.lane * slotW + 2;
             final width = max(1.0, slotW - 4);
             return WeekTaskBlock(
-              key: ValueKey((t.taskId, t.version)),
-              dragWrapper: (child) => draggable(t, child),
+              key: ValueKey((seg.segmentKey, t.version)),
+              dragWrapper: (child) => draggable(seg, child),
               task: t,
+              segment: seg,
               owner: schedulePeopleLabel(
                 t,
                 membersByScope[t.scopeId] ?? const {},

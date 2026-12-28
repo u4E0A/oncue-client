@@ -367,7 +367,7 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
     final candidates = widget.scopeMembers
         .where((m) => m.userId != widget.currentUserId)
         .toList();
-    final durations = <int>{15, 30, 45, 60, 90, 120, 180, _durationMinutes}
+    final durations = <int>{...kTaskDurationPresets, _durationMinutes}
       ..removeWhere((v) => v <= 0);
     final sortedDurations = durations.toList()..sort();
 

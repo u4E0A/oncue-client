@@ -15,6 +15,7 @@ class WeekTaskBlock extends StatelessWidget {
     super.key,
     this.owner,
     required this.task,
+    this.segment,
     required this.scope,
     required this.top,
     required this.left,
@@ -26,6 +27,7 @@ class WeekTaskBlock extends StatelessWidget {
 
   final String? owner;
   final TaskCard task;
+  final DayTimeSegment<TaskCard>? segment;
   final Scope? scope;
   final double top;
   final double left;
@@ -43,28 +45,47 @@ class WeekTaskBlock extends StatelessWidget {
     final meta = TaskStateMeta.of(task.state, c, l10n: l10n);
     final isHardLocked = task.rigidity == Rigidity.hardLock;
     final desktop = OnCueTextStyles.isDesktop;
+    final continuesBefore = segment?.continuesBefore ?? false;
+    final continuesAfter = segment?.continuesAfter ?? false;
     final scopeLabel = scope?.localizedLabel(l10n);
-    final contextLabel = [?scopeLabel, ?owner].join(' · ');
-    final time = formatTimeRange(
-      task.dueAt,
-      task.durationMinutes,
-      task.timeMode,
-      locale: locale,
-      l10n: l10n,
-      showShortRanges: desktop,
-    );
+    final rawContextLabel = [?scopeLabel, ?owner].join(' · ');
+    final contextLabel = continuesBefore
+        ? [
+            '↳ ${l10n.weekContinuedFromPrev}',
+            if (rawContextLabel.isNotEmpty) rawContextLabel,
+          ].join(' · ')
+        : rawContextLabel;
+    final time = continuesBefore && segment != null
+        ? '00:00–${formatClockHHMM(segment!.endMin)}'
+        : formatTimeRange(
+            task.dueAt,
+            task.durationMinutes,
+            task.timeMode,
+            locale: locale,
+            l10n: l10n,
+            showShortRanges: desktop,
+          );
     final scaler = MediaQuery.textScalerOf(context);
     final showContext =
-        (desktop || (height >= 56 && width >= 70)) &&
+        (continuesBefore || desktop || (height >= 56 && width >= 70)) &&
         contextLabel.isNotEmpty &&
         height - 8 >=
             (scaler.scale(10) + scaler.scale(11) + scaler.scale(9)) * 1.15;
     final textWidth =
         (width - 15 - (isHardLocked ? 10 : 0)) * 9 / scaler.scale(9);
     final showState = textWidth >= (time.length > 5 ? 106 : 76);
-    final compactTime = textWidth < 60 && time.contains('–')
+    final compactTime =
+        !continuesBefore &&
+            !time.contains(l10n.dateNextDayShort) &&
+            textWidth < 60 &&
+            time.contains('–')
         ? time.split('–').first
         : time;
+    const r = Radius.circular(OnCueTokens.radiusSm);
+    final borderRadius = BorderRadius.vertical(
+      top: continuesBefore ? Radius.zero : r,
+      bottom: continuesAfter ? Radius.zero : r,
+    );
 
     final body = Tooltip(
       triggerMode: !desktop && dragWrapper != null
@@ -81,13 +102,13 @@ class WeekTaskBlock extends StatelessWidget {
           : '${task.title} · $owner',
       child: Material(
         color: task.state == TaskState.waiting ? c.surfaceSubtle : c.surface,
-        borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+        borderRadius: borderRadius,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+          borderRadius: borderRadius,
           child: Container(
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(OnCueTokens.radiusSm),
+              borderRadius: borderRadius,
               border: Border.all(color: desktop ? c.hair : c.hairStrong),
             ),
             clipBehavior: Clip.antiAlias,

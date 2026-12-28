@@ -1409,4 +1409,106 @@ void main() {
     },
     variant: const TargetPlatformVariant({TargetPlatform.android}),
   );
+
+  testWidgets(
+    'WeekGridView splits overnight tasks across midnight and opens task from continuation block',
+    (tester) async {
+      final now = DateTime.now();
+      final monday = DateTime(
+        now.year,
+        now.month,
+        now.day,
+      ).subtract(Duration(days: now.weekday - 1));
+      final night = TaskCard(
+        taskId: 't_overnight',
+        scopeId: 'personal_u1',
+        title: '夜间发布',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        timeMode: TimeMode.exact,
+        dueAt: DateTime(monday.year, monday.month, monday.day, 23, 0).toUtc(),
+        durationMinutes: 180,
+        state: TaskState.ready,
+      );
+      final day2Early = TaskCard(
+        taskId: 't_day2_early',
+        scopeId: 'personal_u1',
+        title: '巡检服务',
+        creatorId: 'u_1',
+        assigneeId: 'u_1',
+        timeMode: TimeMode.exact,
+        dueAt: DateTime(monday.year, monday.month, monday.day + 1, 1, 0).toUtc(),
+        durationMinutes: 60,
+        state: TaskState.ready,
+      );
+      String? openedTaskId;
+      tester.view.physicalSize = const Size(1280, 900);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        buildLocalizedTestApp(
+          theme: OnCueTheme.light(),
+          home: Scaffold(
+            body: WeekGridView(
+              tasks: [night, day2Early],
+              scopesById: const <String, Scope>{},
+              onOpenTask: (id) => openedTaskId = id,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('00:00'), findsWidgets);
+      expect(find.text('23:00'), findsWidgets);
+      final contFinder = find.textContaining('接前日');
+      expect(contFinder, findsOneWidget);
+
+      await tester.ensureVisible(contFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(contFinder);
+      await tester.pumpAndSettle();
+      expect(openedTaskId, 't_overnight');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'QuickCreateTaskSheet shows overnight badge for cross-midnight slot',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: buildLocalizedTestApp(
+            theme: OnCueTheme.light(),
+            home: Scaffold(
+              body: QuickCreateTaskSheet(
+                scopes: const [
+                  Scope(
+                    scopeId: 'personal/u_1',
+                    name: '个人空间',
+                    liaisonUserId: 'u_1',
+                    effectiveTier: 'PERSONAL',
+                  ),
+                ],
+                membersByScope: const {},
+                currentUserId: 'u_1',
+                initialDueLocal: DateTime(2026, 12, 28, 23, 0),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('qc-end-time-btn')), findsOneWidget);
+      await tester.tap(find.byType(DropdownButton<int>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('3 小时').last);
+      await tester.pumpAndSettle();
+      expect(find.text('跨天 · 次日 02:00'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

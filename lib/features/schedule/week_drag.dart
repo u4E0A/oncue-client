@@ -11,10 +11,14 @@ class WeekDragHandle extends StatefulWidget {
     required this.child,
     required this.onUpdate,
     required this.onEnd,
+    this.canMove = true,
+    this.canResize = true,
   });
   final Widget child;
   final void Function(Offset delta, bool resize) onUpdate;
   final ValueChanged<bool> onEnd;
+  final bool canMove;
+  final bool canResize;
   @override
   State<WeekDragHandle> createState() => _WeekDragHandleState();
 }
@@ -24,8 +28,15 @@ class _WeekDragHandleState extends State<WeekDragHandle> {
   bool _resize = false;
 
   void _start(Offset origin, Offset local) {
+    final isResizeHit =
+        widget.canResize && local.dy >= context.size!.height - 10;
+    if (!isResizeHit && !widget.canMove) {
+      _origin = null;
+      _resize = false;
+      return;
+    }
     _origin = origin;
-    _resize = local.dy >= context.size!.height - 10;
+    _resize = isResizeHit;
   }
 
   void _update(Offset current) {
@@ -59,28 +70,29 @@ class _WeekDragHandleState extends State<WeekDragHandle> {
         fit: StackFit.expand,
         children: [
           widget.child,
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: 10,
-            child: MouseRegion(
-              cursor: SystemMouseCursors.resizeUpDown,
-              hitTestBehavior: HitTestBehavior.translucent,
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: Semantics(
-                  label: context.l10n.weekGrip,
-                  child: Container(
-                    width: 20,
-                    height: 2,
-                    margin: const EdgeInsets.only(bottom: 1),
-                    color: context.oncueColors.hairStrong,
+          if (widget.canResize)
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              height: 10,
+              child: MouseRegion(
+                cursor: SystemMouseCursors.resizeUpDown,
+                hitTestBehavior: HitTestBehavior.translucent,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: Semantics(
+                    label: context.l10n.weekGrip,
+                    child: Container(
+                      width: 20,
+                      height: 2,
+                      margin: const EdgeInsets.only(bottom: 1),
+                      color: context.oncueColors.hairStrong,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
         ],
       ),
     );

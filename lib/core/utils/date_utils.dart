@@ -128,13 +128,77 @@ DayHeading formatDayHeading(
   return DayHeading(title: '$wd · $md', isToday: false);
 }
 
+const int kMaxTaskDurationMinutes = 24 * 60;
+
+const List<int> kTaskDurationPresets = <int>[
+  15,
+  30,
+  45,
+  60,
+  90,
+  120,
+  180,
+  240,
+  360,
+  480,
+  720,
+];
+
+DateTime nextLocalMidnight(DateTime d) {
+  final local = d.toLocal();
+  return DateTime(local.year, local.month, local.day + 1);
+}
+
+bool taskCrossesLocalMidnight(DateTime? dueAt, int durationMin) {
+  if (dueAt == null || durationMin <= 0) return false;
+  final start = dueAt.toLocal();
+  final end = start.add(Duration(minutes: durationMin));
+  return end.isAfter(nextLocalMidnight(start));
+}
+
+String formatClockHHMM(int minutesOfDay) {
+  final clamped = minutesOfDay.clamp(0, 1440);
+  if (clamped == 1440) return '24:00';
+  final hh = (clamped ~/ 60).toString().padLeft(2, '0');
+  final mm = (clamped % 60).toString().padLeft(2, '0');
+  return '$hh:$mm';
+}
+
+String formatClockRangeFromMinutes(
+  int startMin,
+  int durationMin, {
+  Locale locale = const Locale('en'),
+  AppLocalizations? l10n,
+}) {
+  final tr = l10n ?? lookupAppL10n(locale);
+  final safeStart = max(0, startMin);
+  final safeDur = max(1, durationMin);
+  final endTotal = safeStart + safeDur;
+  final sh = formatClockHHMM(safeStart % 1440);
+  if (endTotal == 1440) return '$sh–24:00';
+  if (endTotal > 1440) {
+    return '$sh–${tr.dateNextDayShort} ${formatClockHHMM(endTotal % 1440)}';
+  }
+  return '$sh–${formatClockHHMM(endTotal)}';
+}
+
+String formatDurationPreset(int minutes, AppLocalizations l10n) {
+  if (minutes >= 60 && minutes % 60 == 0) {
+    final hours = minutes ~/ 60;
+    return l10n.localeName.toLowerCase().startsWith('zh')
+        ? '$hours 小时'
+        : '${hours}h';
+  }
+  return l10n.commonMinutesShort(minutes);
+}
+
 String formatTimeRange(
   DateTime? dueAt,
   int durationMin,
   TimeMode timeMode, {
-  bool showShortRanges = false,
   Locale locale = const Locale('en'),
   AppLocalizations? l10n,
+  bool showShortRanges = false,
 }) {
   final tr = l10n ?? lookupAppL10n(locale);
   if (timeMode == TimeMode.flexible) return tr.dateFlexible;
@@ -142,14 +206,21 @@ String formatTimeRange(
   final start = dueAt.toLocal();
   final sh = start.hour.toString().padLeft(2, '0');
   final sm = start.minute.toString().padLeft(2, '0');
+  final end = start.add(Duration(minutes: max(0, durationMin)));
+  final nextMidnight = nextLocalMidnight(start);
+  if (end.isAtSameMomentAs(nextMidnight)) {
+    return '$sh:$sm–24:00';
+  }
+  final eh = end.hour.toString().padLeft(2, '0');
+  final em = end.minute.toString().padLeft(2, '0');
+  if (end.isAfter(nextMidnight)) {
+    return '$sh:$sm–${tr.dateNextDayShort} $eh:$em';
+  }
   if (durationMin == 60 ||
       durationMin <= 0 ||
       (!showShortRanges && durationMin < 60)) {
     return '$sh:$sm';
   }
-  final end = start.add(Duration(minutes: durationMin));
-  final eh = end.hour.toString().padLeft(2, '0');
-  final em = end.minute.toString().padLeft(2, '0');
   return '$sh:$sm–$eh:$em';
 }
 
@@ -220,35 +291,143 @@ class DayLaneInfo {
   final int laneCount;
 }
 
-class _Interval {
-  const _Interval(this.taskId, this.startMin, this.endMin);
+class DayTimeSegment<T> {
+  const DayTimeSegment({
+    required this.segmentKey,
+    required this.itemId,
+    required this.dayKey,
+    required this.startMin,
+    required this.endMin,
+    required this.continuesBefore,
+    required this.continuesAfter,
+    required this.item,
+  });
 
-  final String taskId;
+  final String segmentKey;
+  final String itemId;
+  final String dayKey;
+  final int startMin;
+  final int endMin;
+  final bool continuesBefore;
+  final bool continuesAfter;
+  final T item;
+}
+
+List<DayTimeSegment<T>> projectIntervalToDaySegments<T>({
+  required String id,
+  required T item,
+  required DateTime startLocal,
+  required DateTime endLocal,
+}) {
+  final start = startLocal.toLocal();
+  final end = endLocal.toLocal();
+  final startMin0 = start.hour * 60 + start.minute;
+  if (!end.isAfter(start)) {
+    final dayKey = toLocalDateKey(start);
+    return [
+      DayTimeSegment<T>(
+        segmentKey: '$id@$dayKey',
+        itemId: id,
+        dayKey: dayKey,
+        startMin: startMin0.clamp(0, 1439),
+        endMin: min(1440, startMin0 + 1),
+        continuesBefore: false,
+        continuesAfter: false,
+        item: item,
+      ),
+    ];
+  }
+
+  final out = <DayTimeSegment<T>>[];
+  var cursor = start;
+  while (cursor.isBefore(end)) {
+    final dayKey = toLocalDateKey(cursor);
+    final midnight = nextLocalMidnight(cursor);
+    final continuesBefore = cursor.isAfter(start);
+    final continuesAfter = end.isAfter(midnight);
+    final startMin = continuesBefore ? 0 : cursor.hour * 60 + cursor.minute;
+    final endMin = continuesAfter
+        ? 1440
+        : max(
+            startMin + 1,
+            end.isAtSameMomentAs(midnight) ? 1440 : end.hour * 60 + end.minute,
+          );
+    out.add(
+      DayTimeSegment<T>(
+        segmentKey: '$id@$dayKey',
+        itemId: id,
+        dayKey: dayKey,
+        startMin: startMin.clamp(0, 1439),
+        endMin: endMin.clamp(1, 1440),
+        continuesBefore: continuesBefore,
+        continuesAfter: continuesAfter,
+        item: item,
+      ),
+    );
+    if (!continuesAfter) break;
+    cursor = midnight;
+  }
+  return out;
+}
+
+List<DayTimeSegment<TaskCard>> projectTaskToDaySegments(TaskCard task) {
+  if (task.timeMode == TimeMode.flexible || task.dueAt == null) {
+    return const [];
+  }
+  final start = task.dueAt!.toLocal();
+  final end = start.add(Duration(minutes: max(1, task.durationMinutes)));
+  return projectIntervalToDaySegments<TaskCard>(
+    id: task.taskId,
+    item: task,
+    startLocal: start,
+    endLocal: end,
+  );
+}
+
+Map<String, List<DayTimeSegment<TaskCard>>> projectTasksToWeekSegments(
+  List<TaskCard> tasks,
+  Set<String> visibleDateKeys,
+) {
+  final byDay = <String, List<DayTimeSegment<TaskCard>>>{};
+  for (final task in tasks) {
+    for (final seg in projectTaskToDaySegments(task)) {
+      if (!visibleDateKeys.contains(seg.dayKey)) continue;
+      (byDay[seg.dayKey] ??= []).add(seg);
+    }
+  }
+  return byDay;
+}
+
+class _Interval {
+  const _Interval(this.key, this.startMin, this.endMin);
+
+  final String key;
   final int startMin;
   final int endMin;
 }
 
-Map<String, DayLaneInfo> computeDayLanes(
-  List<TaskCard> dayTasks, {
+Map<String, DayLaneInfo> computeSegmentLanes<T>(
+  List<DayTimeSegment<T>> segments, {
   int minVisualMinutes = 15,
 }) {
   final result = <String, DayLaneInfo>{};
   final intervals =
-      dayTasks.where((t) => t.dueAt != null).map((t) {
-        final dt = t.dueAt!.toLocal();
-        final startMin = dt.hour * 60 + dt.minute;
-        final endMin = max<int>(
-          startMin + minVisualMinutes,
-          startMin + max<int>(15, t.durationMinutes),
-        );
-        return _Interval(t.taskId, startMin, endMin);
-      }).toList()..sort((a, b) {
-        final c1 = a.startMin.compareTo(b.startMin);
-        if (c1 != 0) return c1;
-        final c2 = b.endMin.compareTo(a.endMin);
-        if (c2 != 0) return c2;
-        return a.taskId.compareTo(b.taskId);
-      });
+      segments
+          .map(
+            (seg) => _Interval(
+              seg.segmentKey,
+              seg.startMin,
+              min(1440, max(seg.startMin + minVisualMinutes, seg.endMin)),
+            ),
+          )
+          .toList()
+        ..sort((a, b) {
+          final c1 = a.startMin.compareTo(b.startMin);
+          if (c1 != 0) return c1;
+          final c2 = b.endMin.compareTo(a.endMin);
+          if (c2 != 0) return c2;
+          return a.key.compareTo(b.key);
+        });
 
   if (intervals.isEmpty) return result;
 
@@ -271,7 +450,7 @@ Map<String, DayLaneInfo> computeDayLanes(
 
   for (final cluster in clusters) {
     final laneEnds = <int>[];
-    final assigned = <({String taskId, int lane})>[];
+    final assigned = <({String key, int lane})>[];
 
     for (final item in cluster) {
       var laneIdx = laneEnds.indexWhere((end) => end <= item.startMin);
@@ -281,14 +460,36 @@ Map<String, DayLaneInfo> computeDayLanes(
       } else {
         laneEnds[laneIdx] = item.endMin;
       }
-      assigned.add((taskId: item.taskId, lane: laneIdx));
+      assigned.add((key: item.key, lane: laneIdx));
     }
 
     final laneCount = max(1, laneEnds.length);
     for (final a in assigned) {
-      result[a.taskId] = DayLaneInfo(lane: a.lane, laneCount: laneCount);
+      result[a.key] = DayLaneInfo(lane: a.lane, laneCount: laneCount);
     }
   }
 
   return result;
+}
+
+Map<String, DayLaneInfo> computeDayLanes(
+  List<TaskCard> dayTasks, {
+  int minVisualMinutes = 15,
+}) {
+  final segments = dayTasks.where((t) => t.dueAt != null).map((t) {
+    final dt = t.dueAt!.toLocal();
+    final startMin = dt.hour * 60 + dt.minute;
+    final endMin = min<int>(1440, max<int>(startMin + 1, startMin + max<int>(15, t.durationMinutes)));
+    return DayTimeSegment<TaskCard>(
+      segmentKey: t.taskId,
+      itemId: t.taskId,
+      dayKey: toLocalDateKey(dt),
+      startMin: startMin,
+      endMin: endMin,
+      continuesBefore: false,
+      continuesAfter: false,
+      item: t,
+    );
+  }).toList();
+  return computeSegmentLanes(segments, minVisualMinutes: minVisualMinutes);
 }

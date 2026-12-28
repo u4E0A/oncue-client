@@ -1546,5 +1546,10 @@
   "composerCmdPlanLabel": "目标规划",
   "composerCmdPlanDesc": "按目标拆解分工并避开冲突",
   "composerCmdBatchLabel": "批量导入",
-  "composerCmdBatchDesc": "导入长文并批量确认待办"
+  "composerCmdBatchDesc": "导入长文并批量确认待办",
+  "dateNextDayShort": "次日",
+  "weekContinuedFromPrev": "接前日",
+  "fieldEndTime": "结束时间",
+  "schedOvernightTag": "跨天 · 次日 {time}",
+  "schedEndTimeRangeErr": "结束时间需晚于开始时间且不超过 24 小时"
 }

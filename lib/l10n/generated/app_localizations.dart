@@ -9191,6 +9191,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Parse long text and review tasks in bulk'**
   String get composerCmdBatchDesc;
+
+  /// No description provided for @dateNextDayShort.
+  ///
+  /// In en, this message translates to:
+  /// **'+1d'**
+  String get dateNextDayShort;
+
+  /// No description provided for @weekContinuedFromPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Cont.'**
+  String get weekContinuedFromPrev;
+
+  /// No description provided for @fieldEndTime.
+  ///
+  /// In en, this message translates to:
+  /// **'End time'**
+  String get fieldEndTime;
+
+  /// No description provided for @schedOvernightTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Overnight · +1d {time}'**
+  String schedOvernightTag(String time);
+
+  /// No description provided for @schedEndTimeRangeErr.
+  ///
+  /// In en, this message translates to:
+  /// **'End time must be after start time and within 24 hours'**
+  String get schedEndTimeRangeErr;
 }
 
 class _AppLocalizationsDelegate

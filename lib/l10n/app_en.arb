@@ -2339,5 +2339,15 @@
   "composerCmdPlanLabel": "Break down goal",
   "composerCmdPlanDesc": "Split goals into assigned steps without conflicts",
   "composerCmdBatchLabel": "Batch import",
-  "composerCmdBatchDesc": "Parse long text and review tasks in bulk"
+  "composerCmdBatchDesc": "Parse long text and review tasks in bulk",
+  "dateNextDayShort": "+1d",
+  "weekContinuedFromPrev": "Cont.",
+  "fieldEndTime": "End time",
+  "schedOvernightTag": "Overnight · +1d {time}",
+  "@schedOvernightTag": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "schedEndTimeRangeErr": "End time must be after start time and within 24 hours"
 }

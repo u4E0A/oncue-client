@@ -4918,4 +4918,21 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get composerCmdBatchDesc => '导入长文并批量确认待办';
+
+  @override
+  String get dateNextDayShort => '次日';
+
+  @override
+  String get weekContinuedFromPrev => '接前日';
+
+  @override
+  String get fieldEndTime => '结束时间';
+
+  @override
+  String schedOvernightTag(String time) {
+    return '跨天 · 次日 $time';
+  }
+
+  @override
+  String get schedEndTimeRangeErr => '结束时间需晚于开始时间且不超过 24 小时';
 }

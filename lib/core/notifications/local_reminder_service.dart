@@ -11,6 +11,7 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../l10n/app_locale.dart';
 import '../models/models.dart';
+import '../storage/notification_sync_store.dart';
 import '../utils/date_utils.dart';
 
 bool _reminderTimeZonesInitialized = false;
@@ -72,11 +73,69 @@ class PlannedReminder {
   final bool isImmediate;
 }
 
-/// Extracts ordered unique dedup keys shared across SSE events and unread
-/// notification catch-up (`unot_*`, `ntf_*`, `broadcast_id`).
+/// Parses a server ISO-8601 `due_at` value into UTC if valid.
+DateTime? tryParseDueAtFromRaw(Object? raw) {
+  if (raw is DateTime) return raw.toUtc();
+  final clean = raw?.toString().trim() ?? '';
+  if (clean.isEmpty) return null;
+  return DateTime.tryParse(clean)?.toUtc();
+}
+
+/// Canonical dedup key shared between local scheduled due-soon reminders and
+/// server `DUE_SOON` SSE / unread notifications. Uses whole UTC seconds so
+/// minor formatting differences (`Z` vs `+00:00`) match identically.
+String? dueSoonReminderDedupeKey({
+  required String taskId,
+  required DateTime? dueAt,
+}) {
+  final cleanTask = taskId.trim();
+  if (cleanTask.isEmpty || dueAt == null) return null;
+  final epochSec = dueAt.toUtc().millisecondsSinceEpoch ~/ 1000;
+  return 'due_soon:$cleanTask:$epochSec';
+}
+
+/// Extracts `(taskId, dueAt)` when an SSE notification payload is a `DUE_SOON`
+/// reminder.
+({String taskId, DateTime? dueAt})? extractDueSoonTargetFromPayload(
+  Map<String, dynamic> payload,
+) {
+  final kind = (payload['trigger_kind'] ?? payload['kind'])
+      ?.toString()
+      .trim()
+      .toUpperCase();
+  if (kind != 'DUE_SOON') return null;
+  final taskId =
+      (payload['task_id'] ?? payload['action_target_id'])?.toString().trim() ??
+      '';
+  if (taskId.isEmpty) return null;
+  return (taskId: taskId, dueAt: tryParseDueAtFromRaw(payload['due_at']));
+}
+
+/// Extracts `(taskId, dueAt)` when an unread [UserNotificationItem] is a
+/// `DUE_SOON` reminder.
+({String taskId, DateTime? dueAt})? extractDueSoonTargetFromItem(
+  UserNotificationItem item,
+) {
+  final kind = item.kind.trim().toUpperCase();
+  final triggerKind = item.detail['trigger_kind']
+      ?.toString()
+      .trim()
+      .toUpperCase();
+  if (kind != 'DUE_SOON' && triggerKind != 'DUE_SOON') return null;
+  final detailTaskId = item.detail['task_id']?.toString().trim() ?? '';
+  final actionTaskId = item.actionTargetId?.trim() ?? '';
+  final taskId = detailTaskId.isNotEmpty ? detailTaskId : actionTaskId;
+  if (taskId.isEmpty) return null;
+  return (taskId: taskId, dueAt: tryParseDueAtFromRaw(item.detail['due_at']));
+}
+
+/// Extracts ordered unique dedup keys shared across SSE events, unread
+/// notification catch-up (`unot_*`, `ntf_*`, `broadcast_id`), and local
+/// scheduled `DUE_SOON` reminders (`due_soon:<taskId>:<utcSec>`).
 List<String> notificationDedupeKeysFromPayload(
   Map<String, dynamic> payload, {
   int? eventId,
+  DateTime? fallbackDueAt,
 }) {
   final keys = <String>[];
   void addKey(Object? raw) {
@@ -89,14 +148,27 @@ List<String> notificationDedupeKeysFromPayload(
   addKey(payload['notif_id']);
   addKey(payload['pending_notif_id']);
   addKey(payload['broadcast_id']);
+  final dueTarget = extractDueSoonTargetFromPayload(payload);
+  if (dueTarget != null) {
+    addKey(
+      dueSoonReminderDedupeKey(
+        taskId: dueTarget.taskId,
+        dueAt: dueTarget.dueAt ?? fallbackDueAt,
+      ),
+    );
+  }
   if (keys.isEmpty && eventId != null) {
     keys.add('evt_$eventId');
   }
   return keys;
 }
 
-/// Extracts ordered unique dedup keys from an unread `UserNotificationItem`.
-List<String> notificationDedupeKeysForItem(UserNotificationItem item) {
+/// Extracts ordered unique dedup keys from an unread `UserNotificationItem`,
+/// including the shared `DUE_SOON` semantic key when available.
+List<String> notificationDedupeKeysForItem(
+  UserNotificationItem item, {
+  DateTime? fallbackDueAt,
+}) {
   final keys = <String>[];
   void addKey(Object? raw) {
     final clean = raw?.toString().trim() ?? '';
@@ -108,6 +180,15 @@ List<String> notificationDedupeKeysForItem(UserNotificationItem item) {
   addKey(item.notifId);
   addKey(item.detail['pending_notif_id']);
   addKey(item.detail['broadcast_id']);
+  final dueTarget = extractDueSoonTargetFromItem(item);
+  if (dueTarget != null) {
+    addKey(
+      dueSoonReminderDedupeKey(
+        taskId: dueTarget.taskId,
+        dueAt: dueTarget.dueAt ?? fallbackDueAt,
+      ),
+    );
+  }
   return keys;
 }
 
@@ -313,9 +394,16 @@ abstract class ReminderService {
     String timezone = 'Asia/Shanghai',
     String workPreset = 'STANDARD_9_18',
     int workEndMin = 1080,
+    String? instanceId,
   });
 
   Future<void> cancelForTask(String taskId);
+
+  Future<void> cancelForTaskIfDueAt(
+    String taskId, {
+    DateTime? dueAt,
+    String? instanceId,
+  });
 
   Future<bool> showInstantNotification({
     required String dedupeKey,
@@ -542,6 +630,7 @@ class LocalReminderService implements ReminderService {
     NotificationDriver? driver,
     DateTime Function()? clock,
     this._prefs,
+    this._syncStore,
     Locale locale = const Locale('en'),
   }) : _driver = driver ?? FlutterLocalNotificationDriver(),
        _clock = clock ?? DateTime.now,
@@ -556,6 +645,7 @@ class LocalReminderService implements ReminderService {
   final NotificationDriver _driver;
   final DateTime Function() _clock;
   final SharedPreferences? _prefs;
+  final NotificationSyncStore? _syncStore;
   Locale _locale;
   bool _initialized = false;
   int _epoch = 0;
@@ -673,10 +763,27 @@ class LocalReminderService implements ReminderService {
     String timezone = 'Asia/Shanghai',
     String workPreset = 'STANDARD_9_18',
     int workEndMin = 1080,
+    String? instanceId,
   }) {
     final startEpoch = _epoch;
+    final syncStore = _syncStore;
+    final cleanInstanceId =
+        (instanceId != null && instanceId.trim().isNotEmpty)
+        ? instanceId.trim()
+        : null;
+    final startSyncEpoch = (syncStore != null && cleanInstanceId != null)
+        ? syncStore.readSessionSnapshot().sessionEpoch
+        : null;
     return _serialized(() async {
       if (!_initialized || _epoch != startEpoch) return;
+      if (syncStore != null &&
+          cleanInstanceId != null &&
+          !syncStore.isSessionValid(
+            instanceId: cleanInstanceId,
+            expectedEpoch: startSyncEpoch!,
+          )) {
+        return;
+      }
       final now = _clock();
       final nowMs = now.toUtc().millisecondsSinceEpoch;
       final plans = computeReminderSchedule(
@@ -710,20 +817,69 @@ class LocalReminderService implements ReminderService {
         } catch (_) {}
         _scheduledIds.remove(stale);
       }
-      _scheduledRecords.removeWhere(
-        (tid, rec) =>
+      final removedTaskIds = <String>[];
+      _scheduledRecords.removeWhere((tid, rec) {
+        final shouldRemove =
             rec.dueAtMs <= nowMs ||
             !eligibleTaskIds.contains(tid) ||
-            (rec.fireAtMs > nowMs && !nextTaskIds.contains(tid)),
-      );
+            (rec.fireAtMs > nowMs && !nextTaskIds.contains(tid));
+        if (shouldRemove) removedTaskIds.add(tid);
+        return shouldRemove;
+      });
+      if (syncStore != null && cleanInstanceId != null) {
+        for (final tid in removedTaskIds) {
+          syncStore.removeLocalDueReminder(
+            instanceId: cleanInstanceId,
+            taskId: tid,
+            promoteIfFired: true,
+          );
+        }
+      }
 
       for (final item in plans) {
         if (_epoch != startEpoch) return;
+        if (syncStore != null &&
+            cleanInstanceId != null &&
+            !syncStore.isSessionValid(
+              instanceId: cleanInstanceId,
+              expectedEpoch: startSyncEpoch!,
+            )) {
+          return;
+        }
         final dueAtMs = item.dueAt.toUtc().millisecondsSinceEpoch;
         final fireAtMs = item.fireAt.toUtc().millisecondsSinceEpoch;
+        final dueKey = dueSoonReminderDedupeKey(
+          taskId: item.taskId,
+          dueAt: item.dueAt,
+        );
+        if (syncStore != null && cleanInstanceId != null && dueKey != null) {
+          if (syncStore.isKeySeen(instanceId: cleanInstanceId, key: dueKey)) {
+            if (_scheduledIds.remove(item.notificationId)) {
+              try {
+                await _driver.cancel(item.notificationId);
+              } catch (_) {}
+            }
+            _scheduledRecords.remove(item.taskId);
+            syncStore.removeLocalDueReminder(
+              instanceId: cleanInstanceId,
+              taskId: item.taskId,
+              onlyIfDedupeKey: dueKey,
+            );
+            continue;
+          }
+        }
         final existing = _scheduledRecords[item.taskId];
         if (existing != null && existing.dueAtMs == dueAtMs) {
           if (existing.fireAtMs <= nowMs) {
+            if (syncStore != null &&
+                cleanInstanceId != null &&
+                dueKey != null) {
+              syncStore.markSeenIfValid(
+                instanceId: cleanInstanceId,
+                keys: <String>[dueKey],
+                expectedEpoch: startSyncEpoch!,
+              );
+            }
             _scheduledIds.remove(item.notificationId);
             continue;
           }
@@ -748,6 +904,24 @@ class LocalReminderService implements ReminderService {
             } catch (_) {}
             return;
           }
+          if (syncStore != null && cleanInstanceId != null && dueKey != null) {
+            final recorded = syncStore.recordLocalDueReminder(
+              instanceId: cleanInstanceId,
+              taskId: item.taskId,
+              dedupeKey: dueKey,
+              dueAtMs: dueAtMs,
+              fireAtMs: fireAtMs,
+              expectedEpoch: startSyncEpoch!,
+            );
+            if (!recorded) {
+              try {
+                await _driver.cancel(item.notificationId);
+              } catch (_) {}
+              _scheduledIds.remove(item.notificationId);
+              _scheduledRecords.remove(item.taskId);
+              continue;
+            }
+          }
           _scheduledIds.add(item.notificationId);
           _scheduledRecords[item.taskId] = _ScheduledReminderRecord(
             dueAtMs: dueAtMs,
@@ -769,6 +943,59 @@ class LocalReminderService implements ReminderService {
     _scheduledIds.remove(id);
     _scheduledRecords.remove(taskId);
     return _serialized(() async {
+      await _persistScheduledIds();
+      if (!_initialized) return;
+      try {
+        await _driver.cancel(id);
+      } catch (_) {}
+    });
+  }
+
+  @override
+  Future<void> cancelForTaskIfDueAt(
+    String taskId, {
+    DateTime? dueAt,
+    String? instanceId,
+  }) async {
+    if (dueAt == null) {
+      await cancelForTask(taskId);
+      return;
+    }
+    final targetSec = dueAt.toUtc().millisecondsSinceEpoch ~/ 1000;
+    final cleanInstanceId =
+        (instanceId != null && instanceId.trim().isNotEmpty)
+        ? instanceId.trim()
+        : null;
+    final syncStore = _syncStore;
+    final targetKey = dueSoonReminderDedupeKey(taskId: taskId, dueAt: dueAt);
+    var shouldCancel = false;
+
+    if (syncStore != null && cleanInstanceId != null) {
+      final entry = syncStore.getLocalDueReminder(
+        instanceId: cleanInstanceId,
+        taskId: taskId,
+      );
+      if (entry != null && (entry.dueAtMs ~/ 1000) == targetSec) {
+        shouldCancel = true;
+        syncStore.removeLocalDueReminder(
+          instanceId: cleanInstanceId,
+          taskId: taskId,
+          onlyIfDedupeKey: targetKey,
+        );
+      }
+    }
+    final rec = _scheduledRecords[taskId];
+    if (rec != null && (rec.dueAtMs ~/ 1000) == targetSec) {
+      shouldCancel = true;
+    }
+    if (!shouldCancel) return;
+
+    final id = stableReminderId(taskId);
+    _scheduledIds.remove(id);
+    if (rec != null && (rec.dueAtMs ~/ 1000) == targetSec) {
+      _scheduledRecords.remove(taskId);
+    }
+    await _serialized(() async {
       await _persistScheduledIds();
       if (!_initialized) return;
       try {

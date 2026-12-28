@@ -61,6 +61,15 @@ class _RecordingReminderService implements ReminderService {
   }
 
   @override
+  Future<void> cancelForTaskIfDueAt(
+    String taskId, {
+    DateTime? dueAt,
+    String? instanceId,
+  }) async {
+    cancelledTaskIds.add(taskId);
+  }
+
+  @override
   void updateLocale(Locale locale) {}
 
   @override
@@ -109,6 +118,7 @@ class _RecordingReminderService implements ReminderService {
     String timezone = 'Asia/Shanghai',
     String workPreset = 'STANDARD_9_18',
     int workEndMin = 1080,
+    String? instanceId,
   }) async {
     syncedTaskBatches.add(tasks);
   }

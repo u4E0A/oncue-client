@@ -2289,6 +2289,7 @@ class _SpyReminderService extends Fake implements ReminderService {
     String timezone = 'Asia/Shanghai',
     String workPreset = 'STANDARD_9_18',
     int workEndMin = 1080,
+    String? instanceId,
   }) async {
     syncCalls++;
     syncedTaskIds.addAll(tasks.map((t) => t.taskId));

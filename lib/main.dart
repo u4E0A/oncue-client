@@ -26,7 +26,10 @@ Future<void> main(List<String> args) async {
   final startMinimized = args.contains('--minimized');
   final prefs = await SharedPreferences.getInstance();
   final notificationSyncStore = await openDefaultNotificationSyncStore();
-  final reminderService = LocalReminderService(prefs: prefs);
+  final reminderService = LocalReminderService(
+    prefs: prefs,
+    syncStore: notificationSyncStore,
+  );
 
   final container = ProviderContainer(
     overrides: buildAppProviderOverrides(

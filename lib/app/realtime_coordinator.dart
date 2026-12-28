@@ -79,6 +79,15 @@ class RealtimeCoordinator {
     }
   }
 
+  bool _shouldSuppressForegroundNotification() {
+    final store = _ref.read(instanceRegistryStoreProvider);
+    final suppressForeground = store.loadSuppressForegroundNotifications();
+    final windowHidden = _ref.read(desktopTrayServiceProvider).isWindowHidden;
+    return suppressForeground &&
+        _lifecycleState == AppLifecycleState.resumed &&
+        !windowHidden;
+  }
+
   Future<int> catchUpUnread() async {
     final auth = _ref.read(authControllerProvider);
     final active = _ref.read(instanceRegistryProvider).activeInstance;
@@ -109,6 +118,7 @@ class RealtimeCoordinator {
         instanceId: originInstanceId,
         reminders: reminders,
         isStillValid: stillValid,
+        shouldSuppressNotification: _shouldSuppressForegroundNotification,
       );
       if (stillValid()) {
         _ref.read(lastCatchupSyncAtProvider.notifier).record(_clock());
@@ -331,23 +341,43 @@ class RealtimeCoordinator {
     final diff = _clock().toUtc().difference(ev.occurredAt.toUtc()).abs();
     if (diff > const Duration(minutes: 5)) return;
 
+    final dueTarget = extractDueSoonTargetFromPayload(ev.payload);
+    final fallbackDueAt = (dueTarget != null && dueTarget.dueAt == null)
+        ? (() {
+            final local = store.syncStore.getLocalDueReminder(
+              instanceId: originInstanceId,
+              taskId: dueTarget.taskId,
+            );
+            return local != null
+                ? DateTime.fromMillisecondsSinceEpoch(
+                    local.dueAtMs,
+                    isUtc: true,
+                  )
+                : null;
+          })()
+        : null;
+    final effectiveDueAt = dueTarget?.dueAt ?? fallbackDueAt;
     final keys = notificationDedupeKeysFromPayload(
       ev.payload,
       eventId: ev.eventId,
+      fallbackDueAt: fallbackDueAt,
     );
     if (keys.isEmpty) return;
     final primaryKey = keys.first;
 
-    final suppressForeground = store.loadSuppressForegroundNotifications();
-    final windowHidden = _ref.read(desktopTrayServiceProvider).isWindowHidden;
-    if (suppressForeground &&
-        _lifecycleState == AppLifecycleState.resumed &&
-        !windowHidden) {
-      store.markSeenIfValid(
+    if (_shouldSuppressForegroundNotification()) {
+      final marked = store.markSeenIfValid(
         instanceId: originInstanceId,
         keys: keys,
         expectedEpoch: startSyncEpoch,
       );
+      if (marked && dueTarget != null) {
+        await reminders.cancelForTaskIfDueAt(
+          dueTarget.taskId,
+          dueAt: effectiveDueAt,
+          instanceId: originInstanceId,
+        );
+      }
       return;
     }
 
@@ -373,6 +403,7 @@ class RealtimeCoordinator {
     );
 
     var shown = false;
+    var stillOk = false;
     try {
       shown = await reminders.showInstantNotification(
         dedupeKey: primaryKey,
@@ -382,12 +413,20 @@ class RealtimeCoordinator {
         routePayload: route,
       );
     } finally {
+      stillOk = shown && stillValid();
       store.completeClaim(
         instanceId: originInstanceId,
         claimToken: claim.claimToken!,
         keys: keys,
         expectedEpoch: startSyncEpoch,
-        succeeded: shown && stillValid(),
+        succeeded: stillOk,
+      );
+    }
+    if (stillOk && dueTarget != null) {
+      await reminders.cancelForTaskIfDueAt(
+        dueTarget.taskId,
+        dueAt: effectiveDueAt,
+        instanceId: originInstanceId,
       );
     }
   }
@@ -416,8 +455,9 @@ final realtimeCoordinatorProvider = Provider<RealtimeCoordinator>((ref) {
           final snap = store.readSessionSnapshot();
           if (active != null &&
               snap.initialized &&
-              snap.activeInstanceId == active.id) {
-            store.bumpSession();
+              snap.activeInstanceId == active.id &&
+              !store.isInstanceBlocked(active.id)) {
+            store.bumpSession(blockInstanceId: active.id);
           }
         }
       }

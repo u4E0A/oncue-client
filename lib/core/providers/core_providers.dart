@@ -39,7 +39,10 @@ final appDatabaseProvider = Provider<AppDatabase>((ref) {
 });
 
 final reminderServiceProvider = Provider<ReminderService>(
-  (ref) => LocalReminderService(prefs: ref.watch(sharedPreferencesProvider)),
+  (ref) => LocalReminderService(
+    prefs: ref.watch(sharedPreferencesProvider),
+    syncStore: ref.watch(notificationSyncStoreProvider),
+  ),
 );
 
 final inAppExternalCheckoutEnabledProvider = Provider<bool>(
@@ -135,7 +138,7 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
     final resolvedActiveId = activeExists
         ? savedActive
         : (instances.isNotEmpty ? instances.first.id : null);
-    store.ensureSyncInitialized(activeInstanceId: resolvedActiveId);
+    store.reconcileActiveInstance(activeInstanceId: resolvedActiveId);
     return InstanceRegistryState(
       instances: instances,
       activeInstanceId: resolvedActiveId,
@@ -254,11 +257,16 @@ class InstanceRegistryNotifier extends Notifier<InstanceRegistryState> {
       instances: nextList,
       activeInstanceId: nextActive,
     );
-    store.bumpSession(
-      activeInstanceId: nextActive,
-      updateActiveInstance: removedActive,
-      clearInstanceId: id,
-    );
+    if (removedActive) {
+      store.bumpSession(
+        activeInstanceId: nextActive,
+        updateActiveInstance: true,
+        clearInstanceId: id,
+        unblockInstanceId: id,
+      );
+    } else {
+      store.clearInstanceSyncState(id, clearAuthBlock: true);
+    }
     final cancelFuture = removedActive
         ? ref.read(reminderServiceProvider).cancelAll()
         : null;

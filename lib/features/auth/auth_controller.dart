@@ -129,6 +129,7 @@ class AuthController extends Notifier<AuthState> {
       await db.saveCapabilities(active.id, freshCaps);
       await registryStore.saveCachedUser(active.id, meResp.user);
       if (generation != _refreshGeneration) return;
+      registryStore.setInstanceBlocked(active.id, blocked: false);
       state = AuthState(
         status: AuthStatus.authenticated,
         user: meResp.user,
@@ -137,6 +138,11 @@ class AuthController extends Notifier<AuthState> {
     } on ApiProblemException catch (e) {
       if (generation != _refreshGeneration) return;
       if (e.isUnauthorized) {
+        registryStore.bumpSession(
+          clearInstanceId: active.id,
+          blockInstanceId: active.id,
+        );
+        await ref.read(reminderServiceProvider).cancelAll();
         await tokenStore.deleteToken(active.id);
         await registryStore.clearCachedUser(active.id);
         if (generation != _refreshGeneration) return;
@@ -194,7 +200,11 @@ class AuthController extends Notifier<AuthState> {
     if (generation != _refreshGeneration) return;
     ref
         .read(instanceRegistryStoreProvider)
-        .bumpSession(activeInstanceId: active.id, updateActiveInstance: true);
+        .bumpSession(
+          activeInstanceId: active.id,
+          updateActiveInstance: true,
+          unblockInstanceId: active.id,
+        );
     state = AuthState(
       status: AuthStatus.authenticated,
       user: res.user,
@@ -246,7 +256,11 @@ class AuthController extends Notifier<AuthState> {
       if (generation != _refreshGeneration) return res;
       ref
           .read(instanceRegistryStoreProvider)
-          .bumpSession(activeInstanceId: active.id, updateActiveInstance: true);
+          .bumpSession(
+            activeInstanceId: active.id,
+            updateActiveInstance: true,
+            unblockInstanceId: active.id,
+          );
       state = AuthState(
         status: AuthStatus.authenticated,
         user: res.user,
@@ -293,7 +307,10 @@ class AuthController extends Notifier<AuthState> {
     final active = ref.read(instanceRegistryProvider).activeInstance;
     ref
         .read(instanceRegistryStoreProvider)
-        .bumpSession(clearInstanceId: active?.id);
+        .bumpSession(
+          clearInstanceId: active?.id,
+          blockInstanceId: active?.id,
+        );
     final cancelFuture = ref.read(reminderServiceProvider).cancelAll();
     final api = ref.read(apiClientProvider);
     if (api != null) {
@@ -328,7 +345,10 @@ class AuthController extends Notifier<AuthState> {
     final active = ref.read(instanceRegistryProvider).activeInstance;
     ref
         .read(instanceRegistryStoreProvider)
-        .bumpSession(clearInstanceId: active?.id);
+        .bumpSession(
+          clearInstanceId: active?.id,
+          blockInstanceId: active?.id,
+        );
     final cancelFuture = ref.read(reminderServiceProvider).cancelAll();
     if (active != null) {
       await ref.read(tokenStoreProvider).deleteToken(active.id);

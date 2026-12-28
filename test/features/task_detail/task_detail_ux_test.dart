@@ -50,6 +50,13 @@ class _StubReminderService implements ReminderService {
   Future<void> cancelForTask(String taskId) async {}
 
   @override
+  Future<void> cancelForTaskIfDueAt(
+    String taskId, {
+    DateTime? dueAt,
+    String? instanceId,
+  }) async {}
+
+  @override
   void updateLocale(Locale locale) {}
 
   @override
@@ -83,6 +90,7 @@ class _StubReminderService implements ReminderService {
     String timezone = 'Asia/Shanghai',
     String workPreset = 'STANDARD_9_18',
     int workEndMin = 1080,
+    String? instanceId,
   }) async {}
 }
 

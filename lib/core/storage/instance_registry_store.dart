@@ -34,14 +34,25 @@ class InstanceRegistryStore {
     final legacy = _prefs.getStringList(_seenNotifIdsKey(instanceId));
     if (legacy != null && legacy.isNotEmpty) {
       _syncStore.addSeenNotifIds(instanceId, legacy);
-      _prefs.remove(_seenNotifIdsKey(instanceId)).ignore();
+      if (_syncStore.isSharedPersistent) {
+        _prefs.remove(_seenNotifIdsKey(instanceId)).ignore();
+      }
     }
   }
 
   void ensureSyncInitialized({String? activeInstanceId}) =>
       _syncStore.ensureInitialized(activeInstanceId: activeInstanceId);
 
+  int reconcileActiveInstance({String? activeInstanceId}) =>
+      _syncStore.reconcileActiveInstance(activeInstanceId: activeInstanceId);
+
   SyncSessionSnapshot readSessionSnapshot() => _syncStore.readSessionSnapshot();
+
+  bool isInstanceBlocked(String instanceId) =>
+      _syncStore.isInstanceBlocked(instanceId);
+
+  void setInstanceBlocked(String instanceId, {required bool blocked}) =>
+      _syncStore.setInstanceBlocked(instanceId, blocked: blocked);
 
   bool isSessionValid({
     required String instanceId,
@@ -55,11 +66,20 @@ class InstanceRegistryStore {
     String? activeInstanceId,
     bool updateActiveInstance = false,
     String? clearInstanceId,
+    String? blockInstanceId,
+    String? unblockInstanceId,
   }) => _syncStore.bumpSession(
     activeInstanceId: activeInstanceId,
     updateActiveInstance: updateActiveInstance,
     clearInstanceId: clearInstanceId,
+    blockInstanceId: blockInstanceId,
+    unblockInstanceId: unblockInstanceId,
   );
+
+  void clearInstanceSyncState(
+    String instanceId, {
+    bool clearAuthBlock = false,
+  }) => _syncStore.clearInstance(instanceId, clearAuthBlock: clearAuthBlock);
 
   bool markSeenIfValid({
     required String instanceId,
@@ -217,7 +237,9 @@ class InstanceRegistryStore {
   Future<void> saveSeenNotifIds(String instanceId, Iterable<String> ids) async {
     _migratedLegacySeenInstances.add(instanceId);
     _syncStore.replaceSeenNotifIds(instanceId, ids);
-    await _prefs.remove(_seenNotifIdsKey(instanceId));
+    if (_syncStore.isSharedPersistent) {
+      await _prefs.remove(_seenNotifIdsKey(instanceId));
+    }
   }
 
   Future<void> addSeenNotifIds(String instanceId, Iterable<String> ids) async {

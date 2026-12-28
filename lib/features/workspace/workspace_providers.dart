@@ -293,6 +293,7 @@ final myScheduleProvider = FutureProvider<CachedData<MyScheduleResponse>>((
         timezone: reminderPrefs.$5,
         workPreset: reminderPrefs.$6,
         workEndMin: reminderPrefs.$7,
+        instanceId: instanceId,
       );
       return res;
     },

@@ -90,6 +90,7 @@ String localizeApiProblem(ApiProblemException error, AppLocalizations l10n) {
       return l10n.errBotSelfApprovalDenied;
     case 'COORDINATION_UNAVAILABLE':
       return l10n.errCoordinationUnavailable;
+    case 'PASSWORD_CONFIRM_REQUIRED':
     case 'PASSWORD_CONFIRMATION_REQUIRED':
       return l10n.errPasswordConfirmationRequired;
     case 'PERSONAL_SCOPE_IMMUTABLE':

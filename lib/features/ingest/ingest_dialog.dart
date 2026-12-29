@@ -26,6 +26,8 @@ Future<bool?> showIngestDialog(
   String? scopeId,
   String initial, {
   bool autoStart = false,
+  String? initialPerspective,
+  String? initialRecipientId,
 }) => showDialog<bool>(
   context: context,
   barrierDismissible: false,
@@ -34,6 +36,8 @@ Future<bool?> showIngestDialog(
     scopeId: scopeId,
     initial: initial,
     autoStart: autoStart,
+    initialPerspective: initialPerspective,
+    initialRecipientId: initialRecipientId,
   ),
 );
 
@@ -44,11 +48,15 @@ class IngestDialog extends ConsumerStatefulWidget {
     required this.scopeId,
     required this.initial,
     this.autoStart = false,
+    this.initialPerspective,
+    this.initialRecipientId,
   });
   final List<Scope> scopes;
   final String? scopeId;
   final String initial;
   final bool autoStart;
+  final String? initialPerspective;
+  final String? initialRecipientId;
   @override
   ConsumerState<IngestDialog> createState() => _IngestDialogState();
 }
@@ -58,8 +66,10 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
   late String _scope = widget.scopeId ?? widget.scopes.first.scopeId;
   late final OnCueApiClient _api;
   late final String _user;
-  String _mode = 'batch', _perspective = 'auto';
-  String? _recipient, _error;
+  String _mode = 'batch';
+  late String _perspective = widget.initialPerspective ?? 'auto';
+  late String? _recipient = widget.initialRecipientId;
+  String? _error;
   IngestRun? _run;
   ReviewSelection? _selection;
   CancelToken? _start;
@@ -67,6 +77,20 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
   Timer? _poll;
   StreamSubscription<OnCueDomainEvent>? _progress;
   String? _stage;
+
+  bool _isPersonalScope(String scopeId) {
+    final s = widget.scopes.where((x) => x.scopeId == scopeId).firstOrNull;
+    return s?.effectiveTier == 'PERSONAL' || scopeId.startsWith('personal/');
+  }
+
+  void _clearRecipientIfPersonal() {
+    if (_isPersonalScope(_scope)) {
+      _recipient = null;
+      if (_perspective == 'pasted_dm_from_me') {
+        _perspective = 'auto';
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -90,6 +114,7 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
     } else if (widget.autoStart) {
       _mode = _input.text.trim().length > 2000 ? 'batch' : 'auto';
     }
+    _clearRecipientIfPersonal();
     if (widget.autoStart &&
         !auth.isOfflineSession &&
         _input.text.trim().isNotEmpty) {
@@ -202,6 +227,7 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
                 ?.scopeId ??
             _scope;
       }
+      _clearRecipientIfPersonal();
       _input.text = parsed.cleanText;
       text = parsed.cleanText.trim();
       final limits =
@@ -437,6 +463,7 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
                             (v) => setState(() {
                               _scope = v;
                               _recipient = null;
+                              _clearRecipientIfPersonal();
                             }),
                           ),
                           importChoice(l.ingestMode, _mode, {

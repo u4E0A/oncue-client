@@ -123,7 +123,9 @@ abstract class BillingEntitlementSummary with _$BillingEntitlementSummary {
     @JsonKey(name: 'max_free_orgs') int? maxFreeOrgs,
     @JsonKey(name: 'owned_orgs_count') int? ownedOrgsCount,
     @JsonKey(name: 'free_orgs_count') int? freeOrgsCount,
-    @JsonKey(name: 'seat_count') @Default(0) int seatCount,
+    @JsonKey(name: 'occupied_org_seats', readValue: _readOccupiedOrgSeats)
+    @Default(0)
+    int seatCount,
     @JsonKey(name: 'max_attachment_bytes') int? maxAttachmentBytes,
     @JsonKey(name: 'max_storage_bytes') int? maxStorageBytes,
     @JsonKey(name: 'used_storage_bytes') @Default(0) int usedStorageBytes,
@@ -380,3 +382,6 @@ int? parseBillingAmount(String input, int minor) {
   }
   return (cents: null, supported: false);
 }
+
+Object? _readOccupiedOrgSeats(Map json, String _) =>
+    json['occupied_org_seats'] ?? json['seat_count'];

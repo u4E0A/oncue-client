@@ -21,11 +21,13 @@ class ConflictCard extends ConsumerWidget {
     required this.isReadOnly,
     required this.scopeName,
     this.members = const [],
+    this.tasksById = const {},
   });
   final TaskCard task;
   final bool isReadOnly;
   final String scopeName;
   final List<ScopeMember> members;
+  final Map<String, TaskCard> tasksById;
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final c = context.oncueColors;
@@ -64,7 +66,7 @@ class ConflictCard extends ConsumerWidget {
               ? TaskPendingDiffCard(
                   pendingDiff: t.pendingDiff,
                   membersById: membersById,
-                  tasksById: const {},
+                  tasksById: tasksById,
                 )
               : null,
           actions: Wrap(
@@ -122,6 +124,7 @@ class PendingTaskCard extends ConsumerWidget {
     required this.isReadOnly,
     required this.scopeName,
     this.members = const [],
+    this.tasksById = const {},
     required this.currentUserId,
     required this.assigneeName,
   });
@@ -129,6 +132,7 @@ class PendingTaskCard extends ConsumerWidget {
   final bool isReadOnly;
   final String scopeName;
   final List<ScopeMember> members;
+  final Map<String, TaskCard> tasksById;
   final String currentUserId;
   final String assigneeName;
   @override
@@ -194,7 +198,7 @@ class PendingTaskCard extends ConsumerWidget {
               ? TaskPendingDiffCard(
                   pendingDiff: t.pendingDiff,
                   membersById: membersById,
-                  tasksById: const {},
+                  tasksById: tasksById,
                 )
               : null,
           actions: Wrap(

@@ -161,6 +161,11 @@ mixin _TasksApiMixin on _OnCueApiBase {
     required TaskNegotiationLeaderDecision decision,
     String? reply,
     String? assigneeId,
+    DateTime? dueAt,
+    int? durationMinutes,
+    TimeMode? timeMode,
+    String? deliverable,
+    List<String>? checklist,
   }) async {
     final json = await _http.postJson(
       '/api/v1/tasks/${Uri.encodeComponent(taskId)}/negotiations/${Uri.encodeComponent(negotiationId)}/resolve',
@@ -169,6 +174,12 @@ mixin _TasksApiMixin on _OnCueApiBase {
         if (reply != null && reply.trim().isNotEmpty) 'reply': reply.trim(),
         if (assigneeId != null && assigneeId.isNotEmpty)
           'assignee_id': assigneeId,
+        if (dueAt != null) 'due_at': dueAt.toUtc().toIso8601String(),
+        'duration_minutes': ?durationMinutes,
+        if (timeMode != null) 'time_mode': timeMode.name.toUpperCase(),
+        if (deliverable != null && deliverable.trim().isNotEmpty)
+          'deliverable': deliverable.trim(),
+        'checklist': ?checklist,
       },
       useIdempotency: true,
     );

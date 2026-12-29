@@ -94,6 +94,7 @@ void main() {
       mode: TimeMode.exact,
       dueLocal: due,
       durationMinutes: 30,
+      flexWindowEndLocal: null,
     );
     await tester.pumpWidget(
       _host(

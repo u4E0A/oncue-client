@@ -43,6 +43,9 @@ class _AppShellState extends ConsumerState<AppShell> {
   String _dismissedBanner = '';
   bool _inviteDialogOpen = false;
   String? _handledInviteCode;
+  final GlobalKey<ScaffoldState> _desktopScaffoldKey =
+      GlobalKey<ScaffoldState>();
+  bool _isDesktopDrawerOpen = false;
 
   @override
   void initState() {
@@ -424,8 +427,8 @@ class _AppShellState extends ConsumerState<AppShell> {
           .where(
             (t) =>
                 t.dueAt != null &&
-                t.timeMode != TimeMode.tbd &&
-                toLocalDateKey(t.dueAt!) == todayKey,
+                t.timeMode == TimeMode.exact &&
+                projectTaskToDaySegments(t).any((s) => s.dayKey == todayKey),
           )
           .length;
       final readyCount = visible
@@ -656,14 +659,31 @@ class _AppShellState extends ConsumerState<AppShell> {
               );
             }
 
+            if (showPinnedSidebar && _isDesktopDrawerOpen) {
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (!mounted) return;
+                if (_isDesktopDrawerOpen) {
+                  _desktopScaffoldKey.currentState?.closeDrawer();
+                }
+              });
+            }
+
             return Scaffold(
-              drawer: showPinnedSidebar
-                  ? null
-                  : Drawer(
+              key: _desktopScaffoldKey,
+              onDrawerChanged: (isOpened) {
+                if (_isDesktopDrawerOpen != isOpened && mounted) {
+                  setState(() => _isDesktopDrawerOpen = isOpened);
+                } else {
+                  _isDesktopDrawerOpen = isOpened;
+                }
+              },
+              drawer: (!showPinnedSidebar || _isDesktopDrawerOpen)
+                  ? Drawer(
                       width: DesktopSidebar.width,
                       shape: const RoundedRectangleBorder(),
                       child: Builder(builder: buildSidebar),
-                    ),
+                    )
+                  : null,
               body: Row(
                 children: [
                   if (showPinnedSidebar) buildSidebar(null),

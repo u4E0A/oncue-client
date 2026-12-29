@@ -41,6 +41,8 @@ class QuickCreateTaskSheet extends ConsumerStatefulWidget {
     required this.membersByScope,
     required this.currentUserId,
     this.initialTitle = '',
+    this.initialSourceText,
+    this.initialAssigneeId,
     this.withSuggestions = false,
     this.initialScopeId,
     this.initialDueLocal,
@@ -50,6 +52,8 @@ class QuickCreateTaskSheet extends ConsumerStatefulWidget {
   final Map<String, List<ScopeMember>> membersByScope;
   final String currentUserId;
   final String initialTitle;
+  final String? initialSourceText;
+  final String? initialAssigneeId;
   final bool withSuggestions;
   final String? initialScopeId;
   final DateTime? initialDueLocal;
@@ -67,13 +71,15 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
   late String _scopeId;
   late final String _initialScope;
   bool _keepSource = false;
+  String get _sourceText => (widget.initialSourceText ?? widget.initialTitle).trim();
   bool get _hasSource =>
-      widget.initialTitle.trim().isNotEmpty &&
-      widget.initialTitle.trim().length <= 4000 &&
+      _sourceText.isNotEmpty &&
+      _sourceText.length <= 4000 &&
       _initialScope == _scopeId;
   String? _assigneeId;
   TimeMode _timeMode = TimeMode.tbd;
   DateTime _dueLocal = DateTime.now().add(const Duration(hours: 2));
+  DateTime? _flexWindowEndLocal;
   int _durationMinutes = 60;
   Rigidity _rigidity = Rigidity.negotiable;
   bool _submitting = false;
@@ -95,11 +101,13 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
     _initialScope = _scopeId;
     _assigneeId = widget.currentUserId;
     final members = widget.membersByScope[_scopeId];
-    if (!_scopeId.startsWith('personal/') &&
-        members != null &&
-        members.isNotEmpty &&
-        !members.any((m) => m.userId == _assigneeId)) {
-      _assigneeId = members.first.userId;
+    if (!_scopeId.startsWith('personal/') && members != null && members.isNotEmpty) {
+      if (widget.initialAssigneeId != null &&
+          members.any((m) => m.userId == widget.initialAssigneeId)) {
+        _assigneeId = widget.initialAssigneeId;
+      } else if (!members.any((m) => m.userId == _assigneeId)) {
+        _assigneeId = members.first.userId;
+      }
     }
     if (widget.initialDueLocal != null) {
       _timeMode = TimeMode.exact;
@@ -152,7 +160,10 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
         .map((e) => e.trim())
         .where((e) => e.isNotEmpty)
         .toList();
-    if (rawLines.length > 3 || rawLines.any((line) => line.length > 25)) {
+    if (rawLines.length > kMaxChecklistItems ||
+        rawLines.any(
+          (line) => visualWidth(line) > kMaxChecklistItemVisualUnits,
+        )) {
       setState(() => _errorText = l10n.qcStepsTooLong);
       return;
     }
@@ -163,17 +174,22 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
       return;
     }
 
+    final safeDuration = _durationMinutes > 0
+        ? _durationMinutes.clamp(1, kMaxTaskDurationMinutes)
+        : 60;
     final isPersonal = _scopeId.startsWith('personal/');
     final payload = <String, dynamic>{
       'title': title,
-      if (_keepSource && _hasSource) 'source_text': widget.initialTitle.trim(),
+      if (_keepSource && _hasSource) 'source_text': _sourceText,
       'checklist': rawLines,
       if (deliverable.isNotEmpty) 'deliverable': deliverable,
       'assignee_id': isPersonal ? widget.currentUserId : _assigneeId,
       'time_mode': _timeMode.name.toUpperCase(),
       if (_timeMode == TimeMode.exact)
         'due_at': _dueLocal.toUtc().toIso8601String(),
-      'duration_minutes': _durationMinutes,
+      if (_timeMode == TimeMode.flexible && _flexWindowEndLocal != null)
+        'flex_window_end': _flexWindowEndLocal!.toUtc().toIso8601String(),
+      'duration_minutes': safeDuration,
       'rigidity': _rigidity == Rigidity.hardLock ? 'HARD_LOCK' : 'NEGOTIABLE',
     };
 
@@ -468,11 +484,20 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                           Expanded(child: Text(l10n.fieldDurationMinutes)),
                         const SizedBox(width: 8),
                         DropdownButton<int>(
-                          value: _durationMinutes,
+                          value: _durationMinutes > 0
+                              ? _durationMinutes.clamp(
+                                  1,
+                                  kMaxTaskDurationMinutes,
+                                )
+                              : 60,
                           items:
                               (<int>{
                                     ...kTaskDurationPresets,
-                                    _durationMinutes,
+                                    if (_durationMinutes > 0)
+                                      _durationMinutes.clamp(
+                                        1,
+                                        kMaxTaskDurationMinutes,
+                                      ),
                                   }.toList()..sort())
                                   .map(
                                     (m) => DropdownMenuItem(
@@ -492,6 +517,59 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                         ),
                       ],
                     ),
+                    if (_timeMode == TimeMode.flexible) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 6,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          OutlinedButton.icon(
+                            key: const ValueKey('qc-flex-window-btn'),
+                            onPressed: () async {
+                              final now = DateTime.now();
+                              final picked = await pickLocalDateTime(
+                                context,
+                                initial:
+                                    _flexWindowEndLocal ??
+                                    now.add(const Duration(days: 2)),
+                                firstDate: DateTime(
+                                  now.year,
+                                  now.month,
+                                  now.day,
+                                ),
+                                lastDate: now.add(const Duration(days: 365)),
+                              );
+                              if (picked == null || !mounted) return;
+                              setState(() => _flexWindowEndLocal = picked);
+                            },
+                            icon: const Icon(Icons.event_outlined, size: 15),
+                            label: Text(
+                              _flexWindowEndLocal == null
+                                  ? l10n.fieldFlexWindowEnd
+                                  : l10n.schedFlexWindowBefore(
+                                      formatShortDateTime(
+                                        _flexWindowEndLocal,
+                                        locale: locale,
+                                        l10n: l10n,
+                                      ),
+                                    ),
+                              style: OnCueTextStyles.monoNum(
+                                const TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ),
+                          if (_flexWindowEndLocal != null)
+                            IconButton(
+                              key: const ValueKey('qc-flex-window-clear'),
+                              tooltip: l10n.schedFlexWindowClear,
+                              onPressed: () =>
+                                  setState(() => _flexWindowEndLocal = null),
+                              icon: const Icon(Icons.close, size: 16),
+                            ),
+                        ],
+                      ),
+                    ],
                     if (_timeMode == TimeMode.exact) ...[
                       const SizedBox(height: 6),
                       Wrap(
@@ -502,14 +580,30 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                           OutlinedButton.icon(
                             key: const ValueKey('qc-end-time-btn'),
                             onPressed: () async {
+                              final safeDur = _durationMinutes > 0
+                                  ? _durationMinutes.clamp(
+                                      1,
+                                      kMaxTaskDurationMinutes,
+                                    )
+                                  : 60;
                               final currentEnd = _dueLocal.add(
-                                Duration(minutes: _durationMinutes),
+                                Duration(minutes: safeDur),
+                              );
+                              final maxEnd = _dueLocal.add(
+                                const Duration(minutes: kMaxTaskDurationMinutes),
                               );
                               final picked = await pickLocalDateTime(
                                 context,
                                 initial: currentEnd,
-                                firstDate: _dueLocal.subtract(
-                                  const Duration(days: 1),
+                                firstDate: DateTime(
+                                  _dueLocal.year,
+                                  _dueLocal.month,
+                                  _dueLocal.day,
+                                ),
+                                lastDate: DateTime(
+                                  maxEnd.year,
+                                  maxEnd.month,
+                                  maxEnd.day,
                                 ),
                               );
                               if (picked == null || !mounted) return;
@@ -530,7 +624,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                             },
                             icon: const Icon(Icons.event_available, size: 15),
                             label: Text(
-                              '${l10n.fieldEndTime} · ${formatShortDateTime(_dueLocal.add(Duration(minutes: _durationMinutes)), locale: locale, l10n: l10n)}',
+                              '${l10n.fieldEndTime} · ${formatShortDateTime(_dueLocal.add(Duration(minutes: _durationMinutes > 0 ? _durationMinutes : 60)), locale: locale, l10n: l10n)}',
                               style: OnCueTextStyles.monoNum(
                                 const TextStyle(fontSize: 12),
                               ),
@@ -644,7 +738,7 @@ class _QuickCreateTaskSheetState extends ConsumerState<QuickCreateTaskSheet> {
                       onChanged: (v) => setState(() => _keepSource = v == true),
                       title: Text(l10n.keepSource),
                       subtitle: Text(
-                        widget.initialTitle.trim(),
+                        _sourceText,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),

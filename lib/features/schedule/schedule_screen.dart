@@ -29,6 +29,8 @@ class ScheduleScreen extends ConsumerWidget {
     String currentUserId, {
     DateTime? initialDueLocal,
     String initialTitle = '',
+    String? initialSourceText,
+    String? initialAssigneeId,
     String? initialScopeId,
   }) async {
     final selectedFilter = ref.read(selectedScopeFilterProvider);
@@ -43,6 +45,8 @@ class ScheduleScreen extends ConsumerWidget {
             initialScopeId ?? (selectedFilter == 'ALL' ? null : selectedFilter),
         initialDueLocal: initialDueLocal,
         initialTitle: initialTitle,
+        initialSourceText: initialSourceText,
+        initialAssigneeId: initialAssigneeId,
       ),
     );
   }
@@ -177,7 +181,13 @@ class ScheduleScreen extends ConsumerWidget {
                           scopes: scopes,
                           membersByScope: membersByScope,
                           scopeFilter: scopeFilter,
-                          onCreate: (title, scopeId) => _openQuickCreate(
+                          onCreate: (
+                            title,
+                            scopeId, {
+                            sourceText,
+                            assigneeId,
+                            dueLocal,
+                          }) => _openQuickCreate(
                             context,
                             ref,
                             scopes,
@@ -185,6 +195,9 @@ class ScheduleScreen extends ConsumerWidget {
                             currentUserId,
                             initialTitle: title,
                             initialScopeId: scopeId,
+                            initialSourceText: sourceText,
+                            initialAssigneeId: assigneeId,
+                            initialDueLocal: dueLocal,
                           ),
                         ),
                       LayoutBuilder(

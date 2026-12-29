@@ -139,13 +139,54 @@ mixin _ScopesApiMixin on _OnCueApiBase {
     );
   }
 
+  Future<
+    List<
+      ({
+        String id,
+        String scopeId,
+        String contractTaskId,
+        String? peerEndpointUrl,
+        String status,
+        DateTime? createdAt,
+      })
+    >
+  >
+  listBridges(String scopeId) async {
+    final json = await _http.getJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/bridges',
+    );
+    return _decodeItems(
+      json,
+      (item) => (
+        id: item['bridge_id'] as String,
+        scopeId: item['scope_id'] as String? ?? scopeId,
+        contractTaskId: item['contract_task_id'] as String? ?? '',
+        peerEndpointUrl: item['peer_endpoint_url'] as String?,
+        status: item['status'] as String? ?? 'active',
+        createdAt: item['created_at'] is String
+            ? DateTime.tryParse(item['created_at'] as String)
+            : null,
+      ),
+    );
+  }
+
   Future<({String id, String token})> createBridge(
     String scopeId,
-    String title,
-  ) async {
+    String title, {
+    DateTime? dueAt,
+    String? deliverable,
+    String? peerEndpointUrl,
+  }) async {
     final json = await _http.postJson(
       '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/bridges',
-      data: {'contract_title': title},
+      data: <String, dynamic>{
+        'contract_title': title,
+        if (dueAt != null) 'due_at': dueAt.toUtc().toIso8601String(),
+        if (deliverable != null && deliverable.trim().isNotEmpty)
+          'deliverable': deliverable.trim(),
+        if (peerEndpointUrl != null && peerEndpointUrl.trim().isNotEmpty)
+          'peer_endpoint_url': peerEndpointUrl.trim(),
+      },
       useIdempotency: true,
     );
     return (

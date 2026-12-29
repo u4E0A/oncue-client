@@ -65,7 +65,7 @@ DateTime getMondayOfWeek(DateTime ref, int weekOffset) {
   final local = ref.toLocal();
   final base = DateTime(local.year, local.month, local.day);
   final diffToMon = 1 - base.weekday;
-  return base.add(Duration(days: diffToMon + weekOffset * 7));
+  return DateTime(base.year, base.month, base.day + diffToMon + weekOffset * 7);
 }
 
 List<WeekDayInfo> getWeekDays(
@@ -77,7 +77,7 @@ List<WeekDayInfo> getWeekDays(
   final todayKey = toLocalDateKey(current);
   final monday = getMondayOfWeek(current, weekOffset);
   return List.generate(7, (i) {
-    final d = monday.add(Duration(days: i));
+    final d = DateTime(monday.year, monday.month, monday.day + i);
     final isoDate = toLocalDateKey(d);
     final shortLabel = _weekdayShort(d, locale);
     final dateLabel = _numericMonthDay(d, locale);
@@ -113,7 +113,7 @@ DayHeading formatDayHeading(
   final cur = (now ?? DateTime.now()).toLocal();
   final todayKey = toLocalDateKey(cur);
   final tomorrowKey = toLocalDateKey(
-    DateTime(cur.year, cur.month, cur.day).add(const Duration(days: 1)),
+    DateTime(cur.year, cur.month, cur.day + 1),
   );
   final parts = isoDateKey.split('-').map(int.parse).toList();
   final dateObj = DateTime(parts[0], parts[1], parts[2]);
@@ -189,6 +189,15 @@ String formatDurationPreset(int minutes, AppLocalizations l10n) {
         ? '$hours 小时'
         : '${hours}h';
   }
+  if (minutes > 60 && minutes % 30 == 0) {
+    final hours = minutes / 60.0;
+    final label = hours == hours.roundToDouble()
+        ? hours.toInt().toString()
+        : hours.toStringAsFixed(1);
+    return l10n.localeName.toLowerCase().startsWith('zh')
+        ? '$label 小时'
+        : '${label}h';
+  }
   return l10n.commonMinutesShort(minutes);
 }
 
@@ -214,6 +223,13 @@ String formatTimeRange(
   final eh = end.hour.toString().padLeft(2, '0');
   final em = end.minute.toString().padLeft(2, '0');
   if (end.isAfter(nextMidnight)) {
+    final startDay = DateTime(start.year, start.month, start.day);
+    final endDay = DateTime(end.year, end.month, end.day);
+    final dayDiff = (endDay.difference(startDay).inHours / 24).round();
+    if (dayDiff >= 2) {
+      final zh = tr.localeName.toLowerCase().startsWith('zh');
+      return '$sh:$sm–+$dayDiff${zh ? '天' : 'd'} $eh:$em';
+    }
     return '$sh:$sm–${tr.dateNextDayShort} $eh:$em';
   }
   if (durationMin == 60 ||
@@ -346,12 +362,15 @@ List<DayTimeSegment<T>> projectIntervalToDaySegments<T>({
     final continuesBefore = cursor.isAfter(start);
     final continuesAfter = end.isAfter(midnight);
     final startMin = continuesBefore ? 0 : cursor.hour * 60 + cursor.minute;
+    final elapsedMin = max(1, (continuesAfter ? midnight : end).difference(cursor).inMinutes);
+    final wallEndMin = end.hour * 60 + end.minute;
     final endMin = continuesAfter
         ? 1440
-        : max(
-            startMin + 1,
-            end.isAtSameMomentAs(midnight) ? 1440 : end.hour * 60 + end.minute,
-          );
+        : end.isAtSameMomentAs(midnight)
+        ? 1440
+        : wallEndMin > startMin
+        ? wallEndMin
+        : min(1440, startMin + elapsedMin);
     out.add(
       DayTimeSegment<T>(
         segmentKey: '$id@$dayKey',
@@ -371,7 +390,7 @@ List<DayTimeSegment<T>> projectIntervalToDaySegments<T>({
 }
 
 List<DayTimeSegment<TaskCard>> projectTaskToDaySegments(TaskCard task) {
-  if (task.timeMode == TimeMode.flexible || task.dueAt == null) {
+  if (task.timeMode != TimeMode.exact || task.dueAt == null) {
     return const [];
   }
   final start = task.dueAt!.toLocal();

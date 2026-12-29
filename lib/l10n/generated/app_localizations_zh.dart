@@ -4935,4 +4935,95 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get schedEndTimeRangeErr => '结束时间需晚于开始时间且不超过 24 小时';
+
+  @override
+  String get fieldFlexWindowEnd => '弹性截止';
+
+  @override
+  String schedFlexWindowBefore(String date) {
+    return '$date前';
+  }
+
+  @override
+  String get schedFlexWindowClear => '清除截止';
+
+  @override
+  String get schedOvernightContTag => '↳ 接前日';
+
+  @override
+  String get schedPendingChangesBadge => '有待确认变更';
+
+  @override
+  String composerChunkEstimate(int count) {
+    return '约 $count 段';
+  }
+
+  @override
+  String composerRadarBusy(String name, int count) {
+    return '$name：已排 $count 项';
+  }
+
+  @override
+  String composerRadarFree(String name) {
+    return '$name：空闲';
+  }
+
+  @override
+  String composerRadarUseSlot(String slot) {
+    return '用 $slot';
+  }
+
+  @override
+  String get composerPerspectivePrompt => '检测到粘贴对话，请选择视角：';
+
+  @override
+  String get composerPerspectiveToMe => '发给我的';
+
+  @override
+  String get composerPerspectiveFromMe => '我发出的';
+
+  @override
+  String get composerPerspectiveGroup => '群聊';
+
+  @override
+  String get composerPerspectiveRecipient => '接收人';
+
+  @override
+  String get composerPerspectiveDismiss => '忽略';
+
+  @override
+  String get negCounterOffer => '提出反提议';
+
+  @override
+  String get negCounterSend => '发送反提议';
+
+  @override
+  String get negCounterNeedTime => '精确时间模式请选择开始时间';
+
+  @override
+  String get desktopDevWebhookScopeAll => '全部工作区';
+
+  @override
+  String get desktopDevWebhookScopeAria => 'Webhook 工作区';
+
+  @override
+  String get desktopDevWebhookEventsAll => '全部事件（*）';
+
+  @override
+  String get desktopLinksBridgeDeliverablePlaceholder => '交付物（可选）';
+
+  @override
+  String get desktopLinksBridgePeerUrlPlaceholder => '对端回调地址（可选）';
+
+  @override
+  String get desktopLinksBridgeDueLabel => '截止时间（可选）';
+
+  @override
+  String get desktopLinksBridgeTitleErr => '标题不超过 15 个汉字（30 字符宽）';
+
+  @override
+  String get desktopLinksBridgeUrlErr => '请输入有效的 http/https 地址';
+
+  @override
+  String get ingestDurationInvalid => '预计时长需在 1～1440 分钟之间';
 }

@@ -325,14 +325,24 @@ List<PlannedReminder> computeReminderSchedule(
           workStartMin: workStartMin,
           workEndMin: workEndMin,
         );
-        final wakeMin = effWorkStart > quietEndMin ? effWorkStart : quietEndMin;
+        final int wakeMin;
+        if (quietStartMin > quietEndMin) {
+          wakeMin = (effWorkStart >= quietEndMin && effWorkStart < quietStartMin)
+              ? effWorkStart
+              : quietEndMin;
+        } else {
+          wakeMin = (effWorkStart >= quietEndMin && effWorkStart < 1440)
+              ? effWorkStart
+              : quietEndMin;
+        }
+        final safeWakeMin = wakeMin.clamp(0, 1439);
         final wakeInTz = tz.TZDateTime(
           loc,
           targetDate.year,
           targetDate.month,
           targetDate.day,
-          wakeMin ~/ 60,
-          wakeMin % 60,
+          safeWakeMin ~/ 60,
+          safeWakeMin % 60,
         );
         fireUtc = wakeInTz.toUtc();
         isImmediate = false;

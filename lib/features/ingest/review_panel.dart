@@ -69,6 +69,8 @@ class ReviewSelection {
       return 'steps';
     }
     if ((d['deliverable'] as String? ?? '').length > 500) return 'deliverable';
+    final dur = (d['duration_minutes'] as num?)?.toInt() ?? 60;
+    if (dur < 1 || dur > kMaxTaskDurationMinutes) return 'duration';
     if (d['time_mode'] == 'EXACT' &&
         DateTime.tryParse(d['exact_datetime'] as String? ?? '') == null) {
       return 'time';
@@ -279,22 +281,16 @@ class ReviewPanel extends StatelessWidget {
         s.expanded.contains(id) || issue == 'steps' || issue == 'deliverable';
     final due = DateTime.tryParse(d['exact_datetime'] as String? ?? '')
         ?.toLocal();
+    final flexEnd = DateTime.tryParse(d['flex_window_end'] as String? ?? '')
+        ?.toLocal();
     final excerpt = d['source_excerpt'] as String? ?? '';
     final who = d['assignee_id'] as String? ?? 'UNASSIGNED';
     final deps = d['depends_on_draft_ids'] as List? ?? const [];
     final missing = d['missing_slots'] as List? ?? const [];
-    final duration = d['duration_minutes'] as int? ?? 60;
+    final rawDur = (d['duration_minutes'] as num?)?.toInt() ?? 60;
+    final duration = rawDur > 0 ? rawDur.clamp(1, kMaxTaskDurationMinutes) : 60;
     final options = ({
-      15,
-      30,
-      45,
-      60,
-      90,
-      120,
-      180,
-      240,
-      360,
-      480,
+      ...kTaskDurationPresets,
       duration,
     }.toList()..sort());
     Future<void> pick() async {
@@ -420,7 +416,7 @@ class ReviewPanel extends StatelessWidget {
                     duration.toString(),
                     {
                       for (final n in options)
-                        n.toString(): l.commonDurationMinutes(n),
+                        n.toString(): formatDurationPreset(n, l),
                     },
                     (v) {
                       d['duration_minutes'] = int.parse(v);
@@ -428,7 +424,49 @@ class ReviewPanel extends StatelessWidget {
                     },
                     width: 122,
                   ),
-                  if (d['time_mode'] == 'EXACT')
+                  if (d['time_mode'] == 'FLEXIBLE') ...[
+                    OutlinedButton.icon(
+                      key: ValueKey('flex-window-$id'),
+                      onPressed: () async {
+                        final now = DateTime.now();
+                        final picked = await pickLocalDateTime(
+                          context,
+                          initial: flexEnd ?? now.add(const Duration(days: 2)),
+                          firstDate: DateTime(now.year, now.month, now.day),
+                          lastDate: now.add(const Duration(days: 365)),
+                        );
+                        if (picked != null && context.mounted) {
+                          d['flex_window_end'] = picked
+                              .toUtc()
+                              .toIso8601String();
+                          changed();
+                        }
+                      },
+                      icon: const Icon(Icons.event_outlined, size: 14),
+                      label: Text(
+                        flexEnd == null
+                            ? l.fieldFlexWindowEnd
+                            : l.schedFlexWindowBefore(
+                                formatShortDateTime(
+                                  flexEnd,
+                                  locale: context.appLocale,
+                                  l10n: l,
+                                ),
+                              ),
+                      ),
+                    ),
+                    if (flexEnd != null)
+                      IconButton(
+                        key: ValueKey('flex-window-clear-$id'),
+                        tooltip: l.schedFlexWindowClear,
+                        onPressed: () {
+                          d['flex_window_end'] = null;
+                          changed();
+                        },
+                        icon: const Icon(Icons.close, size: 16),
+                      ),
+                  ],
+                  if (d['time_mode'] == 'EXACT') ...[
                     OutlinedButton.icon(
                       onPressed: pick,
                       icon: const Icon(Icons.calendar_today_outlined, size: 14),
@@ -440,6 +478,61 @@ class ReviewPanel extends StatelessWidget {
                                 locale: context.appLocale,
                               ),
                       ),
+                    ),
+                    if (due != null) ...[
+                      OutlinedButton.icon(
+                        key: ValueKey('end-time-$id'),
+                        onPressed: () async {
+                          final currentEnd = due.add(
+                            Duration(minutes: duration),
+                          );
+                          final maxEnd = due.add(
+                            const Duration(minutes: kMaxTaskDurationMinutes),
+                          );
+                          final picked = await pickLocalDateTime(
+                            context,
+                            initial: currentEnd,
+                            firstDate: DateTime(due.year, due.month, due.day),
+                            lastDate: DateTime(
+                              maxEnd.year,
+                              maxEnd.month,
+                              maxEnd.day,
+                            ),
+                          );
+                          if (picked == null || !context.mounted) return;
+                          final diffMin = picked.difference(due).inMinutes;
+                          if (diffMin < 1 ||
+                              diffMin > kMaxTaskDurationMinutes) {
+                            showOnCueSnackBar(context, l.schedEndTimeRangeErr);
+                            return;
+                          }
+                          d['duration_minutes'] = diffMin;
+                          changed();
+                        },
+                        icon: const Icon(Icons.event_available, size: 14),
+                        label: Text(
+                          '${l.fieldEndTime} · ${formatShortDateTime(due.add(Duration(minutes: duration)), locale: context.appLocale, l10n: l)}',
+                        ),
+                      ),
+                      if (taskCrossesLocalMidnight(due, duration))
+                        OnCueBadge(
+                          label: l.schedOvernightTag(
+                            formatClockHHMM(
+                              due.add(Duration(minutes: duration)).hour * 60 +
+                                  due.add(Duration(minutes: duration)).minute,
+                            ),
+                          ),
+                          color: c.brand,
+                          backgroundColor: c.brandSoft,
+                          borderColor: c.brandBorder,
+                          fontSize: 10,
+                        ),
+                    ],
+                  ],
+                  if (issue == 'duration')
+                    Text(
+                      l.ingestDurationInvalid,
+                      style: TextStyle(fontSize: 11, color: c.danger),
                     ),
                 ],
               ),

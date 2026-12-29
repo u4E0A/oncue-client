@@ -180,7 +180,8 @@ _BillingEntitlementSummary _$BillingEntitlementSummaryFromJson(
   maxFreeOrgs: (json['max_free_orgs'] as num?)?.toInt(),
   ownedOrgsCount: (json['owned_orgs_count'] as num?)?.toInt(),
   freeOrgsCount: (json['free_orgs_count'] as num?)?.toInt(),
-  seatCount: (json['seat_count'] as num?)?.toInt() ?? 0,
+  seatCount:
+      (_readOccupiedOrgSeats(json, 'occupied_org_seats') as num?)?.toInt() ?? 0,
   maxAttachmentBytes: (json['max_attachment_bytes'] as num?)?.toInt(),
   maxStorageBytes: (json['max_storage_bytes'] as num?)?.toInt(),
   usedStorageBytes: (json['used_storage_bytes'] as num?)?.toInt() ?? 0,
@@ -204,7 +205,7 @@ Map<String, dynamic> _$BillingEntitlementSummaryToJson(
   'max_free_orgs': instance.maxFreeOrgs,
   'owned_orgs_count': instance.ownedOrgsCount,
   'free_orgs_count': instance.freeOrgsCount,
-  'seat_count': instance.seatCount,
+  'occupied_org_seats': instance.seatCount,
   'max_attachment_bytes': instance.maxAttachmentBytes,
   'max_storage_bytes': instance.maxStorageBytes,
   'used_storage_bytes': instance.usedStorageBytes,

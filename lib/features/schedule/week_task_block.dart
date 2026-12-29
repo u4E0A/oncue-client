@@ -106,105 +106,203 @@ class WeekTaskBlock extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: borderRadius,
-          child: Container(
-            decoration: BoxDecoration(
-              borderRadius: borderRadius,
-              border: Border.all(color: desktop ? c.hair : c.hairStrong),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              children: [
-                if (isHardLocked)
-                  Positioned.fill(
-                    child: IgnorePointer(
-                      child: HardLockStripeOverlay(
-                        stripeColor: c.ink.withValues(alpha: 0.055),
-                      ),
-                    ),
-                  ),
-                Row(
-                  children: [
-                    Container(width: 3, color: accent),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 5,
-                          vertical: 3,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            if (showContext)
-                              Text(
-                                contextLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 10,
-                                  height: 1.15,
-                                  color: c.accentText(accent),
-                                ),
-                              ),
-                            Flexible(
-                              child: Text(
-                                owner == null || desktop || showContext
-                                    ? task.title
-                                    : '${task.title} · $owner',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  height: desktop ? 1.15 : null,
-                                  fontWeight: OnCueTextStyles.emphasisWeight,
-                                  color: task.state == TaskState.waiting
-                                      ? c.inkMuted
-                                      : c.ink,
-                                ),
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                Expanded(
-                                  flex: time.length > 5 ? 3 : 2,
-                                  child: Text(
-                                    compactTime,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: OnCueTextStyles.monoNum(
-                                      TextStyle(
-                                        fontSize: 9,
-                                        height: desktop ? 1.15 : null,
-                                        color: c.inkMuted,
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                                if (showState)
-                                  Flexible(
-                                    flex: 2,
-                                    child: Text(
-                                      meta.label,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 9,
-                                        height: 1.15,
-                                        color: meta.color,
-                                      ),
-                                    ),
-                                  ),
-                                if (isHardLocked)
-                                  Icon(Icons.lock, size: 10, color: meta.color),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
+          child: CustomPaint(
+            foregroundPainter: (continuesBefore || continuesAfter)
+                ? DashedSplitBorderPainter(
+                    color: desktop ? c.hair : c.hairStrong,
+                    dashedTop: continuesBefore,
+                    dashedBottom: continuesAfter,
+                  )
+                : null,
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: borderRadius,
+                border: Border(
+                  left: BorderSide(color: desktop ? c.hair : c.hairStrong),
+                  right: BorderSide(color: desktop ? c.hair : c.hairStrong),
+                  top: continuesBefore
+                      ? BorderSide.none
+                      : BorderSide(color: desktop ? c.hair : c.hairStrong),
+                  bottom: continuesAfter
+                      ? BorderSide.none
+                      : BorderSide(color: desktop ? c.hair : c.hairStrong),
                 ),
-              ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Stack(
+                children: [
+                  if (isHardLocked)
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: HardLockStripeOverlay(
+                          stripeColor: c.ink.withValues(alpha: 0.055),
+                        ),
+                      ),
+                    ),
+                  Row(
+                    children: [
+                      Container(width: 3, color: accent),
+                      Expanded(
+                        child: Padding(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: height < 38 ? 2 : 3,
+                          ),
+                          child: height < 38 ||
+                                  height - 8 <
+                                      (scaler.scale(11) + scaler.scale(9)) *
+                                          1.2
+                              ? ClipRect(
+                                  child: MediaQuery.withClampedTextScaling(
+                                    maxScaleFactor: 1.15,
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.center,
+                                      children: [
+                                        if (continuesBefore)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              right: 2,
+                                            ),
+                                            child: Text(
+                                              '↳',
+                                              style: TextStyle(
+                                                fontSize: 10,
+                                                height: 1.0,
+                                                color: c.accentText(accent),
+                                              ),
+                                            ),
+                                          ),
+                                        Expanded(
+                                          flex: 3,
+                                          child: Text(
+                                            task.title,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              height: 1.05,
+                                              fontWeight: OnCueTextStyles
+                                                  .emphasisWeight,
+                                              color:
+                                                  task.state ==
+                                                      TaskState.waiting
+                                                  ? c.inkMuted
+                                                  : c.ink,
+                                            ),
+                                          ),
+                                        ),
+                                        if (width >= 76) ...[
+                                          const SizedBox(width: 3),
+                                          Flexible(
+                                            flex: 2,
+                                            child: Text(
+                                              compactTime,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: OnCueTextStyles.monoNum(
+                                                TextStyle(
+                                                  fontSize: 9,
+                                                  height: 1.05,
+                                                  color: c.inkMuted,
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                        if (isHardLocked) ...[
+                                          const SizedBox(width: 2),
+                                          Icon(
+                                            Icons.lock,
+                                            size: 9,
+                                            color: meta.color,
+                                          ),
+                                        ],
+                                      ],
+                                    ),
+                                  ),
+                                )
+                              : Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    if (showContext)
+                                      Text(
+                                        contextLabel,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 10,
+                                          height: 1.15,
+                                          color: c.accentText(accent),
+                                        ),
+                                      ),
+                                    Flexible(
+                                      child: Text(
+                                        owner == null || desktop || showContext
+                                            ? task.title
+                                            : '${task.title} · $owner',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          height: desktop ? 1.15 : null,
+                                          fontWeight:
+                                              OnCueTextStyles.emphasisWeight,
+                                          color: task.state == TaskState.waiting
+                                              ? c.inkMuted
+                                              : c.ink,
+                                        ),
+                                      ),
+                                    ),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          flex: time.length > 5 ? 3 : 2,
+                                          child: Text(
+                                            compactTime,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: OnCueTextStyles.monoNum(
+                                              TextStyle(
+                                                fontSize: 9,
+                                                height: desktop ? 1.15 : null,
+                                                color: c.inkMuted,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                        if (showState)
+                                          Flexible(
+                                            flex: 2,
+                                            child: Text(
+                                              meta.label,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 9,
+                                                height: 1.15,
+                                                color: meta.color,
+                                              ),
+                                            ),
+                                          ),
+                                        if (isHardLocked)
+                                          Icon(
+                                            Icons.lock,
+                                            size: 10,
+                                            color: meta.color,
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -222,4 +320,48 @@ class WeekTaskBlock extends StatelessWidget {
       ),
     );
   }
+}
+
+class DashedSplitBorderPainter extends CustomPainter {
+  const DashedSplitBorderPainter({
+    required this.color,
+    required this.dashedTop,
+    required this.dashedBottom,
+    this.strokeWidth = 1.2,
+  });
+
+  final Color color;
+  final bool dashedTop;
+  final bool dashedBottom;
+  final double strokeWidth;
+
+  void _drawDashedLine(Canvas canvas, double y, double width, Paint paint) {
+    const dash = 4.0;
+    const gap = 3.0;
+    var x = 0.0;
+    while (x < width) {
+      final end = x + dash > width ? width : x + dash;
+      canvas.drawLine(Offset(x, y), Offset(end, y), paint);
+      x += dash + gap;
+    }
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = strokeWidth
+      ..style = PaintingStyle.stroke;
+    if (dashedTop) _drawDashedLine(canvas, strokeWidth / 2, size.width, paint);
+    if (dashedBottom) {
+      _drawDashedLine(canvas, size.height - strokeWidth / 2, size.width, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant DashedSplitBorderPainter oldDelegate) =>
+      oldDelegate.color != color ||
+      oldDelegate.dashedTop != dashedTop ||
+      oldDelegate.dashedBottom != dashedBottom ||
+      oldDelegate.strokeWidth != strokeWidth;
 }

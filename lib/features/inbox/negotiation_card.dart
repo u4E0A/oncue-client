@@ -49,6 +49,7 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
   Future<void> _resolveNegotiation(
     TaskNegotiationLeaderDecision decision, {
     String? assigneeId,
+    NegotiationCounterDraft? counter,
   }) async {
     if (_busy || widget.isReadOnly) return;
     final neg = widget.negotiation;
@@ -62,6 +63,11 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
         decision: decision,
         reply: _reply.text,
         assigneeId: assigneeId,
+        dueAt: counter?.dueAt,
+        durationMinutes: counter?.durationMinutes,
+        timeMode: counter?.timeMode,
+        deliverable: counter?.deliverable,
+        checklist: counter?.checklist,
       );
       if (!mounted) return;
       invalidateWorkspaceData(ref);
@@ -178,6 +184,7 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
                 busy: _busy,
                 candidates: candidates,
                 selectedTarget: selectedTarget,
+                proposedChanges: neg.proposedChanges,
                 showReassignForProposals: true,
                 onTargetChanged: (v) => setState(() => _selected = v),
                 onDecide: _resolveNegotiation,

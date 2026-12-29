@@ -65,6 +65,7 @@ class _TaskNegotiationsSectionState
     TaskNegotiationItem neg,
     TaskNegotiationLeaderDecision decision, {
     String? assigneeId,
+    NegotiationCounterDraft? counter,
   }) async {
     if (_busy || widget.isReadOnly) return;
     if (decision == TaskNegotiationLeaderDecision.cancelTask) {
@@ -89,6 +90,11 @@ class _TaskNegotiationsSectionState
         decision: decision,
         reply: _ctrlFor(neg.negotiationId).text,
         assigneeId: assigneeId,
+        dueAt: counter?.dueAt,
+        durationMinutes: counter?.durationMinutes,
+        timeMode: counter?.timeMode,
+        deliverable: counter?.deliverable,
+        checklist: counter?.checklist,
       );
       if (!mounted) return;
       invalidateWorkspaceData(ref);
@@ -218,6 +224,7 @@ class _TaskNegotiationsSectionState
                       busy: _busy,
                       candidates: candidates,
                       selectedTarget: selectedTarget,
+                      proposedChanges: neg.proposedChanges,
                       denseInput: true,
                       onTargetChanged: (v) {
                         if (v != null) {
@@ -226,8 +233,12 @@ class _TaskNegotiationsSectionState
                           );
                         }
                       },
-                      onDecide: (decision, {assigneeId}) =>
-                          _decide(neg, decision, assigneeId: assigneeId),
+                      onDecide: (decision, {assigneeId, counter}) => _decide(
+                        neg,
+                        decision,
+                        assigneeId: assigneeId,
+                        counter: counter,
+                      ),
                     ),
                 ],
               ),

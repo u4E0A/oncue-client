@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +11,9 @@ import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/date_utils.dart';
 import '../../core/utils/task_rules.dart';
+import '../../core/utils/text_width.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../ingest/ingest_dialog.dart';
@@ -31,20 +35,42 @@ class ScheduleComposer extends ConsumerStatefulWidget {
   final List<Scope> scopes;
   final Map<String, List<ScopeMember>> membersByScope;
   final String scopeFilter;
-  final Future<bool?> Function(String title, String? scopeId) onCreate;
+  final Future<bool?> Function(
+    String title,
+    String? scopeId, {
+    String? sourceText,
+    String? assigneeId,
+    DateTime? dueLocal,
+  })
+  onCreate;
 
   @override
   ConsumerState<ScheduleComposer> createState() => _ScheduleComposerState();
 }
 
+final _kSpeakerLineRe = RegExp(r'^[^:：\n]{1,32}[:：]', multiLine: true);
+final _kSecondPersonRe = RegExp(
+  r'(?:^|\s)(?:you|your|please|can you|could you)\b|你|麻烦|帮我|请你|帮忙',
+  caseSensitive: false,
+);
+
 class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
   final _title = TextEditingController();
   final _draftFocus = ComposerFocusNode();
   String? _draftScopeId;
+  String _lastText = '';
   bool _acDismissed = false;
   int _acIndex = 0;
   bool _importingFiles = false;
   bool _isFocused = false;
+  Timer? _radarTimer;
+  int _radarReqSeq = 0;
+  String? _radarScopeId;
+  String? _radarMemberId;
+  RadarSnapshot? _radar;
+  bool _perspectiveDismissed = false;
+  String _perspective = 'auto';
+  String? _perspectiveRecipientId;
 
   @override
   void initState() {
@@ -62,10 +88,22 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
 
   void _onTextChanged() {
     if (!mounted) return;
-    setState(() {
+    final currentText = _title.text;
+    final textChanged = currentText != _lastText;
+    if (textChanged) {
+      _lastText = currentText;
       _acDismissed = false;
       _acIndex = 0;
-    });
+      if (currentText.trim().isEmpty) {
+        _perspectiveDismissed = false;
+        _perspective = 'auto';
+        _perspectiveRecipientId = null;
+      }
+      _scheduleRadarLookup();
+      setState(() {});
+    } else if (!_acDismissed) {
+      setState(() {});
+    }
   }
 
   @override
@@ -74,11 +112,13 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
     if (oldWidget.scopeFilter != widget.scopeFilter ||
         !widget.scopes.any((s) => s.scopeId == _draftScopeId)) {
       _draftScopeId = null;
+      _scheduleRadarLookup();
     }
   }
 
   @override
   void dispose() {
+    _radarTimer?.cancel();
     _draftFocus.removeListener(_onFocusChanged);
     _title.removeListener(_onTextChanged);
     _draftFocus.dispose();
@@ -88,6 +128,13 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
 
   Scope? _resolveTargetScope() {
     if (widget.scopes.isEmpty) return null;
+    final parsed = parseLeadingSlashCommand(_title.text);
+    if (parsed?.isPrivate == true) {
+      final personal = widget.scopes
+          .where((s) => s.effectiveTier == 'PERSONAL')
+          .firstOrNull;
+      if (personal != null) return personal;
+    }
     if (_draftScopeId != null) {
       final manual = widget.scopes
           .where((s) => s.scopeId == _draftScopeId)
@@ -104,6 +151,97 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
             .where((s) => s.effectiveTier == 'PERSONAL')
             .firstOrNull ??
         widget.scopes.first;
+  }
+
+  ({ScopeMember? member, String matchedToken}) _extractMentionedMember(
+    String text,
+    String? scopeId,
+  ) {
+    if (scopeId == null || scopeId.startsWith('personal/')) {
+      return (member: null, matchedToken: '');
+    }
+    final scope = widget.scopes
+        .where((s) => s.scopeId == scopeId)
+        .firstOrNull;
+    if (scope?.effectiveTier == 'PERSONAL') {
+      return (member: null, matchedToken: '');
+    }
+    final members = widget.membersByScope[scopeId] ?? const <ScopeMember>[];
+    if (members.isEmpty) return (member: null, matchedToken: '');
+    final candidates = <({ScopeMember member, String token})>[];
+    for (final m in members) {
+      final tokens = <String>{
+        m.displayName.trim(),
+        if (m.username != null && m.username!.trim().isNotEmpty)
+          m.username!.trim(),
+        for (final a in m.uniqueAliases)
+          if (a.trim().isNotEmpty) a.trim(),
+      };
+      for (final tok in tokens) {
+        if (tok.isNotEmpty) {
+          candidates.add((member: m, token: tok));
+        }
+      }
+    }
+    candidates.sort((a, b) => b.token.length.compareTo(a.token.length));
+    for (final cand in candidates) {
+      final re = RegExp(
+        '@${RegExp.escape(cand.token)}(?=\\s|\$|[,，。.!！?？;；:：])',
+        caseSensitive: false,
+      );
+      final match = re.firstMatch(text);
+      if (match != null) {
+        return (member: cand.member, matchedToken: match.group(0)!);
+      }
+    }
+    return (member: null, matchedToken: '');
+  }
+
+  void _scheduleRadarLookup() {
+    _radarTimer?.cancel();
+    final target = _resolveTargetScope();
+    final raw = _title.text.trim();
+    final parsed = parseLeadingSlashCommand(raw);
+    final clean = parsed != null ? parsed.cleanText : raw;
+    final match = _extractMentionedMember(clean, target?.scopeId);
+    final auth = ref.read(authControllerProvider);
+    if (target == null ||
+        target.effectiveTier == 'PERSONAL' ||
+        match.member == null ||
+        auth.isOfflineSession) {
+      if (_radar != null || _radarMemberId != null) {
+        _radarReqSeq++;
+        _radarScopeId = null;
+        _radarMemberId = null;
+        _radar = null;
+      }
+      return;
+    }
+    final scopeId = target.scopeId;
+    final memberId = match.member!.userId;
+    if (_radarScopeId == scopeId &&
+        _radarMemberId == memberId &&
+        _radar != null) {
+      return;
+    }
+    final reqSeq = ++_radarReqSeq;
+    _radarTimer = Timer(const Duration(milliseconds: 150), () async {
+      final api = ref.read(apiClientProvider);
+      if (api == null || !mounted) return;
+      try {
+        final snapshot = await api.radar(scopeId, memberId);
+        if (!mounted ||
+            reqSeq != _radarReqSeq ||
+            ref.read(apiClientProvider) != api) {
+          return;
+        }
+        setState(() {
+          _radarScopeId = scopeId;
+          _radarMemberId = memberId;
+          _radar = snapshot;
+        });
+      } catch (_) {}
+    });
   }
 
   String? _resolvePersonalScopeId() => widget.scopes
@@ -149,12 +287,8 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
       text: result.text,
       selection: TextSelection.collapsed(offset: result.cursorOffset),
     );
-    if (result.switchedToPersonal) {
-      final personalId = _resolvePersonalScopeId();
-      if (personalId != null) {
-        _draftScopeId = personalId;
-      }
-    }
+    _lastText = result.text;
+    _scheduleRadarLookup();
     setState(() {
       _acDismissed = false;
       _acIndex = 0;
@@ -174,12 +308,8 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
       text: nextText,
       selection: TextSelection.collapsed(offset: nextText.length),
     );
-    if (cmd.isPrivate) {
-      final personalId = _resolvePersonalScopeId();
-      if (personalId != null) {
-        _draftScopeId = personalId;
-      }
-    }
+    _lastText = nextText;
+    _scheduleRadarLookup();
     setState(() {
       _acDismissed = false;
       _acIndex = 0;
@@ -275,24 +405,51 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
       resolvedScope,
       raw,
       autoStart: shouldStart,
+      initialPerspective: _perspective == 'auto' ? null : _perspective,
+      initialRecipientId:
+          _perspective == 'pasted_dm_from_me' ? _perspectiveRecipientId : null,
     );
     if (mounted && ok == true) {
       _title.clear();
-      setState(() => _draftScopeId = null);
+      setState(() {
+        _draftScopeId = null;
+        _perspectiveDismissed = false;
+        _perspective = 'auto';
+        _perspectiveRecipientId = null;
+      });
     }
   }
 
-  Future<void> _openQuickCreate(String? scopeId) async {
+  Future<void> _openQuickCreate(String? scopeId, {DateTime? dueLocal}) async {
     final raw = _title.text.trim();
     final parsed = parseLeadingSlashCommand(raw);
-    final title = parsed != null ? parsed.cleanText.trim() : raw;
+    var cleaned = parsed != null ? parsed.cleanText.trim() : raw;
     final resolvedScope = (parsed?.isPrivate ?? false)
         ? (_resolvePersonalScopeId() ?? scopeId)
         : scopeId;
-    final created = await widget.onCreate(title, resolvedScope);
+    final mentioned = _extractMentionedMember(cleaned, resolvedScope);
+    if (mentioned.member != null && mentioned.matchedToken.isNotEmpty) {
+      cleaned = cleaned
+          .replaceFirst(mentioned.matchedToken, '')
+          .replaceAll(RegExp(r'\s{2,}'), ' ')
+          .trim();
+    }
+    final clipped = clipToVisualWidth(cleaned, kMaxTitleVisualUnits);
+    final created = await widget.onCreate(
+      clipped,
+      resolvedScope,
+      sourceText: raw.isNotEmpty ? raw : null,
+      assigneeId: mentioned.member?.userId,
+      dueLocal: dueLocal,
+    );
     if (mounted && created == true) {
       _title.clear();
-      setState(() => _draftScopeId = null);
+      setState(() {
+        _draftScopeId = null;
+        _perspectiveDismissed = false;
+        _perspective = 'auto';
+        _perspectiveRecipientId = null;
+      });
     }
   }
 
@@ -367,7 +524,14 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
     Scope? target,
     List<ComposerAutocompleteItem> acItems,
   ) {
-    if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
+    if (event is KeyRepeatEvent) {
+      final k = event.logicalKey;
+      if (acItems.isEmpty ||
+          (k != LogicalKeyboardKey.arrowUp &&
+              k != LogicalKeyboardKey.arrowDown)) {
+        return KeyEventResult.ignored;
+      }
+    } else if (event is! KeyDownEvent) {
       return KeyEventResult.ignored;
     }
     final isComposing =
@@ -402,6 +566,13 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
         (HardwareKeyboard.instance.isControlPressed ||
             HardwareKeyboard.instance.isMetaPressed);
     if (isSubmitChord) {
+      final raw = _title.text.trim();
+      final parsed = parseLeadingSlashCommand(raw);
+      final hasClean =
+          parsed != null ? parsed.cleanText.trim().isNotEmpty : raw.isNotEmpty;
+      if (widget.scopes.isEmpty || !hasClean) {
+        return KeyEventResult.ignored;
+      }
       _ingest(target?.scopeId, autoStart: true);
       return KeyEventResult.handled;
     }
@@ -634,6 +805,190 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
     );
   }
 
+  Widget? _buildRadarAndPerspectiveStrips(
+    BuildContext context,
+    Scope? target,
+    ParsedSlashCommand? activeSlash,
+  ) {
+    final c = context.oncueColors;
+    final l10n = context.l10n;
+    final locale = context.appLocale;
+    final raw = _title.text.trim();
+    final clean = activeSlash != null ? activeSlash.cleanText.trim() : raw;
+    final children = <Widget>[];
+
+    if (target != null && target.effectiveTier != 'PERSONAL') {
+      final mentioned = _extractMentionedMember(clean, target.scopeId);
+      if (mentioned.member != null &&
+          _radar != null &&
+          _radarScopeId == target.scopeId &&
+          _radarMemberId == mentioned.member!.userId) {
+        final radar = _radar!;
+        final member = mentioned.member!;
+        final firstBlocks = radar.blocks.take(2).toList();
+        final firstSlot = radar.suggestedSlots.firstOrNull;
+        children.add(
+          Container(
+            key: const ValueKey('composer-radar-strip'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: c.surfaceSubtle,
+              border: Border(top: BorderSide(color: c.hair)),
+            ),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  radar.activeTaskCount > 0
+                      ? l10n.composerRadarBusy(
+                          member.displayName,
+                          radar.activeTaskCount,
+                        )
+                      : l10n.composerRadarFree(member.displayName),
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: OnCueTextStyles.emphasisWeight,
+                    color: c.inkSec,
+                  ),
+                ),
+                for (final blk in firstBlocks)
+                  Text(
+                    formatShortDateTime(
+                      blk.startAt,
+                      locale: locale,
+                      l10n: l10n,
+                    ),
+                    style: OnCueTextStyles.monoNum(
+                      TextStyle(fontSize: 10, color: c.inkMuted),
+                    ),
+                  ),
+                if (firstSlot != null)
+                  ActionChip(
+                    key: const ValueKey('composer-radar-slot'),
+                    visualDensity: VisualDensity.compact,
+                    label: Text(
+                      l10n.composerRadarUseSlot(
+                        formatShortDateTime(
+                          firstSlot.startAt,
+                          locale: locale,
+                          l10n: l10n,
+                        ),
+                      ),
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    onPressed: () => _openQuickCreate(
+                      target.scopeId,
+                      dueLocal: firstSlot.startAt.toLocal(),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      }
+
+      final showPerspective =
+          !_perspectiveDismissed &&
+          clean.isNotEmpty &&
+          clean.length <= 300 &&
+          mentioned.member == null &&
+          !_kSpeakerLineRe.hasMatch(clean) &&
+          _kSecondPersonRe.hasMatch(clean);
+      if (showPerspective) {
+        final selfId = ref.read(authControllerProvider).user?.userId;
+        final recipients = (widget.membersByScope[target.scopeId] ?? const [])
+            .where((m) => m.userId != selfId)
+            .toList();
+        children.add(
+          Container(
+            key: const ValueKey('composer-perspective-banner'),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+            decoration: BoxDecoration(
+              color: c.brandSoft.withValues(alpha: 0.6),
+              border: Border(top: BorderSide(color: c.brandBorder)),
+            ),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  l10n.composerPerspectivePrompt,
+                  style: TextStyle(fontSize: 11, color: c.inkSec),
+                ),
+                for (final opt in [
+                  ('pasted_dm_to_me', l10n.composerPerspectiveToMe),
+                  ('pasted_dm_from_me', l10n.composerPerspectiveFromMe),
+                  ('group_chat', l10n.composerPerspectiveGroup),
+                ])
+                  ChoiceChip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(opt.$2, style: const TextStyle(fontSize: 11)),
+                    selected: _perspective == opt.$1,
+                    onSelected: (_) => setState(() {
+                      _perspective = opt.$1;
+                      if (_perspective != 'pasted_dm_from_me') {
+                        _perspectiveRecipientId = null;
+                      } else if (_perspectiveRecipientId == null &&
+                          recipients.isNotEmpty) {
+                        _perspectiveRecipientId = recipients.first.userId;
+                      }
+                    }),
+                  ),
+                if (_perspective == 'pasted_dm_from_me' &&
+                    recipients.isNotEmpty)
+                  DropdownButton<String>(
+                    isDense: true,
+                    value:
+                        recipients.any(
+                          (m) => m.userId == _perspectiveRecipientId,
+                        )
+                        ? _perspectiveRecipientId
+                        : recipients.first.userId,
+                    items: [
+                      for (final m in recipients)
+                        DropdownMenuItem(
+                          value: m.userId,
+                          child: Text(
+                            m.displayName,
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => _perspectiveRecipientId = v),
+                  ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                  ),
+                  onPressed: () => setState(() {
+                    _perspectiveDismissed = true;
+                    _perspective = 'auto';
+                    _perspectiveRecipientId = null;
+                  }),
+                  child: Text(
+                    l10n.composerPerspectiveDismiss,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      }
+    }
+
+    if (children.isEmpty) return null;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    );
+  }
+
   Widget _buildCardComposer(
     BuildContext context, {
     required Scope? target,
@@ -646,6 +1001,28 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
     final desktop = OnCueTextStyles.isDesktop;
     final btnHeight = desktop ? 32.0 : 36.0;
     final hasText = _title.text.trim().isNotEmpty;
+    final limits = ref.watch(
+      authControllerProvider.select(
+        (s) => s.capabilities?.limits ?? const InstanceLimits(),
+      ),
+    );
+    final rawLen = _title.text.trim().length;
+    final effectiveMode =
+        activeSlash?.mode ??
+        (rawLen > limits.batchThresholdChars ? 'batch' : 'auto');
+    final maxChars = effectiveMode == 'plan'
+        ? limits.maxPlanChars
+        : limits.maxIngestChars;
+    final estChunks =
+        effectiveMode == 'batch' && rawLen > limits.ingestChunkSize
+        ? (rawLen / limits.ingestChunkSize).ceil()
+        : 0;
+    final showCharCounter = rawLen >= (maxChars * 0.8).round();
+    final extraStrips = _buildRadarAndPerspectiveStrips(
+      context,
+      target,
+      activeSlash,
+    );
 
     final outlinedStyle = OutlinedButton.styleFrom(
       minimumSize: Size(0, btnHeight),
@@ -774,6 +1151,7 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
                     ),
                   ),
                 ),
+                ?extraStrips,
                 Divider(height: 1, color: c.hair),
                 Padding(
                   padding: const EdgeInsets.symmetric(
@@ -928,6 +1306,27 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
                             runSpacing: 6,
                             crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
+                              if (estChunks > 1)
+                                OnCueBadge(
+                                  key: const ValueKey('composer-chunk-badge'),
+                                  label: l10n.composerChunkEstimate(estChunks),
+                                  color: c.brand,
+                                  backgroundColor: c.brandSoft,
+                                  fontSize: 10,
+                                ),
+                              if (showCharCounter)
+                                Text(
+                                  '$rawLen / $maxChars',
+                                  key: const ValueKey('composer-char-counter'),
+                                  style: OnCueTextStyles.monoNum(
+                                    TextStyle(
+                                      fontSize: 11,
+                                      color: rawLen > maxChars
+                                          ? c.danger
+                                          : c.inkMuted,
+                                    ),
+                                  ),
+                                ),
                               if (hasText)
                                 TextButton(
                                   key: const ValueKey('composer-clear'),
@@ -1061,7 +1460,10 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
                   key: const ValueKey('ingest-open'),
-                  onPressed: () => _ingest(target?.scopeId),
+                  onPressed: () => _ingest(
+                    target?.scopeId,
+                    autoStart: _title.text.trim().isNotEmpty,
+                  ),
                   icon: const Icon(Icons.auto_awesome_outlined, size: 18),
                   tooltip: l10n.ingestTitle,
                 ),

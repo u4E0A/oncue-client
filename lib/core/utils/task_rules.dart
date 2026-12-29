@@ -52,7 +52,7 @@ TaskTimingStatus? getTaskTimingStatus(
   }
   final tr = l10n ?? lookupAppL10n(locale);
   final startMs = task.dueAt!.millisecondsSinceEpoch;
-  final endMs = startMs + max(15, task.durationMinutes) * 60000;
+  final endMs = startMs + max(1, task.durationMinutes) * 60000;
   final nowMs = now.millisecondsSinceEpoch;
   if (nowMs >= endMs) {
     return TaskTimingStatus(

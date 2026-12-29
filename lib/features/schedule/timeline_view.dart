@@ -73,7 +73,34 @@ class _TimelineViewState extends State<TimelineView> {
     final l10n = context.l10n;
     final locale = context.appLocale;
     final now = DateTime.now();
-    final groups = groupTasksByDay(widget.tasks);
+    final todayKey = toLocalDateKey(now);
+    final carryovers = widget.tasks
+        .where(
+          (t) =>
+              t.timeMode == TimeMode.exact &&
+              t.dueAt != null &&
+              t.state != TaskState.done &&
+              t.state != TaskState.cancelledNotice &&
+              toLocalDateKey(t.dueAt!.toLocal()).compareTo(todayKey) < 0 &&
+              projectTaskToDaySegments(t).any(
+                (s) => s.dayKey == todayKey && s.continuesBefore,
+              ),
+        )
+        .toList()
+      ..sort((a, b) => a.dueAt!.compareTo(b.dueAt!));
+    final rawGroups = groupTasksByDay(widget.tasks);
+    final groups = <DayTaskGroup>[...rawGroups];
+    if (carryovers.isNotEmpty && !groups.any((g) => g.dayKey == todayKey)) {
+      final insertIdx = groups.indexWhere(
+        (g) => g.dayKey == 'TBD' || g.dayKey.compareTo(todayKey) > 0,
+      );
+      final todayGroup = DayTaskGroup(dayKey: todayKey, items: const []);
+      if (insertIdx < 0) {
+        groups.add(todayGroup);
+      } else {
+        groups.insert(insertIdx, todayGroup);
+      }
+    }
     final overdue =
         widget.tasks
             .where(
@@ -115,7 +142,7 @@ class _TimelineViewState extends State<TimelineView> {
             tasks: overdue,
             busy: overdue.any((t) => widget.inFlightTaskIds.contains(t.taskId)),
           ),
-        if (groups.isEmpty)
+        if (groups.isEmpty && carryovers.isEmpty)
           EmptyStateCard(
             icon: Icons.calendar_today_outlined,
             title: l10n.schedEmptyTitle,
@@ -136,6 +163,8 @@ class _TimelineViewState extends State<TimelineView> {
               locale: locale,
               l10n: l10n,
             );
+            final groupCarryovers =
+                heading.isToday ? carryovers : const <TaskCard>[];
             final nowSplitIdx = heading.isToday
                 ? grp.items.indexWhere((t) {
                     if (t.dueAt == null || t.timeMode == TimeMode.tbd) {
@@ -145,15 +174,23 @@ class _TimelineViewState extends State<TimelineView> {
                   })
                 : -99;
 
-            final entries = <({bool isNow, TaskCard? task})>[];
+            final entries =
+                <({bool isNow, bool isCarryover, TaskCard? task})>[
+                  for (final ct in groupCarryovers)
+                    (isNow: false, isCarryover: true, task: ct),
+                ];
             for (var i = 0; i < grp.items.length; i++) {
               if (heading.isToday && nowSplitIdx == i) {
-                entries.add((isNow: true, task: null));
+                entries.add((isNow: true, isCarryover: false, task: null));
               }
-              entries.add((isNow: false, task: grp.items[i]));
+              entries.add((
+                isNow: false,
+                isCarryover: false,
+                task: grp.items[i],
+              ));
             }
             if (heading.isToday && nowSplitIdx == -1) {
-              entries.add((isNow: true, task: null));
+              entries.add((isNow: true, isCarryover: false, task: null));
             }
 
             return Padding(
@@ -178,7 +215,9 @@ class _TimelineViewState extends State<TimelineView> {
                         ),
                         const SizedBox(width: 8),
                         Text(
-                          l10n.commonCountItems(grp.items.length),
+                          l10n.commonCountItems(
+                            grp.items.length + groupCarryovers.length,
+                          ),
                           style: OnCueTextStyles.monoNum(
                             TextStyle(fontSize: 11, color: c.inkMuted),
                           ),
@@ -193,6 +232,10 @@ class _TimelineViewState extends State<TimelineView> {
                     }
                     final t = entry.task!;
                     return TimelineTaskCard(
+                      key: entry.isCarryover
+                          ? ValueKey('carryover-${t.taskId}-$todayKey')
+                          : ValueKey('task-${t.taskId}'),
+                      isOvernightContinuation: entry.isCarryover,
                       task: t,
                       showAssignee: widget.showAssignee,
                       scope: widget.scopesById[t.scopeId],
@@ -457,6 +500,26 @@ class _FlexibleBacklogDockState extends State<FlexibleBacklogDock> {
                                   ),
                                 ),
                         ),
+                        if (t.flexWindowEnd != null) ...[
+                          const SizedBox(width: 6),
+                          OnCueBadge(
+                            label: l10n.schedFlexWindowBefore(
+                              formatShortDateTime(
+                                t.flexWindowEnd,
+                                locale: context.appLocale,
+                                l10n: l10n,
+                              ),
+                            ),
+                            color: c.warn,
+                            backgroundColor: c.warnSoft,
+                            fontSize: 10,
+                            borderRadius: 5,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 2,
+                            ),
+                          ),
+                        ],
                         const SizedBox(width: 8),
                         Text(
                           l10n.commonMinutesShort(t.durationMinutes),

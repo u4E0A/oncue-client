@@ -13,12 +13,14 @@ typedef TaskScheduleDraft = ({
   TimeMode mode,
   DateTime? dueLocal,
   int durationMinutes,
+  DateTime? flexWindowEndLocal,
 });
 
 TaskScheduleDraft scheduleForTask(TaskCard task) => (
   mode: task.timeMode,
   dueLocal: task.dueAt?.toLocal(),
-  durationMinutes: task.durationMinutes,
+  durationMinutes: task.durationMinutes > 0 ? task.durationMinutes : 60,
+  flexWindowEndLocal: task.flexWindowEnd?.toLocal(),
 );
 
 class TaskScheduleSection extends ConsumerWidget {
@@ -51,6 +53,7 @@ class TaskScheduleSection extends ConsumerWidget {
       mode: value.mode,
       dueLocal: picked,
       durationMinutes: value.durationMinutes,
+      flexWindowEndLocal: value.flexWindowEndLocal,
     ));
   }
 
@@ -60,7 +63,10 @@ class TaskScheduleSection extends ConsumerWidget {
     final locale = context.appLocale;
     final c = context.oncueColors;
     final value = draft ?? scheduleForTask(task);
-    final (:mode, :dueLocal, :durationMinutes) = value;
+    final (:mode, :dueLocal, :durationMinutes, :flexWindowEndLocal) = value;
+    final safeDuration = durationMinutes > 0
+        ? durationMinutes.clamp(1, kMaxTaskDurationMinutes)
+        : 60;
     final preview =
         !isReadOnly &&
             draft != null &&
@@ -71,7 +77,7 @@ class TaskScheduleSection extends ConsumerWidget {
                 taskPreviewProvider((
                   taskId: task.taskId,
                   dueAt: dueLocal,
-                  durationMinutes: durationMinutes,
+                  durationMinutes: safeDuration,
                 )),
               )
               .asData
@@ -121,9 +127,74 @@ class TaskScheduleSection extends ConsumerWidget {
                   : (sel) => onChanged((
                       mode: sel.first,
                       dueLocal: dueLocal,
-                      durationMinutes: durationMinutes,
+                      durationMinutes: safeDuration,
+                      flexWindowEndLocal: flexWindowEndLocal,
                     )),
             ),
+            if (mode == TimeMode.flexible) ...[
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  OutlinedButton.icon(
+                    key: const ValueKey('task-flex-window-btn'),
+                    onPressed: isReadOnly
+                        ? null
+                        : () async {
+                            final now = DateTime.now();
+                            final picked = await pickLocalDateTime(
+                              context,
+                              initial:
+                                  flexWindowEndLocal ??
+                                  now.add(const Duration(days: 2)),
+                              firstDate: DateTime(
+                                now.year,
+                                now.month,
+                                now.day,
+                              ),
+                              lastDate: now.add(const Duration(days: 365)),
+                            );
+                            if (picked == null || !context.mounted) return;
+                            onChanged((
+                              mode: mode,
+                              dueLocal: dueLocal,
+                              durationMinutes: safeDuration,
+                              flexWindowEndLocal: picked,
+                            ));
+                          },
+                    icon: const Icon(Icons.event_outlined, size: 15),
+                    label: Text(
+                      flexWindowEndLocal == null
+                          ? l10n.fieldFlexWindowEnd
+                          : l10n.schedFlexWindowBefore(
+                              formatShortDateTime(
+                                flexWindowEndLocal,
+                                locale: locale,
+                                l10n: l10n,
+                              ),
+                            ),
+                      style: OnCueTextStyles.monoNum(
+                        const TextStyle(fontSize: 12),
+                      ),
+                    ),
+                  ),
+                  if (!isReadOnly && flexWindowEndLocal != null)
+                    IconButton(
+                      key: const ValueKey('task-flex-window-clear'),
+                      tooltip: l10n.schedFlexWindowClear,
+                      onPressed: () => onChanged((
+                        mode: mode,
+                        dueLocal: dueLocal,
+                        durationMinutes: safeDuration,
+                        flexWindowEndLocal: null,
+                      )),
+                      icon: const Icon(Icons.close, size: 16),
+                    ),
+                ],
+              ),
+            ],
             if (mode == TimeMode.exact) ...[
               const SizedBox(height: 10),
               Row(
@@ -149,11 +220,8 @@ class TaskScheduleSection extends ConsumerWidget {
                     builder: (context) {
                       final durations = <int>{
                         ...kTaskDurationPresets,
-                        if (durationMinutes > 0) durationMinutes,
+                        safeDuration,
                       }.toList()..sort();
-                      final safeDuration = durationMinutes > 0
-                          ? durationMinutes
-                          : 60;
                       return DropdownButton<int>(
                         value: safeDuration,
                         items: durations
@@ -172,6 +240,7 @@ class TaskScheduleSection extends ConsumerWidget {
                                   mode: mode,
                                   dueLocal: dueLocal,
                                   durationMinutes: v,
+                                  flexWindowEndLocal: flexWindowEndLocal,
                                 ));
                               },
                       );
@@ -192,17 +261,23 @@ class TaskScheduleSection extends ConsumerWidget {
                           ? null
                           : () async {
                               final currentEnd = dueLocal.add(
-                                Duration(
-                                  minutes: durationMinutes > 0
-                                      ? durationMinutes
-                                      : 60,
-                                ),
+                                Duration(minutes: safeDuration),
+                              );
+                              final maxEnd = dueLocal.add(
+                                const Duration(minutes: kMaxTaskDurationMinutes),
                               );
                               final picked = await pickLocalDateTime(
                                 context,
                                 initial: currentEnd,
-                                firstDate: dueLocal.subtract(
-                                  const Duration(days: 1),
+                                firstDate: DateTime(
+                                  dueLocal.year,
+                                  dueLocal.month,
+                                  dueLocal.day,
+                                ),
+                                lastDate: DateTime(
+                                  maxEnd.year,
+                                  maxEnd.month,
+                                  maxEnd.day,
                                 ),
                               );
                               if (picked == null || !context.mounted) return;
@@ -221,26 +296,27 @@ class TaskScheduleSection extends ConsumerWidget {
                                 mode: mode,
                                 dueLocal: dueLocal,
                                 durationMinutes: diffMin,
+                                flexWindowEndLocal: flexWindowEndLocal,
                               ));
                             },
                       icon: const Icon(Icons.event_available, size: 15),
                       label: Text(
-                        '${l10n.fieldEndTime} · ${formatShortDateTime(dueLocal.add(Duration(minutes: durationMinutes > 0 ? durationMinutes : 60)), locale: locale, l10n: l10n)}',
+                        '${l10n.fieldEndTime} · ${formatShortDateTime(dueLocal.add(Duration(minutes: safeDuration)), locale: locale, l10n: l10n)}',
                         style: OnCueTextStyles.monoNum(
                           const TextStyle(fontSize: 12),
                         ),
                       ),
                     ),
-                    if (taskCrossesLocalMidnight(dueLocal, durationMinutes))
+                    if (taskCrossesLocalMidnight(dueLocal, safeDuration))
                       OnCueBadge(
                         label: l10n.schedOvernightTag(
                           formatClockHHMM(
                             dueLocal
-                                        .add(Duration(minutes: durationMinutes))
+                                        .add(Duration(minutes: safeDuration))
                                         .hour *
                                     60 +
                                 dueLocal
-                                    .add(Duration(minutes: durationMinutes))
+                                    .add(Duration(minutes: safeDuration))
                                     .minute,
                           ),
                         ),
@@ -280,7 +356,8 @@ class TaskScheduleSection extends ConsumerWidget {
                         onChanged((
                           mode: mode,
                           dueLocal: start,
-                          durationMinutes: durationMinutes,
+                          durationMinutes: safeDuration,
+                          flexWindowEndLocal: flexWindowEndLocal,
                         ));
                       },
                       child: Text(

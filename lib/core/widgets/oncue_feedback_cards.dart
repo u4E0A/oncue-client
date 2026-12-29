@@ -215,14 +215,18 @@ class SseStatusPill extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 5),
-          Text(
-            text,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: canTapReconnect
-                  ? OnCueTextStyles.emphasisWeight
-                  : OnCueTextStyles.labelWeight,
-              color: textColor,
+          Flexible(
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: canTapReconnect
+                    ? OnCueTextStyles.emphasisWeight
+                    : OnCueTextStyles.labelWeight,
+                color: textColor,
+              ),
             ),
           ),
         ],

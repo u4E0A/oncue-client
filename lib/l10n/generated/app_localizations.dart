@@ -9221,6 +9221,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End time must be after start time and within 24 hours'**
   String get schedEndTimeRangeErr;
+
+  /// No description provided for @fieldFlexWindowEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Flexible deadline'**
+  String get fieldFlexWindowEnd;
+
+  /// No description provided for @schedFlexWindowBefore.
+  ///
+  /// In en, this message translates to:
+  /// **'Before {date}'**
+  String schedFlexWindowBefore(String date);
+
+  /// No description provided for @schedFlexWindowClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear deadline'**
+  String get schedFlexWindowClear;
+
+  /// No description provided for @schedOvernightContTag.
+  ///
+  /// In en, this message translates to:
+  /// **'↳ Cont.'**
+  String get schedOvernightContTag;
+
+  /// No description provided for @schedPendingChangesBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending changes'**
+  String get schedPendingChangesBadge;
+
+  /// No description provided for @composerChunkEstimate.
+  ///
+  /// In en, this message translates to:
+  /// **'~{count} chunks'**
+  String composerChunkEstimate(int count);
+
+  /// No description provided for @composerRadarBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {count} busy'**
+  String composerRadarBusy(String name, int count);
+
+  /// No description provided for @composerRadarFree.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: free'**
+  String composerRadarFree(String name);
+
+  /// No description provided for @composerRadarUseSlot.
+  ///
+  /// In en, this message translates to:
+  /// **'Use {slot}'**
+  String composerRadarUseSlot(String slot);
+
+  /// No description provided for @composerPerspectivePrompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Looks like a pasted message — pick who is speaking:'**
+  String get composerPerspectivePrompt;
+
+  /// No description provided for @composerPerspectiveToMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to me'**
+  String get composerPerspectiveToMe;
+
+  /// No description provided for @composerPerspectiveFromMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent by me'**
+  String get composerPerspectiveFromMe;
+
+  /// No description provided for @composerPerspectiveGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Group chat'**
+  String get composerPerspectiveGroup;
+
+  /// No description provided for @composerPerspectiveRecipient.
+  ///
+  /// In en, this message translates to:
+  /// **'Recipient'**
+  String get composerPerspectiveRecipient;
+
+  /// No description provided for @composerPerspectiveDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Dismiss'**
+  String get composerPerspectiveDismiss;
+
+  /// No description provided for @negCounterOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Counter-offer'**
+  String get negCounterOffer;
+
+  /// No description provided for @negCounterSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send counter-offer'**
+  String get negCounterSend;
+
+  /// No description provided for @negCounterNeedTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a start time for exact mode'**
+  String get negCounterNeedTime;
+
+  /// No description provided for @desktopDevWebhookScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All workspaces'**
+  String get desktopDevWebhookScopeAll;
+
+  /// No description provided for @desktopDevWebhookScopeAria.
+  ///
+  /// In en, this message translates to:
+  /// **'Webhook workspace'**
+  String get desktopDevWebhookScopeAria;
+
+  /// No description provided for @desktopDevWebhookEventsAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All events (*)'**
+  String get desktopDevWebhookEventsAll;
+
+  /// No description provided for @desktopLinksBridgeDeliverablePlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Deliverable (optional)'**
+  String get desktopLinksBridgeDeliverablePlaceholder;
+
+  /// No description provided for @desktopLinksBridgePeerUrlPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Peer webhook URL (optional)'**
+  String get desktopLinksBridgePeerUrlPlaceholder;
+
+  /// No description provided for @desktopLinksBridgeDueLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Due date (optional)'**
+  String get desktopLinksBridgeDueLabel;
+
+  /// No description provided for @desktopLinksBridgeTitleErr.
+  ///
+  /// In en, this message translates to:
+  /// **'Title must be at most 30 visual units (15 CJK chars)'**
+  String get desktopLinksBridgeTitleErr;
+
+  /// No description provided for @desktopLinksBridgeUrlErr.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid http/https URL'**
+  String get desktopLinksBridgeUrlErr;
+
+  /// No description provided for @ingestDurationInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Duration must be between 1 and 1440 minutes'**
+  String get ingestDurationInvalid;
 }
 
 class _AppLocalizationsDelegate

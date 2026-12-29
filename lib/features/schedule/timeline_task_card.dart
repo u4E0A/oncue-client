@@ -25,6 +25,7 @@ class TimelineTaskCard extends StatelessWidget {
     required this.dueSoonMinutes,
     required this.now,
     this.busy = false,
+    this.isOvernightContinuation = false,
     required this.onTap,
     required this.onAction,
   });
@@ -39,6 +40,7 @@ class TimelineTaskCard extends StatelessWidget {
   final int dueSoonMinutes;
   final DateTime now;
   final bool busy;
+  final bool isOvernightContinuation;
   final VoidCallback onTap;
   final Future<void> Function(TaskAction action) onAction;
 
@@ -98,7 +100,8 @@ class TimelineTaskCard extends StatelessWidget {
         task.dependsOn.isNotEmpty ||
         task.linkedFacts.isNotEmpty ||
         task.missingSlots.isNotEmpty ||
-        task.upstreamCancelled;
+        task.upstreamCancelled ||
+        task.pendingDiff.isNotEmpty;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -322,11 +325,21 @@ class TimelineTaskCard extends StatelessWidget {
     final scopeText = Text(
       scopeLabel,
       maxLines: 1,
-      textAlign: wide || desktop ? TextAlign.start : TextAlign.end,
+      textAlign: TextAlign.start,
       overflow: TextOverflow.ellipsis,
       style: OnCueTextStyles.pillLabel(c.accentText(accent)),
     );
     final timingLabels = <Widget>[
+      if (isOvernightContinuation)
+        OnCueBadge(
+          label: l10n.schedOvernightContTag,
+          color: c.brand,
+          backgroundColor: c.brandSoft,
+          borderColor: c.brandBorder,
+          fontSize: 10,
+          borderRadius: 5,
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+        ),
       if (!wide) ...[
         Text(
           formatTimeRange(
@@ -406,11 +419,15 @@ class TimelineTaskCard extends StatelessWidget {
               ],
             ),
           )
-        else ...[
-          ...timingLabels,
-          const SizedBox(width: 6),
-          Expanded(child: scopeText),
-        ],
+        else
+          Expanded(
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 3,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [...timingLabels, scopeText],
+            ),
+          ),
         if (canToggleLock) ...[
           const SizedBox(width: 4),
           IconButton(
@@ -547,6 +564,15 @@ class TimelineTaskCard extends StatelessWidget {
             label: l10n.schedUpstreamCancelled,
             color: c.danger,
             backgroundColor: c.dangerSoft,
+            borderRadius: 6,
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+          ),
+        if (task.pendingDiff.isNotEmpty)
+          OnCueBadge(
+            icon: Icons.edit_note_outlined,
+            label: l10n.schedPendingChangesBadge,
+            color: c.warn,
+            backgroundColor: c.warnSoft,
             borderRadius: 6,
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           ),

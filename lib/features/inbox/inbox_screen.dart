@@ -138,6 +138,19 @@ class InboxScreen extends ConsumerWidget {
         data: (cached) {
           final inbox = cached.data;
           final isReadOnly = cached.isFromOfflineCache || isOfflineSession;
+          final mySchedule = isReadOnly
+              ? null
+              : ref.watch(myScheduleProvider).valueOrNull?.data;
+          final tasksById = <String, TaskCard>{
+            for (final t in mySchedule?.scheduledTasks ?? const <TaskCard>[])
+              t.taskId: t,
+            for (final t in mySchedule?.flexTasks ?? const <TaskCard>[])
+              t.taskId: t,
+            for (final t in inbox.conflicts) t.taskId: t,
+            for (final t in inbox.pendingConfirm) t.taskId: t,
+            for (final t in inbox.slotRequests) t.taskId: t,
+            for (final t in inbox.cancelledNotices) t.taskId: t,
+          };
           final pendingScopeInvites = invites.scopeInvites
               .where((i) => i.status == 'pending')
               .toList();
@@ -409,6 +422,7 @@ class InboxScreen extends ConsumerWidget {
                           ConflictCard(
                             currentUserId: currentUserId,
                             members: membersByScope[task.scopeId] ?? const [],
+                            tasksById: tasksById,
                             task: task,
                             scopeName:
                                 scopesById[task.scopeId]?.name ?? task.scopeId,
@@ -437,6 +451,7 @@ class InboxScreen extends ConsumerWidget {
                         for (final task in inbox.pendingConfirm)
                           PendingTaskCard(
                             members: membersByScope[task.scopeId] ?? const [],
+                            tasksById: tasksById,
                             task: task,
                             scopeName:
                                 scopesById[task.scopeId]?.name ?? task.scopeId,

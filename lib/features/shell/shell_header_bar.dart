@@ -59,7 +59,7 @@ class DesktopShellHeader extends StatelessWidget {
 
     return Container(
       height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: EdgeInsets.symmetric(horizontal: availableWidth < 480 ? 12 : 24),
       decoration: BoxDecoration(
         color: c.canvas,
         border: Border(bottom: BorderSide(color: c.hair)),
@@ -133,10 +133,12 @@ class DesktopShellHeader extends StatelessWidget {
                 ],
                 if (showSsePill) ...[
                   const SizedBox(width: 8),
-                  SseStatusPill(
-                    state: sseState,
-                    tooltip: sseNotice,
-                    onTap: onReconnectSse,
+                  Flexible(
+                    child: SseStatusPill(
+                      state: sseState,
+                      tooltip: sseNotice,
+                      onTap: onReconnectSse,
+                    ),
                   ),
                 ],
               ],

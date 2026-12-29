@@ -46,6 +46,11 @@ class _InboxApi extends Fake implements OnCueApiClient {
     required TaskNegotiationLeaderDecision decision,
     String? reply,
     String? assigneeId,
+    DateTime? dueAt,
+    int? durationMinutes,
+    TimeMode? timeMode,
+    String? deliverable,
+    List<String>? checklist,
   }) async {
     requests.add(assigneeId);
     await done.future;

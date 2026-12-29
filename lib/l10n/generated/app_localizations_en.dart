@@ -5214,4 +5214,100 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get schedEndTimeRangeErr =>
       'End time must be after start time and within 24 hours';
+
+  @override
+  String get fieldFlexWindowEnd => 'Flexible deadline';
+
+  @override
+  String schedFlexWindowBefore(String date) {
+    return 'Before $date';
+  }
+
+  @override
+  String get schedFlexWindowClear => 'Clear deadline';
+
+  @override
+  String get schedOvernightContTag => '↳ Cont.';
+
+  @override
+  String get schedPendingChangesBadge => 'Pending changes';
+
+  @override
+  String composerChunkEstimate(int count) {
+    return '~$count chunks';
+  }
+
+  @override
+  String composerRadarBusy(String name, int count) {
+    return '$name: $count busy';
+  }
+
+  @override
+  String composerRadarFree(String name) {
+    return '$name: free';
+  }
+
+  @override
+  String composerRadarUseSlot(String slot) {
+    return 'Use $slot';
+  }
+
+  @override
+  String get composerPerspectivePrompt =>
+      'Looks like a pasted message — pick who is speaking:';
+
+  @override
+  String get composerPerspectiveToMe => 'Sent to me';
+
+  @override
+  String get composerPerspectiveFromMe => 'Sent by me';
+
+  @override
+  String get composerPerspectiveGroup => 'Group chat';
+
+  @override
+  String get composerPerspectiveRecipient => 'Recipient';
+
+  @override
+  String get composerPerspectiveDismiss => 'Dismiss';
+
+  @override
+  String get negCounterOffer => 'Counter-offer';
+
+  @override
+  String get negCounterSend => 'Send counter-offer';
+
+  @override
+  String get negCounterNeedTime => 'Pick a start time for exact mode';
+
+  @override
+  String get desktopDevWebhookScopeAll => 'All workspaces';
+
+  @override
+  String get desktopDevWebhookScopeAria => 'Webhook workspace';
+
+  @override
+  String get desktopDevWebhookEventsAll => 'All events (*)';
+
+  @override
+  String get desktopLinksBridgeDeliverablePlaceholder =>
+      'Deliverable (optional)';
+
+  @override
+  String get desktopLinksBridgePeerUrlPlaceholder =>
+      'Peer webhook URL (optional)';
+
+  @override
+  String get desktopLinksBridgeDueLabel => 'Due date (optional)';
+
+  @override
+  String get desktopLinksBridgeTitleErr =>
+      'Title must be at most 30 visual units (15 CJK chars)';
+
+  @override
+  String get desktopLinksBridgeUrlErr => 'Enter a valid http/https URL';
+
+  @override
+  String get ingestDurationInvalid =>
+      'Duration must be between 1 and 1440 minutes';
 }

@@ -22,6 +22,7 @@ String formatDiffFieldLabel(
   return switch (fieldName) {
     'title' => tr.fieldTitle,
     'due_at' => tr.fieldDueAt,
+    'flex_window_end' => tr.fieldFlexWindowEnd,
     'duration_minutes' => tr.fieldDurationMinutes,
     'deliverable' => tr.fieldDeliverable,
     'checklist' => tr.fieldChecklist,
@@ -63,7 +64,7 @@ String formatDiffValue(
       _ => key,
     };
   }
-  if (fieldName == 'due_at') {
+  if (fieldName == 'due_at' || fieldName == 'flex_window_end') {
     final parsed = value is DateTime
         ? value
         : DateTime.tryParse(value.toString());

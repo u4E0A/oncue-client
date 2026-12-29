@@ -9,6 +9,22 @@ typedef TokenProvider = Future<String?> Function();
 typedef LocaleTagProvider = String Function();
 typedef UnauthorizedCallback = void Function();
 
+const Set<String> _authExempt401Paths = <String>{
+  '/api/v1/auth/login',
+  '/api/v1/auth/register',
+  '/api/v1/auth/reset-password',
+  '/api/v1/auth/forgot-password',
+  '/api/v1/auth/verify-email',
+  '/api/v1/auth/change-password',
+};
+
+const Set<String> _nonSession401Codes = <String>{
+  'INVALID_PASSWORD',
+  'PASSWORD_CONFIRM_REQUIRED',
+  'PASSWORD_CONFIRMATION_REQUIRED',
+  'ADMIN_STEP_UP_REQUIRED',
+};
+
 class DownloadedAttachment {
   const DownloadedAttachment({
     required this.bytes,
@@ -78,9 +94,12 @@ class OnCueHttpClient {
         onError: (err, handler) {
           final problem = ApiProblemException.fromDioException(err);
           final sentBearer = err.requestOptions.extra['_sentBearer'] == true;
+          final pathOnly = err.requestOptions.path.split('?').first;
           if (problem.status == 401 &&
               sentBearer &&
-              !err.requestOptions.path.startsWith('/api/v1/admin/')) {
+              !pathOnly.startsWith('/api/v1/admin/') &&
+              !_authExempt401Paths.contains(pathOnly) &&
+              !_nonSession401Codes.contains(problem.code)) {
             _onUnauthorized?.call();
           }
           handler.next(

@@ -5,6 +5,8 @@ import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/date_utils.dart';
+import '../../core/utils/text_width.dart';
 import '../../core/widgets/widgets.dart';
 import '../workspace/workspace_providers.dart';
 import 'setting_toggle.dart';
@@ -208,6 +210,25 @@ final _linksProvider = FutureProvider.autoDispose
       return api == null ? const [] : api.listScopeLinks(id);
     });
 
+final _bridgesProvider = FutureProvider.autoDispose
+    .family<
+      List<
+        ({
+          String id,
+          String scopeId,
+          String contractTaskId,
+          String? peerEndpointUrl,
+          String status,
+          DateTime? createdAt,
+        })
+      >,
+      String
+    >((ref, id) async {
+      final api = ref.watch(apiClientProvider);
+      if (api == null || id.startsWith('personal/')) return const [];
+      return api.listBridges(id);
+    });
+
 class WorkspaceLinkSection extends ConsumerStatefulWidget {
   const WorkspaceLinkSection({
     super.key,
@@ -225,9 +246,14 @@ class _LinksState extends ConsumerState<WorkspaceLinkSection>
   String? _target;
   String _tier = 'SCOPED';
   final _title = TextEditingController();
+  final _deliverable = TextEditingController();
+  final _peerUrl = TextEditingController();
+  DateTime? _bridgeDueLocal;
   @override
   void dispose() {
     _title.dispose();
+    _deliverable.dispose();
+    _peerUrl.dispose();
     super.dispose();
   }
 
@@ -351,44 +377,224 @@ class _LinksState extends ConsumerState<WorkspaceLinkSection>
               l.desktopLinksBridgesHeading,
               style: OnCueTextStyles.sectionTitle(c),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 8),
+            ref
+                .watch(_bridgesProvider(id))
+                .when(
+                  loading: () => const LinearProgressIndicator(minHeight: 2),
+                  error: (_, _) => ErrorRetryCard(
+                    message: l.desktopLoadError,
+                    onRetry: () => ref.invalidate(_bridgesProvider(id)),
+                  ),
+                  data: (items) => items.isEmpty
+                      ? const SizedBox.shrink()
+                      : Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (final b in items)
+                                Container(
+                                  margin: const EdgeInsets.only(bottom: 6),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: c.surfaceSubtle,
+                                    borderRadius: BorderRadius.circular(8),
+                                    border: Border.all(color: c.hair),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              b.id,
+                                              style: OnCueTextStyles.monoNum(
+                                                TextStyle(
+                                                  fontSize: 12,
+                                                  color: c.ink,
+                                                ),
+                                              ),
+                                            ),
+                                            if (b.peerEndpointUrl != null &&
+                                                b.peerEndpointUrl!.isNotEmpty)
+                                              Text(
+                                                b.peerEndpointUrl!,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: OnCueTextStyles.monoNum(
+                                                  TextStyle(
+                                                    fontSize: 11,
+                                                    color: c.inkMuted,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                      OnCueBadge(
+                                        label: b.status,
+                                        color: c.inkSec,
+                                        backgroundColor: c.surface,
+                                        borderColor: c.hair,
+                                        fontSize: 10,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                ),
             Wrap(
               spacing: 10,
               runSpacing: 8,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 SizedBox(
-                  width: 340,
+                  width: 300,
                   child: TextField(
                     enabled: !saving,
                     controller: _title,
-                    maxLength: 80,
+                    maxLength: 30,
                     decoration: InputDecoration(
                       counterText: '',
                       hintText: l.desktopLinksBridgePlaceholder,
                     ),
                   ),
                 ),
+                SizedBox(
+                  width: 240,
+                  child: TextField(
+                    enabled: !saving,
+                    controller: _deliverable,
+                    maxLength: 500,
+                    decoration: InputDecoration(
+                      counterText: '',
+                      hintText: l.desktopLinksBridgeDeliverablePlaceholder,
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 260,
+                  child: TextField(
+                    enabled: !saving,
+                    controller: _peerUrl,
+                    maxLength: 2048,
+                    decoration: InputDecoration(
+                      counterText: '',
+                      hintText: l.desktopLinksBridgePeerUrlPlaceholder,
+                    ),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  key: const ValueKey('bridge-due-btn'),
+                  onPressed: saving
+                      ? null
+                      : () async {
+                          final now = DateTime.now();
+                          final picked = await pickLocalDateTime(
+                            context,
+                            initial:
+                                _bridgeDueLocal ??
+                                now.add(const Duration(days: 1)),
+                            firstDate: DateTime(now.year, now.month, now.day),
+                            lastDate: now.add(const Duration(days: 365)),
+                          );
+                          if (picked != null && mounted) {
+                            setState(() => _bridgeDueLocal = picked);
+                          }
+                        },
+                  icon: const Icon(Icons.event_outlined, size: 15),
+                  label: Text(
+                    _bridgeDueLocal == null
+                        ? l.desktopLinksBridgeDueLabel
+                        : formatShortDateTime(
+                            _bridgeDueLocal,
+                            locale: context.appLocale,
+                            l10n: l,
+                          ),
+                  ),
+                ),
+                if (_bridgeDueLocal != null)
+                  IconButton(
+                    tooltip: l.composerClear,
+                    onPressed: () => setState(() => _bridgeDueLocal = null),
+                    icon: const Icon(Icons.close, size: 16),
+                  ),
                 ValueListenableBuilder(
                   valueListenable: _title,
                   builder: (_, text, _) => OutlinedButton(
                     onPressed: saving || text.text.trim().isEmpty
                         ? null
-                        : () => runAction((api) async {
-                            final bridge = await api.createBridge(
-                              id,
-                              text.text.trim(),
-                            );
-                            if (!mounted) return;
-                            _title.clear();
-                            await showOnce(
-                              l.desktopLinksBridgesHeading,
-                              l.desktopLinksBridgeSecretFmt(
-                                bridge.id,
-                                bridge.token,
-                              ),
-                            );
-                          }),
+                        : () {
+                            final title = _title.text.trim();
+                            if (title.length > 30 ||
+                                visualWidth(title) > kMaxTitleVisualUnits) {
+                              showOnCueSnackBar(
+                                context,
+                                l.desktopLinksBridgeTitleErr,
+                              );
+                              return;
+                            }
+                            final cleanDeliv = _deliverable.text.trim();
+                            if (cleanDeliv.length > 500) {
+                              showOnCueSnackBar(
+                                context,
+                                l.qcDeliverableTooLong,
+                              );
+                              return;
+                            }
+                            final cleanUrl = _peerUrl.text.trim();
+                            if (cleanUrl.isNotEmpty) {
+                              final uri = Uri.tryParse(cleanUrl);
+                              final valid =
+                                  uri != null &&
+                                  {'http', 'https'}.contains(uri.scheme) &&
+                                  uri.host.isNotEmpty &&
+                                  uri.userInfo.isEmpty &&
+                                  cleanUrl.length <= 2048;
+                              if (!valid) {
+                                showOnCueSnackBar(
+                                  context,
+                                  l.desktopLinksBridgeUrlErr,
+                                );
+                                return;
+                              }
+                            }
+                            runAction((api) async {
+                              final bridge = await api.createBridge(
+                                id,
+                                title,
+                                dueAt: _bridgeDueLocal,
+                                deliverable: cleanDeliv.isEmpty
+                                    ? null
+                                    : cleanDeliv,
+                                peerEndpointUrl: cleanUrl.isEmpty
+                                    ? null
+                                    : cleanUrl,
+                              );
+                              if (!mounted) return;
+                              _title.clear();
+                              _deliverable.clear();
+                              _peerUrl.clear();
+                              setState(() => _bridgeDueLocal = null);
+                              ref.invalidate(_bridgesProvider(id));
+                              invalidateWorkspaceData(ref);
+                              await showOnce(
+                                l.desktopLinksBridgesHeading,
+                                l.desktopLinksBridgeSecretFmt(
+                                  bridge.id,
+                                  bridge.token,
+                                ),
+                              );
+                            });
+                          },
                     child: Text(l.desktopLinksCreateBridge),
                   ),
                 ),

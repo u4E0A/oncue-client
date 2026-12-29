@@ -28,11 +28,45 @@ class DeveloperSettings extends ConsumerStatefulWidget {
   ConsumerState<DeveloperSettings> createState() => _DevState();
 }
 
+const _kWebhookEvents = <String>[
+  'task.created',
+  'task.updated',
+  'task.cancelled',
+  'task.declined',
+  'task.handed_off',
+  'task.negotiation_submitted',
+  'task.negotiation_resolved',
+  'fact.created',
+  'fact.value_updated',
+  'fact.definition_changed',
+  'rebalance.requested',
+  'rebalance.resolved',
+  'scope.member_joined',
+];
+
 class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
   final _url = TextEditingController();
+  String _webhookScopeId = '';
+  List<String> _webhookEvents = ['*'];
   String? _expanded;
   bool _busyOnly = true;
   bool _remote = false;
+
+  void _toggleWebhookEvent(String ev) {
+    setState(() {
+      if (ev == '*') {
+        _webhookEvents = ['*'];
+        return;
+      }
+      final base = _webhookEvents.where((x) => x != '*').toList();
+      if (base.contains(ev)) {
+        base.remove(ev);
+      } else {
+        base.add(ev);
+      }
+      _webhookEvents = base.isEmpty ? ['*'] : base;
+    });
+  }
   @override
   void dispose() {
     _url.dispose();
@@ -458,20 +492,61 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Expanded(
+                  SizedBox(
+                    width: 300,
                     child: TextField(
                       controller: _url,
                       enabled: !saving,
                       decoration: InputDecoration(
                         labelText: l.desktopDevWebhookUrlLabel,
                         hintText: 'https://',
-                        helperText: l.desktopWebhookEvents,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  if (scopes.values.any(
+                    (s) =>
+                        s.effectiveTier != 'PERSONAL' &&
+                        !s.scopeId.startsWith('personal/'),
+                  ))
+                    SizedBox(
+                      width: 210,
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey('webhook-scope-$_webhookScopeId'),
+                        isExpanded: true,
+                        initialValue:
+                            _webhookScopeId.isEmpty ||
+                                scopes.containsKey(_webhookScopeId)
+                            ? _webhookScopeId
+                            : '',
+                        decoration: InputDecoration(
+                          labelText: l.desktopDevWebhookScopeAria,
+                        ),
+                        items: [
+                          DropdownMenuItem(
+                            value: '',
+                            child: Text(l.desktopDevWebhookScopeAll),
+                          ),
+                          for (final s in scopes.values)
+                            if (s.effectiveTier != 'PERSONAL' &&
+                                !s.scopeId.startsWith('personal/'))
+                              DropdownMenuItem(
+                                value: s.scopeId,
+                                child: Text(
+                                  s.name,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                        ],
+                        onChanged: saving
+                            ? null
+                            : (v) => setState(() => _webhookScopeId = v ?? ''),
+                      ),
+                    ),
                   ValueListenableBuilder(
                     valueListenable: _url,
                     builder: (_, text, _) {
@@ -487,9 +562,17 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                             : () => runAction((api) async {
                                 final secret = await api.addWebhook(
                                   text.text.trim(),
+                                  events: _webhookEvents,
+                                  scopeId: _webhookScopeId.isEmpty
+                                      ? null
+                                      : _webhookScopeId,
                                 );
                                 if (!mounted) return;
                                 _url.clear();
+                                setState(() {
+                                  _webhookScopeId = '';
+                                  _webhookEvents = ['*'];
+                                });
                                 ref.invalidate(_subscriptionsProvider);
                                 await showOnce(
                                   l.desktopDevWebhookSecretLabel,
@@ -500,6 +583,36 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                       );
                     },
                   ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  FilterChip(
+                    key: const ValueKey('webhook-ev-all'),
+                    label: Text(
+                      l.desktopDevWebhookEventsAll,
+                      style: const TextStyle(fontSize: 11),
+                    ),
+                    selected: _webhookEvents.contains('*'),
+                    onSelected: saving
+                        ? null
+                        : (_) => _toggleWebhookEvent('*'),
+                  ),
+                  for (final ev in _kWebhookEvents)
+                    FilterChip(
+                      key: ValueKey('webhook-ev-$ev'),
+                      label: Text(
+                        ev,
+                        style: OnCueTextStyles.monoNum(
+                          const TextStyle(fontSize: 10),
+                        ),
+                      ),
+                      selected: _webhookEvents.contains(ev),
+                      onSelected: saving ? null : (_) => _toggleWebhookEvent(ev),
+                    ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -534,6 +647,10 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                                     hook.active
                                         ? l.desktopActive
                                         : l.desktopInactive,
+                                    if (hook.scopeId != null &&
+                                        hook.scopeId!.isNotEmpty)
+                                      scopes[hook.scopeId]?.name ??
+                                          hook.scopeId!,
                                     ...hook.events,
                                   ].join(' · '),
                                   style: OnCueTextStyles.bodyMuted(c),

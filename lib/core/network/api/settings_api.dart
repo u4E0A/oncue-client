@@ -31,6 +31,7 @@ typedef DeveloperToken = ({
 });
 typedef WebhookSubscription = ({
   String id,
+  String? scopeId,
   String url,
   List<String> events,
   bool active,
@@ -255,22 +256,34 @@ mixin _SettingsApiMixin on _OnCueApiBase {
     await _http.deleteJson('$_tokens/${Uri.encodeComponent(id)}');
   }
 
-  Future<List<WebhookSubscription>> webhookSubscriptions() async =>
-      _decodeItems(
-        await _http.getJson(_hooks),
-        (j) => (
-          id: j['webhook_id'] as String,
-          url: j['url'] as String,
-          events: _strings(j['events']),
-          active: j['active'] == true,
-        ),
-      );
-  Future<String> addWebhook(String url) async {
+  Future<List<WebhookSubscription>> webhookSubscriptions({
+    String? scopeId,
+  }) async => _decodeItems(
+    await _http.getJson(
+      _hooks,
+      queryParameters: <String, dynamic>{
+        if (scopeId != null && scopeId.isNotEmpty) 'scope_id': scopeId,
+      },
+    ),
+    (j) => (
+      id: j['webhook_id'] as String,
+      scopeId: j['scope_id'] as String?,
+      url: j['url'] as String,
+      events: _strings(j['events']),
+      active: j['active'] == true,
+    ),
+  );
+  Future<String> addWebhook(
+    String url, {
+    List<String> events = const ['*'],
+    String? scopeId,
+  }) async {
     final data = await _http.postJson(
       _hooks,
       data: {
         'url': url,
-        'events': ['*'],
+        'events': events.isEmpty ? ['*'] : events,
+        if (scopeId != null && scopeId.isNotEmpty) 'scope_id': scopeId,
       },
     );
     return data['secret'] as String;

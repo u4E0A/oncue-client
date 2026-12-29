@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/l10n_x.dart';
 import '../../core/theme/oncue_theme.dart';
+import '../../core/utils/text_width.dart';
 import '../../core/widgets/widgets.dart';
 
 class TaskChecklistSection extends StatelessWidget {
@@ -42,7 +43,7 @@ class TaskChecklistSection extends StatelessWidget {
                     child: TextField(
                       controller: stepControllers[i],
                       enabled: !isReadOnly,
-                      maxLength: 25,
+                      maxLength: kMaxChecklistItemVisualUnits,
                       decoration: InputDecoration(
                         labelText: l10n.taskStepLabel(i + 1),
                         counterText: '',
@@ -64,7 +65,7 @@ class TaskChecklistSection extends StatelessWidget {
                 Expanded(
                   child: TextField(
                     controller: newStepController,
-                    maxLength: 25,
+                    maxLength: kMaxChecklistItemVisualUnits,
                     decoration: InputDecoration(
                       hintText: l10n.taskStepHint,
                       counterText: '',

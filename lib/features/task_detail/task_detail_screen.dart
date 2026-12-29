@@ -147,8 +147,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
 
   void _addStepFromInput() {
     final clean = _newStepCtrl.text.trim();
-    if (clean.isEmpty || _stepCtrls.length >= 3) return;
-    if (clean.length > 25) {
+    if (clean.isEmpty || _stepCtrls.length >= kMaxChecklistItems) return;
+    if (visualWidth(clean) > kMaxChecklistItemVisualUnits) {
       showOnCueSnackBar(context, context.l10n.taskStepTooLong);
       return;
     }
@@ -287,7 +287,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       ..._stepCtrls.map((c) => c.text.trim()),
       if (_newStepCtrl.text.trim().isNotEmpty) _newStepCtrl.text.trim(),
     ].where((e) => e.isNotEmpty).toList();
-    if (allSteps.length > 3 || allSteps.any((e) => e.length > 25)) {
+    if (allSteps.length > kMaxChecklistItems ||
+        allSteps.any((e) => visualWidth(e) > kMaxChecklistItemVisualUnits)) {
       showOnCueSnackBar(context, l10n.qcStepsTooLong);
       return;
     }
@@ -302,6 +303,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
       return;
     }
     final original = scheduleForTask(base);
+    final safeEditDur = edit?.durationMinutes.clamp(1, kMaxTaskDurationMinutes);
     final patch = <String, dynamic>{
       if (title != base.title) 'title': title,
       if (!listEquals(allSteps, base.checklist)) 'checklist': allSteps,
@@ -318,8 +320,17 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
           'due_at': edit.dueLocal!.toUtc().toIso8601String(),
         if (edit.mode != TimeMode.exact && original.dueLocal != null)
           'clear_due_at': true,
-        if (edit.durationMinutes != original.durationMinutes)
-          'duration_minutes': edit.durationMinutes,
+        if (edit.mode == TimeMode.flexible &&
+            edit.flexWindowEndLocal != null &&
+            (edit.mode != original.mode ||
+                edit.flexWindowEndLocal != original.flexWindowEndLocal))
+          'flex_window_end': edit.flexWindowEndLocal!.toUtc().toIso8601String(),
+        if (original.flexWindowEndLocal != null &&
+            (edit.mode != TimeMode.flexible ||
+                edit.flexWindowEndLocal == null))
+          'clear_flex_window_end': true,
+        if (safeEditDur != original.durationMinutes)
+          'duration_minutes': safeEditDur,
       },
       if (_dependsOnEdit != null && !listEquals(_dependsOnEdit, base.dependsOn))
         'depends_on': _dependsOnEdit,

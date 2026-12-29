@@ -2349,5 +2349,58 @@
       "time": {"type": "String"}
     }
   },
-  "schedEndTimeRangeErr": "End time must be after start time and within 24 hours"
+  "schedEndTimeRangeErr": "End time must be after start time and within 24 hours",
+  "fieldFlexWindowEnd": "Flexible deadline",
+  "schedFlexWindowBefore": "Before {date}",
+  "@schedFlexWindowBefore": {
+    "placeholders": {
+      "date": {"type": "String"}
+    }
+  },
+  "schedFlexWindowClear": "Clear deadline",
+  "schedOvernightContTag": "↳ Cont.",
+  "schedPendingChangesBadge": "Pending changes",
+  "composerChunkEstimate": "~{count} chunks",
+  "@composerChunkEstimate": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "composerRadarBusy": "{name}: {count} busy",
+  "@composerRadarBusy": {
+    "placeholders": {
+      "name": {"type": "String"},
+      "count": {"type": "int"}
+    }
+  },
+  "composerRadarFree": "{name}: free",
+  "@composerRadarFree": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "composerRadarUseSlot": "Use {slot}",
+  "@composerRadarUseSlot": {
+    "placeholders": {
+      "slot": {"type": "String"}
+    }
+  },
+  "composerPerspectivePrompt": "Looks like a pasted message — pick who is speaking:",
+  "composerPerspectiveToMe": "Sent to me",
+  "composerPerspectiveFromMe": "Sent by me",
+  "composerPerspectiveGroup": "Group chat",
+  "composerPerspectiveRecipient": "Recipient",
+  "composerPerspectiveDismiss": "Dismiss",
+  "negCounterOffer": "Counter-offer",
+  "negCounterSend": "Send counter-offer",
+  "negCounterNeedTime": "Pick a start time for exact mode",
+  "desktopDevWebhookScopeAll": "All workspaces",
+  "desktopDevWebhookScopeAria": "Webhook workspace",
+  "desktopDevWebhookEventsAll": "All events (*)",
+  "desktopLinksBridgeDeliverablePlaceholder": "Deliverable (optional)",
+  "desktopLinksBridgePeerUrlPlaceholder": "Peer webhook URL (optional)",
+  "desktopLinksBridgeDueLabel": "Due date (optional)",
+  "desktopLinksBridgeTitleErr": "Title must be at most 30 visual units (15 CJK chars)",
+  "desktopLinksBridgeUrlErr": "Enter a valid http/https URL",
+  "ingestDurationInvalid": "Duration must be between 1 and 1440 minutes"
 }

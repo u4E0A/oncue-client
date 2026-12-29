@@ -4,6 +4,7 @@ import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/widgets/widgets.dart';
 
 class NegotiationChangesSummary extends StatelessWidget {
   const NegotiationChangesSummary({
@@ -122,7 +123,15 @@ class NegotiationChangesSummary extends StatelessWidget {
   }
 }
 
-class NegotiationLeaderActions extends StatelessWidget {
+typedef NegotiationCounterDraft = ({
+  DateTime? dueAt,
+  int? durationMinutes,
+  TimeMode? timeMode,
+  String? deliverable,
+  List<String>? checklist,
+});
+
+class NegotiationLeaderActions extends StatefulWidget {
   const NegotiationLeaderActions({
     super.key,
     required this.replyController,
@@ -132,6 +141,7 @@ class NegotiationLeaderActions extends StatelessWidget {
     required this.selectedTarget,
     required this.onTargetChanged,
     required this.onDecide,
+    this.proposedChanges,
     this.showReassignForProposals = false,
     this.denseInput = false,
   });
@@ -145,26 +155,99 @@ class NegotiationLeaderActions extends StatelessWidget {
   final void Function(
     TaskNegotiationLeaderDecision decision, {
     String? assigneeId,
+    NegotiationCounterDraft? counter,
   })
   onDecide;
+  final TaskNegotiationProposedChanges? proposedChanges;
   final bool showReassignForProposals;
   final bool denseInput;
+
+  @override
+  State<NegotiationLeaderActions> createState() =>
+      _NegotiationLeaderActionsState();
+}
+
+class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
+  bool _counterOpen = false;
+  late TimeMode _counterMode;
+  DateTime? _counterDue;
+  int _counterDuration = 60;
+  final _counterDeliverable = TextEditingController();
+  String? _counterError;
+
+  @override
+  void initState() {
+    super.initState();
+    _seedFromProposal();
+  }
+
+  void _seedFromProposal() {
+    final ch = widget.proposedChanges;
+    _counterMode = ch?.timeMode ?? (ch?.dueAt != null ? TimeMode.exact : TimeMode.tbd);
+    _counterDue = ch?.dueAt?.toLocal();
+    final dur = ch?.durationMinutes ?? 60;
+    _counterDuration = dur > 0 ? dur.clamp(1, kMaxTaskDurationMinutes) : 60;
+    _counterDeliverable.text = ch?.deliverable ?? '';
+    _counterError = null;
+  }
+
+  @override
+  void dispose() {
+    _counterDeliverable.dispose();
+    super.dispose();
+  }
+
+  void _submitCounter() {
+    final l10n = context.l10n;
+    if (_counterMode == TimeMode.exact && _counterDue == null) {
+      setState(() => _counterError = l10n.negCounterNeedTime);
+      return;
+    }
+    if (_counterDuration < 1 || _counterDuration > kMaxTaskDurationMinutes) {
+      setState(() => _counterError = l10n.ingestDurationInvalid);
+      return;
+    }
+    final deliv = _counterDeliverable.text.trim();
+    if (deliv.length > 500) {
+      setState(() => _counterError = l10n.qcDeliverableTooLong);
+      return;
+    }
+    setState(() => _counterError = null);
+    widget.onDecide(
+      TaskNegotiationLeaderDecision.counter,
+      counter: (
+        dueAt: _counterMode == TimeMode.exact ? _counterDue : null,
+        durationMinutes: _counterDuration,
+        timeMode: _counterMode,
+        deliverable: deliv.isNotEmpty ? deliv : null,
+        checklist: null,
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
     final l10n = context.l10n;
+    final locale = context.appLocale;
     final showReassign =
-        candidates.isNotEmpty && (isDecline || showReassignForProposals);
+        widget.candidates.isNotEmpty &&
+        (widget.isDecline || widget.showReassignForProposals);
+    final safeDur = _counterDuration > 0
+        ? _counterDuration.clamp(1, kMaxTaskDurationMinutes)
+        : 60;
+    final durations = (<int>{...kTaskDurationPresets, safeDur}.toList()
+      ..sort());
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const SizedBox(height: 10),
         TextField(
-          controller: replyController,
+          controller: widget.replyController,
           decoration: InputDecoration(
             hintText: l10n.negReplyHint,
-            isDense: denseInput,
+            isDense: widget.denseInput,
           ),
         ),
         const SizedBox(height: 8),
@@ -172,24 +255,38 @@ class NegotiationLeaderActions extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            if (!isDecline) ...[
+            if (!widget.isDecline) ...[
               FilledButton(
-                onPressed: busy
+                onPressed: widget.busy
                     ? null
-                    : () => onDecide(TaskNegotiationLeaderDecision.accept),
+                    : () => widget.onDecide(
+                        TaskNegotiationLeaderDecision.accept,
+                      ),
                 child: Text(l10n.negAccept),
               ),
               OutlinedButton(
-                onPressed: busy
+                key: const ValueKey('neg-counter-toggle'),
+                onPressed: widget.busy
                     ? null
-                    : () => onDecide(TaskNegotiationLeaderDecision.reject),
+                    : () => setState(() {
+                        _counterOpen = !_counterOpen;
+                        if (_counterOpen) _seedFromProposal();
+                      }),
+                child: Text(l10n.negCounterOffer),
+              ),
+              OutlinedButton(
+                onPressed: widget.busy
+                    ? null
+                    : () => widget.onDecide(
+                        TaskNegotiationLeaderDecision.reject,
+                      ),
                 child: Text(l10n.negKeepOriginal),
               ),
             ],
             if (showReassign) ...[
               DropdownButton<String>(
-                value: selectedTarget,
-                items: candidates
+                value: widget.selectedTarget,
+                items: widget.candidates
                     .map(
                       (m) => DropdownMenuItem(
                         value: m.userId,
@@ -197,36 +294,247 @@ class NegotiationLeaderActions extends StatelessWidget {
                       ),
                     )
                     .toList(),
-                onChanged: busy ? null : onTargetChanged,
+                onChanged: widget.busy ? null : widget.onTargetChanged,
               ),
               FilledButton.tonal(
-                onPressed: busy || selectedTarget.isEmpty
+                onPressed: widget.busy || widget.selectedTarget.isEmpty
                     ? null
-                    : () => onDecide(
+                    : () => widget.onDecide(
                         TaskNegotiationLeaderDecision.reassign,
-                        assigneeId: selectedTarget,
+                        assigneeId: widget.selectedTarget,
                       ),
                 child: Text(l10n.negConfirmReassign),
               ),
             ],
-            if (isDecline)
+            if (widget.isDecline)
               OutlinedButton(
-                onPressed: busy
+                onPressed: widget.busy
                     ? null
-                    : () => onDecide(
+                    : () => widget.onDecide(
                         TaskNegotiationLeaderDecision.releaseUnassigned,
                       ),
                 child: Text(l10n.negSetUnassigned),
               ),
             TextButton(
-              onPressed: busy
+              onPressed: widget.busy
                   ? null
-                  : () => onDecide(TaskNegotiationLeaderDecision.cancelTask),
+                  : () => widget.onDecide(
+                      TaskNegotiationLeaderDecision.cancelTask,
+                    ),
               style: TextButton.styleFrom(foregroundColor: c.danger),
               child: Text(l10n.negCancelTask),
             ),
           ],
         ),
+        if (!widget.isDecline && _counterOpen) ...[
+          const SizedBox(height: 10),
+          Container(
+            key: const ValueKey('neg-counter-form'),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: c.surface,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: c.hair),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    for (final entry in {
+                      TimeMode.exact: l10n.timeModeExact,
+                      TimeMode.flexible: l10n.timeModeFlexible,
+                      TimeMode.tbd: l10n.timeModeTbd,
+                    }.entries)
+                      ChoiceChip(
+                        label: Text(entry.value),
+                        selected: _counterMode == entry.key,
+                        onSelected: widget.busy
+                            ? null
+                            : (_) => setState(() {
+                                _counterMode = entry.key;
+                                _counterError = null;
+                              }),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    if (_counterMode == TimeMode.exact)
+                      OutlinedButton.icon(
+                        key: const ValueKey('neg-counter-start-btn'),
+                        onPressed: widget.busy
+                            ? null
+                            : () async {
+                                final now = DateTime.now();
+                                final picked = await pickLocalDateTime(
+                                  context,
+                                  initial:
+                                      _counterDue ??
+                                      now.add(const Duration(hours: 2)),
+                                  firstDate: now.subtract(
+                                    const Duration(days: 30),
+                                  ),
+                                  lastDate: now.add(const Duration(days: 365)),
+                                );
+                                if (picked != null && mounted) {
+                                  setState(() {
+                                    _counterDue = picked;
+                                    _counterError = null;
+                                  });
+                                }
+                              },
+                        icon: const Icon(
+                          Icons.calendar_today_outlined,
+                          size: 14,
+                        ),
+                        label: Text(
+                          _counterDue == null
+                              ? l10n.taskNegPickTime
+                              : formatShortDateTime(
+                                  _counterDue,
+                                  locale: locale,
+                                  l10n: l10n,
+                                ),
+                          style: OnCueTextStyles.monoNum(
+                            const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ),
+                    DropdownButton<int>(
+                      value: safeDur,
+                      items: durations
+                          .map(
+                            (m) => DropdownMenuItem(
+                              value: m,
+                              child: Text(formatDurationPreset(m, l10n)),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: widget.busy
+                          ? null
+                          : (v) {
+                              if (v != null) {
+                                setState(() {
+                                  _counterDuration = v;
+                                  _counterError = null;
+                                });
+                              }
+                            },
+                    ),
+                    if (_counterMode == TimeMode.exact &&
+                        _counterDue != null) ...[
+                      OutlinedButton.icon(
+                        key: const ValueKey('neg-counter-end-btn'),
+                        onPressed: widget.busy
+                            ? null
+                            : () async {
+                                final due = _counterDue!;
+                                final currentEnd = due.add(
+                                  Duration(minutes: safeDur),
+                                );
+                                final maxEnd = due.add(
+                                  const Duration(
+                                    minutes: kMaxTaskDurationMinutes,
+                                  ),
+                                );
+                                final picked = await pickLocalDateTime(
+                                  context,
+                                  initial: currentEnd,
+                                  firstDate: DateTime(
+                                    due.year,
+                                    due.month,
+                                    due.day,
+                                  ),
+                                  lastDate: DateTime(
+                                    maxEnd.year,
+                                    maxEnd.month,
+                                    maxEnd.day,
+                                  ),
+                                );
+                                if (picked == null || !mounted) return;
+                                final diffMin = picked
+                                    .difference(due)
+                                    .inMinutes;
+                                if (diffMin < 1 ||
+                                    diffMin > kMaxTaskDurationMinutes) {
+                                  setState(
+                                    () =>
+                                        _counterError = l10n.schedEndTimeRangeErr,
+                                  );
+                                  return;
+                                }
+                                setState(() {
+                                  _counterDuration = diffMin;
+                                  _counterError = null;
+                                });
+                              },
+                        icon: const Icon(Icons.event_available, size: 14),
+                        label: Text(
+                          '${l10n.fieldEndTime} · ${formatShortDateTime(_counterDue!.add(Duration(minutes: safeDur)), locale: locale, l10n: l10n)}',
+                          style: OnCueTextStyles.monoNum(
+                            const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ),
+                      if (taskCrossesLocalMidnight(_counterDue, safeDur))
+                        OnCueBadge(
+                          label: l10n.schedOvernightTag(
+                            formatClockHHMM(
+                              _counterDue!
+                                          .add(Duration(minutes: safeDur))
+                                          .hour *
+                                      60 +
+                                  _counterDue!
+                                      .add(Duration(minutes: safeDur))
+                                      .minute,
+                            ),
+                          ),
+                          color: c.brand,
+                          backgroundColor: c.brandSoft,
+                          borderColor: c.brandBorder,
+                          fontSize: 10,
+                        ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _counterDeliverable,
+                  enabled: !widget.busy,
+                  maxLength: 500,
+                  decoration: InputDecoration(
+                    labelText: l10n.taskNegDeliverableLabel,
+                    isDense: true,
+                    counterText: '',
+                  ),
+                ),
+                if (_counterError != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    _counterError!,
+                    style: TextStyle(fontSize: 11, color: c.danger),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    key: const ValueKey('neg-counter-submit'),
+                    onPressed: widget.busy ? null : _submitCounter,
+                    child: Text(l10n.negCounterSend),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
     );
   }

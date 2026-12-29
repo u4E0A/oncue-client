@@ -59,6 +59,7 @@ class _WeekGridViewState extends State<WeekGridView> {
   Timer? _debounce;
   RippleImpact? _impact;
   int _revision = 0;
+  int? _lastStartHour;
 
   bool _movable(TaskCard t) =>
       widget.onReschedule != null &&
@@ -179,8 +180,10 @@ class _WeekGridViewState extends State<WeekGridView> {
   }
 
   ({int startHour, int endHour}) _computeHourRange(
-    Map<String, List<DayTimeSegment<TaskCard>>> segmentsByDay,
-  ) {
+    Map<String, List<DayTimeSegment<TaskCard>>> segmentsByDay, {
+    List<DayTimeSegment<TaskCard>> previewSegments = const [],
+    List<DayTimeSegment<TaskCard>> rippleSegments = const [],
+  }) {
     var minHour = _defaultStartHour;
     var maxHour = _defaultEndHour;
     for (final daySegments in segmentsByDay.values) {
@@ -188,6 +191,14 @@ class _WeekGridViewState extends State<WeekGridView> {
         minHour = min(minHour, seg.startMin ~/ 60);
         maxHour = max(maxHour, max(0, seg.endMin - 1) ~/ 60);
       }
+    }
+    for (final seg in previewSegments) {
+      minHour = min(minHour, seg.startMin ~/ 60);
+      maxHour = max(maxHour, max(0, seg.endMin - 1) ~/ 60);
+    }
+    for (final seg in rippleSegments) {
+      minHour = min(minHour, seg.startMin ~/ 60);
+      maxHour = max(maxHour, max(0, seg.endMin - 1) ~/ 60);
     }
     final clampedMin = max(0, minHour);
     final clampedMax = min(23, max(clampedMin, maxHour));
@@ -227,7 +238,53 @@ class _WeekGridViewState extends State<WeekGridView> {
       widget.tasks,
       allWeekDateKeys,
     );
-    final (:startHour, :endHour) = _computeHourRange(segmentsByDay);
+    final p = _preview;
+    final previewSegments = p == null
+        ? const <DayTimeSegment<TaskCard>>[]
+        : projectIntervalToDaySegments<TaskCard>(
+            id: p.task.taskId,
+            item: p.task,
+            startLocal: p.start,
+            endLocal: p.start.add(Duration(minutes: p.duration)),
+          );
+    final rippleSegments = <DayTimeSegment<TaskCard>>[];
+    final tasksById = {for (final t in widget.tasks) t.taskId: t};
+    if (_impact != null) {
+      for (final imp in _impact!.downstreamImpacts) {
+        final proj = imp.projectedDueAt;
+        if (!imp.requiresShift || proj == null) continue;
+        final target = tasksById[imp.taskId];
+        if (target == null) continue;
+        final projLocal = proj.toLocal();
+        rippleSegments.addAll(
+          projectIntervalToDaySegments<TaskCard>(
+            id: 'ripple:${target.taskId}',
+            item: target,
+            startLocal: projLocal,
+            endLocal: projLocal.add(
+              Duration(minutes: max(15, target.durationMinutes)),
+            ),
+          ),
+        );
+      }
+    }
+    final (:startHour, :endHour) = _computeHourRange(
+      segmentsByDay,
+      previewSegments: previewSegments,
+      rippleSegments: rippleSegments,
+    );
+    if (_lastStartHour != null && _lastStartHour != startHour && p != null) {
+      final deltaPx = (_lastStartHour! - startHour) * _hourHeight;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !_verticalCtrl.hasClients || deltaPx == 0) return;
+        final next = (_verticalCtrl.offset + deltaPx).clamp(
+          0.0,
+          _verticalCtrl.position.maxScrollExtent,
+        );
+        _verticalCtrl.jumpTo(next);
+      });
+    }
+    _lastStartHour = startHour;
     final totalHours = endHour - startHour + 1;
     final totalHeight = totalHours * _hourHeight;
     final nowMin = now.hour * 60 + now.minute;
@@ -273,7 +330,6 @@ class _WeekGridViewState extends State<WeekGridView> {
         );
         final dayColWidth = max(minColWidth, availGridW / visibleDays.length);
         final columnsTotalWidth = dayColWidth * visibleDays.length;
-        final p = _preview;
         final color = _impact?.hasHardConflict == true
             ? c.danger
             : _impact?.causesCascade == true ||
@@ -330,10 +386,9 @@ class _WeekGridViewState extends State<WeekGridView> {
                 return;
               }
               final date = visibleDays[day].dateObj;
-              final maxStart = min(23 * 60 + 45, (endHour + 1) * 60 - 15);
               final minutes = (old.hour * 60 + old.minute + delta).clamp(
-                startHour * 60,
-                max(startHour * 60, maxStart),
+                0,
+                23 * 60 + 45,
               );
               final start = DateTime(
                 date.year,
@@ -496,17 +551,130 @@ class _WeekGridViewState extends State<WeekGridView> {
                                           );
                                         }).toList(),
                                       ),
+                                      for (final rSeg in rippleSegments)
+                                        Builder(
+                                          builder: (_) {
+                                            final colIdx = visibleDays
+                                                .indexWhere(
+                                                  (d) =>
+                                                      d.isoDate == rSeg.dayKey,
+                                                );
+                                            if (colIdx < 0) {
+                                              return const SizedBox.shrink();
+                                            }
+                                            final rawTop = max(
+                                              0.0,
+                                              ((rSeg.startMin -
+                                                          startHour * 60) /
+                                                      60.0) *
+                                                  _hourHeight,
+                                            );
+                                            final segDur = max(
+                                              15,
+                                              rSeg.endMin - rSeg.startMin,
+                                            );
+                                            final heightPx = min(
+                                              max(24.0, totalHeight - 2),
+                                              max(
+                                                segDur < 45 ? 24.0 : 30.0,
+                                                segDur * _hourHeight / 60.0,
+                                              ),
+                                            );
+                                            final topPx = min(
+                                              rawTop,
+                                              max(
+                                                0.0,
+                                                totalHeight - heightPx - 2,
+                                              ),
+                                            );
+                                            return Positioned(
+                                              top: topPx,
+                                              left: colIdx * dayColWidth + 2,
+                                              width: dayColWidth - 4,
+                                              height: heightPx,
+                                              child: IgnorePointer(
+                                                child: CustomPaint(
+                                                  foregroundPainter:
+                                                      DashedSplitBorderPainter(
+                                                        color: c.warn,
+                                                        dashedTop: true,
+                                                        dashedBottom: true,
+                                                      ),
+                                                  child: Container(
+                                                    padding:
+                                                        const EdgeInsets.symmetric(
+                                                          horizontal: 4,
+                                                          vertical: 2,
+                                                        ),
+                                                    color: c.warnSoft
+                                                        .withValues(alpha: 0.9),
+                                                    child: Text(
+                                                      '→ ${rSeg.item.title}',
+                                                      maxLines: 1,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
+                                                      style: TextStyle(
+                                                        fontSize: 10,
+                                                        color: c.warn,
+                                                        fontWeight:
+                                                            OnCueTextStyles
+                                                                .emphasisWeight,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ),
+                                            );
+                                          },
+                                        ),
                                       if (p != null) ...[
-                                        for (final seg in projectIntervalToDaySegments<
-                                          TaskCard
-                                        >(
-                                          id: p.task.taskId,
-                                          item: p.task,
-                                          startLocal: p.start,
-                                          endLocal: p.start.add(
-                                            Duration(minutes: p.duration),
+                                        if (previewSegments.every(
+                                          (seg) => !visibleDays.any(
+                                            (d) => d.isoDate == seg.dayKey,
                                           ),
                                         ))
+                                          Positioned(
+                                            top: 2,
+                                            left: 2,
+                                            width: max(40.0, dayColWidth - 4),
+                                            height: 24,
+                                            child: IgnorePointer(
+                                              child: Container(
+                                                key: const ValueKey(
+                                                  'week-preview',
+                                                ),
+                                                alignment: Alignment.center,
+                                                decoration: BoxDecoration(
+                                                  color: color.withValues(
+                                                    alpha: 0.2,
+                                                  ),
+                                                  border: Border.all(
+                                                    color: color,
+                                                    width: 1.5,
+                                                  ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  formatClockRangeFromMinutes(
+                                                    p.start.hour * 60 +
+                                                        p.start.minute,
+                                                    p.duration,
+                                                    locale: context.appLocale,
+                                                    l10n: l,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 10,
+                                                    color: color,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                        for (final seg in previewSegments)
                                           Builder(
                                             builder: (_) {
                                               final colIdx = visibleDays
@@ -517,7 +685,7 @@ class _WeekGridViewState extends State<WeekGridView> {
                                               if (colIdx < 0) {
                                                 return const SizedBox.shrink();
                                               }
-                                              final topPx = max(
+                                              final rawTop = max(
                                                 0.0,
                                                 ((seg.startMin -
                                                             startHour * 60) /
@@ -528,15 +696,18 @@ class _WeekGridViewState extends State<WeekGridView> {
                                                 15,
                                                 seg.endMin - seg.startMin,
                                               );
-                                              final maxH = max(
-                                                24.0,
-                                                totalHeight - topPx,
-                                              );
                                               final heightPx = min(
-                                                maxH,
+                                                max(24.0, totalHeight - 2),
                                                 max(
                                                   segDur < 45 ? 24.0 : 30.0,
                                                   segDur * _hourHeight / 60.0,
+                                                ),
+                                              );
+                                              final topPx = min(
+                                                rawTop,
+                                                max(
+                                                  0.0,
+                                                  totalHeight - heightPx - 2,
                                                 ),
                                               );
                                               const r = Radius.circular(6);
@@ -546,56 +717,91 @@ class _WeekGridViewState extends State<WeekGridView> {
                                                 width: dayColWidth - 2,
                                                 height: heightPx,
                                                 child: IgnorePointer(
-                                                  child: Container(
-                                                    key: ValueKey(
-                                                      seg.continuesBefore
-                                                          ? 'week-preview-continuation'
-                                                          : 'week-preview',
-                                                    ),
-                                                    alignment:
-                                                        Alignment.topCenter,
-                                                    decoration: BoxDecoration(
-                                                      color: color.withValues(
-                                                        alpha: 0.2,
+                                                  child: CustomPaint(
+                                                    foregroundPainter:
+                                                        (seg.continuesBefore ||
+                                                            seg.continuesAfter)
+                                                        ? DashedSplitBorderPainter(
+                                                            color: color,
+                                                            dashedTop: seg
+                                                                .continuesBefore,
+                                                            dashedBottom: seg
+                                                                .continuesAfter,
+                                                            strokeWidth: 1.5,
+                                                          )
+                                                        : null,
+                                                    child: Container(
+                                                      key: ValueKey(
+                                                        seg.continuesBefore
+                                                            ? 'week-preview-continuation-${seg.dayKey}'
+                                                            : 'week-preview',
                                                       ),
-                                                      border: Border.all(
-                                                        color: color,
-                                                        width: 1.5,
-                                                      ),
-                                                      borderRadius:
-                                                          BorderRadius.vertical(
-                                                            top:
-                                                                seg.continuesBefore
-                                                                ? Radius.zero
-                                                                : r,
-                                                            bottom:
-                                                                seg.continuesAfter
-                                                                ? Radius.zero
-                                                                : r,
+                                                      alignment:
+                                                          Alignment.topCenter,
+                                                      decoration: BoxDecoration(
+                                                        color: color.withValues(
+                                                          alpha: 0.2,
+                                                        ),
+                                                        border: Border(
+                                                          left: BorderSide(
+                                                            color: color,
+                                                            width: 1.5,
                                                           ),
-                                                    ),
-                                                    child: Text(
-                                                      seg.continuesBefore
-                                                          ? '↳ ${l.weekContinuedFromPrev} · 00:00–${formatClockHHMM(seg.endMin)}'
-                                                          : formatTimeRange(
-                                                              p.start,
-                                                              p.duration,
-                                                              TimeMode.exact,
-                                                              showShortRanges:
-                                                                  true,
-                                                              locale: context
-                                                                  .appLocale,
-                                                              l10n: l,
+                                                          right: BorderSide(
+                                                            color: color,
+                                                            width: 1.5,
+                                                          ),
+                                                          top: seg
+                                                                  .continuesBefore
+                                                              ? BorderSide.none
+                                                              : BorderSide(
+                                                                  color: color,
+                                                                  width: 1.5,
+                                                                ),
+                                                          bottom: seg
+                                                                  .continuesAfter
+                                                              ? BorderSide.none
+                                                              : BorderSide(
+                                                                  color: color,
+                                                                  width: 1.5,
+                                                                ),
+                                                        ),
+                                                        borderRadius:
+                                                            BorderRadius.vertical(
+                                                              top:
+                                                                  seg.continuesBefore
+                                                                  ? Radius.zero
+                                                                  : r,
+                                                              bottom:
+                                                                  seg.continuesAfter
+                                                                  ? Radius.zero
+                                                                  : r,
                                                             ),
-                                                      style: TextStyle(
-                                                        backgroundColor:
-                                                            c.surface,
-                                                        fontSize: 11,
-                                                        color: color,
                                                       ),
-                                                      maxLines: 1,
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
+                                                      child: Text(
+                                                        seg.continuesBefore
+                                                            ? '↳ ${l.weekContinuedFromPrev} · 00:00–${formatClockHHMM(seg.endMin)}'
+                                                            : formatClockRangeFromMinutes(
+                                                                p.start.hour *
+                                                                        60 +
+                                                                    p
+                                                                        .start
+                                                                        .minute,
+                                                                p.duration,
+                                                                locale: context
+                                                                    .appLocale,
+                                                                l10n: l,
+                                                              ),
+                                                        style: TextStyle(
+                                                          backgroundColor:
+                                                              c.surface,
+                                                          fontSize: 11,
+                                                          color: color,
+                                                        ),
+                                                        maxLines: 1,
+                                                        overflow: TextOverflow
+                                                            .ellipsis,
+                                                      ),
                                                     ),
                                                   ),
                                                 ),
@@ -755,19 +961,19 @@ class _WeekDayColumn extends StatelessWidget {
             ),
           ...daySegments.map((seg) {
             final t = seg.item;
-            final top = max(
+            final rawTop = max(
               0.0,
               ((seg.startMin - startHour * 60) / 60.0) * hourHeight + 2,
             );
             final segMinutes = max(15, seg.endMin - seg.startMin);
-            final maxHeight = max(24.0, totalHeight - top - 2);
             final height = min(
-              maxHeight,
+              max(24.0, totalHeight - 2),
               max(
                 segMinutes < 45 ? 24.0 : 44.0,
                 (segMinutes / 60.0) * hourHeight - 4,
               ),
             );
+            final top = min(rawTop, max(0.0, totalHeight - height - 2));
             final lane =
                 lanes[seg.segmentKey] ?? const DayLaneInfo(lane: 0, laneCount: 1);
             final slotW = dayColWidth / lane.laneCount;

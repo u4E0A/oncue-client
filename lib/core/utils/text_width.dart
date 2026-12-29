@@ -1,5 +1,7 @@
 /// Port of `oncue-core/core/clients/web/src/lib/textWidth.ts`.
 const int kMaxTitleVisualUnits = 30;
+const int kMaxChecklistItems = 3;
+const int kMaxChecklistItemVisualUnits = 50;
 
 int charVisualWidth(int codePoint) {
   if ((codePoint >= 0x1100 && codePoint <= 0x11FF) ||
@@ -20,4 +22,16 @@ int visualWidth(String text) {
     total += charVisualWidth(cp);
   }
   return total;
+}
+
+String clipToVisualWidth(String input, int maxUnits) {
+  final buf = StringBuffer();
+  var total = 0;
+  for (final cp in input.runes) {
+    final w = charVisualWidth(cp);
+    if (total + w > maxUnits) break;
+    buf.writeCharCode(cp);
+    total += w;
+  }
+  return buf.toString().trim();
 }

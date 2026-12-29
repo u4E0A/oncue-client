@@ -44,6 +44,22 @@ class ScheduleFocus extends StatefulWidget {
         final delta = a.rect.top.compareTo(b.rect.top);
         return delta == 0 ? a.rect.left.compareTo(b.rect.left) : delta;
       });
+      final seenTaskIds = <String>{};
+      final deduped = <FocusNode>[];
+      for (final n in nodes) {
+        final tid = (n as _CardNode).task.taskId;
+        if (seenTaskIds.add(tid)) {
+          deduped.add(n);
+        } else if (n.hasFocus && deduped.isNotEmpty) {
+          final existingIdx = deduped.indexWhere(
+            (e) => (e as _CardNode).task.taskId == tid,
+          );
+          if (existingIdx >= 0) deduped[existingIdx] = n;
+        }
+      }
+      nodes
+        ..clear()
+        ..addAll(deduped);
     }
     final current = nodes.indexWhere((n) => n.hasFocus);
     final index = current < 0

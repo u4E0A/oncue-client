@@ -10,6 +10,7 @@ import '../../core/network/api_problem.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/utils/text_width.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
@@ -77,13 +78,16 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
   bool _submitting = false;
   String? _errorText;
 
+  int _sanitizeDuration(int? v) =>
+      (v != null && v > 0) ? v.clamp(1, kMaxTaskDurationMinutes) : 60;
+
   @override
   void initState() {
     super.initState();
     _dueLocal = widget.task.dueAt?.toLocal();
     _mode = widget.task.timeMode;
     _stepsCtrl.text = widget.task.checklist.join('\n');
-    _durationMinutes = widget.task.durationMinutes;
+    _durationMinutes = _sanitizeDuration(widget.task.durationMinutes);
     _deliverableCtrl.text = widget.task.deliverable ?? '';
     unawaited(_loadSuggestions());
   }
@@ -208,7 +212,9 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
           ch.timeMode ??
           (ch.dueAt != null ? TimeMode.exact : widget.task.timeMode);
       _dueLocal = (ch.dueAt ?? widget.task.dueAt)?.toLocal();
-      _durationMinutes = ch.durationMinutes ?? widget.task.durationMinutes;
+      _durationMinutes = _sanitizeDuration(
+        ch.durationMinutes ?? widget.task.durationMinutes,
+      );
       _deliverableCtrl.text = ch.deliverable ?? widget.task.deliverable ?? '';
       _stepsCtrl.text = (ch.checklist ?? widget.task.checklist).join('\n');
       _suggestedAssigneeId =
@@ -274,6 +280,10 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
         changes['due_at'] = _dueLocal!.toUtc().toIso8601String();
         changes['time_mode'] = 'EXACT';
       }
+      if (_durationMinutes < 1 || _durationMinutes > kMaxTaskDurationMinutes) {
+        setState(() => _errorText = l10n.ingestDurationInvalid);
+        return;
+      }
       if (_durationMinutes != widget.task.durationMinutes) {
         changes['duration_minutes'] = _durationMinutes;
       }
@@ -290,7 +300,8 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
           .map((s) => s.trim())
           .where((s) => s.isNotEmpty)
           .toList();
-      if (steps.length > 3 || steps.any((s) => s.length > 25)) {
+      if (steps.length > kMaxChecklistItems ||
+          steps.any((s) => visualWidth(s) > kMaxChecklistItemVisualUnits)) {
         setState(() => _errorText = l10n.qcStepsTooLong);
         return;
       }
@@ -600,12 +611,12 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                             Expanded(child: Text(l10n.fieldDurationMinutes)),
                           const SizedBox(width: 10),
                           DropdownButton<int>(
-                            value: _durationMinutes,
+                            value: _sanitizeDuration(_durationMinutes),
                             items: sortedDurations
                                 .map(
                                   (m) => DropdownMenuItem(
                                     value: m,
-                                    child: Text(l10n.commonMinutesShort(m)),
+                                    child: Text(formatDurationPreset(m, l10n)),
                                   ),
                                 )
                                 .toList(),
@@ -617,6 +628,104 @@ class _TaskNegotiateDialogState extends ConsumerState<TaskNegotiateDialog> {
                           ),
                         ],
                       ),
+                      if (_mode == TimeMode.exact && _dueLocal != null) ...[
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 6,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            OutlinedButton.icon(
+                              key: const ValueKey('negotiate-end-time-btn'),
+                              onPressed: () async {
+                                final due = _dueLocal!;
+                                final safeDur = _sanitizeDuration(
+                                  _durationMinutes,
+                                );
+                                final currentEnd = due.add(
+                                  Duration(minutes: safeDur),
+                                );
+                                final maxEnd = due.add(
+                                  const Duration(
+                                    minutes: kMaxTaskDurationMinutes,
+                                  ),
+                                );
+                                final picked = await pickLocalDateTime(
+                                  context,
+                                  initial: currentEnd,
+                                  firstDate: DateTime(
+                                    due.year,
+                                    due.month,
+                                    due.day,
+                                  ),
+                                  lastDate: DateTime(
+                                    maxEnd.year,
+                                    maxEnd.month,
+                                    maxEnd.day,
+                                  ),
+                                );
+                                if (picked == null || !mounted) return;
+                                final diffMin = picked
+                                    .difference(due)
+                                    .inMinutes;
+                                if (diffMin < 1 ||
+                                    diffMin > kMaxTaskDurationMinutes) {
+                                  setState(
+                                    () =>
+                                        _errorText = l10n.schedEndTimeRangeErr,
+                                  );
+                                  return;
+                                }
+                                setState(() {
+                                  _errorText = null;
+                                  _durationMinutes = diffMin;
+                                });
+                                _scheduleRippleCheck();
+                              },
+                              icon: const Icon(Icons.event_available, size: 15),
+                              label: Text(
+                                '${l10n.fieldEndTime} · ${formatShortDateTime(_dueLocal!.add(Duration(minutes: _sanitizeDuration(_durationMinutes))), locale: locale, l10n: l10n)}',
+                                style: OnCueTextStyles.monoNum(
+                                  const TextStyle(fontSize: 12),
+                                ),
+                              ),
+                            ),
+                            if (taskCrossesLocalMidnight(
+                              _dueLocal,
+                              _sanitizeDuration(_durationMinutes),
+                            ))
+                              OnCueBadge(
+                                label: l10n.schedOvernightTag(
+                                  formatClockHHMM(
+                                    _dueLocal!
+                                                .add(
+                                                  Duration(
+                                                    minutes: _sanitizeDuration(
+                                                      _durationMinutes,
+                                                    ),
+                                                  ),
+                                                )
+                                                .hour *
+                                            60 +
+                                        _dueLocal!
+                                            .add(
+                                              Duration(
+                                                minutes: _sanitizeDuration(
+                                                  _durationMinutes,
+                                                ),
+                                              ),
+                                            )
+                                            .minute,
+                                  ),
+                                ),
+                                color: c.brand,
+                                backgroundColor: c.brandSoft,
+                                borderColor: c.brandBorder,
+                                fontSize: 11,
+                              ),
+                          ],
+                        ),
+                      ],
                     ],
                     if (_stance != TaskNegotiationStance.suggestCancel)
                       ExpansionTile(

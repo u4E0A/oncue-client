@@ -315,6 +315,20 @@ class ScheduleScreen extends ConsumerWidget {
                             membersByScope,
                             currentUserId,
                           ),
+                          onQuickCreateForDay: (day) => _openQuickCreate(
+                            context,
+                            ref,
+                            scopes,
+                            membersByScope,
+                            currentUserId,
+                            initialDueLocal: DateTime(
+                              day.year,
+                              day.month,
+                              day.day,
+                              9,
+                              0,
+                            ),
+                          ),
                         ),
                         ScheduleViewMode.week => WeekGridView(
                           inFlight: inFlightIds,

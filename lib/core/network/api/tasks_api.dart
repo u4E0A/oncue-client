@@ -162,8 +162,11 @@ mixin _TasksApiMixin on _OnCueApiBase {
     String? reply,
     String? assigneeId,
     DateTime? dueAt,
+    bool clearDueAt = false,
     int? durationMinutes,
     TimeMode? timeMode,
+    DateTime? flexWindowEnd,
+    bool clearFlexWindowEnd = false,
     String? deliverable,
     List<String>? checklist,
   }) async {
@@ -175,10 +178,13 @@ mixin _TasksApiMixin on _OnCueApiBase {
         if (assigneeId != null && assigneeId.isNotEmpty)
           'assignee_id': assigneeId,
         if (dueAt != null) 'due_at': dueAt.toUtc().toIso8601String(),
+        if (clearDueAt) 'clear_due_at': true,
         'duration_minutes': ?durationMinutes,
         if (timeMode != null) 'time_mode': timeMode.name.toUpperCase(),
-        if (deliverable != null && deliverable.trim().isNotEmpty)
-          'deliverable': deliverable.trim(),
+        if (flexWindowEnd != null)
+          'flex_window_end': flexWindowEnd.toUtc().toIso8601String(),
+        if (clearFlexWindowEnd) 'clear_flex_window_end': true,
+        if (deliverable != null) 'deliverable': deliverable.trim(),
         'checklist': ?checklist,
       },
       useIdempotency: true,

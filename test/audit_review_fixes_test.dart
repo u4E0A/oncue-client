@@ -689,9 +689,10 @@ void main() {
                 durationMinutes: 120,
                 deliverable: 'Draft v2',
               ),
-              onDecide: (decision, {assigneeId, counter}) {
+              onDecide: (decision, {assigneeId, counter}) async {
                 gotDecision = decision;
                 gotCounter = counter;
+                return true;
               },
             ),
           ),

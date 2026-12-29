@@ -29,6 +29,7 @@ class TimelineView extends StatefulWidget {
     required this.onOpenTask,
     required this.onAction,
     required this.onQuickCreate,
+    this.onQuickCreateForDay,
     this.inFlightTaskIds = const <String>{},
   });
 
@@ -44,6 +45,7 @@ class TimelineView extends StatefulWidget {
   final void Function(String taskId) onOpenTask;
   final Future<void> Function(TaskCard task, TaskAction action) onAction;
   final VoidCallback onQuickCreate;
+  final void Function(DateTime dayLocal)? onQuickCreateForDay;
   final Set<String> inFlightTaskIds;
 
   @override
@@ -52,6 +54,7 @@ class TimelineView extends StatefulWidget {
 
 class _TimelineViewState extends State<TimelineView> {
   Timer? _minuteTimer;
+  final GlobalKey _todayHeaderKey = GlobalKey();
 
   @override
   void initState() {
@@ -120,9 +123,36 @@ class _TimelineViewState extends State<TimelineView> {
             .toList()
           ..sort((a, b) => a.dueAt!.compareTo(b.dueAt!));
 
+    final hasToday = groups.any((g) => g.dayKey == todayKey);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (hasToday)
+          Align(
+            alignment: Alignment.centerRight,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: ActionChip(
+                key: const ValueKey('timeline-jump-today'),
+                visualDensity: VisualDensity.compact,
+                avatar: Icon(Icons.today, size: 14, color: c.brand),
+                label: Text(
+                  l10n.schedJumpToday,
+                  style: TextStyle(fontSize: 11, color: c.brand),
+                ),
+                onPressed: () {
+                  final targetCtx = _todayHeaderKey.currentContext;
+                  if (targetCtx != null) {
+                    Scrollable.ensureVisible(
+                      targetCtx,
+                      duration: const Duration(milliseconds: 220),
+                      alignment: 0.05,
+                    );
+                  }
+                },
+              ),
+            ),
+          ),
         if (widget.flexTasks.isNotEmpty) ...[
           FlexibleBacklogDock(
             tasks: widget.flexTasks,
@@ -193,24 +223,38 @@ class _TimelineViewState extends State<TimelineView> {
               entries.add((isNow: true, isCarryover: false, task: null));
             }
 
+            DateTime? parsedDay;
+            if (grp.dayKey != 'TBD') {
+              final parts = grp.dayKey.split('-');
+              if (parts.length == 3) {
+                parsedDay = DateTime.tryParse(
+                  '${parts[0]}-${parts[1]}-${parts[2]}',
+                );
+              }
+            }
             return Padding(
               padding: const EdgeInsets.only(bottom: 18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   Container(
+                    key: heading.isToday ? _todayHeaderKey : null,
                     padding: const EdgeInsets.only(bottom: 6),
                     decoration: BoxDecoration(
                       border: Border(bottom: BorderSide(color: c.hair)),
                     ),
                     child: Row(
                       children: [
-                        Text(
-                          heading.title,
-                          style: TextStyle(
-                            fontSize: OnCueTextStyles.isDesktop ? 12 : 13,
-                            fontWeight: OnCueTextStyles.headingWeight,
-                            color: heading.isToday ? c.brand : c.ink,
+                        Flexible(
+                          child: Text(
+                            heading.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: OnCueTextStyles.isDesktop ? 12 : 13,
+                              fontWeight: OnCueTextStyles.headingWeight,
+                              color: heading.isToday ? c.brand : c.ink,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -222,6 +266,23 @@ class _TimelineViewState extends State<TimelineView> {
                             TextStyle(fontSize: 11, color: c.inkMuted),
                           ),
                         ),
+                        const Spacer(),
+                        if (!widget.isReadOnly &&
+                            parsedDay != null &&
+                            widget.onQuickCreateForDay != null)
+                          IconButton(
+                            key: ValueKey('timeline-add-${grp.dayKey}'),
+                            visualDensity: VisualDensity.compact,
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
+                            padding: EdgeInsets.zero,
+                            tooltip: l10n.schedAddOnDay(heading.title),
+                            icon: Icon(Icons.add, size: 16, color: c.inkMuted),
+                            onPressed: () =>
+                                widget.onQuickCreateForDay!(parsedDay!),
+                          ),
                       ],
                     ),
                   ),

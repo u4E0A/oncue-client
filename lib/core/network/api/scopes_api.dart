@@ -139,6 +139,13 @@ mixin _ScopesApiMixin on _OnCueApiBase {
     );
   }
 
+  Future<void> deleteScopeLink(String scopeId, String targetScopeId) async {
+    await _http.deleteJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/links?target_scope_id=${Uri.encodeQueryComponent(targetScopeId)}',
+      useIdempotency: true,
+    );
+  }
+
   Future<
     List<
       ({
@@ -192,6 +199,13 @@ mixin _ScopesApiMixin on _OnCueApiBase {
     return (
       id: json['bridge']['bridge_id'] as String,
       token: json['bridge_token'] as String,
+    );
+  }
+
+  Future<void> revokeBridge(String scopeId, String bridgeId) async {
+    await _http.deleteJson(
+      '/api/v1/scopes/${encodeScopeIdPath(scopeId)}/bridges/${Uri.encodeComponent(bridgeId)}',
+      useIdempotency: true,
     );
   }
 

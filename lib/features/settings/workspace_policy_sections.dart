@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/l10n_x.dart';
@@ -294,11 +295,45 @@ class _LinksState extends ConsumerState<WorkspaceLinkSection>
                 if (items.isEmpty)
                   Text(l.desktopEmpty, style: OnCueTextStyles.bodyMuted(c)),
                 for (final item in items)
-                  OnCueBadge(
-                    label:
-                        '${teams[item.source == id ? item.target : item.source] ?? l.commonUnknown} · ${tiers[item.tier] ?? l.commonUnknown}',
-                    color: c.inkSec,
-                    backgroundColor: c.surfaceSubtle,
+                  Builder(
+                    builder: (context) {
+                      final peerId = item.source == id
+                          ? item.target
+                          : item.source;
+                      final peerName = teams[peerId] ?? l.commonUnknown;
+                      final label =
+                          '$peerName · ${tiers[item.tier] ?? l.commonUnknown}';
+                      if (!widget.canManage) {
+                        return OnCueBadge(
+                          label: label,
+                          color: c.inkSec,
+                          backgroundColor: c.surfaceSubtle,
+                        );
+                      }
+                      return InputChip(
+                        label: Text(label, style: const TextStyle(fontSize: 11)),
+                        backgroundColor: c.surfaceSubtle,
+                        side: BorderSide(color: c.hair),
+                        visualDensity: VisualDensity.compact,
+                        onDeleted: saving
+                            ? null
+                            : () async {
+                                final ok = await showConfirmDialog(
+                                  context: context,
+                                  title: l.commonDelete,
+                                  message: l.desktopLinksRemoveConfirm(peerName),
+                                  destructive: true,
+                                );
+                                if (!ok || !mounted) return;
+                                await runAction((api) async {
+                                  await api.deleteScopeLink(id, peerId);
+                                  if (!mounted) return;
+                                  ref.invalidate(_linksProvider(id));
+                                  invalidateWorkspaceData(ref);
+                                });
+                              },
+                      );
+                    },
                   ),
               ],
             ),
@@ -412,14 +447,42 @@ class _LinksState extends ConsumerState<WorkspaceLinkSection>
                                           crossAxisAlignment:
                                               CrossAxisAlignment.start,
                                           children: [
-                                            Text(
-                                              b.id,
-                                              style: OnCueTextStyles.monoNum(
-                                                TextStyle(
-                                                  fontSize: 12,
-                                                  color: c.ink,
+                                            Wrap(
+                                              spacing: 8,
+                                              crossAxisAlignment:
+                                                  WrapCrossAlignment.center,
+                                              children: [
+                                                Text(
+                                                  b.id,
+                                                  style: OnCueTextStyles.monoNum(
+                                                    TextStyle(
+                                                      fontSize: 12,
+                                                      color: c.ink,
+                                                    ),
+                                                  ),
                                                 ),
-                                              ),
+                                                if (b.contractTaskId.isNotEmpty)
+                                                  InkWell(
+                                                    onTap: () =>
+                                                        GoRouter.maybeOf(context)
+                                                            ?.push(
+                                                              '/tasks/${b.contractTaskId}',
+                                                            ),
+                                                    child: Text(
+                                                      b.contractTaskId,
+                                                      style:
+                                                          OnCueTextStyles.monoNum(
+                                                            TextStyle(
+                                                              fontSize: 11,
+                                                              color: c.brand,
+                                                              decoration:
+                                                                  TextDecoration
+                                                                      .underline,
+                                                            ),
+                                                          ),
+                                                    ),
+                                                  ),
+                                              ],
                                             ),
                                             if (b.peerEndpointUrl != null &&
                                                 b.peerEndpointUrl!.isNotEmpty)
@@ -444,6 +507,45 @@ class _LinksState extends ConsumerState<WorkspaceLinkSection>
                                         borderColor: c.hair,
                                         fontSize: 10,
                                       ),
+                                      if (b.status.toLowerCase() != 'revoked')
+                                        TextButton(
+                                          onPressed: saving
+                                              ? null
+                                              : () async {
+                                                  final ok =
+                                                      await showConfirmDialog(
+                                                        context: context,
+                                                        title: l
+                                                            .desktopLinksBridgeRevoke,
+                                                        message: l
+                                                            .desktopLinksBridgeRevokeConfirm(
+                                                              b.id,
+                                                            ),
+                                                        destructive: true,
+                                                      );
+                                                  if (!ok || !mounted) return;
+                                                  await runAction((api) async {
+                                                    await api.revokeBridge(
+                                                      id,
+                                                      b.id,
+                                                    );
+                                                    if (!mounted) return;
+                                                    ref.invalidate(
+                                                      _bridgesProvider(id),
+                                                    );
+                                                    invalidateWorkspaceData(
+                                                      ref,
+                                                    );
+                                                  });
+                                                },
+                                          child: Text(
+                                            l.desktopLinksBridgeRevoke,
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              color: c.danger,
+                                            ),
+                                          ),
+                                        ),
                                     ],
                                   ),
                                 ),

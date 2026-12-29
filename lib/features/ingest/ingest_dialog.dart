@@ -98,6 +98,7 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
     // Capture the actor and client before any asynchronous input or file picker.
     _api = ref.read(apiClientProvider)!;
     final auth = ref.read(authControllerProvider);
+    final limits = auth.capabilities?.limits ?? const InstanceLimits();
     _user = auth.user!.userId;
     final parsed = parseLeadingSlashCommand(_input.text);
     if (parsed != null) {
@@ -112,21 +113,34 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
             _scope;
       }
     } else if (widget.autoStart) {
-      _mode = _input.text.trim().length > 2000 ? 'batch' : 'auto';
+      _mode = _input.text.trim().length > limits.batchThresholdChars
+          ? 'batch'
+          : 'auto';
     }
     _clearRecipientIfPersonal();
     if (widget.autoStart &&
         !auth.isOfflineSession &&
         _input.text.trim().isNotEmpty) {
-      final limits = auth.capabilities?.limits ?? const InstanceLimits();
+      final scopeMembers =
+          ref.read(membersByScopeProvider).valueOrNull?.data[_scope] ??
+          const <ScopeMember>[];
+      final validRecipients = {
+        for (final m in scopeMembers)
+          if (m.userId != _user) m.userId,
+      };
+      final recipientOk =
+          _perspective != 'pasted_dm_from_me' ||
+          (_recipient != null && validRecipients.contains(_recipient));
       final limit = _mode == 'plan'
           ? limits.maxPlanChars
           : limits.maxIngestChars;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_active && _run == null && !_busy) {
-          _submit(limit);
-        }
-      });
+      if (recipientOk) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_active && _run == null && !_busy) {
+            _submit(limit);
+          }
+        });
+      }
     }
   }
 
@@ -391,11 +405,21 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
     final s = _selection;
     final review = s != null && _run!.waiting;
     final raw = _input.text.trim();
+    final parsed = parseLeadingSlashCommand(_input.text);
+    final cleanText = (parsed?.cleanText ?? raw).trim();
+    final isPersonal = _isPersonalScope(_scope);
     final valid =
-        raw.isNotEmpty &&
-        raw.length <= limit &&
-        (_perspective != 'pasted_dm_from_me' || names.containsKey(_recipient));
-    final scope = widget.scopes.firstWhere((v) => v.scopeId == _scope);
+        cleanText.isNotEmpty &&
+        cleanText.length <= limit &&
+        (_perspective != 'pasted_dm_from_me' ||
+            (!isPersonal &&
+                _recipient != null &&
+                _recipient != _user &&
+                names.containsKey(_recipient)));
+    final scope = widget.scopes.firstWhere(
+      (v) => v.scopeId == _scope,
+      orElse: () => widget.scopes.first,
+    );
     final title = review
         ? (_run!.review['kind'] == 'staging_inbox'
               ? l.ingestStage
@@ -472,14 +496,25 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
                             'parse': l.ingestParse,
                             'plan': l.ingestPlan,
                           }, (v) => setState(() => _mode = v)),
-                          importChoice(l.ingestSpeaker, _perspective, {
-                            'auto': l.ingestAuto,
-                            'self_composer': l.ingestSelf,
-                            'pasted_dm_to_me': l.ingestToMe,
-                            'pasted_dm_from_me': l.ingestFromMe,
-                            'group_chat': l.ingestGroup,
-                          }, (v) => setState(() => _perspective = v)),
-                          if (_perspective == 'pasted_dm_from_me')
+                          importChoice(
+                            l.ingestSpeaker,
+                            _perspective,
+                            {
+                              'auto': l.ingestAuto,
+                              'self_composer': l.ingestSelf,
+                              'pasted_dm_to_me': l.ingestToMe,
+                              if (!isPersonal)
+                                'pasted_dm_from_me': l.ingestFromMe,
+                              'group_chat': l.ingestGroup,
+                            },
+                            (v) => setState(() {
+                              _perspective = v;
+                              if (v != 'pasted_dm_from_me') {
+                                _recipient = null;
+                              }
+                            }),
+                          ),
+                          if (!isPersonal && _perspective == 'pasted_dm_from_me')
                             importChoice(l.ingestRecipient, _recipient, {
                               for (final e in names.entries)
                                 if (e.key != _user) e.key: e.value,
@@ -498,8 +533,8 @@ class _IngestDialogState extends ConsumerState<IngestDialog> {
                         decoration: InputDecoration(
                           alignLabelWithHint: true,
                           hintText: l.ingestHint,
-                          counterText: '${raw.length} / $limit',
-                          errorText: raw.length > limit
+                          counterText: '${cleanText.length} / $limit',
+                          errorText: cleanText.length > limit
                               ? l.ingestTooLong
                               : null,
                         ),

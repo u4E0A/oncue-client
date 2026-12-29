@@ -47,10 +47,20 @@ class _AppShellState extends ConsumerState<AppShell> {
       GlobalKey<ScaffoldState>();
   bool _isDesktopDrawerOpen = false;
 
+  Timer? _midnightTimer;
+  String _lastTodayKey = toLocalDateKey(DateTime.now());
+
   @override
   void initState() {
     super.initState();
     HardwareKeyboard.instance.addHandler(_handleSingleKeyShortcut);
+    _midnightTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (!mounted) return;
+      final key = toLocalDateKey(DateTime.now());
+      if (key != _lastTodayKey) {
+        setState(() => _lastTodayKey = key);
+      }
+    });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final code = ref.read(pendingInviteCodeProvider);
@@ -143,6 +153,7 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   @override
   void dispose() {
+    _midnightTimer?.cancel();
     HardwareKeyboard.instance.removeHandler(_handleSingleKeyShortcut);
     super.dispose();
   }
@@ -159,11 +170,25 @@ class _AppShellState extends ConsumerState<AppShell> {
       return false;
     }
     final hw = HardwareKeyboard.instance;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.keyZ &&
+        (hw.isControlPressed || hw.isMetaPressed) &&
+        !hw.isShiftPressed &&
+        !hw.isAltPressed) {
+      final pending = ref.read(pendingUndoProvider);
+      if (pending != null &&
+          identical(pending.api, ref.read(apiClientProvider)) &&
+          pending.expiresAt.isAfter(DateTime.now())) {
+        ref.read(pendingUndoProvider.notifier).clear();
+        unawaited(pending.run());
+        return true;
+      }
+      return false;
+    }
     if (hw.isControlPressed || hw.isMetaPressed || hw.isAltPressed) {
       return false;
     }
     final isMac = !kIsWeb && defaultTargetPlatform == TargetPlatform.macOS;
-    final key = event.logicalKey;
     final char = event.character;
 
     if (char == '?' || (key == LogicalKeyboardKey.slash && hw.isShiftPressed)) {
@@ -197,7 +222,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                       .valueOrNull
                       ?.isFromOfflineCache !=
                   false ||
-              task.assigneeId != auth.user?.userId ||
+              (task.assigneeId != auth.user?.userId &&
+                  !task.scopeId.startsWith('personal/')) ||
               task.state == TaskState.done ||
               task.state == TaskState.cancelledNotice) {
             return false;
@@ -410,6 +436,7 @@ class _AppShellState extends ConsumerState<AppShell> {
     required AppLocalizations l10n,
     required int currentIdx,
     required List<TaskCard> scheduledTasks,
+    required List<TaskCard> flexTasks,
     required String scopeFilter,
     required bool hideWaiting,
     required int inboxCount,
@@ -423,6 +450,12 @@ class _AppShellState extends ConsumerState<AppShell> {
         return t.state != TaskState.done &&
             t.state != TaskState.cancelledNotice;
       }).toList();
+      final visibleFlex = flexTasks.where((t) {
+        if (scopeFilter != 'ALL' && t.scopeId != scopeFilter) return false;
+        if (hideWaiting && t.state != TaskState.ready) return false;
+        return t.state != TaskState.done &&
+            t.state != TaskState.cancelledNotice;
+      }).toList();
       final todayCount = visible
           .where(
             (t) =>
@@ -431,9 +464,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                 projectTaskToDaySegments(t).any((s) => s.dayKey == todayKey),
           )
           .length;
-      final readyCount = visible
-          .where((t) => t.state == TaskState.ready)
-          .length;
+      final readyCount = [
+        ...visible,
+        ...visibleFlex,
+      ].where((t) => t.state == TaskState.ready).length;
       return l10n.navHeaderTodaySummary(todayCount, readyCount);
     }
     if (currentIdx == 1 && inboxCount > 0) {
@@ -537,6 +571,9 @@ class _AppShellState extends ConsumerState<AppShell> {
       l10n: l10n,
       currentIdx: currentIdx,
       scheduledTasks: scheduledTasks,
+      flexTasks:
+          ref.watch(displayedScheduleProvider).valueOrNull?.data.flexTasks ??
+          const <TaskCard>[],
       scopeFilter: scopeFilter,
       hideWaiting: hideWaiting,
       inboxCount: inboxCount,

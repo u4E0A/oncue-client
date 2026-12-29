@@ -52,7 +52,9 @@ class TaskScheduleSection extends ConsumerWidget {
     onChanged((
       mode: value.mode,
       dueLocal: picked,
-      durationMinutes: value.durationMinutes,
+      durationMinutes: value.durationMinutes > 0
+          ? value.durationMinutes.clamp(1, kMaxTaskDurationMinutes)
+          : 60,
       flexWindowEndLocal: value.flexWindowEndLocal,
     ));
   }
@@ -193,6 +195,48 @@ class TaskScheduleSection extends ConsumerWidget {
                       icon: const Icon(Icons.close, size: 16),
                     ),
                 ],
+              ),
+            ],
+            if (mode != TimeMode.exact) ...[
+              const SizedBox(height: 10),
+              Builder(
+                builder: (context) {
+                  final durations = <int>{
+                    ...kTaskDurationPresets,
+                    safeDuration,
+                  }.toList()..sort();
+                  return Row(
+                    children: [
+                      Text(
+                        l10n.fieldDurationMinutes,
+                        style: TextStyle(fontSize: 12, color: c.inkMuted),
+                      ),
+                      const SizedBox(width: 8),
+                      DropdownButton<int>(
+                        value: safeDuration,
+                        items: durations
+                            .map(
+                              (m) => DropdownMenuItem(
+                                value: m,
+                                child: Text(formatDurationPreset(m, l10n)),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: isReadOnly
+                            ? null
+                            : (v) {
+                                if (v == null) return;
+                                onChanged((
+                                  mode: mode,
+                                  dueLocal: dueLocal,
+                                  durationMinutes: v,
+                                  flexWindowEndLocal: flexWindowEndLocal,
+                                ));
+                              },
+                      ),
+                    ],
+                  );
+                },
               ),
             ],
             if (mode == TimeMode.exact) ...[

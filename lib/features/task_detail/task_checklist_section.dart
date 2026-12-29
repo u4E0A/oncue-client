@@ -40,15 +40,28 @@ class TaskChecklistSection extends StatelessWidget {
               child: Row(
                 children: [
                   Expanded(
-                    child: TextField(
-                      controller: stepControllers[i],
-                      enabled: !isReadOnly,
-                      maxLength: kMaxChecklistItemVisualUnits,
-                      decoration: InputDecoration(
-                        labelText: l10n.taskStepLabel(i + 1),
-                        counterText: '',
-                      ),
-                      onChanged: (_) => onChanged(),
+                    child: ValueListenableBuilder<TextEditingValue>(
+                      valueListenable: stepControllers[i],
+                      builder: (context, val, _) {
+                        final units = visualWidth(val.text.trim());
+                        final over = units > kMaxChecklistItemVisualUnits;
+                        return TextField(
+                          controller: stepControllers[i],
+                          enabled: !isReadOnly,
+                          maxLength: kMaxChecklistItemVisualUnits,
+                          decoration: InputDecoration(
+                            labelText: l10n.taskStepLabel(i + 1),
+                            counterText: '$units/$kMaxChecklistItemVisualUnits',
+                            counterStyle: over
+                                ? TextStyle(
+                                    color: context.oncueColors.danger,
+                                    fontSize: 10,
+                                  )
+                                : const TextStyle(fontSize: 10),
+                          ),
+                          onChanged: (_) => onChanged(),
+                        );
+                      },
                     ),
                   ),
                   if (!isReadOnly)
@@ -63,15 +76,30 @@ class TaskChecklistSection extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: TextField(
-                    controller: newStepController,
-                    maxLength: kMaxChecklistItemVisualUnits,
-                    decoration: InputDecoration(
-                      hintText: l10n.taskStepHint,
-                      counterText: '',
-                    ),
-                    onChanged: (_) => onChanged(),
-                    onSubmitted: (_) => onAddStep(),
+                  child: ValueListenableBuilder<TextEditingValue>(
+                    valueListenable: newStepController,
+                    builder: (context, val, _) {
+                      final units = visualWidth(val.text.trim());
+                      final over = units > kMaxChecklistItemVisualUnits;
+                      return TextField(
+                        controller: newStepController,
+                        maxLength: kMaxChecklistItemVisualUnits,
+                        decoration: InputDecoration(
+                          hintText: l10n.taskStepHint,
+                          counterText: val.text.isEmpty
+                              ? ''
+                              : '$units/$kMaxChecklistItemVisualUnits',
+                          counterStyle: over
+                              ? TextStyle(
+                                  color: context.oncueColors.danger,
+                                  fontSize: 10,
+                                )
+                              : const TextStyle(fontSize: 10),
+                        ),
+                        onChanged: (_) => onChanged(),
+                        onSubmitted: (_) => onAddStep(),
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(width: 6),

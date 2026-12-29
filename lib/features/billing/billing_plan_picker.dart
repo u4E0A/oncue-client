@@ -454,8 +454,12 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
     final l10n = context.l10n;
     final catalog = widget.catalog.valueOrNull;
     final currencies = widget.currencies;
+    final effectiveCurrency =
+        currencies.any((cur) => cur.code == widget.currency)
+        ? widget.currency
+        : (currencies.firstOrNull?.code ?? widget.currency);
     final validChannels = (catalog?.channels ?? const <BillingChannelPublic>[])
-        .where((ch) => ch.supportedCurrencies.contains(widget.currency))
+        .where((ch) => ch.supportedCurrencies.contains(effectiveCurrency))
         .toList();
     final effectiveChannel =
         (_selectedChannel != null &&
@@ -493,7 +497,7 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
                 if (currencies.length > 1)
                   DropdownButton<String>(
                     key: const ValueKey('billing-currency-dropdown'),
-                    value: widget.currency,
+                    value: effectiveCurrency,
                     underline: const SizedBox.shrink(),
                     items: currencies
                         .map(
@@ -564,7 +568,7 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
                       plan: plan,
                       subscription: widget.subscription,
                       cycle: _cycle,
-                      currency: widget.currency,
+                      currency: effectiveCurrency,
                       currencies: currencies,
                       hasChannel: effectiveChannel.isNotEmpty,
                       checkoutEnabled: widget.checkoutEnabled,
@@ -573,7 +577,7 @@ class _BillingPlanPickerState extends ConsumerState<BillingPlanPicker>
                           ? null
                           : () => _handleCheckout(
                               plan: plan,
-                              currency: widget.currency,
+                              currency: effectiveCurrency,
                               currencies: currencies,
                               channelId: effectiveChannel,
                             ),

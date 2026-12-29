@@ -71,31 +71,70 @@ class InboxScreen extends ConsumerWidget {
       final approved = await showDialog<bool>(
         context: context,
         builder: (ctx) => StatefulBuilder(
-          builder: (ctx, setLocal) => AlertDialog(
-            title: Text(l10n.ingestReview),
-            content: SizedBox(
-              width: 780,
-              height: 460,
-              child: ReviewPanel(
-                selection: selection,
-                names: names,
-                limits: limits,
-                changed: () => setLocal(() {}),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: Text(l10n.commonCancel),
-              ),
-              FilledButton(
-                onPressed: selection.valid(limits)
-                    ? () => Navigator.pop(ctx, true)
-                    : null,
-                child: Text(l10n.ingestCommit),
-              ),
-            ],
-          ),
+          builder: (ctx, setLocal) {
+            final isCompact = MediaQuery.sizeOf(ctx).width < 640;
+            final content = Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 12, 10),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          l10n.ingestReview,
+                          style: OnCueTextStyles.cardTitle(c),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        icon: const Icon(Icons.close, size: 18),
+                      ),
+                    ],
+                  ),
+                ),
+                const Divider(height: 1),
+                Expanded(
+                  child: ReviewPanel(
+                    selection: selection,
+                    names: names,
+                    limits: limits,
+                    changed: () => setLocal(() {}),
+                  ),
+                ),
+                const Divider(height: 1),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, false),
+                        child: Text(l10n.commonCancel),
+                      ),
+                      const SizedBox(width: 8),
+                      FilledButton(
+                        onPressed: selection.valid(limits)
+                            ? () => Navigator.pop(ctx, true)
+                            : null,
+                        child: Text(l10n.ingestCommit),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+            return isCompact
+                ? Dialog.fullscreen(child: SafeArea(child: content))
+                : Dialog(
+                    insetPadding: const EdgeInsets.all(24),
+                    clipBehavior: Clip.antiAlias,
+                    child: SizedBox(width: 820, height: 560, child: content),
+                  );
+          },
         ),
       );
       if (approved != true || !context.mounted) return;
@@ -139,7 +178,9 @@ class InboxScreen extends ConsumerWidget {
           final inbox = cached.data;
           final isReadOnly = cached.isFromOfflineCache || isOfflineSession;
           final mySchedule = isReadOnly
-              ? null
+              ? (ref.exists(myScheduleProvider)
+                    ? ref.read(myScheduleProvider).valueOrNull?.data
+                    : null)
               : ref.watch(myScheduleProvider).valueOrNull?.data;
           final tasksById = <String, TaskCard>{
             for (final t in mySchedule?.scheduledTasks ?? const <TaskCard>[])

@@ -1578,5 +1578,13 @@
   "desktopLinksBridgeDueLabel": "截止时间（可选）",
   "desktopLinksBridgeTitleErr": "标题不超过 15 个汉字（30 字符宽）",
   "desktopLinksBridgeUrlErr": "请输入有效的 http/https 地址",
-  "ingestDurationInvalid": "预计时长需在 1～1440 分钟之间"
+  "ingestDurationInvalid": "预计时长需在 1～1440 分钟之间",
+  "botNoScopesAvailable": "暂无可授权的工作区。",
+  "desktopDevWebhookPause": "暂停",
+  "desktopDevWebhookResume": "恢复",
+  "desktopLinksRemoveConfirm": "移除与「{name}」的工作区关联？",
+  "desktopLinksBridgeRevoke": "吊销",
+  "desktopLinksBridgeRevokeConfirm": "吊销外部协作链接「{id}」？",
+  "schedJumpToday": "回到今天",
+  "schedAddOnDay": "在 {day} 新建任务"
 }

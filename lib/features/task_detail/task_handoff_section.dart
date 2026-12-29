@@ -55,6 +55,10 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
               .asData
               ?.value
         : null;
+    final resolvedTarget = scopeMembers.any((m) => m.userId == target)
+        ? target
+        : null;
+    final memberIdsKey = scopeMembers.map((m) => m.userId).join(',');
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -68,12 +72,10 @@ class _TaskHandoffSectionState extends ConsumerState<TaskHandoffSection>
             const SizedBox(height: 8),
             DropdownButtonFormField<String>(
               key: ValueKey(
-                'handoff-${task.taskId}-${task.assigneeId}-${scopeMembers.length}',
+                'handoff-${task.taskId}-${task.assigneeId}-$resolvedTarget-$memberIdsKey',
               ),
               isExpanded: true,
-              initialValue: scopeMembers.any((m) => m.userId == target)
-                  ? target
-                  : null,
+              initialValue: resolvedTarget,
               decoration: InputDecoration(labelText: l10n.taskHandoffSelect),
               items: scopeMembers
                   .map(

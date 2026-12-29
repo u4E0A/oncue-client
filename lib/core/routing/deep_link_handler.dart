@@ -33,12 +33,54 @@ final class InviteDeepLink extends ParsedDeepLink {
   final String code;
 }
 
+final class ScheduleDeepLink extends ParsedDeepLink {
+  const ScheduleDeepLink({this.view, this.scopeId, this.weekOffset});
+
+  final String? view;
+  final String? scopeId;
+  final int? weekOffset;
+}
+
 ParsedDeepLink? parseOnCueDeepLink(Uri uri) {
   final scheme = uri.scheme.toLowerCase();
   if (scheme == 'http' || scheme == 'https') {
     final qCode = uri.queryParameters['invite']?.trim() ?? '';
     if (qCode.isNotEmpty) {
       return InviteDeepLink(qCode);
+    }
+    final resetToken = uri.queryParameters['reset_token']?.trim() ?? '';
+    if (resetToken.isNotEmpty) {
+      return ResetPasswordDeepLink(resetToken);
+    }
+    final orderId =
+        (uri.queryParameters['billing_order'] ??
+                uri.queryParameters['order_id'] ??
+                '')
+            .trim();
+    if (orderId.isNotEmpty) {
+      final result =
+          (uri.queryParameters['billing_result'] ??
+                  uri.queryParameters['result'] ??
+                  '')
+              .trim();
+      return BillingResultDeepLink(
+        orderId: orderId,
+        result: result.isEmpty ? null : result,
+      );
+    }
+    final taskId = uri.queryParameters['task']?.trim() ?? '';
+    if (taskId.isNotEmpty) {
+      return RouteDeepLink('/tasks/$taskId');
+    }
+    final view = uri.queryParameters['view']?.trim() ?? '';
+    final scope = uri.queryParameters['scope']?.trim() ?? '';
+    final weekRaw = uri.queryParameters['week']?.trim() ?? '';
+    if (view.isNotEmpty || scope.isNotEmpty || weekRaw.isNotEmpty) {
+      return ScheduleDeepLink(
+        view: view.isEmpty ? null : view,
+        scopeId: scope.isEmpty ? null : scope,
+        weekOffset: weekRaw.isEmpty ? null : int.tryParse(weekRaw),
+      );
     }
     return null;
   }
@@ -83,7 +125,8 @@ ParsedDeepLink? parseOnCueDeepLink(Uri uri) {
       host == 'facts' ||
       host == 'notifications' ||
       host == 'schedule' ||
-      host == 'settings') {
+      host == 'settings' ||
+      host == 'organizations') {
     return RouteDeepLink('/$host');
   }
   return null;

@@ -87,7 +87,7 @@ final RegExp _kLeadingSlashRe = RegExp(
 );
 
 final RegExp _kSlashQueryRe = RegExp(r'^/([^\s]*)$');
-final RegExp _kAtQueryRe = RegExp(r'@([^\s@]*)$');
+final RegExp _kAtQueryRe = RegExp(r'(?<![A-Za-z0-9._-])@([^\s@]*)$');
 
 /// Parses a leading bilingual slash command (requiring whitespace or end-of-line
 /// boundary so ordinary words beginning with the same characters do not match).

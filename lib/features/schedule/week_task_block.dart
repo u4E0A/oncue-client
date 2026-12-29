@@ -247,7 +247,7 @@ class WeekTaskBlock extends StatelessWidget {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 11,
-                                          height: desktop ? 1.15 : null,
+                                          height: 1.15,
                                           fontWeight:
                                               OnCueTextStyles.emphasisWeight,
                                           color: task.state == TaskState.waiting

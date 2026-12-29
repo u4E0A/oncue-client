@@ -85,25 +85,28 @@ Widget importChoice(
   Map<String, String> options,
   ValueChanged<String> changed, {
   double width = 186,
-}) => SizedBox(
-  width: width,
-  child: DropdownButtonFormField<String>(
-    key: ValueKey((label, value)),
-    isExpanded: true,
-    initialValue: options.containsKey(value) ? value : null,
-    decoration: InputDecoration(labelText: label),
-    items: [
-      for (final e in options.entries)
-        DropdownMenuItem(
-          value: e.key,
-          child: Text(e.value, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-    ],
-    onChanged: (v) {
-      if (v != null) changed(v);
-    },
-  ),
-);
+}) {
+  final resolved = options.containsKey(value) ? value : null;
+  return SizedBox(
+    width: width,
+    child: DropdownButtonFormField<String>(
+      key: ValueKey((label, resolved, options.length)),
+      isExpanded: true,
+      initialValue: resolved,
+      decoration: InputDecoration(labelText: label),
+      items: [
+        for (final e in options.entries)
+          DropdownMenuItem(
+            value: e.key,
+            child: Text(e.value, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: (v) {
+        if (v != null) changed(v);
+      },
+    ),
+  );
+}
 
 class ReviewPanel extends StatelessWidget {
   const ReviewPanel({
@@ -288,7 +291,8 @@ class ReviewPanel extends StatelessWidget {
     final deps = d['depends_on_draft_ids'] as List? ?? const [];
     final missing = d['missing_slots'] as List? ?? const [];
     final rawDur = (d['duration_minutes'] as num?)?.toInt() ?? 60;
-    final duration = rawDur > 0 ? rawDur.clamp(1, kMaxTaskDurationMinutes) : 60;
+    final rawDurInvalid = rawDur < 1 || rawDur > kMaxTaskDurationMinutes;
+    final duration = rawDurInvalid ? 60 : rawDur;
     final options = ({
       ...kTaskDurationPresets,
       duration,
@@ -407,13 +411,16 @@ class ReviewPanel extends StatelessWidget {
                       }
                       d['time_mode'] = v;
                       d['exact_datetime'] = null;
+                      if (v != 'FLEXIBLE') {
+                        d['flex_window_end'] = null;
+                      }
                       changed();
                     },
                     width: 132,
                   ),
                   importChoice(
                     l.fieldDurationMinutes,
-                    duration.toString(),
+                    rawDurInvalid ? null : duration.toString(),
                     {
                       for (final n in options)
                         n.toString(): formatDurationPreset(n, l),

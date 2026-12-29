@@ -497,6 +497,15 @@ _TaskNegotiationItem _$TaskNegotiationItemFromJson(Map<String, dynamic> json) =>
       taskDueAt: json['task_due_at'] == null
           ? null
           : DateTime.parse(json['task_due_at'] as String),
+      taskDurationMinutes: (json['task_duration_minutes'] as num?)?.toInt(),
+      taskTimeMode: $enumDecodeNullable(
+        _$TimeModeEnumMap,
+        json['task_time_mode'],
+      ),
+      taskDeliverable: json['task_deliverable'] as String?,
+      taskFlexWindowEnd: json['task_flex_window_end'] == null
+          ? null
+          : DateTime.parse(json['task_flex_window_end'] as String),
       suggestedAssigneeName: json['suggested_assignee_name'] as String?,
       createdAt: json['created_at'] == null
           ? null
@@ -531,6 +540,10 @@ Map<String, dynamic> _$TaskNegotiationItemToJson(
   'task_title': instance.taskTitle,
   'task_state': _$TaskStateEnumMap[instance.taskState],
   'task_due_at': instance.taskDueAt?.toIso8601String(),
+  'task_duration_minutes': instance.taskDurationMinutes,
+  'task_time_mode': _$TimeModeEnumMap[instance.taskTimeMode],
+  'task_deliverable': instance.taskDeliverable,
+  'task_flex_window_end': instance.taskFlexWindowEnd?.toIso8601String(),
   'suggested_assignee_name': instance.suggestedAssigneeName,
   'created_at': instance.createdAt?.toIso8601String(),
   'updated_at': instance.updatedAt?.toIso8601String(),

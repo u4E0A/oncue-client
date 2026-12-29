@@ -47,8 +47,11 @@ class _InboxApi extends Fake implements OnCueApiClient {
     String? reply,
     String? assigneeId,
     DateTime? dueAt,
+    bool clearDueAt = false,
     int? durationMinutes,
     TimeMode? timeMode,
+    DateTime? flexWindowEnd,
+    bool clearFlexWindowEnd = false,
     String? deliverable,
     List<String>? checklist,
   }) async {

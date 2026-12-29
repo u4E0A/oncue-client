@@ -60,6 +60,30 @@ Future<void> rescheduleTask(
             'due_at': start.toUtc().toIso8601String(),
         }, expectedVersion: task.version);
         refresh();
+        if (allowUndo) {
+          container
+              .read(pendingUndoProvider.notifier)
+              .set(
+                PendingUndoAction(
+                  api: api,
+                  expiresAt: DateTime.now().add(const Duration(seconds: 10)),
+                  run: () async {
+                    if (!context.mounted ||
+                        container.read(apiClientProvider) != api) {
+                      return;
+                    }
+                    await rescheduleTask(
+                      context,
+                      saved,
+                      task.dueAt?.toLocal(),
+                      task.durationMinutes,
+                      mode: task.timeMode,
+                      allowUndo: false,
+                    );
+                  },
+                ),
+              );
+        }
         if (messenger.mounted) {
           messenger.hideCurrentSnackBar();
           messenger.showSnackBar(
@@ -70,6 +94,7 @@ Future<void> rescheduleTask(
                   : SnackBarAction(
                       label: l10n.taskUndoBtn,
                       onPressed: () {
+                        container.read(pendingUndoProvider.notifier).clear();
                         if (!context.mounted ||
                             container.read(apiClientProvider) != api) {
                           return;

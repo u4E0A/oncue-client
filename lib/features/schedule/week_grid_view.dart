@@ -246,7 +246,7 @@ class _WeekGridViewState extends State<WeekGridView> {
             item: p.task,
             startLocal: p.start,
             endLocal: p.start.add(Duration(minutes: p.duration)),
-          );
+          ).where((s) => allWeekDateKeys.contains(s.dayKey)).toList();
     final rippleSegments = <DayTimeSegment<TaskCard>>[];
     final tasksById = {for (final t in widget.tasks) t.taskId: t};
     if (_impact != null) {
@@ -264,7 +264,7 @@ class _WeekGridViewState extends State<WeekGridView> {
             endLocal: projLocal.add(
               Duration(minutes: max(15, target.durationMinutes)),
             ),
-          ),
+          ).where((s) => allWeekDateKeys.contains(s.dayKey)),
         );
       }
     }
@@ -273,7 +273,7 @@ class _WeekGridViewState extends State<WeekGridView> {
       previewSegments: previewSegments,
       rippleSegments: rippleSegments,
     );
-    if (_lastStartHour != null && _lastStartHour != startHour && p != null) {
+    if (_lastStartHour != null && _lastStartHour != startHour) {
       final deltaPx = (_lastStartHour! - startHour) * _hourHeight;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_verticalCtrl.hasClients || deltaPx == 0) return;

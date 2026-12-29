@@ -109,9 +109,23 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
   @override
   void didUpdateWidget(ScheduleComposer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.scopeFilter != widget.scopeFilter ||
-        !widget.scopes.any((s) => s.scopeId == _draftScopeId)) {
+    final scopeChanged =
+        oldWidget.scopeFilter != widget.scopeFilter ||
+        !widget.scopes.any((s) => s.scopeId == _draftScopeId);
+    final membersChanged = oldWidget.membersByScope != widget.membersByScope;
+    if (scopeChanged) {
       _draftScopeId = null;
+      _perspectiveRecipientId = null;
+      _scheduleRadarLookup();
+    } else if (membersChanged) {
+      final target = _resolveTargetScope();
+      final members = target != null
+          ? (widget.membersByScope[target.scopeId] ?? const <ScopeMember>[])
+          : const <ScopeMember>[];
+      if (_perspectiveRecipientId != null &&
+          !members.any((m) => m.userId == _perspectiveRecipientId)) {
+        _perspectiveRecipientId = null;
+      }
       _scheduleRadarLookup();
     }
   }
@@ -183,22 +197,47 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
         }
       }
     }
-    candidates.sort((a, b) => b.token.length.compareTo(a.token.length));
+    ({ScopeMember member, String token, int start, int length})? best;
     for (final cand in candidates) {
       final re = RegExp(
-        '@${RegExp.escape(cand.token)}(?=\\s|\$|[,，。.!！?？;；:：])',
+        '(?<![A-Za-z0-9._-])@${RegExp.escape(cand.token)}(?=\$|[\\s,，。.!！?？;；:：)）\\]】」』\\u4E00-\\u9FFF])',
         caseSensitive: false,
       );
       final match = re.firstMatch(text);
-      if (match != null) {
-        return (member: cand.member, matchedToken: match.group(0)!);
+      if (match == null) continue;
+      final start = match.start;
+      final len = cand.token.length;
+      if (best == null ||
+          start < best.start ||
+          (start == best.start && len > best.length)) {
+        best = (
+          member: cand.member,
+          token: match.group(0)!,
+          start: start,
+          length: len,
+        );
       }
+    }
+    if (best != null) {
+      return (member: best.member, matchedToken: best.token);
     }
     return (member: null, matchedToken: '');
   }
 
   void _scheduleRadarLookup() {
     _radarTimer?.cancel();
+    if (!mounted) return;
+    if (!OnCueTextStyles.isDesktopLayout(context)) {
+      if (_radar != null || _radarMemberId != null || _radarScopeId != null) {
+        _radarReqSeq++;
+        setState(() {
+          _radarScopeId = null;
+          _radarMemberId = null;
+          _radar = null;
+        });
+      }
+      return;
+    }
     final target = _resolveTargetScope();
     final raw = _title.text.trim();
     final parsed = parseLeadingSlashCommand(raw);
@@ -399,6 +438,19 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
         : scopeId;
     final shouldStart =
         autoStart && (parsed != null ? parsed.cleanText.trim().isNotEmpty : raw.isNotEmpty);
+    final selfId = ref.read(authControllerProvider).user?.userId;
+    final scopeMembers = resolvedScope != null
+        ? (widget.membersByScope[resolvedScope] ?? const <ScopeMember>[])
+        : const <ScopeMember>[];
+    final validRecipients = scopeMembers
+        .where((m) => m.userId != selfId)
+        .toList();
+    final effectiveRecipient =
+        _perspective == 'pasted_dm_from_me' && validRecipients.isNotEmpty
+        ? (validRecipients.any((m) => m.userId == _perspectiveRecipientId)
+              ? _perspectiveRecipientId
+              : validRecipients.first.userId)
+        : null;
     final ok = await showIngestDialog(
       context,
       widget.scopes,
@@ -406,8 +458,7 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
       raw,
       autoStart: shouldStart,
       initialPerspective: _perspective == 'auto' ? null : _perspective,
-      initialRecipientId:
-          _perspective == 'pasted_dm_from_me' ? _perspectiveRecipientId : null,
+      initialRecipientId: effectiveRecipient,
     );
     if (mounted && ok == true) {
       _title.clear();
@@ -539,6 +590,22 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
     if (isComposing) return KeyEventResult.ignored;
 
     final key = event.logicalKey;
+    final isSubmitChord =
+        key == LogicalKeyboardKey.enter &&
+        (HardwareKeyboard.instance.isControlPressed ||
+            HardwareKeyboard.instance.isMetaPressed);
+    if (isSubmitChord) {
+      final raw = _title.text.trim();
+      final parsed = parseLeadingSlashCommand(raw);
+      final hasClean =
+          parsed != null ? parsed.cleanText.trim().isNotEmpty : raw.isNotEmpty;
+      if (widget.scopes.isEmpty || !hasClean) {
+        return KeyEventResult.ignored;
+      }
+      _ingest(target?.scopeId, autoStart: true);
+      return KeyEventResult.handled;
+    }
+
     if (acItems.isNotEmpty) {
       if (key == LogicalKeyboardKey.arrowDown) {
         setState(() => _acIndex = (_acIndex + 1) % acItems.length);
@@ -559,22 +626,6 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
         _applyAutocomplete(acItems[safeIdx]);
         return KeyEventResult.handled;
       }
-    }
-
-    final isSubmitChord =
-        key == LogicalKeyboardKey.enter &&
-        (HardwareKeyboard.instance.isControlPressed ||
-            HardwareKeyboard.instance.isMetaPressed);
-    if (isSubmitChord) {
-      final raw = _title.text.trim();
-      final parsed = parseLeadingSlashCommand(raw);
-      final hasClean =
-          parsed != null ? parsed.cleanText.trim().isNotEmpty : raw.isNotEmpty;
-      if (widget.scopes.isEmpty || !hasClean) {
-        return KeyEventResult.ignored;
-      }
-      _ingest(target?.scopeId, autoStart: true);
-      return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
   }
@@ -743,7 +794,27 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
       key: const ValueKey('schedule-draft-scope'),
       tooltip: l10n.qcTargetWorkspace,
       initialValue: target.scopeId,
-      onSelected: (value) => setState(() => _draftScopeId = value),
+      onSelected: (value) {
+        final picked = widget.scopes
+            .where((s) => s.scopeId == value)
+            .firstOrNull;
+        final existing = parseLeadingSlashCommand(_title.text);
+        if (picked != null &&
+            picked.effectiveTier != 'PERSONAL' &&
+            existing?.isPrivate == true) {
+          final stripped = existing!.cleanText;
+          _title.value = TextEditingValue(
+            text: stripped,
+            selection: TextSelection.collapsed(offset: stripped.length),
+          );
+          _lastText = stripped;
+        }
+        setState(() {
+          _draftScopeId = value;
+          _perspectiveRecipientId = null;
+        });
+        _scheduleRadarLookup();
+      },
       itemBuilder: (_) => [
         for (final scope in widget.scopes)
           PopupMenuItem(
@@ -1310,8 +1381,16 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
                                 OnCueBadge(
                                   key: const ValueKey('composer-chunk-badge'),
                                   label: l10n.composerChunkEstimate(estChunks),
-                                  color: c.brand,
-                                  backgroundColor: c.brandSoft,
+                                  color:
+                                      limits.maxIngestChunks > 0 &&
+                                          estChunks > limits.maxIngestChunks
+                                      ? c.danger
+                                      : c.brand,
+                                  backgroundColor:
+                                      limits.maxIngestChunks > 0 &&
+                                          estChunks > limits.maxIngestChunks
+                                      ? c.dangerSoft
+                                      : c.brandSoft,
                                   fontSize: 10,
                                 ),
                               if (showCharCounter)

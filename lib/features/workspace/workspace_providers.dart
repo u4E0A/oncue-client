@@ -28,6 +28,36 @@ class CachedData<T> {
   final DateTime? cachedAt;
 }
 
+class PendingUndoAction {
+  const PendingUndoAction({
+    required this.api,
+    required this.expiresAt,
+    required this.run,
+  });
+
+  final OnCueApiClient api;
+  final DateTime expiresAt;
+  final Future<void> Function() run;
+}
+
+class PendingUndoNotifier extends Notifier<PendingUndoAction?> {
+  @override
+  PendingUndoAction? build() {
+    ref.watch(apiClientProvider);
+    ref.watch(authControllerProvider.select((s) => s.user?.userId));
+    return null;
+  }
+
+  void set(PendingUndoAction action) => state = action;
+
+  void clear() => state = null;
+}
+
+final pendingUndoProvider =
+    NotifierProvider<PendingUndoNotifier, PendingUndoAction?>(
+      PendingUndoNotifier.new,
+    );
+
 class ScheduleViewModeNotifier extends Notifier<ScheduleViewMode> {
   @override
   ScheduleViewMode build() => ScheduleViewMode.timeline;
@@ -397,7 +427,7 @@ final taskDetailProvider = FutureProvider.family<CachedData<TaskCard>, String>((
     throwIfUnauthenticated: true,
     fetchAndPersist: (api, instanceId) async {
       final task = await api.getTask(taskId);
-      await db.saveTask(instanceId, task);
+      await db.updateCachedTaskIfPresent(instanceId, task);
       return task;
     },
     readCache: (instanceId) => db.readTaskById(instanceId, taskId),
@@ -587,6 +617,34 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
       if (action == TaskAction.complete) {
         final l10n = context.l10n;
         final updated = res.task;
+        Future<void> runUndo() async {
+          try {
+            await api.taskAction(
+              updated.taskId,
+              TaskAction.undoComplete,
+              expectedVersion: updated.version,
+            );
+            invalidateWorkspaceFromContainer(container);
+            container.invalidate(taskDetailProvider(updated.taskId));
+          } on ApiProblemException catch (e) {
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(
+                  localizeApiProblem(e, container.read(appL10nProvider)),
+                ),
+              ),
+            );
+          }
+        }
+        container
+            .read(pendingUndoProvider.notifier)
+            .set(
+              PendingUndoAction(
+                api: api,
+                expiresAt: DateTime.now().add(const Duration(seconds: 10)),
+                run: runUndo,
+              ),
+            );
         messenger.clearSnackBars();
         messenger.showSnackBar(
           SnackBar(
@@ -596,28 +654,8 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
               label: l10n.taskUndoBtn,
               textColor: const Color(0xFF67E8F9),
               onPressed: () {
-                unawaited(() async {
-                  try {
-                    await api.taskAction(
-                      updated.taskId,
-                      TaskAction.undoComplete,
-                      expectedVersion: updated.version,
-                    );
-                    invalidateWorkspaceFromContainer(container);
-                    container.invalidate(taskDetailProvider(updated.taskId));
-                  } on ApiProblemException catch (e) {
-                    messenger.showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          localizeApiProblem(
-                            e,
-                            container.read(appL10nProvider),
-                          ),
-                        ),
-                      ),
-                    );
-                  }
-                }());
+                container.read(pendingUndoProvider.notifier).clear();
+                unawaited(runUndo());
               },
             ),
           ),

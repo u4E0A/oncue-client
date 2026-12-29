@@ -46,15 +46,15 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
     super.dispose();
   }
 
-  Future<void> _resolveNegotiation(
+  Future<bool> _resolveNegotiation(
     TaskNegotiationLeaderDecision decision, {
     String? assigneeId,
     NegotiationCounterDraft? counter,
   }) async {
-    if (_busy || widget.isReadOnly) return;
+    if (_busy || widget.isReadOnly) return false;
     final neg = widget.negotiation;
     final api = ref.read(apiClientProvider);
-    if (api == null) return;
+    if (api == null) return false;
     setState(() => _busy = true);
     try {
       await api.resolveTaskNegotiation(
@@ -64,19 +64,24 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
         reply: _reply.text,
         assigneeId: assigneeId,
         dueAt: counter?.dueAt,
+        clearDueAt: counter?.clearDueAt ?? false,
         durationMinutes: counter?.durationMinutes,
         timeMode: counter?.timeMode,
+        flexWindowEnd: counter?.flexWindowEnd,
+        clearFlexWindowEnd: counter?.clearFlexWindowEnd ?? false,
         deliverable: counter?.deliverable,
         checklist: counter?.checklist,
       );
-      if (!mounted) return;
+      if (!mounted) return true;
       invalidateWorkspaceData(ref);
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l10n.inboxNegUpdated)));
+      return true;
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -179,6 +184,8 @@ class _NegotiationCardState extends ConsumerState<NegotiationCard>
             ],
             if (!widget.isReadOnly)
               NegotiationLeaderActions(
+                key: ValueKey('neg-actions-${neg.negotiationId}'),
+                negotiation: neg,
                 replyController: _reply,
                 isDecline: isDecline,
                 busy: _busy,

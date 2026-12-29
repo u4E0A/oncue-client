@@ -328,6 +328,36 @@ class AppDatabase extends _$AppDatabase {
     );
   }
 
+  Future<void> updateCachedTaskIfPresent(
+    String instanceId,
+    TaskCard task,
+  ) async {
+    final existing =
+        await (select(cachedTasks)..where(
+              (t) =>
+                  t.instanceId.equals(instanceId) &
+                  t.taskId.equals(task.taskId),
+            ))
+            .getSingleOrNull();
+    if (existing == null) return;
+    final now = DateTime.now().toUtc();
+    await (update(cachedTasks)..where(
+          (t) =>
+              t.instanceId.equals(instanceId) & t.taskId.equals(task.taskId),
+        ))
+        .write(
+          CachedTasksCompanion(
+            scopeId: Value(task.scopeId),
+            state: Value(task.state.name),
+            dueAt: Value(task.dueAt?.toUtc()),
+            timeMode: Value(task.timeMode.name),
+            isFlex: Value(task.timeMode == TimeMode.flexible),
+            payloadJson: Value(jsonEncode(task.toJson())),
+            updatedAt: Value(now),
+          ),
+        );
+  }
+
   Future<CachedSnapshot<TaskCard>?> readTaskById(
     String instanceId,
     String taskId,
@@ -337,10 +367,27 @@ class AppDatabase extends _$AppDatabase {
               (t) => t.instanceId.equals(instanceId) & t.taskId.equals(taskId),
             ))
             .getSingleOrNull();
-    if (row == null) return null;
-    final task = _tryDecodeJson(row.payloadJson, TaskCard.fromJson);
-    if (task == null) return null;
-    return CachedSnapshot(data: task, updatedAt: row.updatedAt);
+    if (row != null) {
+      final task = _tryDecodeJson(row.payloadJson, TaskCard.fromJson);
+      if (task != null) {
+        return CachedSnapshot(data: task, updatedAt: row.updatedAt);
+      }
+    }
+    final inbox = await readInbox(instanceId);
+    if (inbox != null) {
+      final all = <TaskCard>[
+        ...inbox.data.cancelledNotices,
+        ...inbox.data.conflicts,
+        ...inbox.data.pendingConfirm,
+        ...inbox.data.slotRequests,
+      ];
+      for (final task in all) {
+        if (task.taskId == taskId) {
+          return CachedSnapshot(data: task, updatedAt: inbox.updatedAt);
+        }
+      }
+    }
+    return null;
   }
 
   Future<void> saveInbox(String instanceId, MyInboxResponse inbox) async {

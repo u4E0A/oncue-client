@@ -9383,6 +9383,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Duration must be between 1 and 1440 minutes'**
   String get ingestDurationInvalid;
+
+  /// No description provided for @botNoScopesAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'No workspaces available to grant.'**
+  String get botNoScopesAvailable;
+
+  /// No description provided for @desktopDevWebhookPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get desktopDevWebhookPause;
+
+  /// No description provided for @desktopDevWebhookResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get desktopDevWebhookResume;
+
+  /// No description provided for @desktopLinksRemoveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove workspace link with \"{name}\"?'**
+  String desktopLinksRemoveConfirm(String name);
+
+  /// No description provided for @desktopLinksBridgeRevoke.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke'**
+  String get desktopLinksBridgeRevoke;
+
+  /// No description provided for @desktopLinksBridgeRevokeConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Revoke federation bridge \"{id}\"?'**
+  String desktopLinksBridgeRevokeConfirm(String id);
+
+  /// No description provided for @schedJumpToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get schedJumpToday;
+
+  /// No description provided for @schedAddOnDay.
+  ///
+  /// In en, this message translates to:
+  /// **'Add task on {day}'**
+  String schedAddOnDay(String day);
 }
 
 class _AppLocalizationsDelegate

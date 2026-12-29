@@ -5026,4 +5026,34 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get ingestDurationInvalid => '预计时长需在 1～1440 分钟之间';
+
+  @override
+  String get botNoScopesAvailable => '暂无可授权的工作区。';
+
+  @override
+  String get desktopDevWebhookPause => '暂停';
+
+  @override
+  String get desktopDevWebhookResume => '恢复';
+
+  @override
+  String desktopLinksRemoveConfirm(String name) {
+    return '移除与「$name」的工作区关联？';
+  }
+
+  @override
+  String get desktopLinksBridgeRevoke => '吊销';
+
+  @override
+  String desktopLinksBridgeRevokeConfirm(String id) {
+    return '吊销外部协作链接「$id」？';
+  }
+
+  @override
+  String get schedJumpToday => '回到今天';
+
+  @override
+  String schedAddOnDay(String day) {
+    return '在 $day 新建任务';
+  }
 }

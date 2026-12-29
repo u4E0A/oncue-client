@@ -6,6 +6,7 @@ import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
+import '../auth/auth_controller.dart';
 import '../workspace/desktop_navigation.dart';
 import '../workspace/workspace_providers.dart';
 import 'fact_dialogs.dart';
@@ -111,7 +112,11 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
             ),
           ),
           data: (cached) {
-            final isReadOnly = cached.isFromOfflineCache;
+            final isReadOnly =
+                cached.isFromOfflineCache ||
+                ref.watch(
+                  authControllerProvider.select((a) => a.isOfflineSession),
+                );
             final q = _query.trim().toLowerCase();
             final filtered = q.isEmpty
                 ? cached.data

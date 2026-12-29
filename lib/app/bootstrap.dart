@@ -10,6 +10,7 @@ import '../core/routing/deep_link_handler.dart';
 import '../core/storage/notification_sync_store.dart';
 import '../features/auth/auth_controller.dart';
 import '../features/billing/billing_providers.dart';
+import '../features/workspace/workspace_providers.dart';
 import 'app_router.dart';
 import 'realtime_coordinator.dart';
 
@@ -73,10 +74,10 @@ class AppDeepLinkDispatcher {
     _container.listen<AuthState>(authControllerProvider, (_, next) {
       final pending = _deferredLink;
       if (pending != null && next.status != AuthStatus.checking) {
-        _deferredLink = null;
         if (next.isAuthenticated ||
             pending is ResetPasswordDeepLink ||
             pending is InviteDeepLink) {
+          _deferredLink = null;
           WidgetsBinding.instance.addPostFrameCallback(
             (_) => dispatch(pending),
           );
@@ -95,6 +96,9 @@ class AppDeepLinkDispatcher {
             link is ResetPasswordDeepLink ||
             link is InviteDeepLink) {
           dispatch(link);
+        } else {
+          // Preserve unauthenticated links until sign-in completes.
+          _deferredLink = link;
         }
       }),
     );
@@ -132,6 +136,24 @@ class AppDeepLinkDispatcher {
         if (!_container.read(authControllerProvider).isAuthenticated) {
           router.go('/auth');
         }
+      case ScheduleDeepLink(:final view, :final scopeId, :final weekOffset):
+        if (view != null) {
+          final mode = switch (view.toLowerCase()) {
+            'week' => ScheduleViewMode.week,
+            'board' => ScheduleViewMode.board,
+            _ => ScheduleViewMode.timeline,
+          };
+          _container.read(scheduleViewModeProvider.notifier).setMode(mode);
+        }
+        if (scopeId != null && scopeId.isNotEmpty) {
+          _container
+              .read(selectedScopeFilterProvider.notifier)
+              .select(scopeId);
+        }
+        if (weekOffset != null) {
+          _container.read(weekOffsetProvider.notifier).setOffset(weekOffset);
+        }
+        router.go('/schedule');
     }
   }
 }

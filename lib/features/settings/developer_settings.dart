@@ -4,7 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
 import '../../core/l10n/l10n_x.dart';
+import '../../core/models/models.dart';
 import '../../core/network/oncue_api_client.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
@@ -40,8 +42,15 @@ const _kWebhookEvents = <String>[
   'fact.value_updated',
   'fact.definition_changed',
   'rebalance.requested',
-  'rebalance.resolved',
-  'scope.member_joined',
+  'rebalance.approved',
+  'rebalance.declined',
+  'rebalance.deferred_to_team_a',
+  'rebalance.handed_off',
+  'rebalance.rejected_rollback',
+  'rebalance.withdrawn',
+  'member.added',
+  'member.shadow_promoted',
+  'scope.member_removed',
 ];
 
 class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
@@ -164,7 +173,12 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
       if (token.botKind == 'personal') return true;
       return !s.scopeId.startsWith('personal/');
     }).toList();
-    if (candidates.isEmpty) return;
+    if (candidates.isEmpty) {
+      if (mounted) {
+        showOnCueSnackBar(context, l.botNoScopesAvailable);
+      }
+      return;
+    }
     var chosenScope = candidates.first.scopeId;
     final selected = await showDialog<String>(
       context: context,
@@ -311,7 +325,22 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                           onPressed: () async {
                             final api = ref.read(apiClientProvider);
                             if (api == null) return;
-                            final audits = await api.listBotAudits(token.id);
+                            final List<BotAuditLog> audits;
+                            try {
+                              audits = await api.listBotAudits(token.id);
+                            } catch (err) {
+                              if (context.mounted) {
+                                showOnCueSnackBar(
+                                  context,
+                                  formatLocalizedError(
+                                    err,
+                                    l,
+                                    fallback: l.commonOperationFailed,
+                                  ),
+                                );
+                              }
+                              return;
+                            }
                             if (!context.mounted) return;
                             await showDialog<void>(
                               context: context,
@@ -513,39 +542,53 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                         s.effectiveTier != 'PERSONAL' &&
                         !s.scopeId.startsWith('personal/'),
                   ))
-                    SizedBox(
-                      width: 210,
-                      child: DropdownButtonFormField<String>(
-                        key: ValueKey('webhook-scope-$_webhookScopeId'),
-                        isExpanded: true,
-                        initialValue:
+                    Builder(
+                      builder: (_) {
+                        final teamScopes = scopes.values
+                            .where(
+                              (s) =>
+                                  s.effectiveTier != 'PERSONAL' &&
+                                  !s.scopeId.startsWith('personal/'),
+                            )
+                            .toList();
+                        final resolvedScopeId =
                             _webhookScopeId.isEmpty ||
-                                scopes.containsKey(_webhookScopeId)
+                                teamScopes.any(
+                                  (s) => s.scopeId == _webhookScopeId,
+                                )
                             ? _webhookScopeId
-                            : '',
-                        decoration: InputDecoration(
-                          labelText: l.desktopDevWebhookScopeAria,
-                        ),
-                        items: [
-                          DropdownMenuItem(
-                            value: '',
-                            child: Text(l.desktopDevWebhookScopeAll),
-                          ),
-                          for (final s in scopes.values)
-                            if (s.effectiveTier != 'PERSONAL' &&
-                                !s.scopeId.startsWith('personal/'))
+                            : '';
+                        return SizedBox(
+                          width: 210,
+                          child: DropdownButtonFormField<String>(
+                            key: ValueKey('webhook-scope-$resolvedScopeId'),
+                            isExpanded: true,
+                            initialValue: resolvedScopeId,
+                            decoration: InputDecoration(
+                              labelText: l.desktopDevWebhookScopeAria,
+                            ),
+                            items: [
                               DropdownMenuItem(
-                                value: s.scopeId,
-                                child: Text(
-                                  s.name,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
+                                value: '',
+                                child: Text(l.desktopDevWebhookScopeAll),
                               ),
-                        ],
-                        onChanged: saving
-                            ? null
-                            : (v) => setState(() => _webhookScopeId = v ?? ''),
-                      ),
+                              for (final s in teamScopes)
+                                DropdownMenuItem(
+                                  value: s.scopeId,
+                                  child: Text(
+                                    s.name,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                            ],
+                            onChanged: saving
+                                ? null
+                                : (v) => setState(
+                                    () => _webhookScopeId = v ?? '',
+                                  ),
+                          ),
+                        );
+                      },
                     ),
                   ValueListenableBuilder(
                     valueListenable: _url,
@@ -556,6 +599,16 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                           {'https', 'http'}.contains(uri.scheme) &&
                           uri.host.isNotEmpty &&
                           uri.userInfo.isEmpty;
+                      final resolvedScopeId =
+                          _webhookScopeId.isEmpty ||
+                              scopes.values.any(
+                                (s) =>
+                                    s.scopeId == _webhookScopeId &&
+                                    s.effectiveTier != 'PERSONAL' &&
+                                    !s.scopeId.startsWith('personal/'),
+                              )
+                          ? _webhookScopeId
+                          : '';
                       return OutlinedButton(
                         onPressed: saving || !valid
                             ? null
@@ -563,9 +616,9 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                                 final secret = await api.addWebhook(
                                   text.text.trim(),
                                   events: _webhookEvents,
-                                  scopeId: _webhookScopeId.isEmpty
+                                  scopeId: resolvedScopeId.isEmpty
                                       ? null
-                                      : _webhookScopeId,
+                                      : resolvedScopeId,
                                 );
                                 if (!mounted) return;
                                 _url.clear();
@@ -656,6 +709,24 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                                   style: OnCueTextStyles.bodyMuted(c),
                                 ),
                               ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: saving
+                                ? null
+                                : () => runAction((api) async {
+                                    await api.updateWebhook(
+                                      hook.id,
+                                      active: !hook.active,
+                                    );
+                                    if (mounted) {
+                                      ref.invalidate(_subscriptionsProvider);
+                                    }
+                                  }),
+                            child: Text(
+                              hook.active
+                                  ? l.desktopDevWebhookPause
+                                  : l.desktopDevWebhookResume,
                             ),
                           ),
                           TextButton(

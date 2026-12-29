@@ -5310,4 +5310,34 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get ingestDurationInvalid =>
       'Duration must be between 1 and 1440 minutes';
+
+  @override
+  String get botNoScopesAvailable => 'No workspaces available to grant.';
+
+  @override
+  String get desktopDevWebhookPause => 'Pause';
+
+  @override
+  String get desktopDevWebhookResume => 'Resume';
+
+  @override
+  String desktopLinksRemoveConfirm(String name) {
+    return 'Remove workspace link with \"$name\"?';
+  }
+
+  @override
+  String get desktopLinksBridgeRevoke => 'Revoke';
+
+  @override
+  String desktopLinksBridgeRevokeConfirm(String id) {
+    return 'Revoke federation bridge \"$id\"?';
+  }
+
+  @override
+  String get schedJumpToday => 'Today';
+
+  @override
+  String schedAddOnDay(String day) {
+    return 'Add task on $day';
+  }
 }

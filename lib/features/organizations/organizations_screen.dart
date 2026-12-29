@@ -134,6 +134,7 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
         _tab = _OrgTab.overview;
       }
       _selectedAdoptScopeId = null;
+      _inviteRole = 'MEMBER';
       _usage = null;
       _members = const [];
       _invites = const [];
@@ -790,7 +791,7 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                 ),
                 const SizedBox(width: 8),
                 DropdownButton<String>(
-                  value: _inviteRole,
+                  value: isOwner ? _inviteRole : 'MEMBER',
                   items: [
                     DropdownMenuItem(
                       value: 'MEMBER',
@@ -819,7 +820,7 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                             await api.createOrgInvite(
                               org.orgId,
                               targetUsername: uname,
-                              role: _inviteRole,
+                              role: isOwner ? _inviteRole : 'MEMBER',
                             );
                             _inviteUsernameCtrl.clear();
                           }, orgIdToReload: org.orgId);

@@ -289,6 +289,20 @@ mixin _SettingsApiMixin on _OnCueApiBase {
     return data['secret'] as String;
   }
 
+  Future<void> updateWebhook(
+    String id, {
+    bool? active,
+    List<String>? events,
+  }) async {
+    await _http.patchJson(
+      '$_hooks/${Uri.encodeComponent(id)}',
+      data: <String, dynamic>{
+        'active': ?active,
+        'events': ?events,
+      },
+    );
+  }
+
   Future<void> removeWebhook(String id) async {
     await _http.deleteJson('$_hooks/${Uri.encodeComponent(id)}');
   }

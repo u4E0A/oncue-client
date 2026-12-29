@@ -125,8 +125,11 @@ class NegotiationChangesSummary extends StatelessWidget {
 
 typedef NegotiationCounterDraft = ({
   DateTime? dueAt,
+  bool clearDueAt,
   int? durationMinutes,
   TimeMode? timeMode,
+  DateTime? flexWindowEnd,
+  bool clearFlexWindowEnd,
   String? deliverable,
   List<String>? checklist,
 });
@@ -141,6 +144,8 @@ class NegotiationLeaderActions extends StatefulWidget {
     required this.selectedTarget,
     required this.onTargetChanged,
     required this.onDecide,
+    this.negotiation,
+    this.task,
     this.proposedChanges,
     this.showReassignForProposals = false,
     this.denseInput = false,
@@ -152,12 +157,14 @@ class NegotiationLeaderActions extends StatefulWidget {
   final List<ScopeMember> candidates;
   final String selectedTarget;
   final ValueChanged<String?> onTargetChanged;
-  final void Function(
+  final Future<bool> Function(
     TaskNegotiationLeaderDecision decision, {
     String? assigneeId,
     NegotiationCounterDraft? counter,
   })
   onDecide;
+  final TaskNegotiationItem? negotiation;
+  final TaskCard? task;
   final TaskNegotiationProposedChanges? proposedChanges;
   final bool showReassignForProposals;
   final bool denseInput;
@@ -171,6 +178,7 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
   bool _counterOpen = false;
   late TimeMode _counterMode;
   DateTime? _counterDue;
+  DateTime? _counterFlexEnd;
   int _counterDuration = 60;
   final _counterDeliverable = TextEditingController();
   String? _counterError;
@@ -181,13 +189,39 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
     _seedFromProposal();
   }
 
+  @override
+  void didUpdateWidget(NegotiationLeaderActions oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.negotiation?.negotiationId !=
+        widget.negotiation?.negotiationId) {
+      _counterOpen = false;
+      _seedFromProposal();
+    }
+  }
+
   void _seedFromProposal() {
-    final ch = widget.proposedChanges;
-    _counterMode = ch?.timeMode ?? (ch?.dueAt != null ? TimeMode.exact : TimeMode.tbd);
-    _counterDue = ch?.dueAt?.toLocal();
-    final dur = ch?.durationMinutes ?? 60;
+    final ch = widget.proposedChanges ?? widget.negotiation?.proposedChanges;
+    final task = widget.task;
+    final neg = widget.negotiation;
+    _counterMode =
+        ch?.timeMode ??
+        (ch?.dueAt != null
+            ? TimeMode.exact
+            : (task?.timeMode ?? neg?.taskTimeMode ?? TimeMode.tbd));
+    _counterDue =
+        ch?.dueAt?.toLocal() ??
+        task?.dueAt?.toLocal() ??
+        neg?.taskDueAt?.toLocal();
+    _counterFlexEnd =
+        task?.flexWindowEnd?.toLocal() ?? neg?.taskFlexWindowEnd?.toLocal();
+    final dur =
+        ch?.durationMinutes ??
+        task?.durationMinutes ??
+        neg?.taskDurationMinutes ??
+        60;
     _counterDuration = dur > 0 ? dur.clamp(1, kMaxTaskDurationMinutes) : 60;
-    _counterDeliverable.text = ch?.deliverable ?? '';
+    _counterDeliverable.text =
+        ch?.deliverable ?? task?.deliverable ?? neg?.taskDeliverable ?? '';
     _counterError = null;
   }
 
@@ -197,7 +231,7 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
     super.dispose();
   }
 
-  void _submitCounter() {
+  Future<void> _submitCounter() async {
     final l10n = context.l10n;
     if (_counterMode == TimeMode.exact && _counterDue == null) {
       setState(() => _counterError = l10n.negCounterNeedTime);
@@ -213,16 +247,51 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
       return;
     }
     setState(() => _counterError = null);
-    widget.onDecide(
+
+    final ch = widget.proposedChanges ?? widget.negotiation?.proposedChanges;
+    final task = widget.task;
+    final neg = widget.negotiation;
+    final baseMode = task?.timeMode ?? neg?.taskTimeMode ?? TimeMode.tbd;
+    final baseDue = task?.dueAt?.toLocal() ?? neg?.taskDueAt?.toLocal();
+    final baseFlexEnd =
+        task?.flexWindowEnd?.toLocal() ?? neg?.taskFlexWindowEnd?.toLocal();
+    final baseDur = task?.durationMinutes ?? neg?.taskDurationMinutes;
+    final baseDeliv = (task?.deliverable ?? neg?.taskDeliverable ?? '').trim();
+
+    final modeChanged = _counterMode != baseMode || ch?.timeMode != null;
+    final dueChanged =
+        _counterMode == TimeMode.exact &&
+        _counterDue != null &&
+        (_counterDue != baseDue || modeChanged || ch?.dueAt != null);
+    final clearDue = _counterMode != TimeMode.exact && baseDue != null;
+    final flexChanged =
+        _counterMode == TimeMode.flexible && _counterFlexEnd != baseFlexEnd;
+    final clearFlex =
+        (_counterMode != TimeMode.flexible && baseFlexEnd != null) ||
+        (_counterMode == TimeMode.flexible &&
+            _counterFlexEnd == null &&
+            baseFlexEnd != null);
+    final durChanged =
+        _counterDuration != baseDur || ch?.durationMinutes != null;
+    final delivChanged =
+        deliv != baseDeliv || (ch?.deliverable != null && deliv.isNotEmpty);
+
+    final ok = await widget.onDecide(
       TaskNegotiationLeaderDecision.counter,
       counter: (
-        dueAt: _counterMode == TimeMode.exact ? _counterDue : null,
-        durationMinutes: _counterDuration,
-        timeMode: _counterMode,
-        deliverable: deliv.isNotEmpty ? deliv : null,
+        dueAt: dueChanged ? _counterDue : null,
+        clearDueAt: clearDue,
+        durationMinutes: durChanged ? _counterDuration : null,
+        timeMode: modeChanged ? _counterMode : null,
+        flexWindowEnd: flexChanged ? _counterFlexEnd : null,
+        clearFlexWindowEnd: clearFlex,
+        deliverable: delivChanged ? deliv : null,
         checklist: null,
       ),
     );
+    if (ok && mounted) {
+      setState(() => _counterOpen = false);
+    }
   }
 
   @override

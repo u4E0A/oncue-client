@@ -2402,5 +2402,28 @@
   "desktopLinksBridgeDueLabel": "Due date (optional)",
   "desktopLinksBridgeTitleErr": "Title must be at most 30 visual units (15 CJK chars)",
   "desktopLinksBridgeUrlErr": "Enter a valid http/https URL",
-  "ingestDurationInvalid": "Duration must be between 1 and 1440 minutes"
+  "ingestDurationInvalid": "Duration must be between 1 and 1440 minutes",
+  "botNoScopesAvailable": "No workspaces available to grant.",
+  "desktopDevWebhookPause": "Pause",
+  "desktopDevWebhookResume": "Resume",
+  "desktopLinksRemoveConfirm": "Remove workspace link with \"{name}\"?",
+  "@desktopLinksRemoveConfirm": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "desktopLinksBridgeRevoke": "Revoke",
+  "desktopLinksBridgeRevokeConfirm": "Revoke federation bridge \"{id}\"?",
+  "@desktopLinksBridgeRevokeConfirm": {
+    "placeholders": {
+      "id": {"type": "String"}
+    }
+  },
+  "schedJumpToday": "Today",
+  "schedAddOnDay": "Add task on {day}",
+  "@schedAddOnDay": {
+    "placeholders": {
+      "day": {"type": "String"}
+    }
+  }
 }

@@ -61,13 +61,13 @@ class _TaskNegotiationsSectionState
   TextEditingController _ctrlFor(String negId) =>
       _replyCtrls.putIfAbsent(negId, TextEditingController.new);
 
-  Future<void> _decide(
+  Future<bool> _decide(
     TaskNegotiationItem neg,
     TaskNegotiationLeaderDecision decision, {
     String? assigneeId,
     NegotiationCounterDraft? counter,
   }) async {
-    if (_busy || widget.isReadOnly) return;
+    if (_busy || widget.isReadOnly) return false;
     if (decision == TaskNegotiationLeaderDecision.cancelTask) {
       final l10n = context.l10n;
       final ok = await showConfirmDialog(
@@ -77,11 +77,11 @@ class _TaskNegotiationsSectionState
         confirmLabel: l10n.taskCancelConfirm,
         destructive: true,
       );
-      if (!ok || !mounted) return;
+      if (!ok || !mounted) return false;
     }
 
     final api = ref.read(apiClientProvider);
-    if (api == null) return;
+    if (api == null) return false;
     setState(() => _busy = true);
     try {
       await api.resolveTaskNegotiation(
@@ -91,22 +91,27 @@ class _TaskNegotiationsSectionState
         reply: _ctrlFor(neg.negotiationId).text,
         assigneeId: assigneeId,
         dueAt: counter?.dueAt,
+        clearDueAt: counter?.clearDueAt ?? false,
         durationMinutes: counter?.durationMinutes,
         timeMode: counter?.timeMode,
+        flexWindowEnd: counter?.flexWindowEnd,
+        clearFlexWindowEnd: counter?.clearFlexWindowEnd ?? false,
         deliverable: counter?.deliverable,
         checklist: counter?.checklist,
       );
-      if (!mounted) return;
+      if (!mounted) return true;
       invalidateWorkspaceData(ref);
       ref.invalidate(taskDetailProvider(widget.task.taskId));
       ref.invalidate(taskNegotiationsProvider(widget.revision));
       ref.invalidate(taskHistoryProvider(widget.revision));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(context.l10n.inboxNegUpdated)));
+      return true;
     } on ApiProblemException catch (e) {
       if (mounted) {
         await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
       }
+      return false;
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -144,10 +149,11 @@ class _TaskNegotiationsSectionState
             final candidates = widget.scopeMembers
                 .where((m) => m.userId != neg.initiatorId)
                 .toList();
+            final storedTarget = _reassignTargets[neg.negotiationId];
             final selectedTarget =
-                _reassignTargets[neg.negotiationId] ??
-                candidates.firstOrNull?.userId ??
-                '';
+                candidates.any((m) => m.userId == storedTarget)
+                ? storedTarget!
+                : (candidates.firstOrNull?.userId ?? '');
             final showRaw =
                 neg.rawMessage.trim().isNotEmpty &&
                 neg.rawMessage.trim() != neg.summaryForRecipient.trim();
@@ -219,12 +225,16 @@ class _TaskNegotiationsSectionState
                   ],
                   if (canDecide)
                     NegotiationLeaderActions(
+                      key: ValueKey('neg-actions-${neg.negotiationId}'),
+                      negotiation: neg,
+                      task: widget.task,
                       replyController: _ctrlFor(neg.negotiationId),
                       isDecline: isDecline,
                       busy: _busy,
                       candidates: candidates,
                       selectedTarget: selectedTarget,
                       proposedChanges: neg.proposedChanges,
+                      showReassignForProposals: true,
                       denseInput: true,
                       onTargetChanged: (v) {
                         if (v != null) {

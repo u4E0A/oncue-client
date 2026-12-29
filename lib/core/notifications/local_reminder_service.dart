@@ -336,7 +336,7 @@ List<PlannedReminder> computeReminderSchedule(
               : quietEndMin;
         }
         final safeWakeMin = wakeMin.clamp(0, 1439);
-        final wakeInTz = tz.TZDateTime(
+        var wakeInTz = tz.TZDateTime(
           loc,
           targetDate.year,
           targetDate.month,
@@ -344,6 +344,40 @@ List<PlannedReminder> computeReminderSchedule(
           safeWakeMin ~/ 60,
           safeWakeMin % 60,
         );
+        // On DST fall-back ambiguous wall-clock times, prefer the later occurrence
+        // so quiet hours never end an hour early.
+        final plusHourUtc = wakeInTz.toUtc().add(const Duration(hours: 1));
+        final plusHourInTz = tz.TZDateTime.from(plusHourUtc, loc);
+        if (plusHourInTz.year == wakeInTz.year &&
+            plusHourInTz.month == wakeInTz.month &&
+            plusHourInTz.day == wakeInTz.day &&
+            plusHourInTz.hour == wakeInTz.hour &&
+            plusHourInTz.minute == wakeInTz.minute) {
+          wakeInTz = plusHourInTz;
+        }
+        if (!wakeInTz.toUtc().isBefore(dueUtc) && safeWakeMin != quietEndMin) {
+          final safeQuietEnd = quietEndMin.clamp(0, 1439);
+          var fallbackInTz = tz.TZDateTime(
+            loc,
+            targetDate.year,
+            targetDate.month,
+            targetDate.day,
+            safeQuietEnd ~/ 60,
+            safeQuietEnd % 60,
+          );
+          final fbPlusUtc = fallbackInTz.toUtc().add(const Duration(hours: 1));
+          final fbPlusInTz = tz.TZDateTime.from(fbPlusUtc, loc);
+          if (fbPlusInTz.year == fallbackInTz.year &&
+              fbPlusInTz.month == fallbackInTz.month &&
+              fbPlusInTz.day == fallbackInTz.day &&
+              fbPlusInTz.hour == fallbackInTz.hour &&
+              fbPlusInTz.minute == fallbackInTz.minute) {
+            fallbackInTz = fbPlusInTz;
+          }
+          if (fallbackInTz.toUtc().isBefore(dueUtc)) {
+            wakeInTz = fallbackInTz;
+          }
+        }
         fireUtc = wakeInTz.toUtc();
         isImmediate = false;
         if (!fireUtc.isBefore(dueUtc)) continue;

@@ -201,6 +201,7 @@ class EditFactDialog extends ConsumerStatefulWidget {
 }
 
 class _EditFactDialogState extends ConsumerState<EditFactDialog> {
+  late final TextEditingController _labelCtrl;
   late final TextEditingController _valCtrl;
   late final TextEditingController _defCtrl;
   String _mode = 'value_only';
@@ -210,12 +211,14 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
   @override
   void initState() {
     super.initState();
+    _labelCtrl = TextEditingController(text: widget.fact.label);
     _valCtrl = TextEditingController(text: widget.fact.value);
     _defCtrl = TextEditingController(text: widget.fact.definition);
   }
 
   @override
   void dispose() {
+    _labelCtrl.dispose();
     _valCtrl.dispose();
     _defCtrl.dispose();
     super.dispose();
@@ -229,8 +232,13 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
 
   Future<void> _submit() async {
     final l10n = context.l10n;
+    final nextLabel = _labelCtrl.text.trim();
     final nextValue = _valCtrl.text.trim();
     final nextDef = _defCtrl.text.trim();
+    if (nextLabel.isEmpty || nextLabel.length > 40) {
+      setState(() => _dialogError = l10n.factErrLabel);
+      return;
+    }
     if (nextValue.isEmpty || nextValue.length > 4000) {
       setState(() => _dialogError = l10n.factErrValue);
       return;
@@ -250,6 +258,7 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
       await api.updateFact(
         widget.fact.factId,
         updateMode: _mode,
+        label: nextLabel != widget.fact.label ? nextLabel : null,
         value: nextValue,
         definition: _mode == 'semantic_definition' ? nextDef : null,
         expectedVersion: widget.fact.version,
@@ -320,6 +329,13 @@ class _EditFactDialogState extends ConsumerState<EditFactDialog> {
                 ),
               ],
               const SizedBox(height: 12),
+              TextField(
+                controller: _labelCtrl,
+                maxLength: 40,
+                onChanged: (_) => _clearError(),
+                decoration: InputDecoration(labelText: l10n.factLabelField),
+              ),
+              const SizedBox(height: 10),
               TextField(
                 controller: _valCtrl,
                 maxLength: 4000,

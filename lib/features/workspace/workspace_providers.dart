@@ -618,23 +618,37 @@ Future<TaskActionResponse?> performTaskActionWithFeedback({
         final l10n = context.l10n;
         final updated = res.task;
         Future<void> runUndo() async {
-          try {
-            await api.taskAction(
-              updated.taskId,
-              TaskAction.undoComplete,
-              expectedVersion: updated.version,
-            );
-            invalidateWorkspaceFromContainer(container);
-            container.invalidate(taskDetailProvider(updated.taskId));
-          } on ApiProblemException catch (e) {
-            messenger.showSnackBar(
-              SnackBar(
-                content: Text(
-                  localizeApiProblem(e, container.read(appL10nProvider)),
-                ),
-              ),
-            );
+          if (container.read(apiClientProvider) != api ||
+              container.read(authControllerProvider).isOfflineSession) {
+            return;
           }
+          await container
+              .read(inFlightTaskActionsProvider.notifier)
+              .runGuarded<void>(updated.taskId, () async {
+                try {
+                  await api.taskAction(
+                    updated.taskId,
+                    TaskAction.undoComplete,
+                    expectedVersion: updated.version,
+                  );
+                  invalidateWorkspaceFromContainer(container);
+                  container.invalidate(taskDetailProvider(updated.taskId));
+                } on ApiProblemException catch (e) {
+                  if (messenger.mounted) {
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text(
+                          localizeApiProblem(e, container.read(appL10nProvider)),
+                        ),
+                      ),
+                    );
+                  }
+                } on Exception catch (e) {
+                  if (messenger.mounted) {
+                    messenger.showSnackBar(SnackBar(content: Text('$e')));
+                  }
+                }
+              });
         }
         container
             .read(pendingUndoProvider.notifier)

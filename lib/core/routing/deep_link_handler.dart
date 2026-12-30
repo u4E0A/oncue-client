@@ -41,6 +41,19 @@ final class ScheduleDeepLink extends ParsedDeepLink {
   final int? weekOffset;
 }
 
+String? _sanitizeTaskRouteId(String raw) {
+  final clean = raw.trim();
+  if (clean.isEmpty ||
+      clean == '.' ||
+      clean == '..' ||
+      clean.contains('/') ||
+      clean.contains('\\') ||
+      clean.contains('..')) {
+    return null;
+  }
+  return Uri.encodeComponent(clean);
+}
+
 ParsedDeepLink? parseOnCueDeepLink(Uri uri) {
   final scheme = uri.scheme.toLowerCase();
   if (scheme == 'http' || scheme == 'https') {
@@ -68,18 +81,36 @@ ParsedDeepLink? parseOnCueDeepLink(Uri uri) {
         result: result.isEmpty ? null : result,
       );
     }
+    final nav = uri.queryParameters['nav']?.trim() ?? '';
+    if (nav == 'inbox' || nav == 'facts') {
+      return RouteDeepLink('/$nav');
+    }
+    if (nav == 'orgs') {
+      return const RouteDeepLink('/organizations');
+    }
+    if (nav.startsWith('team:')) {
+      final sid = nav.substring(5).trim();
+      if (sid.isNotEmpty) {
+        return ScheduleDeepLink(scopeId: sid);
+      }
+    }
     final taskId = uri.queryParameters['task']?.trim() ?? '';
     if (taskId.isNotEmpty) {
-      return RouteDeepLink('/tasks/$taskId');
+      final encoded = _sanitizeTaskRouteId(taskId);
+      if (encoded != null) {
+        return RouteDeepLink('/tasks/$encoded');
+      }
+      return null;
     }
     final view = uri.queryParameters['view']?.trim() ?? '';
     final scope = uri.queryParameters['scope']?.trim() ?? '';
     final weekRaw = uri.queryParameters['week']?.trim() ?? '';
     if (view.isNotEmpty || scope.isNotEmpty || weekRaw.isNotEmpty) {
+      final parsedWeek = weekRaw.isEmpty ? null : int.tryParse(weekRaw);
       return ScheduleDeepLink(
         view: view.isEmpty ? null : view,
         scopeId: scope.isEmpty ? null : scope,
-        weekOffset: weekRaw.isEmpty ? null : int.tryParse(weekRaw),
+        weekOffset: parsedWeek?.clamp(-52, 52),
       );
     }
     return null;
@@ -119,7 +150,8 @@ ParsedDeepLink? parseOnCueDeepLink(Uri uri) {
     return ResetPasswordDeepLink(token);
   }
   if (host == 'tasks' && uri.pathSegments.isNotEmpty) {
-    return RouteDeepLink('/tasks/${uri.pathSegments.first}');
+    final encoded = _sanitizeTaskRouteId(uri.pathSegments.first);
+    return encoded == null ? null : RouteDeepLink('/tasks/$encoded');
   }
   if (host == 'inbox' ||
       host == 'facts' ||

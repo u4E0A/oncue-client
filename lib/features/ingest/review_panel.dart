@@ -308,6 +308,9 @@ class ReviewPanel extends StatelessWidget {
       if (v != null && context.mounted) {
         d['exact_datetime'] = v.toUtc().toIso8601String();
         d['time_mode'] = 'EXACT';
+        d['flex_window_end'] = null;
+        changed();
+      } else {
         changed();
       }
     }

@@ -145,6 +145,10 @@ class AuthController extends Notifier<AuthState> {
         await ref.read(reminderServiceProvider).cancelAll();
         await tokenStore.deleteToken(active.id);
         await registryStore.clearCachedUser(active.id);
+        await registryStore.clearLastEventId(active.id);
+        await registryStore.clearSeenNotifIds(active.id);
+        await db.clearInstance(active.id);
+        ref.read(selectedScopeFilterProvider.notifier).reset();
         if (generation != _refreshGeneration) return;
         state = AuthState.unauthenticated(capabilities: caps);
       } else if (e.isNetworkError) {
@@ -189,22 +193,27 @@ class AuthController extends Notifier<AuthState> {
       password: password,
     );
     if (generation != _refreshGeneration) return;
+    final registryStore = ref.read(instanceRegistryStoreProvider);
+    final db = ref.read(appDatabaseProvider);
+    final prevCachedUser = registryStore.loadCachedUser(active.id);
+    if (prevCachedUser != null && prevCachedUser.userId != res.user.userId) {
+      await db.clearInstance(active.id);
+      await registryStore.clearLastEventId(active.id);
+      await registryStore.clearSeenNotifIds(active.id);
+    }
     await ref.read(tokenStoreProvider).writeToken(active.id, res.sessionToken);
-    await ref
-        .read(instanceRegistryStoreProvider)
-        .saveCachedUser(active.id, res.user);
+    await registryStore.saveCachedUser(active.id, res.user);
     final caps = await api.capabilities().catchError(
       (_) => state.capabilities ?? const Capabilities(),
     );
-    await ref.read(appDatabaseProvider).saveCapabilities(active.id, caps);
+    await db.saveCapabilities(active.id, caps);
     if (generation != _refreshGeneration) return;
-    ref
-        .read(instanceRegistryStoreProvider)
-        .bumpSession(
-          activeInstanceId: active.id,
-          updateActiveInstance: true,
-          unblockInstanceId: active.id,
-        );
+    ref.read(selectedScopeFilterProvider.notifier).reset();
+    registryStore.bumpSession(
+      activeInstanceId: active.id,
+      updateActiveInstance: true,
+      unblockInstanceId: active.id,
+    );
     state = AuthState(
       status: AuthStatus.authenticated,
       user: res.user,
@@ -243,24 +252,29 @@ class AuthController extends Notifier<AuthState> {
     if (!res.verificationRequired &&
         res.sessionToken != null &&
         res.sessionToken!.isNotEmpty) {
+      final registryStore = ref.read(instanceRegistryStoreProvider);
+      final db = ref.read(appDatabaseProvider);
+      final prevCachedUser = registryStore.loadCachedUser(active.id);
+      if (prevCachedUser != null && prevCachedUser.userId != res.user.userId) {
+        await db.clearInstance(active.id);
+        await registryStore.clearLastEventId(active.id);
+        await registryStore.clearSeenNotifIds(active.id);
+      }
       await ref
           .read(tokenStoreProvider)
           .writeToken(active.id, res.sessionToken!);
-      await ref
-          .read(instanceRegistryStoreProvider)
-          .saveCachedUser(active.id, res.user);
+      await registryStore.saveCachedUser(active.id, res.user);
       final caps = await api.capabilities().catchError(
         (_) => state.capabilities ?? const Capabilities(),
       );
-      await ref.read(appDatabaseProvider).saveCapabilities(active.id, caps);
+      await db.saveCapabilities(active.id, caps);
       if (generation != _refreshGeneration) return res;
-      ref
-          .read(instanceRegistryStoreProvider)
-          .bumpSession(
-            activeInstanceId: active.id,
-            updateActiveInstance: true,
-            unblockInstanceId: active.id,
-          );
+      ref.read(selectedScopeFilterProvider.notifier).reset();
+      registryStore.bumpSession(
+        activeInstanceId: active.id,
+        updateActiveInstance: true,
+        unblockInstanceId: active.id,
+      );
       state = AuthState(
         status: AuthStatus.authenticated,
         user: res.user,

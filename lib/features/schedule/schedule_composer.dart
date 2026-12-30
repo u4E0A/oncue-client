@@ -111,7 +111,8 @@ class _ScheduleComposerState extends ConsumerState<ScheduleComposer> {
     super.didUpdateWidget(oldWidget);
     final scopeChanged =
         oldWidget.scopeFilter != widget.scopeFilter ||
-        !widget.scopes.any((s) => s.scopeId == _draftScopeId);
+        (_draftScopeId != null &&
+            !widget.scopes.any((s) => s.scopeId == _draftScopeId));
     final membersChanged = oldWidget.membersByScope != widget.membersByScope;
     if (scopeChanged) {
       _draftScopeId = null;

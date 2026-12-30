@@ -43,9 +43,15 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
   List<OrganizationScopeTransfer> _transfers = const [];
   List<DeveloperToken> _bots = const [];
   List<OrganizationAuditLog> _logs = const [];
+  int _auditTotal = 0;
+  int _auditOffset = 0;
+  String _auditAppliedAction = '';
+  bool _showArchived = false;
+  List<Organization> _archivedOrgsCache = const [];
   String? _detailError;
 
   final _inviteUsernameCtrl = TextEditingController();
+  final _auditActionCtrl = TextEditingController();
   String _inviteRole = 'MEMBER';
   String? _selectedAdoptScopeId;
   bool _adoptTransferFiles = false;
@@ -53,17 +59,88 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
   @override
   void dispose() {
     _inviteUsernameCtrl.dispose();
+    _auditActionCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleShowArchived(bool next) async {
+    setState(() => _showArchived = next);
+    if (!next) {
+      setState(() => _archivedOrgsCache = const []);
+      return;
+    }
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    try {
+      final list = await api.listOrganizations(includeArchived: true);
+      if (mounted && _showArchived) {
+        setState(() => _archivedOrgsCache = list);
+      }
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    }
+  }
+
+  Future<void> _loadMoreAudits(String orgId) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null || _busy) return;
+    final nextOffset = _auditOffset + 50;
+    try {
+      final page = await api.listOrgAuditLogs(
+        orgId,
+        action: _auditAppliedAction.isEmpty ? null : _auditAppliedAction,
+        limit: 50,
+        offset: nextOffset,
+      );
+      if (!mounted || _selectedOrgId != orgId) return;
+      setState(() {
+        _logs = [..._logs, ...page.items];
+        _auditTotal = page.total;
+        _auditOffset = nextOffset;
+      });
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    }
+  }
+
+  Future<void> _applyAuditFilter(String orgId) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    final filter = _auditActionCtrl.text.trim();
+    setState(() {
+      _auditAppliedAction = filter;
+      _auditOffset = 0;
+    });
+    try {
+      final page = await api.listOrgAuditLogs(
+        orgId,
+        action: filter.isEmpty ? null : filter,
+        limit: 50,
+        offset: 0,
+      );
+      if (!mounted || _selectedOrgId != orgId) return;
+      setState(() {
+        _logs = page.items;
+        _auditTotal = page.total;
+      });
+    } on ApiProblemException catch (e) {
+      if (mounted) {
+        await showApiErrorOrQuotaDialog(context: context, ref: ref, error: e);
+      }
+    }
   }
 
   Future<void> _loadOrgDetails(String orgId) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
-    final org = ref
-        .read(organizationsProvider)
-        .valueOrNull
-        ?.where((o) => o.orgId == orgId)
-        .firstOrNull;
+    final knownOrgs = _showArchived
+        ? _archivedOrgsCache
+        : (ref.read(organizationsProvider).valueOrNull ?? const <Organization>[]);
+    final org = knownOrgs.where((o) => o.orgId == orgId).firstOrNull;
     final canManage = org?.myRole == 'OWNER' || org?.myRole == 'ADMIN';
     final isArchived = org?.status == 'archived';
     final rev = ++_rev;
@@ -99,7 +176,12 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
           Future.value(const <DeveloperToken>[])
         else
           api.developerTokens(organizationId: orgId),
-        api.listOrgAuditLogs(orgId, limit: 50),
+        api.listOrgAuditLogs(
+          orgId,
+          action: _auditAppliedAction.isEmpty ? null : _auditAppliedAction,
+          limit: 50,
+          offset: 0,
+        ),
       ]);
       if (!mounted || rev != _rev || _selectedOrgId != orgId) return;
       setState(() {
@@ -112,6 +194,8 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
         final logPage =
             adminResults[3] as ({List<OrganizationAuditLog> items, int total});
         _logs = logPage.items;
+        _auditTotal = logPage.total;
+        _auditOffset = 0;
       });
     } on ApiProblemException catch (e) {
       if (mounted && rev == _rev) {
@@ -122,11 +206,10 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
 
   void _selectOrg(String orgId) {
     if (_selectedOrgId == orgId) return;
-    final org = ref
-        .read(organizationsProvider)
-        .valueOrNull
-        ?.where((o) => o.orgId == orgId)
-        .firstOrNull;
+    final knownOrgs = _showArchived
+        ? _archivedOrgsCache
+        : (ref.read(organizationsProvider).valueOrNull ?? const <Organization>[]);
+    final org = knownOrgs.where((o) => o.orgId == orgId).firstOrNull;
     final canManage = org?.myRole == 'OWNER' || org?.myRole == 'ADMIN';
     setState(() {
       _selectedOrgId = orgId;
@@ -142,6 +225,10 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
       _transfers = const [];
       _bots = const [];
       _logs = const [];
+      _auditTotal = 0;
+      _auditOffset = 0;
+      _auditAppliedAction = '';
+      _auditActionCtrl.clear();
     });
     _loadOrgDetails(orgId);
   }
@@ -157,6 +244,12 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
       await work(api);
       if (!mounted) return;
       invalidateWorkspaceData(ref);
+      if (_showArchived) {
+        final refreshed = await api.listOrganizations(includeArchived: true);
+        if (mounted && _showArchived) {
+          setState(() => _archivedOrgsCache = refreshed);
+        }
+      }
       final target = orgIdToReload ?? _selectedOrgId;
       if (target != null) await _loadOrgDetails(target);
     } on ApiProblemException catch (e) {
@@ -496,6 +589,21 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
     final c = context.oncueColors;
     final user = ref.watch(authControllerProvider.select((s) => s.user));
     ref.listen<int>(orgSyncTickProvider, (_, _) {
+      if (_showArchived && mounted) {
+        final api = ref.read(apiClientProvider);
+        if (api != null) {
+          unawaited(
+            api
+                .listOrganizations(includeArchived: true)
+                .then((list) {
+                  if (mounted && _showArchived) {
+                    setState(() => _archivedOrgsCache = list);
+                  }
+                })
+                .catchError((_) {}),
+          );
+        }
+      }
       final orgId = _selectedOrgId;
       if (orgId != null && mounted) {
         unawaited(_loadOrgDetails(orgId));
@@ -505,7 +613,9 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
       authControllerProvider.select((s) => s.isOfflineSession),
     );
     final orgsAsync = ref.watch(organizationsProvider);
-    final orgs = orgsAsync.valueOrNull ?? const <Organization>[];
+    final orgs = _showArchived
+        ? _archivedOrgsCache
+        : (orgsAsync.valueOrNull ?? const <Organization>[]);
 
     if (orgs.isNotEmpty &&
         (_selectedOrgId == null ||
@@ -555,12 +665,25 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                 ),
               ),
               data: (items) {
-                if (items.isEmpty) {
+                final displayOrgs = _showArchived ? _archivedOrgsCache : items;
+                if (displayOrgs.isEmpty) {
                   return Center(
-                    child: EmptyStateCard(
-                      icon: Icons.apartment_outlined,
-                      title: l10n.orgEmptyTitle,
-                      subtitle: l10n.orgEmptySubtitle,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        FilterChip(
+                          selected: _showArchived,
+                          label: Text(l10n.orgShowArchived),
+                          onSelected: (v) =>
+                              unawaited(_toggleShowArchived(v)),
+                        ),
+                        const SizedBox(height: 12),
+                        EmptyStateCard(
+                          icon: Icons.apartment_outlined,
+                          title: l10n.orgEmptyTitle,
+                          subtitle: l10n.orgEmptySubtitle,
+                        ),
+                      ],
                     ),
                   );
                 }
@@ -575,8 +698,9 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                           Wrap(
                             spacing: 8,
                             runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              for (final org in items)
+                              for (final org in orgs)
                                 ChoiceChip(
                                   selected: org.orgId == activeOrg?.orgId,
                                   label: Text(
@@ -586,6 +710,12 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                                   ),
                                   onSelected: (_) => _selectOrg(org.orgId),
                                 ),
+                              FilterChip(
+                                selected: _showArchived,
+                                label: Text(l10n.orgShowArchived),
+                                onSelected: (v) =>
+                                    unawaited(_toggleShowArchived(v)),
+                              ),
                             ],
                           ),
                           if (activeOrg != null) ...[
@@ -646,7 +776,7 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                                 canManage: canManage,
                                 disabled: disabled,
                               ),
-                              _OrgTab.audit => _buildAudit(c),
+                              _OrgTab.audit => _buildAudit(c, activeOrg.orgId),
                             },
                           ],
                         ],
@@ -1221,22 +1351,83 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
         .where((s) => !existing.contains(s.scopeId))
         .toList();
     if (available.isEmpty) return;
+    final basePerms = bot.permissions.isNotEmpty
+        ? bot.permissions
+        : const <String>['tasks:read', 'schedule:read'];
     var selectedScopeId = available.first.scopeId;
-    final chosen = await showDialog<String>(
+    final selectedPerms = basePerms.toSet();
+    int? expiresDays;
+    final chosen = await showDialog<(String, List<String>, int?)>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           title: Text(l10n.botAddGrantBtn),
-          content: DropdownButtonFormField<String>(
-            initialValue: selectedScopeId,
-            decoration: InputDecoration(labelText: l10n.botSelectScopeLabel),
-            items: [
-              for (final s in available)
-                DropdownMenuItem(value: s.scopeId, child: Text(s.name)),
-            ],
-            onChanged: (v) {
-              if (v != null) setLocal(() => selectedScopeId = v);
-            },
+          content: SizedBox(
+            width: 400,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedScopeId,
+                    decoration: InputDecoration(
+                      labelText: l10n.botSelectScopeLabel,
+                    ),
+                    items: [
+                      for (final s in available)
+                        DropdownMenuItem(value: s.scopeId, child: Text(s.name)),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setLocal(() => selectedScopeId = v);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int?>(
+                    initialValue: expiresDays,
+                    decoration: InputDecoration(
+                      labelText: l10n.botGrantExpiryLabel,
+                    ),
+                    items: [
+                      DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text(l10n.desktopDevExpiryNever),
+                      ),
+                      for (final d in const [30, 90, 365])
+                        DropdownMenuItem<int?>(
+                          value: d,
+                          child: Text(l10n.desktopDevExpiryDays(d)),
+                        ),
+                    ],
+                    onChanged: (v) => setLocal(() => expiresDays = v),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.botGrantPermsLabel,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final p in basePerms)
+                        FilterChip(
+                          label: Text(p, style: const TextStyle(fontSize: 11)),
+                          selected: selectedPerms.contains(p),
+                          onSelected: (on) => setLocal(() {
+                            if (on) {
+                              selectedPerms.add(p);
+                            } else {
+                              selectedPerms.remove(p);
+                            }
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
           actions: [
             TextButton(
@@ -1244,7 +1435,13 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
               child: Text(l10n.commonCancel),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, selectedScopeId),
+              onPressed: selectedPerms.isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, (
+                      selectedScopeId,
+                      selectedPerms.toList(),
+                      expiresDays,
+                    )),
               child: Text(l10n.commonConfirm),
             ),
           ],
@@ -1252,11 +1449,72 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
       ),
     );
     if (chosen == null || !mounted) return;
-    final perms = bot.permissions.isNotEmpty
-        ? bot.permissions
-        : const <String>['tasks:read', 'schedule:read'];
     await _runMutation((api) async {
-      await api.upsertBotGrant(bot.id, scopeId: chosen, permissions: perms);
+      await api.upsertBotGrant(
+        bot.id,
+        scopeId: chosen.$1,
+        permissions: chosen.$2,
+        expiresDays: chosen.$3,
+      );
+      if (mounted) {
+        showOnCueSnackBar(context, l10n.botGrantUpdatedToast);
+      }
+    }, orgIdToReload: org.orgId);
+  }
+
+  Future<void> _editOrgBotGrantPerms(
+    Organization org,
+    DeveloperToken bot,
+    BotScopeGrant grant,
+  ) async {
+    final l10n = context.l10n;
+    final pool = <String>{
+      ...bot.permissions,
+      ...grant.permissions,
+    }.toList();
+    if (pool.isEmpty) return;
+    final selected = grant.permissions.toSet();
+    final chosen = await showDialog<List<String>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l10n.botGrantEditPermsBtn),
+          content: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final p in pool)
+                FilterChip(
+                  label: Text(p, style: const TextStyle(fontSize: 11)),
+                  selected: selected.contains(p),
+                  onSelected: (on) => setLocal(() {
+                    if (on) {
+                      selected.add(p);
+                    } else {
+                      selected.remove(p);
+                    }
+                  }),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: selected.isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, selected.toList()),
+              child: Text(l10n.commonSave),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    await _runMutation((api) async {
+      await api.patchBotGrant(bot.id, grant.grantId, permissions: chosen);
       if (mounted) {
         showOnCueSnackBar(context, l10n.botGrantUpdatedToast);
       }
@@ -1306,7 +1564,24 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                           onPressed: () async {
                             final api = ref.read(apiClientProvider);
                             if (api == null) return;
-                            final audits = await api.listBotAudits(bot.id);
+                            final List<BotAuditLog> audits;
+                            try {
+                              audits = await api.listBotAudits(bot.id);
+                            } on ApiProblemException catch (e) {
+                              if (mounted) {
+                                await showApiErrorOrQuotaDialog(
+                                  context: context,
+                                  ref: ref,
+                                  error: e,
+                                );
+                              }
+                              return;
+                            } catch (e) {
+                              if (mounted) {
+                                showOnCueSnackBar(context, '$e');
+                              }
+                              return;
+                            }
                             if (!mounted) return;
                             await showDialog<void>(
                               context: context,
@@ -1422,6 +1697,16 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
                                   ),
                                 ),
                                 if (!bot.revoked && g.status != 'revoked') ...[
+                                  TextButton(
+                                    onPressed: disabled
+                                        ? null
+                                        : () => _editOrgBotGrantPerms(
+                                            org,
+                                            bot,
+                                            g,
+                                          ),
+                                    child: Text(l10n.botGrantEditPermsBtn),
+                                  ),
                                   if (isScopeAdmin && g.status != 'active')
                                     TextButton(
                                       onPressed: disabled
@@ -1497,27 +1782,56 @@ class _OrganizationsScreenState extends ConsumerState<OrganizationsScreen> {
     );
   }
 
-  Widget _buildAudit(OnCueColors c) {
+  Widget _buildAudit(OnCueColors c, String orgId) {
     final l10n = context.l10n;
     return OnCueSectionCard(
       title: l10n.orgTabAudit,
-      child: _logs.isEmpty
-          ? Text(l10n.orgNoAudit, style: OnCueTextStyles.bodyMuted(c))
-          : Column(
-              children: [
-                for (final log in _logs)
-                  ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      log.summary.isNotEmpty ? log.summary : log.action,
-                    ),
-                    subtitle: Text(
-                      '${log.actorLabel} · ${log.action} · ${log.createdAt != null ? formatShortDateTime(log.createdAt!, locale: context.appLocale) : '—'}',
-                    ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _auditActionCtrl,
+                  decoration: InputDecoration(
+                    hintText: l10n.orgAuditFilterHint,
+                    isDense: true,
                   ),
-              ],
-            ),
+                  onSubmitted: (_) => unawaited(_applyAuditFilter(orgId)),
+                ),
+              ),
+              const SizedBox(width: 8),
+              OutlinedButton(
+                onPressed: () => unawaited(_applyAuditFilter(orgId)),
+                child: Text(l10n.orgAuditFilterBtn),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (_logs.isEmpty)
+            Text(l10n.orgNoAudit, style: OnCueTextStyles.bodyMuted(c))
+          else ...[
+            for (final log in _logs)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                title: Text(log.summary.isNotEmpty ? log.summary : log.action),
+                subtitle: Text(
+                  '${log.actorLabel} · ${log.action} · ${log.createdAt != null ? formatShortDateTime(log.createdAt!, locale: context.appLocale) : '—'}',
+                ),
+              ),
+            if (_logs.length < _auditTotal)
+              Align(
+                alignment: Alignment.center,
+                child: TextButton(
+                  onPressed: () => unawaited(_loadMoreAudits(orgId)),
+                  child: Text(l10n.orgAuditLoadMore),
+                ),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }

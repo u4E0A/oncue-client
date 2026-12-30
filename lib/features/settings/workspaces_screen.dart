@@ -193,20 +193,16 @@ class _WorkspacesSettingsScreenState
     }
   }
 
-  Future<void> _openEditScopeDialog(Scope scope) async {
+  Future<void> _openEditScopeDialog(
+    Scope scope,
+    List<ScopeMember> members,
+  ) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
-    final l10n = context.l10n;
-    final saved = await showDialog<(String, String)>(
+    final saved = await showDialog<WorkspaceEditResult>(
       context: context,
-      builder: (_) => WorkspaceEditorDialog(
-        title: l10n.wsEditTitle,
-        initialName: scope.name,
-        initialColor: scope.accentColor,
-        nameKey: const ValueKey('edit-workspace-name-input'),
-        submitKey: const ValueKey('save-workspace-edit-btn'),
-        submitLabel: l10n.commonSave,
-      ),
+      builder: (_) =>
+          EditWorkspaceSettingsDialog(scope: scope, members: members),
     );
     if (saved == null || !mounted) return;
 
@@ -214,8 +210,10 @@ class _WorkspacesSettingsScreenState
     try {
       await api.updateScope(
         scope.scopeId,
-        name: saved.$1,
-        accentColor: saved.$2,
+        name: saved.name,
+        accentColor: saved.accentColor,
+        defaultWorkPreset: saved.defaultWorkPreset,
+        liaisonUserId: saved.liaisonUserId,
       );
       ref.invalidate(scopesProvider);
       if (mounted) _showSnack(context.l10n.wsUpdatedToast);
@@ -606,7 +604,7 @@ class _WorkspacesSettingsScreenState
         memberCount: members.length,
         canManage: canManage,
         disabled: isOffline || _busyMutation,
-        onEdit: () => _openEditScopeDialog(scope),
+        onEdit: () => _openEditScopeDialog(scope, members),
       ),
       if (canManage) ...[
         if (shadows.isNotEmpty)

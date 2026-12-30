@@ -9431,6 +9431,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add task on {day}'**
   String schedAddOnDay(String day);
+
+  /// No description provided for @admReconcileResolve.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark resolved'**
+  String get admReconcileResolve;
+
+  /// No description provided for @admReconcileResolveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this deferred order as reconciled without adding extra entitlement?'**
+  String get admReconcileResolveConfirm;
+
+  /// No description provided for @admReconcileRefund.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark refunded'**
+  String get admReconcileRefund;
+
+  /// No description provided for @admReconcileRefundConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark this deferred order as refunded?'**
+  String get admReconcileRefundConfirm;
+
+  /// No description provided for @factRefsBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'References'**
+  String get factRefsBtn;
+
+  /// No description provided for @factRefsEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No active tasks reference this fact.'**
+  String get factRefsEmpty;
+
+  /// No description provided for @factRefsLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to load referenced tasks.'**
+  String get factRefsLoadFailed;
+
+  /// No description provided for @factRefsDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Tasks referencing {label}'**
+  String factRefsDialogTitle(String label);
+
+  /// No description provided for @rebalanceTriggerBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebalance'**
+  String get rebalanceTriggerBtn;
+
+  /// No description provided for @rebalanceDialogTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Initiate cross-team rebalance'**
+  String get rebalanceDialogTitle;
+
+  /// No description provided for @rebalanceDialogDesc.
+  ///
+  /// In en, this message translates to:
+  /// **'Request a slot in {scope} without revealing other workspace details.'**
+  String rebalanceDialogDesc(String scope);
+
+  /// No description provided for @rebalanceMemberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Member'**
+  String get rebalanceMemberLabel;
+
+  /// No description provided for @rebalanceTitleLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Task title'**
+  String get rebalanceTitleLabel;
+
+  /// No description provided for @rebalanceMissingFields.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a member and enter a task title.'**
+  String get rebalanceMissingFields;
+
+  /// No description provided for @rebalanceSentToast.
+  ///
+  /// In en, this message translates to:
+  /// **'Rebalance request sent.'**
+  String get rebalanceSentToast;
+
+  /// No description provided for @rebalanceSubmitBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send request'**
+  String get rebalanceSubmitBtn;
+
+  /// No description provided for @wsWorkPresetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Work hours preset'**
+  String get wsWorkPresetLabel;
+
+  /// No description provided for @wsPresetStandard.
+  ///
+  /// In en, this message translates to:
+  /// **'Standard (09:00–18:00)'**
+  String get wsPresetStandard;
+
+  /// No description provided for @wsPresetDev.
+  ///
+  /// In en, this message translates to:
+  /// **'Dev (10:00–20:00)'**
+  String get wsPresetDev;
+
+  /// No description provided for @wsPresetCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get wsPresetCustom;
+
+  /// No description provided for @wsLiaisonLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Liaison'**
+  String get wsLiaisonLabel;
+
+  /// No description provided for @orgShowArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Show archived'**
+  String get orgShowArchived;
+
+  /// No description provided for @orgAuditFilterHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter by action...'**
+  String get orgAuditFilterHint;
+
+  /// No description provided for @orgAuditFilterBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get orgAuditFilterBtn;
+
+  /// No description provided for @orgAuditLoadMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Load more'**
+  String get orgAuditLoadMore;
+
+  /// No description provided for @botGrantPermsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Permissions'**
+  String get botGrantPermsLabel;
+
+  /// No description provided for @botGrantExpiryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Grant expiry'**
+  String get botGrantExpiryLabel;
+
+  /// No description provided for @botGrantEditPermsBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit perms'**
+  String get botGrantEditPermsBtn;
+
+  /// No description provided for @webhookEditEventsBtn.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit events'**
+  String get webhookEditEventsBtn;
+
+  /// No description provided for @negCounterChecklistErr.
+  ///
+  /// In en, this message translates to:
+  /// **'Up to 3 steps, each within 50 visual units (25 CJK chars)'**
+  String get negCounterChecklistErr;
+
+  /// No description provided for @negCounterChecklistHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One step per line (max 3)'**
+  String get negCounterChecklistHint;
 }
 
 class _AppLocalizationsDelegate

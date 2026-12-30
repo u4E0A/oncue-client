@@ -274,6 +274,7 @@ class _AccountSettingsCardState extends ConsumerState<AccountSettingsCard>
         final prefs = updated.preferences;
         await ref.read(reminderServiceProvider).syncDueReminders(
           [...sched.scheduledTasks, ...sched.flexTasks],
+          instanceId: ref.read(instanceRegistryProvider).activeInstanceId,
           dueSoonMinutes: prefs.dueSoonMinutes,
           quietStartMin: prefs.quietStartMin,
           quietEndMin: prefs.quietEndMin,

@@ -245,28 +245,35 @@ class _TimelineViewState extends State<TimelineView> {
                     ),
                     child: Row(
                       children: [
-                        Flexible(
-                          child: Text(
-                            heading.title,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              fontSize: OnCueTextStyles.isDesktop ? 12 : 13,
-                              fontWeight: OnCueTextStyles.headingWeight,
-                              color: heading.isToday ? c.brand : c.ink,
-                            ),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  heading.title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: OnCueTextStyles.isDesktop
+                                        ? 12
+                                        : 13,
+                                    fontWeight: OnCueTextStyles.headingWeight,
+                                    color: heading.isToday ? c.brand : c.ink,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                l10n.commonCountItems(
+                                  grp.items.length + groupCarryovers.length,
+                                ),
+                                style: OnCueTextStyles.monoNum(
+                                  TextStyle(fontSize: 11, color: c.inkMuted),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Text(
-                          l10n.commonCountItems(
-                            grp.items.length + groupCarryovers.length,
-                          ),
-                          style: OnCueTextStyles.monoNum(
-                            TextStyle(fontSize: 11, color: c.inkMuted),
-                          ),
-                        ),
-                        const Spacer(),
                         if (!widget.isReadOnly &&
                             parsedDay != null &&
                             widget.onQuickCreateForDay != null)

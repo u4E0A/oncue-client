@@ -503,6 +503,11 @@ _TaskNegotiationItem _$TaskNegotiationItemFromJson(Map<String, dynamic> json) =>
         json['task_time_mode'],
       ),
       taskDeliverable: json['task_deliverable'] as String?,
+      taskChecklist:
+          (json['task_checklist'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const <String>[],
       taskFlexWindowEnd: json['task_flex_window_end'] == null
           ? null
           : DateTime.parse(json['task_flex_window_end'] as String),
@@ -543,6 +548,7 @@ Map<String, dynamic> _$TaskNegotiationItemToJson(
   'task_duration_minutes': instance.taskDurationMinutes,
   'task_time_mode': _$TimeModeEnumMap[instance.taskTimeMode],
   'task_deliverable': instance.taskDeliverable,
+  'task_checklist': instance.taskChecklist,
   'task_flex_window_end': instance.taskFlexWindowEnd?.toIso8601String(),
   'suggested_assignee_name': instance.suggestedAssigneeName,
   'created_at': instance.createdAt?.toIso8601String(),

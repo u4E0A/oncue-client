@@ -259,6 +259,29 @@ mixin _TasksApiMixin on _OnCueApiBase {
     return _http.downloadAttachmentBytes(url, inline: inline);
   }
 
+  Future<RebalanceItem> initiateRebalance({
+    required String targetUserId,
+    required String teamBScopeId,
+    required String teamBTitle,
+    List<String> teamBChecklist = const <String>[],
+    required DateTime teamBStartAt,
+    int teamBDurationMinutes = 60,
+  }) async {
+    final json = await _http.postJson(
+      '/api/v1/me/rebalance',
+      data: <String, dynamic>{
+        'target_user_id': targetUserId,
+        'team_b_scope_id': teamBScopeId,
+        'team_b_title': teamBTitle,
+        'team_b_checklist': teamBChecklist,
+        'team_b_start_at': teamBStartAt.toUtc().toIso8601String(),
+        'team_b_duration_minutes': teamBDurationMinutes,
+      },
+      useIdempotency: true,
+    );
+    return RebalanceItem.fromJson(json['rebalance'] as Map<String, dynamic>);
+  }
+
   Future<RebalanceItem> rebalanceDecide(
     String rebalanceId, {
     required String decision,

@@ -71,6 +71,14 @@ class AppDeepLinkDispatcher {
   ParsedDeepLink? _deferredLink;
 
   void start() {
+    _container.listen<String?>(
+      instanceRegistryProvider.select((s) => s.activeInstanceId),
+      (prev, next) {
+        if (prev != next) {
+          _deferredLink = null;
+        }
+      },
+    );
     _container.listen<AuthState>(authControllerProvider, (_, next) {
       final pending = _deferredLink;
       if (pending != null && next.status != AuthStatus.checking) {
@@ -121,7 +129,12 @@ class AppDeepLinkDispatcher {
           router.push('/billing$qs');
         }
       case RouteDeepLink(:final routePath):
-        router.push(routePath);
+        if (_kRootShellRoutes.contains(routePath) ||
+            routePath == '/organizations') {
+          router.go(routePath);
+        } else {
+          router.push(routePath);
+        }
       case ResetPasswordDeepLink(:final token):
         final active = _container.read(instanceRegistryProvider).activeInstance;
         if (active == null) return;
@@ -146,12 +159,18 @@ class AppDeepLinkDispatcher {
           _container.read(scheduleViewModeProvider.notifier).setMode(mode);
         }
         if (scopeId != null && scopeId.isNotEmpty) {
+          final resolvedScope = scopeId.toLowerCase() == 'personal'
+              ? (_container.read(authControllerProvider).user?.personalScopeId ??
+                    'ALL')
+              : scopeId;
           _container
               .read(selectedScopeFilterProvider.notifier)
-              .select(scopeId);
+              .select(resolvedScope);
         }
         if (weekOffset != null) {
-          _container.read(weekOffsetProvider.notifier).setOffset(weekOffset);
+          _container
+              .read(weekOffsetProvider.notifier)
+              .setOffset(weekOffset.clamp(-52, 52));
         }
         router.go('/schedule');
     }

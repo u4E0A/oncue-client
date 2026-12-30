@@ -5056,4 +5056,101 @@ class AppLocalizationsZh extends AppLocalizations {
   String schedAddOnDay(String day) {
     return '在 $day 新建任务';
   }
+
+  @override
+  String get admReconcileResolve => '标记已核销';
+
+  @override
+  String get admReconcileResolveConfirm => '确认将该待对账订单标记为已核销（不额外叠加权益）？';
+
+  @override
+  String get admReconcileRefund => '标记已退款';
+
+  @override
+  String get admReconcileRefundConfirm => '确认将该待对账订单标记为已退款？';
+
+  @override
+  String get factRefsBtn => '引用';
+
+  @override
+  String get factRefsEmpty => '暂无引用此资料的任务。';
+
+  @override
+  String get factRefsLoadFailed => '加载引用任务失败。';
+
+  @override
+  String factRefsDialogTitle(String label) {
+    return '引用「$label」的任务';
+  }
+
+  @override
+  String get rebalanceTriggerBtn => '发起协调';
+
+  @override
+  String get rebalanceDialogTitle => '发起跨组排期协调';
+
+  @override
+  String rebalanceDialogDesc(String scope) {
+    return '在「$scope」中发起协调，不会泄露成员在其他工作区的日程详情。';
+  }
+
+  @override
+  String get rebalanceMemberLabel => '协调成员';
+
+  @override
+  String get rebalanceTitleLabel => '任务标题';
+
+  @override
+  String get rebalanceMissingFields => '请选择成员并填写任务标题。';
+
+  @override
+  String get rebalanceSentToast => '已发送跨组协调请求。';
+
+  @override
+  String get rebalanceSubmitBtn => '发送请求';
+
+  @override
+  String get wsWorkPresetLabel => '默认作息';
+
+  @override
+  String get wsPresetStandard => '标准（09:00–18:00）';
+
+  @override
+  String get wsPresetDev => '研发（10:00–20:00）';
+
+  @override
+  String get wsPresetCustom => '自定义';
+
+  @override
+  String get wsLiaisonLabel => '联络人';
+
+  @override
+  String get orgShowArchived => '显示已归档';
+
+  @override
+  String get orgAuditFilterHint => '按动作筛选...';
+
+  @override
+  String get orgAuditFilterBtn => '筛选';
+
+  @override
+  String get orgAuditLoadMore => '加载更多';
+
+  @override
+  String get botGrantPermsLabel => '权限';
+
+  @override
+  String get botGrantExpiryLabel => '授权有效期';
+
+  @override
+  String get botGrantEditPermsBtn => '编辑权限';
+
+  @override
+  String get webhookEditEventsBtn => '编辑事件';
+
+  @override
+  String get negCounterChecklistErr => '最多 3 行步骤，每行不超过 25 个汉字（50 字符宽）';
+
+  @override
+  String get negCounterChecklistHint => '每行一项，最多 3 行';
 }

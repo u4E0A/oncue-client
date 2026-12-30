@@ -47,6 +47,8 @@
                 <data android:scheme="oncue" android:host="reset-password" />
                 <data android:scheme="oncue" android:host="schedule" />
                 <data android:scheme="oncue" android:host="settings" />
+                <data android:scheme="oncue" android:host="organizations" />
+                <data android:scheme="oncue" android:host="invite" />
             </intent-filter>
         </activity>
         <service

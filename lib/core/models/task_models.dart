@@ -420,6 +420,9 @@ abstract class TaskNegotiationItem with _$TaskNegotiationItem {
     @JsonKey(name: 'task_duration_minutes') int? taskDurationMinutes,
     @JsonKey(name: 'task_time_mode') TimeMode? taskTimeMode,
     @JsonKey(name: 'task_deliverable') String? taskDeliverable,
+    @JsonKey(name: 'task_checklist')
+    @Default(<String>[])
+    List<String> taskChecklist,
     @JsonKey(name: 'task_flex_window_end') DateTime? taskFlexWindowEnd,
     @JsonKey(name: 'suggested_assignee_name') String? suggestedAssigneeName,
     @JsonKey(name: 'created_at') DateTime? createdAt,

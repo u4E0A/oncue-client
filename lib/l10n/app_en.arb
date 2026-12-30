@@ -2425,5 +2425,46 @@
     "placeholders": {
       "day": {"type": "String"}
     }
-  }
+  },
+  "admReconcileResolve": "Mark resolved",
+  "admReconcileResolveConfirm": "Mark this deferred order as reconciled without adding extra entitlement?",
+  "admReconcileRefund": "Mark refunded",
+  "admReconcileRefundConfirm": "Mark this deferred order as refunded?",
+  "factRefsBtn": "References",
+  "factRefsEmpty": "No active tasks reference this fact.",
+  "factRefsLoadFailed": "Failed to load referenced tasks.",
+  "factRefsDialogTitle": "Tasks referencing {label}",
+  "@factRefsDialogTitle": {
+    "placeholders": {
+      "label": {"type": "String"}
+    }
+  },
+  "rebalanceTriggerBtn": "Rebalance",
+  "rebalanceDialogTitle": "Initiate cross-team rebalance",
+  "rebalanceDialogDesc": "Request a slot in {scope} without revealing other workspace details.",
+  "@rebalanceDialogDesc": {
+    "placeholders": {
+      "scope": {"type": "String"}
+    }
+  },
+  "rebalanceMemberLabel": "Member",
+  "rebalanceTitleLabel": "Task title",
+  "rebalanceMissingFields": "Select a member and enter a task title.",
+  "rebalanceSentToast": "Rebalance request sent.",
+  "rebalanceSubmitBtn": "Send request",
+  "wsWorkPresetLabel": "Work hours preset",
+  "wsPresetStandard": "Standard (09:00–18:00)",
+  "wsPresetDev": "Dev (10:00–20:00)",
+  "wsPresetCustom": "Custom",
+  "wsLiaisonLabel": "Liaison",
+  "orgShowArchived": "Show archived",
+  "orgAuditFilterHint": "Filter by action...",
+  "orgAuditFilterBtn": "Filter",
+  "orgAuditLoadMore": "Load more",
+  "botGrantPermsLabel": "Permissions",
+  "botGrantExpiryLabel": "Grant expiry",
+  "botGrantEditPermsBtn": "Edit perms",
+  "webhookEditEventsBtn": "Edit events",
+  "negCounterChecklistErr": "Up to 3 steps, each within 50 visual units (25 CJK chars)",
+  "negCounterChecklistHint": "One step per line (max 3)"
 }

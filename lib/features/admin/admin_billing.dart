@@ -619,6 +619,40 @@ extension _Billing on _ConsoleState {
                           ),
                           style: TextStyle(fontSize: 10, color: c.warn),
                         ),
+                      if (item['deferred_conflict'] == true &&
+                          item['status'] == 'paid' &&
+                          item['order_id'] is String)
+                        Wrap(
+                          spacing: 4,
+                          children: [
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                              ),
+                              onPressed: () => _write(
+                                '/billing/orders/${Uri.encodeComponent(item['order_id'] as String)}/reconcile',
+                                const {'action': 'mark_resolved'},
+                                confirm: l.admReconcileResolveConfirm,
+                              ),
+                              child: Text(l.admReconcileResolve),
+                            ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                visualDensity: VisualDensity.compact,
+                                padding: const EdgeInsets.symmetric(horizontal: 6),
+                                foregroundColor: c.danger,
+                              ),
+                              onPressed: () => _write(
+                                '/billing/orders/${Uri.encodeComponent(item['order_id'] as String)}/reconcile',
+                                const {'action': 'mark_refunded'},
+                                confirm: l.admReconcileRefundConfirm,
+                                destructive: true,
+                              ),
+                              child: Text(l.admReconcileRefund),
+                            ),
+                          ],
+                        ),
                     ],
                   )
                 : null,

@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/l10n/api_problem_localizer.dart';
 import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
+import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
@@ -62,6 +64,75 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
     }
   }
 
+  Future<void> _openReferencesDialog(CanonicalFact fact) async {
+    final api = ref.read(apiClientProvider);
+    if (api == null) return;
+    final l10n = context.l10n;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => FutureBuilder<List<TaskCard>>(
+        future: api.listFactReferences(fact.factId),
+        builder: (ctx, snap) {
+          final c = ctx.oncueColors;
+          Widget body;
+          if (snap.connectionState == ConnectionState.waiting) {
+            body = const SizedBox(
+              height: 60,
+              child: Center(child: CircularProgressIndicator()),
+            );
+          } else if (snap.hasError) {
+            body = Text(
+              formatLocalizedError(
+                snap.error!,
+                l10n,
+                fallback: l10n.factRefsLoadFailed,
+              ),
+              style: TextStyle(fontSize: 12, color: c.danger),
+            );
+          } else {
+            final tasks = snap.data ?? const <TaskCard>[];
+            body = tasks.isEmpty
+                ? Text(l10n.factRefsEmpty, style: OnCueTextStyles.bodyMuted(c))
+                : SizedBox(
+                    width: 420,
+                    child: ListView(
+                      shrinkWrap: true,
+                      children: [
+                        for (final t in tasks)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(t.title),
+                            subtitle: Text(
+                              t.state.name.toUpperCase(),
+                              style: TextStyle(fontSize: 11, color: c.inkMuted),
+                            ),
+                            onTap: () {
+                              Navigator.pop(ctx);
+                              GoRouter.maybeOf(context)?.push(
+                                '/tasks/${Uri.encodeComponent(t.taskId)}',
+                              );
+                            },
+                          ),
+                      ],
+                    ),
+                  );
+          }
+          return AlertDialog(
+            title: Text(l10n.factRefsDialogTitle(fact.label)),
+            content: body,
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l10n.commonConfirm),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final c = context.oncueColors;
@@ -82,6 +153,7 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
       backgroundColor: Colors.transparent,
       floatingActionButton:
           !desktop &&
+              !ref.watch(authControllerProvider).isOfflineSession &&
               factsAsync.hasValue &&
               !factsAsync.value!.isFromOfflineCache &&
               scopes.isNotEmpty
@@ -254,12 +326,31 @@ class _FactsScreenState extends ConsumerState<FactsScreen> {
                       if (!isReadOnly) ...[
                         if (desktop) const Divider(height: 18),
                         const SizedBox(height: 10),
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          spacing: 8,
+                          runSpacing: 6,
+                          children: [
+                            TextButton.icon(
+                              onPressed: () => _openReferencesDialog(fact),
+                              icon: const Icon(Icons.link, size: 14),
+                              label: Text(l10n.factRefsBtn),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => _openEditDialog(fact),
+                              icon: const Icon(Icons.sync, size: 14),
+                              label: Text(l10n.factUpdateBtn),
+                            ),
+                          ],
+                        ),
+                      ] else ...[
+                        const SizedBox(height: 8),
                         Align(
                           alignment: Alignment.centerRight,
-                          child: OutlinedButton.icon(
-                            onPressed: () => _openEditDialog(fact),
-                            icon: const Icon(Icons.sync, size: 14),
-                            label: Text(l10n.factUpdateBtn),
+                          child: TextButton.icon(
+                            onPressed: () => _openReferencesDialog(fact),
+                            icon: const Icon(Icons.link, size: 14),
+                            label: Text(l10n.factRefsBtn),
                           ),
                         ),
                       ],

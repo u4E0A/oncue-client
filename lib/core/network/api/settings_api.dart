@@ -35,6 +35,7 @@ typedef WebhookSubscription = ({
   String url,
   List<String> events,
   bool active,
+  String? createdBy,
 });
 typedef DeliveryLog = ({
   String id,
@@ -271,6 +272,7 @@ mixin _SettingsApiMixin on _OnCueApiBase {
       url: j['url'] as String,
       events: _strings(j['events']),
       active: j['active'] == true,
+      createdBy: j['created_by'] as String?,
     ),
   );
   Future<String> addWebhook(

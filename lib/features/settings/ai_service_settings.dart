@@ -10,9 +10,11 @@ import '../auth/auth_controller.dart';
 import '../billing/billing_providers.dart';
 import 'settings_actions.dart';
 
-final _modelProvider = FutureProvider.autoDispose(
-  (ref) => ref.watch(apiClientProvider)!.modelConnection(),
-);
+final _modelProvider = FutureProvider.autoDispose<ModelConnection?>((ref) async {
+  final api = ref.watch(apiClientProvider);
+  if (api == null) return null;
+  return api.modelConnection();
+});
 
 class AiServiceSettings extends ConsumerWidget {
   const AiServiceSettings({super.key});
@@ -34,6 +36,9 @@ class AiServiceSettings extends ConsumerWidget {
             ),
           ),
           data: (config) {
+            if (config == null) {
+              return const SizedBox.shrink();
+            }
             final custom = config.source == 'user_byok';
             final label = config.configured
                 ? (custom ? l.desktopAiBadgeByok : l.desktopAiBadgeManaged)

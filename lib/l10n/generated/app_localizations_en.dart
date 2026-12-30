@@ -5340,4 +5340,105 @@ class AppLocalizationsEn extends AppLocalizations {
   String schedAddOnDay(String day) {
     return 'Add task on $day';
   }
+
+  @override
+  String get admReconcileResolve => 'Mark resolved';
+
+  @override
+  String get admReconcileResolveConfirm =>
+      'Mark this deferred order as reconciled without adding extra entitlement?';
+
+  @override
+  String get admReconcileRefund => 'Mark refunded';
+
+  @override
+  String get admReconcileRefundConfirm =>
+      'Mark this deferred order as refunded?';
+
+  @override
+  String get factRefsBtn => 'References';
+
+  @override
+  String get factRefsEmpty => 'No active tasks reference this fact.';
+
+  @override
+  String get factRefsLoadFailed => 'Failed to load referenced tasks.';
+
+  @override
+  String factRefsDialogTitle(String label) {
+    return 'Tasks referencing $label';
+  }
+
+  @override
+  String get rebalanceTriggerBtn => 'Rebalance';
+
+  @override
+  String get rebalanceDialogTitle => 'Initiate cross-team rebalance';
+
+  @override
+  String rebalanceDialogDesc(String scope) {
+    return 'Request a slot in $scope without revealing other workspace details.';
+  }
+
+  @override
+  String get rebalanceMemberLabel => 'Member';
+
+  @override
+  String get rebalanceTitleLabel => 'Task title';
+
+  @override
+  String get rebalanceMissingFields =>
+      'Select a member and enter a task title.';
+
+  @override
+  String get rebalanceSentToast => 'Rebalance request sent.';
+
+  @override
+  String get rebalanceSubmitBtn => 'Send request';
+
+  @override
+  String get wsWorkPresetLabel => 'Work hours preset';
+
+  @override
+  String get wsPresetStandard => 'Standard (09:00–18:00)';
+
+  @override
+  String get wsPresetDev => 'Dev (10:00–20:00)';
+
+  @override
+  String get wsPresetCustom => 'Custom';
+
+  @override
+  String get wsLiaisonLabel => 'Liaison';
+
+  @override
+  String get orgShowArchived => 'Show archived';
+
+  @override
+  String get orgAuditFilterHint => 'Filter by action...';
+
+  @override
+  String get orgAuditFilterBtn => 'Filter';
+
+  @override
+  String get orgAuditLoadMore => 'Load more';
+
+  @override
+  String get botGrantPermsLabel => 'Permissions';
+
+  @override
+  String get botGrantExpiryLabel => 'Grant expiry';
+
+  @override
+  String get botGrantEditPermsBtn => 'Edit perms';
+
+  @override
+  String get webhookEditEventsBtn => 'Edit events';
+
+  @override
+  String get negCounterChecklistErr =>
+      'Up to 3 steps, each within 50 visual units (25 CJK chars)';
+
+  @override
+  String get negCounterChecklistHint => 'One step per line (max 3)';
 }

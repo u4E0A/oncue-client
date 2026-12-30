@@ -55,15 +55,19 @@ class _TokenDialogState extends ConsumerState<TokenDialog> {
               (o.myRole == 'OWNER' || o.myRole == 'ADMIN'),
         )
         .toList();
-    final teams = {
-      for (final s in ref.watch(scopesByIdProvider).values)
-        if (s.effectiveTier != 'PERSONAL' && !s.scopeId.startsWith('personal/'))
-          s.scopeId: s.name,
-    };
     final effectiveOrgId =
         _organizationId != null && orgs.any((o) => o.orgId == _organizationId)
         ? _organizationId
         : (orgs.isNotEmpty ? orgs.first.orgId : _organizationId);
+    final teams = {
+      for (final s in ref.watch(scopesByIdProvider).values)
+        if (s.effectiveTier != 'PERSONAL' &&
+            !s.scopeId.startsWith('personal/') &&
+            (!_bot ||
+                _botKind != 'organization' ||
+                (effectiveOrgId != null && s.organizationId == effectiveOrgId)))
+          s.scopeId: s.name,
+    };
     final selected = _selected.where(teams.containsKey).toList();
     final permissions = {
       'schedule:read': l.devGrantScheduleRead,

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
@@ -22,13 +23,24 @@ import '../routing/deep_link_handler.dart';
 import '../storage/app_database.dart';
 import '../storage/instance_registry_store.dart';
 import '../storage/notification_sync_store.dart';
+import '../storage/portable_storage.dart';
+import '../storage/portable_windows_token_store.dart';
 import '../storage/secure_token_store.dart';
 
 final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
   throw UnimplementedError('sharedPreferencesProvider must be overridden');
 });
 
-final tokenStoreProvider = Provider<TokenStore>((ref) => SecureTokenStore());
+final tokenStoreProvider = Provider<TokenStore>((ref) {
+  if (Platform.isWindows &&
+      WindowsPortableMode.isActive &&
+      WindowsPortableMode.dataDirPath != null) {
+    return PortableWindowsTokenStore(
+      Directory(WindowsPortableMode.dataDirPath!),
+    );
+  }
+  return SecureTokenStore();
+});
 
 final appDatabaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();

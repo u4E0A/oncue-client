@@ -12,17 +12,23 @@ import '../../core/providers/core_providers.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
 import '../../core/widgets/widgets.dart';
+import '../auth/auth_controller.dart';
 import '../workspace/workspace_providers.dart';
 import 'settings_actions.dart';
 import 'token_dialog.dart';
 
-final _subscriptionsProvider = FutureProvider.autoDispose(
-  (ref) => ref.watch(apiClientProvider)!.webhookSubscriptions(),
-);
+final _subscriptionsProvider =
+    FutureProvider.autoDispose<List<WebhookSubscription>>((ref) async {
+      final api = ref.watch(apiClientProvider);
+      if (api == null) return const <WebhookSubscription>[];
+      return api.webhookSubscriptions();
+    });
 final _logProvider = FutureProvider.autoDispose
-    .family<List<DeliveryLog>, String>(
-      (ref, id) => ref.watch(apiClientProvider)!.webhookDeliveries(id),
-    );
+    .family<List<DeliveryLog>, String>((ref, id) async {
+      final api = ref.watch(apiClientProvider);
+      if (api == null) return const <DeliveryLog>[];
+      return api.webhookDeliveries(id);
+    });
 
 class DeveloperSettings extends ConsumerStatefulWidget {
   const DeveloperSettings({super.key});
@@ -179,22 +185,83 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
       }
       return;
     }
+    final basePerms = token.permissions.isNotEmpty
+        ? token.permissions
+        : const <String>['tasks:read', 'schedule:read'];
     var chosenScope = candidates.first.scopeId;
-    final selected = await showDialog<String>(
+    final selectedPerms = basePerms.toSet();
+    int? expiresDays;
+    final selected = await showDialog<(String, List<String>, int?)>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
           title: Text(l.botAddGrantBtn),
-          content: DropdownButtonFormField<String>(
-            initialValue: chosenScope,
-            decoration: InputDecoration(labelText: l.botSelectScopeLabel),
-            items: [
-              for (final s in candidates)
-                DropdownMenuItem(value: s.scopeId, child: Text(s.name)),
-            ],
-            onChanged: (v) {
-              if (v != null) setLocal(() => chosenScope = v);
-            },
+          content: SizedBox(
+            width: 400,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  DropdownButtonFormField<String>(
+                    initialValue: chosenScope,
+                    decoration: InputDecoration(
+                      labelText: l.botSelectScopeLabel,
+                    ),
+                    items: [
+                      for (final s in candidates)
+                        DropdownMenuItem(value: s.scopeId, child: Text(s.name)),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setLocal(() => chosenScope = v);
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<int?>(
+                    initialValue: expiresDays,
+                    decoration: InputDecoration(
+                      labelText: l.botGrantExpiryLabel,
+                    ),
+                    items: [
+                      DropdownMenuItem<int?>(
+                        value: null,
+                        child: Text(l.desktopDevExpiryNever),
+                      ),
+                      for (final d in const [30, 90, 365])
+                        DropdownMenuItem<int?>(
+                          value: d,
+                          child: Text(l.desktopDevExpiryDays(d)),
+                        ),
+                    ],
+                    onChanged: (v) => setLocal(() => expiresDays = v),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l.botGrantPermsLabel,
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  const SizedBox(height: 6),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: [
+                      for (final p in basePerms)
+                        FilterChip(
+                          label: Text(p, style: const TextStyle(fontSize: 11)),
+                          selected: selectedPerms.contains(p),
+                          onSelected: (on) => setLocal(() {
+                            if (on) {
+                              selectedPerms.add(p);
+                            } else {
+                              selectedPerms.remove(p);
+                            }
+                          }),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
           ),
           actions: [
             TextButton(
@@ -202,7 +269,13 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
               child: Text(l.commonCancel),
             ),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, chosenScope),
+              onPressed: selectedPerms.isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, (
+                      chosenScope,
+                      selectedPerms.toList(),
+                      expiresDays,
+                    )),
               child: Text(l.commonConfirm),
             ),
           ],
@@ -210,19 +283,140 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
       ),
     );
     if (selected == null || !mounted) return;
-    final perms = token.permissions.isNotEmpty
-        ? token.permissions
-        : const <String>['tasks:read', 'schedule:read'];
     await runAction((api) async {
       await api.upsertBotGrant(
         token.id,
-        scopeId: selected,
-        permissions: perms,
+        scopeId: selected.$1,
+        permissions: selected.$2,
+        expiresDays: selected.$3,
       );
       if (mounted) {
         ref.invalidate(developerTokensProvider);
         ref.invalidate(scopeBotGrantsProvider);
         showOnCueSnackBar(context, l.botGrantUpdatedToast);
+      }
+    });
+  }
+
+  Future<void> _editBotGrantPerms(
+    DeveloperToken token,
+    BotScopeGrant grant,
+  ) async {
+    final l = context.l10n;
+    final pool = <String>{...token.permissions, ...grant.permissions}.toList();
+    if (pool.isEmpty) return;
+    final selected = grant.permissions.toSet();
+    final chosen = await showDialog<List<String>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l.botGrantEditPermsBtn),
+          content: Wrap(
+            spacing: 6,
+            runSpacing: 4,
+            children: [
+              for (final p in pool)
+                FilterChip(
+                  label: Text(p, style: const TextStyle(fontSize: 11)),
+                  selected: selected.contains(p),
+                  onSelected: (on) => setLocal(() {
+                    if (on) {
+                      selected.add(p);
+                    } else {
+                      selected.remove(p);
+                    }
+                  }),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l.commonCancel),
+            ),
+            FilledButton(
+              onPressed: selected.isEmpty
+                  ? null
+                  : () => Navigator.pop(ctx, selected.toList()),
+              child: Text(l.commonSave),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    await runAction((api) async {
+      await api.patchBotGrant(token.id, grant.grantId, permissions: chosen);
+      if (mounted) {
+        ref.invalidate(developerTokensProvider);
+        ref.invalidate(scopeBotGrantsProvider);
+        showOnCueSnackBar(context, l.botGrantUpdatedToast);
+      }
+    });
+  }
+
+  Future<void> _editWebhookEvents(WebhookSubscription hook) async {
+    final l = context.l10n;
+    var selected = List<String>.from(hook.events);
+    if (selected.isEmpty) selected = ['*'];
+    final chosen = await showDialog<List<String>>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(l.webhookEditEventsBtn),
+          content: SizedBox(
+            width: 440,
+            child: SingleChildScrollView(
+              child: Wrap(
+                spacing: 6,
+                runSpacing: 4,
+                children: [
+                  FilterChip(
+                    label: Text(l.desktopDevWebhookEventsAll),
+                    selected: selected.contains('*'),
+                    onSelected: (_) => setLocal(() => selected = ['*']),
+                  ),
+                  for (final ev in _kWebhookEvents)
+                    FilterChip(
+                      label: Text(
+                        ev,
+                        style: OnCueTextStyles.monoNum(
+                          const TextStyle(fontSize: 10),
+                        ),
+                      ),
+                      selected: selected.contains(ev),
+                      onSelected: (_) => setLocal(() {
+                        final base = selected.where((x) => x != '*').toList();
+                        if (base.contains(ev)) {
+                          base.remove(ev);
+                        } else {
+                          base.add(ev);
+                        }
+                        selected = base.isEmpty ? ['*'] : base;
+                      }),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, selected),
+              child: Text(l.commonSave),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    await runAction((api) async {
+      await api.updateWebhook(hook.id, events: chosen);
+      if (mounted) {
+        ref.invalidate(_subscriptionsProvider);
       }
     });
   }
@@ -421,6 +615,12 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                             ),
                           ),
                           if (!token.revoked && g.status != 'revoked') ...[
+                            TextButton(
+                              onPressed: saving
+                                  ? null
+                                  : () => _editBotGrantPerms(token, g),
+                              child: Text(l.botGrantEditPermsBtn),
+                            ),
                             if (g.status != 'active')
                               TextButton(
                                 onPressed: saving
@@ -680,6 +880,44 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                           {'http', 'https'}.contains(uri.scheme)
                       ? '${uri.origin}${uri.path}'
                       : l.commonUnknown;
+                  final currentUserId =
+                      ref.read(authControllerProvider).user?.userId;
+                  final hookScope =
+                      (hook.scopeId != null && hook.scopeId!.isNotEmpty)
+                      ? scopes[hook.scopeId!]
+                      : null;
+                  final scopeMembers = hookScope != null
+                      ? (ref.read(membersByScopeProvider).valueOrNull?.data[
+                              hookScope.scopeId] ??
+                            const <ScopeMember>[])
+                      : const <ScopeMember>[];
+                  final isScopeAdmin =
+                      currentUserId != null &&
+                      scopeMembers.any(
+                        (m) =>
+                            m.userId == currentUserId &&
+                            m.status == MemberStatus.active &&
+                            (m.role == ScopeRole.owner ||
+                                m.role == ScopeRole.admin),
+                      );
+                  final isOrgAdmin =
+                      hookScope?.organizationId != null &&
+                      (ref.read(organizationsProvider).valueOrNull ??
+                              const <Organization>[])
+                          .any(
+                            (o) =>
+                                o.orgId == hookScope!.organizationId &&
+                                o.status == 'active' &&
+                                (o.myRole == 'OWNER' || o.myRole == 'ADMIN'),
+                          );
+                  final canManageHook =
+                      currentUserId == null ||
+                      hook.createdBy == null ||
+                      hook.createdBy!.isEmpty ||
+                      hook.createdBy == currentUserId ||
+                      (hook.scopeId != null &&
+                          hook.scopeId!.isNotEmpty &&
+                          (isScopeAdmin || isOrgAdmin));
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -711,55 +949,63 @@ class _DevState extends ConsumerState<DeveloperSettings> with SettingsActions {
                               ],
                             ),
                           ),
-                          TextButton(
-                            onPressed: saving
-                                ? null
-                                : () => runAction((api) async {
-                                    await api.updateWebhook(
-                                      hook.id,
-                                      active: !hook.active,
-                                    );
-                                    if (mounted) {
-                                      ref.invalidate(_subscriptionsProvider);
-                                    }
-                                  }),
-                            child: Text(
-                              hook.active
-                                  ? l.desktopDevWebhookPause
-                                  : l.desktopDevWebhookResume,
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => setState(
-                              () => _expanded = _expanded == hook.id
+                          if (canManageHook) ...[
+                            TextButton(
+                              onPressed: saving
                                   ? null
-                                  : hook.id,
+                                  : () => _editWebhookEvents(hook),
+                              child: Text(l.webhookEditEventsBtn),
                             ),
-                            child: Text(l.desktopDevShowLogs),
-                          ),
-                          IconButton(
-                            icon: Icon(
-                              Icons.delete_outline,
-                              size: 16,
-                              color: c.danger,
-                            ),
-                            tooltip: l.commonDelete,
-                            onPressed: saving
-                                ? null
-                                : () => _confirm(
-                                    l.commonDelete,
-                                    l.desktopRemoveHook,
-                                    (api) async {
-                                      await api.removeWebhook(hook.id);
+                            TextButton(
+                              onPressed: saving
+                                  ? null
+                                  : () => runAction((api) async {
+                                      await api.updateWebhook(
+                                        hook.id,
+                                        active: !hook.active,
+                                      );
                                       if (mounted) {
                                         ref.invalidate(_subscriptionsProvider);
                                       }
-                                    },
-                                  ),
-                          ),
+                                    }),
+                              child: Text(
+                                hook.active
+                                    ? l.desktopDevWebhookPause
+                                    : l.desktopDevWebhookResume,
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => setState(
+                                () => _expanded = _expanded == hook.id
+                                    ? null
+                                    : hook.id,
+                              ),
+                              child: Text(l.desktopDevShowLogs),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                Icons.delete_outline,
+                                size: 16,
+                                color: c.danger,
+                              ),
+                              tooltip: l.commonDelete,
+                              onPressed: saving
+                                  ? null
+                                  : () => _confirm(
+                                      l.commonDelete,
+                                      l.desktopRemoveHook,
+                                      (api) async {
+                                        await api.removeWebhook(hook.id);
+                                        if (mounted) {
+                                          ref.invalidate(_subscriptionsProvider);
+                                        }
+                                      },
+                                    ),
+                            ),
+                          ],
                         ],
                       ),
-                      if (_expanded == hook.id)
+                      if (canManageHook && _expanded == hook.id)
                         _records(
                           ref.watch(_logProvider(hook.id)),
                           () => ref.invalidate(_logProvider(hook.id)),

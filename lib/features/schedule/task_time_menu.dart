@@ -1,31 +1,32 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/l10n/api_problem_localizer.dart';
 import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/network/api_problem.dart';
+import '../../core/network/oncue_api_client.dart';
 import '../../core/providers/core_providers.dart';
 import '../../core/widgets/widgets.dart';
+import '../../l10n/generated/app_localizations.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/api_error_feedback.dart';
 import '../workspace/workspace_providers.dart';
 
-Future<void> rescheduleTask(
-  BuildContext source,
-  TaskCard task,
-  DateTime? start,
-  int duration, {
-  TimeMode mode = TimeMode.exact,
-  bool allowUndo = true,
+Future<void> _performReschedule({
+  required ProviderContainer container,
+  required OnCueApiClient api,
+  required ScaffoldMessengerState messenger,
+  required AppLocalizations l10n,
+  required TaskCard task,
+  required DateTime? start,
+  required int duration,
+  required TimeMode mode,
+  required bool allowUndo,
+  BuildContext? originContext,
 }) async {
-  final context = Scaffold.maybeOf(source)?.context ?? source;
-  final container = ProviderScope.containerOf(context, listen: false);
-  final api = container.read(apiClientProvider);
-  if (api == null || container.read(authControllerProvider).isOfflineSession) {
-    return;
-  }
-  final messenger = ScaffoldMessenger.of(context);
-  final l10n = context.l10n;
   void refresh() {
     invalidateWorkspaceFromContainer(container);
     container.invalidate(taskDetailProvider(task.taskId));
@@ -35,19 +36,26 @@ Future<void> rescheduleTask(
     task.taskId,
     () async {
       try {
+        if (container.read(apiClientProvider) != api ||
+            container.read(authControllerProvider).isOfflineSession) {
+          return;
+        }
         if (start != null) {
           final impact = await api.ripplePreview(
             task.taskId,
             proposedDueAt: start,
             proposedDurationMinutes: duration,
           );
-          if (!context.mounted ||
-              container.read(apiClientProvider) != api ||
+          if (container.read(apiClientProvider) != api ||
               container.read(authControllerProvider).isOfflineSession) {
             return;
           }
           if (impact.hasHardConflict) {
-            showOnCueSnackBar(context, l10n.errHardLockConflict);
+            if (messenger.mounted) {
+              messenger.showSnackBar(
+                SnackBar(content: Text(l10n.errHardLockConflict)),
+              );
+            }
             return;
           }
         }
@@ -68,15 +76,20 @@ Future<void> rescheduleTask(
                   api: api,
                   expiresAt: DateTime.now().add(const Duration(seconds: 10)),
                   run: () async {
-                    if (!context.mounted ||
-                        container.read(apiClientProvider) != api) {
+                    if (container.read(apiClientProvider) != api ||
+                        container
+                            .read(authControllerProvider)
+                            .isOfflineSession) {
                       return;
                     }
-                    await rescheduleTask(
-                      context,
-                      saved,
-                      task.dueAt?.toLocal(),
-                      task.durationMinutes,
+                    await _performReschedule(
+                      container: container,
+                      api: api,
+                      messenger: messenger,
+                      l10n: l10n,
+                      task: saved,
+                      start: task.dueAt?.toLocal(),
+                      duration: task.durationMinutes,
                       mode: task.timeMode,
                       allowUndo: false,
                     );
@@ -95,17 +108,24 @@ Future<void> rescheduleTask(
                       label: l10n.taskUndoBtn,
                       onPressed: () {
                         container.read(pendingUndoProvider.notifier).clear();
-                        if (!context.mounted ||
-                            container.read(apiClientProvider) != api) {
+                        if (container.read(apiClientProvider) != api ||
+                            container
+                                .read(authControllerProvider)
+                                .isOfflineSession) {
                           return;
                         }
-                        rescheduleTask(
-                          context,
-                          saved,
-                          task.dueAt?.toLocal(),
-                          task.durationMinutes,
-                          mode: task.timeMode,
-                          allowUndo: false,
+                        unawaited(
+                          _performReschedule(
+                            container: container,
+                            api: api,
+                            messenger: messenger,
+                            l10n: l10n,
+                            task: saved,
+                            start: task.dueAt?.toLocal(),
+                            duration: task.durationMinutes,
+                            mode: task.timeMode,
+                            allowUndo: false,
+                          ),
                         );
                       },
                     ),
@@ -114,11 +134,49 @@ Future<void> rescheduleTask(
         }
       } on ApiProblemException catch (e) {
         if (e.status == 409 || e.status == 412) refresh();
-        if (context.mounted) {
-          await showApiErrorOrQuotaDialog(context: context, error: e);
+        if (originContext != null && originContext.mounted) {
+          await showApiErrorOrQuotaDialog(context: originContext, error: e);
+        } else if (messenger.mounted) {
+          messenger.showSnackBar(
+            SnackBar(content: Text(localizeApiProblem(e, l10n))),
+          );
+        }
+      } on Exception catch (e) {
+        if (messenger.mounted) {
+          messenger.showSnackBar(SnackBar(content: Text('$e')));
         }
       }
     },
+  );
+}
+
+Future<void> rescheduleTask(
+  BuildContext source,
+  TaskCard task,
+  DateTime? start,
+  int duration, {
+  TimeMode mode = TimeMode.exact,
+  bool allowUndo = true,
+}) async {
+  final context = Scaffold.maybeOf(source)?.context ?? source;
+  final container = ProviderScope.containerOf(context, listen: false);
+  final api = container.read(apiClientProvider);
+  if (api == null || container.read(authControllerProvider).isOfflineSession) {
+    return;
+  }
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = source.l10n;
+  await _performReschedule(
+    container: container,
+    api: api,
+    messenger: messenger,
+    l10n: l10n,
+    task: task,
+    start: start,
+    duration: duration,
+    mode: mode,
+    allowUndo: allowUndo,
+    originContext: context,
   );
 }
 

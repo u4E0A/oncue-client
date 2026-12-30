@@ -4,6 +4,7 @@ import '../../core/l10n/l10n_x.dart';
 import '../../core/models/models.dart';
 import '../../core/theme/oncue_theme.dart';
 import '../../core/utils/date_utils.dart';
+import '../../core/utils/text_width.dart';
 import '../../core/widgets/widgets.dart';
 
 class NegotiationChangesSummary extends StatelessWidget {
@@ -181,6 +182,7 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
   DateTime? _counterFlexEnd;
   int _counterDuration = 60;
   final _counterDeliverable = TextEditingController();
+  final _counterChecklist = TextEditingController();
   String? _counterError;
 
   @override
@@ -222,12 +224,19 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
     _counterDuration = dur > 0 ? dur.clamp(1, kMaxTaskDurationMinutes) : 60;
     _counterDeliverable.text =
         ch?.deliverable ?? task?.deliverable ?? neg?.taskDeliverable ?? '';
+    final seedChecklist = ch?.checklist ??
+        task?.checklist ??
+        (neg?.taskChecklist.isNotEmpty == true
+            ? neg!.taskChecklist
+            : const <String>[]);
+    _counterChecklist.text = seedChecklist.join('\n');
     _counterError = null;
   }
 
   @override
   void dispose() {
     _counterDeliverable.dispose();
+    _counterChecklist.dispose();
     super.dispose();
   }
 
@@ -246,6 +255,16 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
       setState(() => _counterError = l10n.qcDeliverableTooLong);
       return;
     }
+    final checklist = _counterChecklist.text
+        .split('\n')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (checklist.length > kMaxChecklistItems ||
+        checklist.any((l) => visualWidth(l) > kMaxChecklistItemVisualUnits)) {
+      setState(() => _counterError = l10n.negCounterChecklistErr);
+      return;
+    }
     setState(() => _counterError = null);
 
     final ch = widget.proposedChanges ?? widget.negotiation?.proposedChanges;
@@ -257,6 +276,7 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
         task?.flexWindowEnd?.toLocal() ?? neg?.taskFlexWindowEnd?.toLocal();
     final baseDur = task?.durationMinutes ?? neg?.taskDurationMinutes;
     final baseDeliv = (task?.deliverable ?? neg?.taskDeliverable ?? '').trim();
+    final baseChecklist = task?.checklist ?? neg?.taskChecklist ?? const <String>[];
 
     final modeChanged = _counterMode != baseMode || ch?.timeMode != null;
     final dueChanged =
@@ -275,6 +295,9 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
         _counterDuration != baseDur || ch?.durationMinutes != null;
     final delivChanged =
         deliv != baseDeliv || (ch?.deliverable != null && deliv.isNotEmpty);
+    final checklistChanged =
+        checklist.join('\n') != baseChecklist.join('\n') ||
+        ch?.checklist != null;
 
     final ok = await widget.onDecide(
       TaskNegotiationLeaderDecision.counter,
@@ -286,7 +309,7 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
         flexWindowEnd: flexChanged ? _counterFlexEnd : null,
         clearFlexWindowEnd: clearFlex,
         deliverable: delivChanged ? deliv : null,
-        checklist: null,
+        checklist: checklistChanged ? checklist : null,
       ),
     );
     if (ok && mounted) {
@@ -435,6 +458,55 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
                   runSpacing: 8,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    if (_counterMode == TimeMode.flexible) ...[
+                      OutlinedButton.icon(
+                        key: const ValueKey('neg-counter-flex-end-btn'),
+                        onPressed: widget.busy
+                            ? null
+                            : () async {
+                                final now = DateTime.now();
+                                final picked = await pickLocalDateTime(
+                                  context,
+                                  initial:
+                                      _counterFlexEnd ??
+                                      now.add(const Duration(days: 2)),
+                                  firstDate: now.subtract(
+                                    const Duration(days: 30),
+                                  ),
+                                  lastDate: now.add(const Duration(days: 365)),
+                                );
+                                if (picked != null && mounted) {
+                                  setState(() {
+                                    _counterFlexEnd = picked;
+                                    _counterError = null;
+                                  });
+                                }
+                              },
+                        icon: const Icon(Icons.event_outlined, size: 14),
+                        label: Text(
+                          _counterFlexEnd == null
+                              ? l10n.fieldFlexWindowEnd
+                              : l10n.schedFlexWindowBefore(
+                                  formatShortDateTime(
+                                    _counterFlexEnd,
+                                    locale: locale,
+                                    l10n: l10n,
+                                  ),
+                                ),
+                          style: OnCueTextStyles.monoNum(
+                            const TextStyle(fontSize: 12),
+                          ),
+                        ),
+                      ),
+                      if (_counterFlexEnd != null)
+                        IconButton(
+                          tooltip: l10n.schedFlexWindowClear,
+                          icon: const Icon(Icons.close, size: 15),
+                          onPressed: widget.busy
+                              ? null
+                              : () => setState(() => _counterFlexEnd = null),
+                        ),
+                    ],
                     if (_counterMode == TimeMode.exact)
                       OutlinedButton.icon(
                         key: const ValueKey('neg-counter-start-btn'),
@@ -582,6 +654,19 @@ class _NegotiationLeaderActionsState extends State<NegotiationLeaderActions> {
                     labelText: l10n.taskNegDeliverableLabel,
                     isDense: true,
                     counterText: '',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  key: const ValueKey('neg-counter-checklist-input'),
+                  controller: _counterChecklist,
+                  enabled: !widget.busy,
+                  maxLines: 3,
+                  minLines: 2,
+                  decoration: InputDecoration(
+                    labelText: l10n.fieldChecklist,
+                    hintText: l10n.negCounterChecklistHint,
+                    isDense: true,
                   ),
                 ),
                 if (_counterError != null) ...[

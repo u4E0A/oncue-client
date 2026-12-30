@@ -160,8 +160,6 @@ class _AppShellState extends ConsumerState<AppShell> {
 
   bool _handleSingleKeyShortcut(KeyEvent event) {
     if (event is! KeyDownEvent || !mounted) return false;
-    final route = ModalRoute.of(context);
-    if (route != null && !route.isCurrent) return false;
     final focus = FocusManager.instance.primaryFocus;
     final focusCtx = focus?.context;
     if (focusCtx != null &&
@@ -180,11 +178,14 @@ class _AppShellState extends ConsumerState<AppShell> {
           identical(pending.api, ref.read(apiClientProvider)) &&
           pending.expiresAt.isAfter(DateTime.now())) {
         ref.read(pendingUndoProvider.notifier).clear();
+        ScaffoldMessenger.maybeOf(context)?.clearSnackBars();
         unawaited(pending.run());
         return true;
       }
       return false;
     }
+    final route = ModalRoute.of(context);
+    if (route != null && !route.isCurrent) return false;
     if (hw.isControlPressed || hw.isMetaPressed || hw.isAltPressed) {
       return false;
     }
@@ -572,8 +573,12 @@ class _AppShellState extends ConsumerState<AppShell> {
       currentIdx: currentIdx,
       scheduledTasks: scheduledTasks,
       flexTasks:
-          ref.watch(displayedScheduleProvider).valueOrNull?.data.flexTasks ??
-          const <TaskCard>[],
+          (ref.watch(displayedScheduleProvider).valueOrNull?.data.flexTasks ??
+                  const <TaskCard>[])
+              .where(
+                (t) => team?.memberId == null || t.assigneeId == team!.memberId,
+              )
+              .toList(),
       scopeFilter: scopeFilter,
       hideWaiting: hideWaiting,
       inboxCount: inboxCount,

@@ -307,3 +307,200 @@ class _JoinByInviteDialogState extends State<JoinByInviteDialog> {
     );
   }
 }
+
+typedef WorkspaceEditResult = ({
+  String name,
+  String accentColor,
+  String defaultWorkPreset,
+  String? liaisonUserId,
+});
+
+/// Dialog for editing an existing team workspace's name, accent, preset, and liaison.
+class EditWorkspaceSettingsDialog extends StatefulWidget {
+  const EditWorkspaceSettingsDialog({
+    super.key,
+    required this.scope,
+    required this.members,
+  });
+
+  final Scope scope;
+  final List<ScopeMember> members;
+
+  @override
+  State<EditWorkspaceSettingsDialog> createState() =>
+      _EditWorkspaceSettingsDialogState();
+}
+
+class _EditWorkspaceSettingsDialogState
+    extends State<EditWorkspaceSettingsDialog> {
+  late final TextEditingController _nameCtrl;
+  late String _selectedColor;
+  late String _workPreset;
+  late String _liaisonUserId;
+  String? _errorText;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameCtrl = TextEditingController(text: widget.scope.name);
+    _selectedColor = widget.scope.accentColor;
+    _workPreset = const {
+      'STANDARD_9_18',
+      'FLEX_10_20',
+      'CUSTOM',
+    }.contains(widget.scope.defaultWorkPreset)
+        ? widget.scope.defaultWorkPreset
+        : 'STANDARD_9_18';
+    _liaisonUserId = widget.scope.liaisonUserId;
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final name = _nameCtrl.text.trim();
+    if (name.isEmpty) {
+      setState(() => _errorText = context.l10n.wsNameEmpty);
+      return;
+    }
+    Navigator.of(context).pop<WorkspaceEditResult>((
+      name: name,
+      accentColor: _selectedColor,
+      defaultWorkPreset: _workPreset,
+      liaisonUserId: _liaisonUserId.isEmpty ? null : _liaisonUserId,
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final c = context.oncueColors;
+    final activeMembers = widget.members
+        .where((m) => m.status == MemberStatus.active)
+        .toList();
+    final safeLiaison = activeMembers.any((m) => m.userId == _liaisonUserId)
+        ? _liaisonUserId
+        : (activeMembers.isNotEmpty ? activeMembers.first.userId : '');
+    return AlertDialog(
+      title: Text(l10n.wsEditTitle),
+      content: SizedBox(
+        width: 380,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TextField(
+                key: const ValueKey('edit-workspace-name-input'),
+                controller: _nameCtrl,
+                autofocus: true,
+                maxLength: 40,
+                decoration: InputDecoration(
+                  labelText: l10n.wsNameLabel,
+                  counterText: '',
+                ),
+                onChanged: (_) {
+                  if (_errorText != null) setState(() => _errorText = null);
+                },
+                onSubmitted: (_) => _submit(),
+              ),
+              if (_errorText != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  _errorText!,
+                  style: TextStyle(fontSize: 12, color: c.danger),
+                ),
+              ],
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                initialValue: _workPreset,
+                decoration: InputDecoration(labelText: l10n.wsWorkPresetLabel),
+                items: [
+                  DropdownMenuItem(
+                    value: 'STANDARD_9_18',
+                    child: Text(l10n.wsPresetStandard),
+                  ),
+                  DropdownMenuItem(
+                    value: 'FLEX_10_20',
+                    child: Text(l10n.wsPresetDev),
+                  ),
+                  DropdownMenuItem(
+                    value: 'CUSTOM',
+                    child: Text(l10n.wsPresetCustom),
+                  ),
+                ],
+                onChanged: (v) {
+                  if (v != null) setState(() => _workPreset = v);
+                },
+              ),
+              if (activeMembers.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  initialValue: safeLiaison,
+                  decoration: InputDecoration(labelText: l10n.wsLiaisonLabel),
+                  items: [
+                    for (final m in activeMembers)
+                      DropdownMenuItem(
+                        value: m.userId,
+                        child: Text(m.displayName),
+                      ),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _liaisonUserId = v);
+                  },
+                ),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                l10n.wsAccentLabel,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: OnCueTextStyles.emphasisWeight,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: kScopeAccentPresets.map((hex) {
+                  final active =
+                      _selectedColor.toLowerCase() == hex.toLowerCase();
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(99),
+                    onTap: () => setState(() => _selectedColor = hex),
+                    child: Container(
+                      width: 28,
+                      height: 28,
+                      decoration: BoxDecoration(
+                        color: parseHexColor(hex),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: active ? Colors.white : Colors.transparent,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.commonCancel),
+        ),
+        FilledButton(
+          key: const ValueKey('save-workspace-edit-btn'),
+          onPressed: _submit,
+          child: Text(l10n.commonSave),
+        ),
+      ],
+    );
+  }
+}

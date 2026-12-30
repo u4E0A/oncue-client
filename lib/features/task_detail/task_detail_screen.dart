@@ -685,6 +685,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                       key: ValueKey(task.taskId),
                       revision: revision,
                       isReadOnly: isReadOnly,
+                      scopeId: task.scopeId,
                     ),
                     const SizedBox(height: 12),
                     TaskHistorySection(

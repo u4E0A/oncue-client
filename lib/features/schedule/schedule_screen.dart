@@ -11,6 +11,7 @@ import '../../core/utils/task_rules.dart';
 import '../../core/widgets/widgets.dart';
 import '../auth/auth_controller.dart';
 import '../workspace/workspace_providers.dart';
+import 'initiate_rebalance_dialog.dart';
 import 'quick_create_task_sheet.dart';
 import 'schedule_composer.dart';
 import 'status_board_view.dart';
@@ -242,6 +243,40 @@ class ScheduleScreen extends ConsumerWidget {
                                       constraints.maxWidth >= 680,
                                   scopeFilter: scopeFilter,
                                   offline: isReadOnly,
+                                ),
+                              if (team != null &&
+                                  !isReadOnly &&
+                                  (membersByScope[team.scopeId] ??
+                                          const <ScopeMember>[])
+                                      .any(
+                                        (m) =>
+                                            m.status == MemberStatus.active &&
+                                            m.userId != currentUserId,
+                                      ))
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final sent = await showDialog<bool>(
+                                      context: context,
+                                      builder: (_) => InitiateRebalanceDialog(
+                                        scopeId: team.scopeId,
+                                        scopeName:
+                                            scopesById[team.scopeId]?.name ??
+                                            team.scopeId,
+                                        members:
+                                            membersByScope[team.scopeId] ??
+                                            const <ScopeMember>[],
+                                        currentUserId: currentUserId,
+                                      ),
+                                    );
+                                    if (sent == true && context.mounted) {
+                                      showOnCueSnackBar(
+                                        context,
+                                        l10n.rebalanceSentToast,
+                                      );
+                                    }
+                                  },
+                                  icon: const Icon(Icons.swap_horiz, size: 15),
+                                  label: Text(l10n.rebalanceTriggerBtn),
                                 ),
                               if (mode == ScheduleViewMode.board)
                                 FilterChip(

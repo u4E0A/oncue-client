@@ -43,6 +43,7 @@ mixin _ScopesApiMixin on _OnCueApiBase {
     String? name,
     String? accentColor,
     String? defaultWorkPreset,
+    String? liaisonUserId,
     String? governanceMode,
     bool? allowSubordinateDirectDecline,
     bool? allowMemberAssignOthers,
@@ -54,6 +55,7 @@ mixin _ScopesApiMixin on _OnCueApiBase {
         'name': ?name,
         'accent_color': ?accentColor,
         'default_work_preset': ?defaultWorkPreset,
+        'liaison_user_id': ?liaisonUserId,
         'governance_mode': ?governanceMode,
         'allow_subordinate_direct_decline': ?allowSubordinateDirectDecline,
         'allow_member_assign_others': ?allowMemberAssignOthers,
@@ -299,6 +301,7 @@ mixin _ScopesApiMixin on _OnCueApiBase {
   Future<UpdateFactResponse> updateFact(
     String factId, {
     required String updateMode,
+    String? label,
     String? value,
     String? definition,
     int? expectedVersion,
@@ -307,6 +310,7 @@ mixin _ScopesApiMixin on _OnCueApiBase {
       '/api/v1/facts/${Uri.encodeComponent(factId)}',
       data: <String, dynamic>{
         'update_mode': updateMode,
+        'label': ?label,
         'value': ?value,
         'definition': ?definition,
       },
@@ -314,6 +318,13 @@ mixin _ScopesApiMixin on _OnCueApiBase {
       useIdempotency: true,
     );
     return UpdateFactResponse.fromJson(json);
+  }
+
+  Future<List<TaskCard>> listFactReferences(String factId) async {
+    final json = await _http.getJson(
+      '/api/v1/facts/${Uri.encodeComponent(factId)}/references',
+    );
+    return _decodeItems(json, TaskCard.fromJson);
   }
 
   Future<TaskCard> ackFactSemantic(String taskId, String factId) async {

@@ -20,10 +20,12 @@ class TaskAttachmentsSection extends ConsumerStatefulWidget {
     super.key,
     required this.revision,
     required this.isReadOnly,
+    this.scopeId,
   });
 
   final TaskRevision revision;
   final bool isReadOnly;
+  final String? scopeId;
 
   @override
   ConsumerState<TaskAttachmentsSection> createState() =>
@@ -111,19 +113,26 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
     if (api == null) return;
     final caps = ref.read(authControllerProvider).capabilities;
     final billingEnabled = ref.read(isBillingEnabledProvider);
-    final billingSummary = billingEnabled
-        ? ref.read(billingSummaryProvider).valueOrNull
-        : null;
-    final limits = _resolveAttachmentLimits(
-      caps: caps,
-      billingEnabled: billingEnabled,
-      billingSummary: billingSummary,
-    );
-
     final attachments = ref
         .read(taskAttachmentsProvider(widget.revision))
         .asData
         ?.value;
+    final effectiveScopeId = widget.scopeId ?? attachments?.firstOrNull?.scopeId;
+    final taskScope = effectiveScopeId == null
+        ? null
+        : ref.read(scopesByIdProvider)[effectiveScopeId];
+    final isOrgScope =
+        taskScope?.organizationId != null &&
+        taskScope!.organizationId!.isNotEmpty;
+    final billingSummary = (billingEnabled && !isOrgScope)
+        ? ref.read(billingSummaryProvider).valueOrNull
+        : null;
+    final limits = _resolveAttachmentLimits(
+      caps: caps,
+      billingEnabled: billingEnabled && !isOrgScope,
+      billingSummary: billingSummary,
+    );
+
     if (attachments == null) return;
     if (attachments.length >= limits.maxCount) {
       showOnCueSnackBar(
@@ -355,8 +364,9 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
   }
 
   List<({String type, String id, String label})> _transferTargets(
-    TaskAttachmentItem attachment,
-  ) {
+    TaskAttachmentItem attachment, {
+    required bool isScopeOrOrgAdmin,
+  }) {
     final l10n = context.l10n;
     final scope = ref.read(scopesByIdProvider)[attachment.scopeId];
     final orgId = scope?.organizationId;
@@ -383,13 +393,15 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
         label: l10n.attTransferTargetOrg(orgName ?? orgId),
       ));
     }
-    for (final m in members) {
-      if (m.status != MemberStatus.active) continue;
-      if (attachment.resourceOwnerType == 'user' &&
-          attachment.resourceOwnerId == m.userId) {
-        continue;
+    if (isScopeOrOrgAdmin) {
+      for (final m in members) {
+        if (m.status != MemberStatus.active) continue;
+        if (attachment.resourceOwnerType == 'user' &&
+            attachment.resourceOwnerId == m.userId) {
+          continue;
+        }
+        targets.add((type: 'user', id: m.userId, label: m.displayName));
       }
-      targets.add((type: 'user', id: m.userId, label: m.displayName));
     }
     return targets;
   }
@@ -402,21 +414,41 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
     if (widget.isReadOnly || attachment.scopeId.startsWith('personal/')) {
       return false;
     }
+    final scope = ref.read(scopesByIdProvider)[attachment.scopeId];
+    final org = scope?.organizationId == null
+        ? null
+        : ref
+              .read(organizationsProvider)
+              .valueOrNull
+              ?.where((o) => o.orgId == scope!.organizationId)
+              .firstOrNull;
+    if (org?.status == 'archived') return false;
     final isOwner =
         currentUserId != null &&
         attachment.resourceOwnerType == 'user' &&
         attachment.resourceOwnerId == currentUserId;
     final isScopeAdmin =
         myMember?.role == ScopeRole.owner || myMember?.role == ScopeRole.admin;
-    if (!isOwner && !isScopeAdmin) return false;
-    return _transferTargets(attachment).isNotEmpty;
+    final isOrgAdmin = org?.myRole == 'OWNER' || org?.myRole == 'ADMIN';
+    final isScopeOrOrgAdmin = isScopeAdmin || isOrgAdmin;
+    if (!isOwner && !isScopeOrOrgAdmin) return false;
+    return _transferTargets(
+      attachment,
+      isScopeOrOrgAdmin: isScopeOrOrgAdmin,
+    ).isNotEmpty;
   }
 
-  Future<void> _transferAttachment(TaskAttachmentItem attachment) async {
+  Future<void> _transferAttachment(
+    TaskAttachmentItem attachment, {
+    required bool isScopeOrOrgAdmin,
+  }) async {
     final api = ref.read(apiClientProvider);
     if (api == null) return;
     final l10n = context.l10n;
-    final targets = _transferTargets(attachment);
+    final targets = _transferTargets(
+      attachment,
+      isScopeOrOrgAdmin: isScopeOrOrgAdmin,
+    );
     if (targets.isEmpty) return;
     var selectedKey = '${targets.first.type}:${targets.first.id}';
     final chosen = await showDialog<({String type, String id, String label})>(
@@ -493,12 +525,19 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
         ref.watch(membersByScopeProvider).valueOrNull?.data ??
         const <String, List<ScopeMember>>{};
     final billingEnabled = ref.watch(isBillingEnabledProvider);
-    final billingSummary = billingEnabled
+    final effectiveScopeId = widget.scopeId ?? attachments.firstOrNull?.scopeId;
+    final taskScope = effectiveScopeId == null
+        ? null
+        : ref.watch(scopesByIdProvider)[effectiveScopeId];
+    final isOrgScope =
+        taskScope?.organizationId != null &&
+        taskScope!.organizationId!.isNotEmpty;
+    final billingSummary = (billingEnabled && !isOrgScope)
         ? ref.watch(billingSummaryProvider).valueOrNull
         : null;
     final attachmentLimits = _resolveAttachmentLimits(
       caps: capabilities,
-      billingEnabled: billingEnabled,
+      billingEnabled: billingEnabled && !isOrgScope,
       billingSummary: billingSummary,
     );
     return Card(
@@ -617,7 +656,35 @@ class _TaskAttachmentsSectionState extends ConsumerState<TaskAttachmentsSection>
                       ))
                         IconButton(
                           tooltip: l10n.attTransferBtn,
-                          onPressed: () => _transferAttachment(att),
+                          onPressed: () {
+                            final myMember = currentUserId == null
+                                ? null
+                                : (membersMap[att.scopeId] ??
+                                          const <ScopeMember>[])
+                                      .where((m) => m.userId == currentUserId)
+                                      .firstOrNull;
+                            final scope = ref.read(
+                              scopesByIdProvider,
+                            )[att.scopeId];
+                            final org = scope?.organizationId == null
+                                ? null
+                                : ref
+                                      .read(organizationsProvider)
+                                      .valueOrNull
+                                      ?.where(
+                                        (o) => o.orgId == scope!.organizationId,
+                                      )
+                                      .firstOrNull;
+                            final isScopeOrOrgAdmin =
+                                myMember?.role == ScopeRole.owner ||
+                                myMember?.role == ScopeRole.admin ||
+                                org?.myRole == 'OWNER' ||
+                                org?.myRole == 'ADMIN';
+                            _transferAttachment(
+                              att,
+                              isScopeOrOrgAdmin: isScopeOrOrgAdmin,
+                            );
+                          },
                           icon: const Icon(Icons.swap_horiz, size: 17),
                         ),
                       if (_isSafePreviewRaster(att))
